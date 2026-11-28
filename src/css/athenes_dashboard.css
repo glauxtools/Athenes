@@ -2168,6 +2168,16 @@ mark.ath-pdf-grifo-texto {
   letter-spacing: -0.02em;
 }
 
+.ath-login-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-block-start: 8px;
+  font-size: 13px;
+}
+.ath-login-links a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
 .ath-login-subtitulo {
   margin: 0;
   font-size: 13px;

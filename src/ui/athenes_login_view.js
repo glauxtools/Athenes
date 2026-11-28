@@ -55,6 +55,10 @@ export class TelaLoginView {
           <p class="ath-login-subtitulo">
             Ambiente Editorial Científico & Redação Acadêmica (ABNT, APA e Zotero)
           </p>
+          <nav class="ath-login-links" aria-label="Informações do Athenes">
+            <a href="sobre.html">Sobre o Athenes</a>
+            <a href="privacidade.html">Política de privacidade</a>
+          </nav>
         </div>
 
         ${this.mensagemStatus ? `
