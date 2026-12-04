@@ -41,7 +41,7 @@ import { aplicarEspelhoZotero, aplicarColecoesZoteroAosArtigos, descartarColecoe
 import { obterCatalogoVariaveis, registrarVariavelNoCatalogo, definirVariavelNoArtigo, removerVariavelDoArtigo, normalizarMapaVariaveis, slugVariavel } from '../core/athenes_variaveis_referencia.js';
 import { aplicarFilhosZoteroAoArtigo } from '../core/athenes_zotero_anexos_notas.js';
 import { tokenPodeLerTodoODrive, listarConteudoDoDrive, copiarPdfDoDriveParaAthenes, ESCOPOS_COM_LEITURA } from '../core/athenes_drive_navegar.js';
-import { mostrarAviso } from './athenes_aviso.js';
+import { mostrarAviso, mostrarDialogoAviso } from './athenes_aviso.js';
 import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { listarCompartilhadosComigo, carregarDocumentoCompartilhado, salvarCompartilhamento } from '../core/athenes_compartilhamento.js';
 import { lerSessaoSupabase } from '../core/athenes_supabase_auth.js';
@@ -3555,14 +3555,36 @@ export class EstudoArtigosView {
     else if (!this.artigoAberto && houveMudancaCatalogo) this.atualizarCatalogoSeLivre(true);
     if (!silencioso) {
       if (!itens || itens.length === 0) {
-        alert(
-          `Conexão ativa com sua conta Zotero (${this.zoteroClient.username || 'User'} · ID #${this.zoteroClient.userId || 'OK'}).\n\n` +
-          `A nuvem online do Zotero (zotero.org) retornou 0 itens para esta conta.\n` +
-          `• Se os seus artigos estão no Zotero Desktop do seu computador, clique no ícone redondo verde "Sincronizar com zotero.org" no canto superior direito do Zotero Desktop.\n` +
-          `• Ou use o botão "Importar .bib" no topo para carregar sua coleção instantaneamente!`
-        );
+        mostrarDialogoAviso({
+          tipo: 'info',
+          titulo: 'Biblioteca Zotero conectada (0 itens)',
+          mensagem: `Conexão ativa com ${this.zoteroClient.username || 'sua conta'} (ID #${this.zoteroClient.userId || 'OK'}), mas a nuvem online do Zotero (zotero.org) retornou 0 itens.`,
+          itens: [
+            'Se os seus artigos estão no Zotero Desktop, clique no ícone redondo verde "Sincronizar com zotero.org" no canto superior direito do programa.',
+            'Ou use o botão "Importar .bib" no topo para carregar sua coleção instantaneamente.'
+          ],
+          rotuloBotao: 'Entendi'
+        });
       } else {
-        alert(`Sincronização Zotero concluída! ${novos} novo(s) artigo(s) trazido(s)${removidos?.length ? `, ${removidos.length} excluído(s) removido(s)` : ''} (${itens.length} itens lidos).`);
+        const chips = [
+          { texto: `${itens.length} ${itens.length === 1 ? 'item lido' : 'itens lidos'}`, destaque: false },
+          novos > 0
+            ? { texto: `+${novos} ${novos === 1 ? 'novo artigo' : 'novos artigos'}`, destaque: true }
+            : { texto: 'Biblioteca já atualizada', destaque: true }
+        ];
+        if (removidos?.length) {
+          chips.push({ texto: `${removidos.length} ${removidos.length === 1 ? 'removido' : 'removidos'}`, destaque: false });
+        }
+        const detalhe = novos > 0
+          ? `Sua biblioteca foi atualizada com ${novos} ${novos === 1 ? 'nova referência' : 'novas referências'} do Zotero.`
+          : 'Nenhuma referência nova encontrada — sua estante já está sincronizada com o Zotero.';
+        mostrarAviso(detalhe, {
+          tipo: 'sucesso',
+          titulo: 'Sincronização Zotero concluída',
+          chips,
+          ms: 6500,
+          forcar: true
+        });
       }
     }
   }
