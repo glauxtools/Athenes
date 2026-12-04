@@ -36,6 +36,15 @@ const MIME_TYPES = {
 const server = http.createServer((req, res) => {
   let reqPath = decodeURIComponent(req.url.split('?')[0]);
 
+  if (reqPath === '/api/cloud-config.js') {
+    const url = String(process.env.ATHENES_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const anonKey = String(process.env.ATHENES_SUPABASE_ANON_KEY || '').trim();
+    const tabela = String(process.env.ATHENES_SUPABASE_TABLE || 'documentos_athenes').trim();
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(url && anonKey ? `window.__ATHENES_CLOUD_CONFIG__=${JSON.stringify({ url, anonKey, tabela })};` : '/* default cloud config */');
+    return;
+  }
+
   if (reqPath === '/api/traduzir-referencia') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');

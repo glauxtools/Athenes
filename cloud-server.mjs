@@ -40,8 +40,19 @@ async function appInfo(req,res) {
   return res.json({...info,tamanhoBytes:file.size,tamanhoFormatado:`${(file.size/1024/1024).toFixed(1)} MB`,atualizadoEm:file.mtime.toISOString(),downloadUrl:'/athenes.apk'});
 }
 const appDownload=(req,res)=>['GET','HEAD'].includes(req.method)?res.redirect(302,'/athenes.apk'):res.status(405).json({erro:'Método não permitido.'});
+function cloudConfigScript(req,res) {
+  if(!['GET','HEAD'].includes(req.method))return res.status(405).end();
+  res.setHeader('Content-Type','text/javascript; charset=utf-8');
+  res.setHeader('Cache-Control','no-store');
+  const url=String(process.env.ATHENES_SUPABASE_URL||'').trim().replace(/\/+$/,'');
+  const anonKey=String(process.env.ATHENES_SUPABASE_ANON_KEY||'').trim();
+  const tabela=String(process.env.ATHENES_SUPABASE_TABLE||'documentos_athenes').trim();
+  const payload=url&&anonKey?`window.__ATHENES_CLOUD_CONFIG__=${JSON.stringify({url,anonKey,tabela})};`:'/* default cloud config */';
+  return res.status(200).send(req.method==='HEAD'?'':payload);
+}
 const routes = { '/api/pdf-aberto':limitPdfRequests(pdf), '/api/traduzir-referencia':translationRoute,
   '/api/v1/app/info':appInfo, '/api/v1/app/download':appDownload,
+  '/api/cloud-config.js':cloudConfigScript,
   '/api/health':(req,res)=>res.status(200).json({ok:true}) };
 export const isPublicPath = path => ['/index.html','/oauth_callback.html','/manifest.json','/sw.js','/version.json','/athenes.apk'].includes(path) ||
   (/^\/(src|temas)\/[a-zA-Z0-9_./ -]+\.(js|css|svg|png|jpe?g|webp|json|woff2?|ttf|pdf|geojson)$/.test(path) && !path.startsWith('/src/server/'));

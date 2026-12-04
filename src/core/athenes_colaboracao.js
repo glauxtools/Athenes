@@ -321,16 +321,25 @@ function percorrerBlocosDeTexto(doc, callback) {
    ========================================================================== */
 
 export function obterConfigSupabase() {
+  const servidor = globalThis.__ATHENES_CLOUD_CONFIG__;
+  const base = servidor?.url && servidor?.anonKey
+    ? {
+        ...SUPABASE_CONFIG_PADRAO,
+        url: String(servidor.url).replace(/\/+$/, ''),
+        anonKey: String(servidor.anonKey),
+        tabela: servidor.tabela || SUPABASE_CONFIG_PADRAO.tabela
+      }
+    : SUPABASE_CONFIG_PADRAO;
   try {
     if (typeof localStorage !== 'undefined') {
       const custom = localStorage.getItem('athenes_supabase_config');
       if (custom) {
         const parsed = JSON.parse(custom);
-        if (parsed.url && parsed.anonKey) return { ...SUPABASE_CONFIG_PADRAO, ...parsed };
+        if (parsed.url && parsed.anonKey) return { ...base, ...parsed };
       }
     }
   } catch (_) {}
-  return SUPABASE_CONFIG_PADRAO;
+  return base;
 }
 
 /**
