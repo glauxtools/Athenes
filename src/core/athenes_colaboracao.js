@@ -335,7 +335,8 @@ export function obterConfigSupabase() {
       const custom = localStorage.getItem('athenes_supabase_config');
       if (custom) {
         const parsed = JSON.parse(custom);
-        if (parsed.url && parsed.anonKey) return { ...base, ...parsed };
+        const ehLegado = servidor?.url && String(parsed.url || '').includes('xizxdtaxgvouopkqdbie.supabase.co');
+        if (parsed.url && parsed.anonKey && !ehLegado) return { ...base, ...parsed };
       }
     }
   } catch (_) {}
