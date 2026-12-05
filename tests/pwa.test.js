@@ -36,6 +36,7 @@ test('PWA: Service Worker sw.js e index.html registram suporte offline e instala
   assert.equal(swContent.includes('install'), true);
   assert.equal(swContent.includes('activate'), true);
   assert.equal(swContent.includes('fetch'), true);
+  assert.doesNotMatch(swContent, /Ã[ -¿]|â€/, 'sw.js não pode ter acentuação corrompida (UTF-8 lido como Windows-1252)');
 
   const indexHtml = fs.readFileSync(path.resolve('index.html'), 'utf8');
   assert.equal(indexHtml.includes('rel="manifest"'), true, 'index.html deve referenciar manifest.json');

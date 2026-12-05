@@ -54,7 +54,7 @@ const routes = { '/api/pdf-aberto':limitPdfRequests(pdf), '/api/traduzir-referen
   '/api/v1/app/info':appInfo, '/api/v1/app/download':appDownload,
   '/api/cloud-config.js':cloudConfigScript,
   '/api/health':(req,res)=>res.status(200).json({ok:true}) };
-export const isPublicPath = path => ['/index.html','/oauth_callback.html','/manifest.json','/sw.js','/version.json','/athenes.apk'].includes(path) ||
+export const isPublicPath = path => ['/index.html','/oauth_callback.html','/sobre.html','/privacidade.html','/manifest.json','/sw.js','/version.json','/athenes.apk'].includes(path) ||
   (/^\/(src|temas)\/[a-zA-Z0-9_./ -]+\.(js|css|svg|png|jpe?g|webp|json|woff2?|ttf|pdf|geojson)$/.test(path) && !path.startsWith('/src/server/'));
 export const createCloudServer = options => createAppHost({root:import.meta.dirname,route:url=>routes[url.pathname],isPublicPath,publicOrigin:process.env.APP_PUBLIC_URL,maxBodyBytes:30000,...options});
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

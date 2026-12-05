@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Athenes â€” Service Worker PWA (Progressive Web App).
+ * Athenes — Service Worker PWA (Progressive Web App).
  * Permite instalar a interface no navegador, tablet e celular, funcionando com suporte offline.
  */
 
-const CACHE_NAME = 'athenes-pwa-v106';
+const CACHE_NAME = 'athenes-pwa-v107';
 
 const ASSETS_CANONICOS = [
   './',
@@ -66,7 +66,7 @@ const ASSETS_CANONICOS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // PrÃ©-carrega recursos essenciais tolerando falha pontual
+      // Pré-carrega recursos essenciais tolerando falha pontual
       for (const asset of ASSETS_CANONICOS) {
         try {
           await cache.add(asset);
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // NÃ£o intercepta chamadas de nuvem (Google Drive, Supabase, Zotero API, CDNs externas) nem rotas da API local
+  // Não intercepta chamadas de nuvem (Google Drive, Supabase, Zotero API, CDNs externas) nem rotas da API local
   if (
     url.origin !== self.location.origin ||
     url.hostname.includes('googleapis.com') ||
@@ -105,7 +105,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // EstratÃ©gia Network-First com Fallback no Cache para arquivos locais
+  // Estratégia Network-First com Fallback no Cache para arquivos locais
   event.respondWith(
     fetch(req)
       .then((networkRes) => {
@@ -121,13 +121,13 @@ self.addEventListener('fetch', (event) => {
         const cachedRes = await caches.match(req);
         if (cachedRes) return cachedRes;
 
-        // Se for navegaÃ§Ã£o de pÃ¡gina e estiver offline, entrega o index.html
+        // Se for navegação de página e estiver offline, entrega o index.html
         if (req.mode === 'navigate') {
           const indexFallback = await caches.match('./index.html') || await caches.match('/');
           if (indexFallback) return indexFallback;
         }
 
-        return new Response('Offline â€” Athenes estÃ¡ offline e o recurso solicitado nÃ£o estÃ¡ em cache.', {
+        return new Response('Offline — Athenes está offline e o recurso solicitado não está em cache.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });

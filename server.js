@@ -33,8 +33,22 @@ const MIME_TYPES = {
   '.apk': 'application/vnd.android.package-archive'
 };
 
-const server = http.createServer((req, res) => {
-  let reqPath = decodeURIComponent(req.url.split('?')[0]);
+export const server = http.createServer((req, res) => {
+  let reqPath;
+  try {
+    reqPath = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Endereço inválido');
+    return;
+  }
+
+  // Segurança: nada de pastas ou arquivos ocultos (.git, .claude, .env) nem segmentos "..".
+  if (reqPath.includes('\0') || reqPath.split(/[\\/]/).some(parte => parte.startsWith('.'))) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('404 — Arquivo não encontrado');
+    return;
+  }
 
   if (reqPath === '/api/cloud-config.js') {
     const url = String(process.env.ATHENES_SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -98,7 +112,7 @@ const server = http.createServer((req, res) => {
       tamanhoFormatado: '10.5 MB',
       atualizadoEm: new Date().toISOString(),
       downloadUrl: '/athenes.apk',
-      downloadUrlFallback: 'https://raw.githubusercontent.com/jeffersonfreireribeiro-hash/Athenes/main/athenes.apk',
+      downloadUrlFallback: 'https://raw.githubusercontent.com/glauxtools/Athenes/main/athenes.apk',
       notas: 'Detecção de caneta S-Pen e rejeição de palma alocada nas Configurações, barra superior compacta com ícones SVG expressivos e layout de leitura limpo.'
     };
 
@@ -130,10 +144,10 @@ const server = http.createServer((req, res) => {
 
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
 
-  const filePath = path.join(__dirname, reqPath);
+  const filePath = path.resolve(__dirname, '.' + reqPath);
 
-  // Segurança: impede path traversal fora da raiz
-  if (!filePath.startsWith(__dirname)) {
+  // Segurança: impede path traversal fora da raiz (inclusive pastas vizinhas como "Athenes-x")
+  if (!filePath.startsWith(__dirname + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('Acesso negado');
     return;
@@ -171,6 +185,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Athenes disponível localmente em: http://127.0.0.1:${PORT}`);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  server.listen(PORT, () => {
+    console.log(`Athenes disponível localmente em: http://127.0.0.1:${PORT}`);
+  });
+}
