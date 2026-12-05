@@ -37,7 +37,8 @@ import { svgIcone } from './athenes_icones.js';
 import {PainelConexoes,construirListaPastasRelacoes} from './athenes_painel_conexoes.js';
 import {registrosReferencias,CAMPOS_RELACOES,camposRelacoesComVariaveis,inserirFiguraRelacoes} from '../core/athenes_relacoes.js';
 import * as documentosRelacoes from '../core/athenes_repositorio.js';
-import { aplicarEspelhoZotero, aplicarColecoesZoteroAosArtigos, descartarColecoesQueSairamDoZotero, escolherEspelhoZotero, artigoEstaNaPasta, artigoEstaNasPastas, remapearPastasDosArtigos, resolverAliasPasta } from '../core/athenes_zotero_pastas.js';
+import { aplicarEspelhoZotero, aplicarColecoesZoteroAosArtigos, descartarColecoesQueSairamDoZotero, escolherEspelhoZotero, artigoEstaNaPasta, artigoEstaNasPastas, remapearPastasDosArtigos, resolverAliasPasta, coletarIdsDescendentesPasta } from '../core/athenes_zotero_pastas.js';
+import { abrirModalPanorama } from './athenes_panorama_ui.js';
 import { obterCatalogoVariaveis, registrarVariavelNoCatalogo, definirVariavelNoArtigo, removerVariavelDoArtigo, normalizarMapaVariaveis, slugVariavel } from '../core/athenes_variaveis_referencia.js';
 import { aplicarFilhosZoteroAoArtigo } from '../core/athenes_zotero_anexos_notas.js';
 import { tokenPodeLerTodoODrive, listarConteudoDoDrive, copiarPdfDoDriveParaAthenes, ESCOPOS_COM_LEITURA } from '../core/athenes_drive_navegar.js';
@@ -271,6 +272,35 @@ export class EstudoArtigosView {
     });
     const close=()=>{panel.destroy();overlay.remove();this._fecharRelacoes=null;};this._fecharRelacoes=close;overlay.querySelector('[data-rel-close]').addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
   }
+  /** Painel "Panorama da pasta": indicadores e gráficos da pasta aberta (com subpastas). */
+  abrirPanoramaPasta() {
+    const pastasArvore = obterPastasDriveLocais();
+    const proprios = this.artigosCatalogo().filter(a => !a.compartilhadoComigo);
+    const filtro = this.pastaFiltroId || 'todas';
+    const pastaId = filtro === 'compartilhados_comigo' ? 'todas' : filtro;
+    const naPasta = pastaId === 'todas'
+      ? proprios
+      : proprios.filter(a => artigoEstaNasPastas(a, [pastaId], { pastas: pastasArvore, incluirSubpastas: true }));
+    const nodo = pastaId === 'todas' ? null : buscarPastaNaArvore(pastasArvore, pastaId);
+    const nome = nodo?.nome || (pastaId === 'todas' ? 'Todas as Bibliografias' : 'Bibliografia');
+    const caminho = pastaId === 'todas' ? nome : (registrosReferencias([{ pastasIds: [pastaId] }], { pastas: pastasArvore })[0]?.meta?.folderPaths?.[0] || nome);
+    const temSubpastas = Array.isArray(nodo?.subpastas) && nodo.subpastas.length > 0;
+    const campos = camposRelacoesComVariaveis(naPasta);
+    const uteis = new Set(['tags', 'keywords', 'folder', 'type', 'venue', 'statusLeitura', 'language']);
+    const camposFrentes = campos.filter(c => uteis.has(c.id) || c.group === 'variavel')
+      .map(c => c.id === 'folder' ? { ...c, label: 'Subpastas / coleções' } : c);
+    const primeiraVariavel = camposFrentes.find(c => c.group === 'variavel')?.id;
+    abrirModalPanorama({
+      pasta: { id: pastaId, nome, caminho },
+      registros: registrosReferencias(naPasta, { pastas: pastasArvore }),
+      todos: registrosReferencias(proprios, { pastas: pastasArvore }),
+      idsSubarvore: pastaId === 'todas' ? null : coletarIdsDescendentesPasta(pastasArvore, pastaId),
+      camposFrentes,
+      campoFrentesPadrao: primeiraVariavel || (temSubpastas ? 'folder' : 'tags'),
+      excluirFrentes: [nome]
+    });
+  }
+
   artigosCatalogo() {
     const proprios = this.artigos.filter(a => !a.compartilhadoComigo);
     return [...proprios, ...(this.artigosCompartilhados || []), ...(this.artigosGruposZotero || [])];
@@ -1043,6 +1073,7 @@ export class EstudoArtigosView {
     }
 
     const htmlBotoesAcao = `
+      <button type="button" class="ath-btn ath-btn-icone" id="athBtnPanoramaPasta" title="Panorama da pasta: indicadores e gráficos" aria-label="Panorama da pasta">${svgIcone('panorama',18)}</button>
       <button type="button" class="ath-btn ath-btn-icone" id="athBtnAnalisarRelacoes" title="Analisar relações e termos" aria-label="Analisar relações e termos">${svgIcone('grafico',18)}</button>
       ${perfilTopo ? '' : htmlBotaoZotero}
 
@@ -1331,6 +1362,7 @@ export class EstudoArtigosView {
 
     const escopoBotoes = containerHeaderAcoes || wrap;
     escopoBotoes.querySelector('#athBtnAnalisarRelacoes')?.addEventListener('click',()=>this.abrirAnaliseRelacoes());
+    escopoBotoes.querySelector('#athBtnPanoramaPasta')?.addEventListener('click',()=>this.abrirPanoramaPasta());
 
     // fica no topo da página (fora do cabeçalho da pasta): procura no documento
     (document.getElementById('athBtnConfigurarChaveZotero') || escopoBotoes.querySelector('#athBtnConfigurarChaveZotero'))?.addEventListener('click', () => {
@@ -1800,6 +1832,7 @@ export class EstudoArtigosView {
     menu.innerHTML = `
       <button type="button" data-acao="novo">${svgIcone('mais', 15)}<span>Vincular artigo & PDF</span></button>
       <button type="button" data-acao="csv">${svgIcone('exportar_csv', 15)}<span>Exportar bibliografia (CSV)</span></button>
+      <button type="button" data-acao="panorama">${svgIcone('panorama', 15)}<span>Panorama da pasta</span></button>
       <button type="button" data-acao="relacoes">${svgIcone('grafico', 15)}<span>Analisar relações e termos</span></button>
       <button type="button" data-acao="sync">${svgIcone('sincronizar', 15)}<span>Sincronizar Zotero</span></button>
       ${temFiltro ? `<hr><button type="button" data-acao="limpar-filtros">${svgIcone('fechar', 15)}<span>Limpar filtros ativos</span></button>` : ''}
@@ -1823,6 +1856,10 @@ export class EstudoArtigosView {
     menu.querySelector('[data-acao="csv"]')?.addEventListener('click', () => {
       fechar();
       this.abrirModalExportarBibliografiaCsv();
+    });
+    menu.querySelector('[data-acao="panorama"]')?.addEventListener('click', () => {
+      fechar();
+      this.abrirPanoramaPasta();
     });
     menu.querySelector('[data-acao="relacoes"]')?.addEventListener('click', () => {
       fechar();
