@@ -192,10 +192,27 @@ export function abrirModalPanorama(op) {
   });
 
   const fechar = () => { overlay.remove(); document.removeEventListener('keydown', aoTeclar); };
-  const aoTeclar = e => { if (e.key === 'Escape') fechar(); };
+  const aoTeclar = e => {
+    if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+    // Esc dentro de um campo só tira o foco dele; um segundo Esc fecha o painel.
+    const ativo = document.activeElement;
+    if (ativo && overlay.contains(ativo) && ativo.matches('input, textarea, select')) { ativo.blur(); return; }
+    fechar();
+  };
   document.addEventListener('keydown', aoTeclar);
+  // Clique no fundo só fecha se o botão foi pressionado E solto no próprio fundo
+  // (arrastar de dentro do painel para fora — p.ex. ao selecionar texto — não fecha),
+  // com o botão principal e sem texto selecionado.
+  let pressionouNoFundo = false;
+  overlay.addEventListener('pointerdown', e => { pressionouNoFundo = e.target === overlay && e.button === 0 && e.isPrimary; });
   overlay.addEventListener('click', async e => {
-    if (e.target === overlay) { fechar(); return; }
+    if (e.target === overlay) {
+      const valido = pressionouNoFundo && e.button === 0 && !String(window.getSelection?.() || '').trim();
+      pressionouNoFundo = false;
+      if (valido) fechar();
+      return;
+    }
+    pressionouNoFundo = false;
     const acao = e.target.closest('[data-pan]')?.dataset.pan;
     if (!acao) return;
     if (acao === 'fechar') fechar();
