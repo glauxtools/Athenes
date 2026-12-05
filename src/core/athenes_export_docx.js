@@ -8,6 +8,8 @@ import { normalizarAvancado, aplicarPalavrasIniciais, separarPrimeiraLetra } fro
 import { ajusteDeFragmento, aplicarEstilosDeTrecho } from './athenes_estilo_exclusivo.js';
 import { ZipBuilder } from './zip_builder.js';
 import { MM_PARA_DXA, dimensoesPapelMm } from './athenes_grid.js';
+import { docxDivisor, docxEspaco } from './athenes_divisor.js';
+import { corLinksDoDoc } from './athenes_cor_links.js';
 import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
 import { ancoraDaReferencia, nomeMarcadorWord, referenciaDoBlocoCitacao } from './athenes_citacao.js';
@@ -100,6 +102,15 @@ function rPrMarcadorNota(m = {}) {
   return `${f ? `<w:rFonts w:ascii="${f}" w:hAnsi="${f}"/>` : ''}${m.negrito ? '<w:b/>' : ''}${m.cor ? `<w:color w:val="${m.cor.replace('#', '').slice(0, 6)}"/>` : ''}${m.sobrescrito === false ? '' : '<w:vertAlign w:val="superscript"/>'}`;
 }
 
+// cor dos links do documento exportado (definida no começo de cada exportação; '' = sem destaque)
+let corLinksExportacao = '';
+function pintarRunLink(run) {
+  if (!corLinksExportacao || !run.startsWith('<w:r>')) return run;
+  const cor = `<w:color w:val="${corLinksExportacao.slice(1)}"/>`;
+  if (run.includes('<w:rPr>')) return run.replace(/<w:color [^>]*\/>/, '').replace('<w:rPr>', `<w:rPr>${cor}`);
+  return run.replace('<w:r>', `<w:r><w:rPr>${cor}</w:rPr>`);
+}
+
 function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
   const runs = [];
   if (!htmlTexto) return runs;
@@ -147,7 +158,7 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
         inicioLink = alvoLink ? runs.length : -1;
       } else if (lower.startsWith('</a')) {
         if (inicioLink >= 0 && runs.length > inicioLink) {
-          const dentro = runs.splice(inicioLink);
+          const dentro = runs.splice(inicioLink).map(r => pintarRunLink(r));
           runs.push(`<w:hyperlink w:anchor="${nomeMarcadorWord(alvoLink)}" w:history="1">${dentro.join('')}</w:hyperlink>`);
         }
         inicioLink = -1;
@@ -155,7 +166,7 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
         const css = /style="([^"]*)"/.exec(token)?.[1] || '';
         destaque = {
           negrito: /font-weight:\s*([6-9]00)/.test(css), italico: /font-style:\s*italic/.test(css),
-          caixaAlta: /text-transform:\s*uppercase/.test(css), cor: /(?:^|;)\s*color:\s*#([0-9a-fA-F]{6})/.exec(css)?.[1] || ''
+          caixaAlta: /text-transform:\s*uppercase/.test(css), versalete: /font-variant:\s*small-caps/.test(css), cor: /(?:^|;)\s*color:\s*#([0-9a-fA-F]{6})/.exec(css)?.[1] || ''
         };
       } else if (lower.startsWith('</span') && destaque) {
         destaque = null;
@@ -175,6 +186,7 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
           if (negrito || destaque?.negrito) rPr.push('<w:b/>');
           if (italico || destaque?.italico) rPr.push('<w:i/>');
           if (destaque?.caixaAlta) rPr.push('<w:caps/>');
+          if (destaque?.versalete && !destaque?.caixaAlta) rPr.push('<w:smallCaps/>');
           if (destaque?.cor) rPr.push(`<w:color w:val="${destaque.cor}"/>`);
           if (sublinhado) rPr.push('<w:u w:val="single"/>');
 
@@ -418,6 +430,7 @@ function desenhoInlineDocx({ id, relId, svgRelId, cx, cy, alt, moldura }) {
 export async function exportarParaDocx(documento, opcoes = {}) {
   // Sugestões pendentes saem como "proposta aceita", sem marcações <ins>/<del> cruas no Word
   documento = documentoComSugestoesResolvidas(documento, 'aceitar');
+  corLinksExportacao = corLinksDoDoc(documento);
   recalcularNumeracaoAutomatica(documento); // legendas com o separador escolhido
   const mestrasMapDoc = new Map((documento.mestras || documento.modelosPagina || []).map(m => [m.id, m]));
   const hfCtx = { partes: [], midias: [], contParte: 0, contMidia: 0 };
@@ -773,6 +786,9 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         continue;
       }
 
+      if (b.tipo === 'divisor') { bodyXmlParts.push(docxDivisor(b)); continue; }
+      if (b.tipo === 'espaco') { bodyXmlParts.push(docxEspaco(b)); continue; }
+
       if (b.tipo === 'titulo') {
         const nivel = nivelDe(b);
         const estiloId = `Heading${nivel}`;
@@ -889,7 +905,8 @@ export async function exportarParaDocx(documento, opcoes = {}) {
       } else if (b.tipo === 'figura') {
         const jcFig = ({ esquerda: 'left', direita: 'right' })[b.alinhamento_bloco] || 'center';
         const titFig = b.mostrar_titulo !== false ? obterTituloCompletoComNumeracao(b) : '';
-        if (titFig) {
+        const titFigEmbaixo = b.posicao_titulo === 'base'; // revistas: "Fig. 1." embaixo da imagem
+        if (titFig && !titFigEmbaixo) {
           bodyXmlParts.push(`<w:p><w:pPr><w:pStyle w:val="Legenda"/><w:keepNext/><w:jc w:val="${jcFig}"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t>${escaparXml(titFig)}</w:t></w:r></w:p>`);
         }
         // imagens e figuras por código (SVG/Mermaid/gráfico → PNG + svgBlip; HTML → PNG) no layout do subgrid
@@ -972,6 +989,9 @@ export async function exportarParaDocx(documento, opcoes = {}) {
           for (let i = 0; i < celulasFig.length; i += colunas) linhasT.push(celulasFig.slice(i, i + colunas));
           const wDxa = Math.floor(larguraCelEmu / 635);
           bodyXmlParts.push(`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="${jcFig}"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array.from({ length: colunas }, () => `<w:gridCol w:w="${wDxa}"/>`).join('')}</w:tblGrid>${linhasT.map(l => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${Array.from({ length: colunas }, (_, k) => `<w:tc><w:tcPr><w:tcW w:w="${wDxa}" w:type="dxa"/></w:tcPr>${l[k]?.xml || '<w:p/>'}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`);
+        }
+        if (titFig && titFigEmbaixo) {
+          bodyXmlParts.push(`<w:p><w:pPr><w:pStyle w:val="Legenda"/><w:spacing w:before="60"/><w:jc w:val="${jcFig}"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="20"/></w:rPr><w:t>${escaparXml(titFig)}</w:t></w:r></w:p>`);
         }
         if (b.mostrar_legenda !== false && b.legenda_geral) {
           bodyXmlParts.push(`<w:p><w:pPr><w:jc w:val="${jcFig}"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>${escaparXml(String(b.legenda_geral).replace(/<[^>]+>/g, ''))}</w:t></w:r></w:p>`);

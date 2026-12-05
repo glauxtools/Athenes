@@ -8,6 +8,7 @@
  * - Prompt mestre para IAs analisarem documentos externos e gerarem o tema correspondente
  */
 
+import { normalizarCorLinks } from './athenes_cor_links.js';
 import { criarEstilosPadrao, FONTES_SISTEMA } from './athenes_estilos.js';
 import { sanitizarEstiloAvancado } from './athenes_estilo_avancado.js';
 import { templatesParaPacote, importarTemplatesDoPacote } from './athenes_templates.js';
@@ -88,6 +89,8 @@ export function exportarPacoteEstilo(documento, opcoes = {}) {
       // sumário (tipografia por nível, preenchimento) e numeração decimal das seções
       ...(configSumarioDoDocumento(documento) ? { sumario: normalizarConfigSumario(configSumarioDoDocumento(documento)) } : {}),
       ...(documento.numeracao_secoes ? { numeracao_secoes: normalizarNumeracaoSecoes(documento.numeracao_secoes) } : {}),
+      // cor das citações linkadas e dos links (revistas Elsevier: azul)
+      ...(normalizarCorLinks(documento.cor_links) ? { cor_links: normalizarCorLinks(documento.cor_links) } : {}),
       // "Mestre A nas páginas 1–3; Mestre B da 4 em diante"
       ...(Array.isArray(documento.atribuicoes_mestra) && documento.atribuicoes_mestra.length ? { atribuicoes_mestra: normalizarRegrasMestra(documento.atribuicoes_mestra) } : {})
     },
@@ -270,6 +273,7 @@ export function validarPacoteEstilo(conteudo) {
         ? { sumario: normalizarConfigSumario(obj.configuracaoGlobal.sumario) } : {}),
       ...(obj.configuracaoGlobal?.numeracao_secoes && typeof obj.configuracaoGlobal.numeracao_secoes === 'object'
         ? { numeracao_secoes: normalizarNumeracaoSecoes(obj.configuracaoGlobal.numeracao_secoes) } : {}),
+      ...(normalizarCorLinks(obj.configuracaoGlobal?.cor_links) ? { cor_links: normalizarCorLinks(obj.configuracaoGlobal.cor_links) } : {}),
       ...(Array.isArray(obj.configuracaoGlobal?.atribuicoes_mestra)
         ? { atribuicoes_mestra: normalizarRegrasMestra(obj.configuracaoGlobal.atribuicoes_mestra) } : {})
     },
@@ -364,6 +368,7 @@ export function aplicarPacoteEstilo(documento, pacote, opcoes = {}) {
     if (aplicarNosBlocosExistentes) for (const sec of documento.secoes || []) for (const b of sec.blocos || []) if (b.tipo === 'sumario') delete b.sumario_config;
   }
   if (p.configuracaoGlobal?.numeracao_secoes) documento.numeracao_secoes = JSON.parse(JSON.stringify(p.configuracaoGlobal.numeracao_secoes));
+  if (p.configuracaoGlobal && 'cor_links' in p.configuracaoGlobal) { const c = normalizarCorLinks(p.configuracaoGlobal.cor_links); if (c) documento.cor_links = c; else delete documento.cor_links; }
 
   // fontes do tema: entram como declaradas (a interface baixa as que faltam); o seletor já as mostra
   if (Array.isArray(p.fontes) && p.fontes.length) {
@@ -471,6 +476,7 @@ INSTRUÇÕES DE ANÁLISE:
    - O Athenes é guiado SÓ por estilos de texto: toda fonte, cor, alinhamento, entrelinha, espaço, recuo, fundo, borda e marcador deve estar num estilo (nunca em blocos ou trechos avulsos); negrito/itálico/sublinhado pontuais NÃO existem, crie um estilo se o formato se repete.
    - Fontes fora da lista padrão: use a família do catálogo Google Fonts/Fontsource (ex.: "Montserrat", "EB Garamond") com "fonte": "fonte_<nome_em_minusculas_com_underscore>" no estilo (ex.: "fonte_eb_garamond") e declare cada uma em "fontes": [{ "id": "fonte_eb_garamond", "nome": "EB Garamond", "origem": "catalogo", "catalogoId": "eb-garamond", "categoria": "serif" | "sans-serif" | "monospace" }] (raiz do JSON). O Athenes baixa a família inteira (regular, itálico, semibold, bold) ao importar o tema.
    - Identifique também recuos persistentes do parágrafo: "recuo_esquerdo_mm", "recuo_direito_mm" (mm) e "recuo_deslocado_mm" (recuo francês/hanging).
+   - Versalete (maiúsculas pequenas, como "ARTICLE INFO" e "ABSTRACT" das revistas Elsevier): "versalete": true no estilo (combine com "espacamento_letras_em" para o espaçado). Não confunda com "caixa_alta" (maiúsculas inteiras).
    - ESTILOS DE PARÁGRAFO AVANÇADOS (opcional, só quando o documento realmente os usa): adicione ao estilo o objeto "avancado" com apenas os grupos presentes:
      "avancado": {
        "barra_lateral": { "ativa": true, "lado": "esquerda"|"direita", "largura_pt": 0.5-24, "cor": "#hex", "distancia_mm": 0-20, "estilo": "solida"|"tracejada"|"pontilhada" },   // faixa vertical ao lado de citações/destaques
@@ -530,7 +536,12 @@ INSTRUÇÕES DE ANÁLISE:
    - Notas de rodapé ("configuracaoGlobal.notas_rodape"): "marcador" ("numerico" | "alfabetico" | "simbolos"), "formato" ("simples" 1 | "colchetes" [1] | "parenteses" (1) | "parentese_direito" 1) | "ponto" 1.), "reiniciar", "fonte", "tamanho_pt", "entrelinha", "cor" (texto da nota) e o estilo do número em "marcador_texto" (no corpo do texto) e "marcador_nota" (no rodapé): { "fonte" (id, "" = a do texto), "cor" (#RRGGBB, "" = a do texto), "negrito", "sobrescrito" }.
    - Número automático das fórmulas ("configuracaoGlobal.formato_numero_formula"): "parenteses" (1) | "capitulo" (2.1, reinicia a cada título de nível 1) | "colchetes" [1] | "simples" 1 | "eq" Eq. (1). O número nunca é digitado: o Athenes o calcula.
    - Títulos em N níveis ("nivel" 1 a 9; estilos "titulo1" a "titulo6", os níveis 7+ usam "titulo6") e numeração decimal progressiva
-     ("configuracaoGlobal.numeracao_secoes": { "ativa", "separador": "." | "-" | "", "ate_nivel" (1-9), "iniciar_em" }), ex.: 1, 1.1, 1.1.1, 1.1.1.1.
+     ("configuracaoGlobal.numeracao_secoes": { "ativa", "separador": "." | "-" | "", "ate_nivel" (1-9), "iniciar_em", "ponto_final" (bool) }), ex.: 1, 1.1, 1.1.1, 1.1.1.1;
+     com "ponto_final": true sai 1., 1.1., 1.1.1. (padrão das revistas Elsevier/Springer).
+   - Cor das citações linkadas e dos links ("configuracaoGlobal.cor_links"): "#RRGGBB" (revistas Elsevier usam azul, ex.: "#1F6FB2") ou omita para deixá-los na cor do texto.
+   - Fios horizontais (bloco "divisor" em "modelos_blocos"): "estilo_linha" ("solida" | "tracejada" | "pontilhada" | "dupla"), "espessura_pt" (0,25–12; 0,5 fio fino, 2–3 fio grosso do cabeçalho da revista), "cor", "largura_pct", "alinhamento_linha" ("esquerda" | "centro" | "direita"), "espaco_antes_pt", "espaco_depois_pt".
+   - Folha de revista: mestra com "formato": "Personalizado" e "dimensoes_personalizadas": { "w_mm", "h_mm" } (ex.: 165 × 240 mm nas revistas antigas da Elsevier); o PDF sai exatamente nesse tamanho.
+   - Legendas de figura embaixo da imagem (padrão das revistas: "Fig. 1. Título"): "layout_padrao_figuras.figura.posicao_titulo": "base" (ou "topo", padrão ABNT).
    - Sumário ("configuracaoGlobal.sumario"): "profundidade_max" (1-9); "titulo": { "texto", "alinhamento": "esquerda" | "centro" | "direita" };
      "preenchimento": { "tipo": "pontos" | "tracos" | "linha" | "nenhum", "cor", "espessura_pt", "densidade": "denso" | "normal" | "aberto" };
      "niveis": { "1": {...}, "2": {...}, ... "9": {...} } com, por nível: "mostrar_pagina" (bool), "recuo_mm", "transformacao" ("none" | "uppercase" | "lowercase" | "capitalize"),

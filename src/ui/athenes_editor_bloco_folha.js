@@ -3,6 +3,7 @@
  * Athenes — Editor: desenho de cada bloco na folha (título, parágrafo, citação, figura, tabela, fórmula…).
  * Métodos do EditorView (usam `this`); são acrescentados ao prototype em athenes_editor.js.
  */
+import { cssDivisor, alturaEspacoPt } from '../core/athenes_divisor.js';
 import { estiloParaCss } from '../core/athenes_estilos.js';
 import { modeloDaPagina, rotuloDaFigura, resolverReferenciasCruzadas, gerarCssMolduraBloco, removerPrefixoNumeracaoTitulo, obterTextoPuroTitulo, obterPrefixoNumeracao } from '../core/athenes_documento.js';
 import { svgIcone } from './athenes_icones.js';
@@ -556,16 +557,15 @@ export const metodosBlocoNaFolha = {
     // 9. DIVISOR
     else if (b.tipo === 'divisor') {
       const hr = document.createElement('hr');
-      hr.style.border = 'none';
-      hr.style.borderTop = '1px solid #CBD5E1';
-      hr.style.margin = '8px 0';
+      hr.className = 'ath-divisor';
+      hr.style.cssText = cssDivisor(b);
       el.appendChild(hr);
     }
 
     // 10. ESPAÇAMENTO
     else if (b.tipo === 'espaco') {
       const sp = document.createElement('div');
-      sp.style.height = `${b.altura_pt || 24}px`;
+      sp.style.height = `${alturaEspacoPt(b)}pt`;
       el.appendChild(sp);
     }
 

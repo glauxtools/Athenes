@@ -616,6 +616,7 @@ export function estiloParaCssTipografia(estilo) {
   ];
   if (estilo.italico) p.push('font-style: italic');
   if (estilo.caixa_alta) p.push('text-transform: uppercase');
+  if (estilo.versalete) p.push('font-variant: small-caps'); // versalete: "Abstract" → Aʙsᴛʀᴀᴄᴛ (títulos de revista)
   if (estilo.espacamento_letras_em) p.push(`letter-spacing: ${estilo.espacamento_letras_em}em`);
   if (estilo.espacamento_palavras_em) p.push(`word-spacing: ${estilo.espacamento_palavras_em}em`);
   return p.join('; ') + ';';
@@ -667,6 +668,7 @@ export function estiloParaCss(estilo, fontesDisponiveis = FONTES_SISTEMA) {
   if (estilo.italico) props.push('font-style: italic;');
   if (estilo.sublinhado) props.push('text-decoration: underline;');
   if (estilo.caixa_alta) props.push('text-transform: uppercase;');
+  if (estilo.versalete) props.push('font-variant: small-caps;');
 
     // Alinhamento
   if (estilo.alinhamento === 'centro') {

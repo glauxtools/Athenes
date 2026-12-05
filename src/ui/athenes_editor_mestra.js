@@ -7,6 +7,7 @@
  * com manipulação interativa e prévia fiel em tempo real.
  */
 
+import { chaveFormatoPapel, dimensoesPapelMm, FORMATOS_PAPEL } from '../core/athenes_grid.js';
 import { svgIcone } from './athenes_icones.js';
 import { lerImagemComprimida } from './athenes_imagem_util.js';
 import { mostrarAviso } from './athenes_aviso.js';
@@ -107,11 +108,20 @@ export class ModalEditorMestra {
             <div class="ath-linha2" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
               <label style="font:700 12px var(--glx-font);">Formato da Folha
                 <select id="athMestraFormato" class="glx-select" style="width:100%; margin-top:4px;">
-                  <option value="a4" ${this.rascunho.formato === 'a4' ? 'selected' : ''}>A4 (210 × 297 mm)</option>
-                  <option value="carta" ${this.rascunho.formato === 'carta' ? 'selected' : ''}>Carta (216 × 279 mm)</option>
-                  <option value="a3" ${this.rascunho.formato === 'a3' ? 'selected' : ''}>A3 (297 × 420 mm)</option>
+                  ${(() => { const f = chaveFormatoPapel(this.rascunho.formato); return [
+                    ['A4', 'A4 (210 × 297 mm)'], ['Letter', 'Carta (216 × 279 mm)'], ['A3', 'A3 (297 × 420 mm)'],
+                    ['Executive', 'Executivo (184 × 267 mm)'], ['Personalizado', 'Personalizado (revista, livro…)']
+                  ].map(([v, t]) => `<option value="${v}" ${f === v ? 'selected' : ''}>${t}</option>`).join(''); })()}
                 </select>
               </label>
+              <div id="athMestraBoxPersonalizado" style="grid-column:1 / -1; display:${chaveFormatoPapel(this.rascunho.formato) === 'Personalizado' ? 'grid' : 'none'}; grid-template-columns:1fr 1fr; gap:10px;">
+                <label style="font-size:11px; color:var(--glx-muted);">Largura (mm)
+                  <input type="number" id="athMestraLarguraMm" class="glx-input" style="width:100%; padding:4px 6px;" min="50" max="1200" step="0.1" value="${this.rascunho.dimensoes_personalizadas?.w_mm || 165}">
+                </label>
+                <label style="font-size:11px; color:var(--glx-muted);">Altura (mm)
+                  <input type="number" id="athMestraAlturaMm" class="glx-input" style="width:100%; padding:4px 6px;" min="50" max="1200" step="0.1" value="${this.rascunho.dimensoes_personalizadas?.h_mm || 240}">
+                </label>
+              </div>
               <label style="font:700 12px var(--glx-font);">Orientação
                 <select id="athMestraOrientacao" class="glx-select" style="width:100%; margin-top:4px;">
                   <option value="retrato" ${this.rascunho.orientacao === 'retrato' ? 'selected' : ''}>Retrato (Vertical)</option>
@@ -656,10 +666,20 @@ export class ModalEditorMestra {
     });
 
     // Formato e Orientação
+    const lerDimensoesPers = () => {
+      const w = Number(modal.querySelector('#athMestraLarguraMm')?.value) || 165;
+      const h = Number(modal.querySelector('#athMestraAlturaMm')?.value) || 240;
+      this.rascunho.dimensoes_personalizadas = { w_mm: Math.min(1200, Math.max(50, w)), h_mm: Math.min(1200, Math.max(50, h)) };
+    };
     modal.querySelector('#athMestraFormato').addEventListener('change', e => {
       this.rascunho.formato = e.target.value;
+      const pers = e.target.value === 'Personalizado';
+      const box = modal.querySelector('#athMestraBoxPersonalizado');
+      if (box) box.style.display = pers ? 'grid' : 'none';
+      if (pers) lerDimensoesPers();
       this.atualizarPreviaVisual();
     });
+    ['#athMestraLarguraMm', '#athMestraAlturaMm'].forEach(sel => modal.querySelector(sel)?.addEventListener('input', () => { lerDimensoesPers(); this.atualizarPreviaVisual(); }));
     modal.querySelector('#athMestraOrientacao').addEventListener('change', e => {
       this.rascunho.orientacao = e.target.value;
       this.atualizarPreviaVisual();
@@ -864,13 +884,13 @@ export class ModalEditorMestra {
 
     const r = this.rascunho;
     const paisagem = r.orientacao === 'paisagem';
-    const larguraMm = paisagem ? 297 : 210;
-    const alturaMm = paisagem ? 210 : 297;
+    const chave = chaveFormatoPapel(r.formato);
+    const { largura_mm: larguraMm, altura_mm: alturaMm } = dimensoesPapelMm(chave, r.orientacao, r.dimensoes_personalizadas);
 
-    dimRotulo.textContent = `${r.formato?.toUpperCase() || 'A4'} ${paisagem ? 'Paisagem' : 'Retrato'} (${larguraMm} × ${alturaMm} mm)`;
+    dimRotulo.textContent = `${FORMATOS_PAPEL[chave]?.nome || chave} ${paisagem ? 'Paisagem' : 'Retrato'} (${Math.round(larguraMm * 10) / 10} × ${Math.round(alturaMm * 10) / 10} mm)`;
 
-    // Escala para caber perfeitamente na visualização
-    const escala = 1.05;
+    // Escala para caber perfeitamente na visualização (folhas grandes encolhem)
+    const escala = 1.05 * Math.min(1, 312 / Math.max(larguraMm, alturaMm));
     const larguraPx = larguraMm * escala;
     const alturaPx = alturaMm * escala;
 

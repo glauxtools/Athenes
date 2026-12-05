@@ -9,6 +9,7 @@
  * - Inserção de referências cruzadas e citações Zotero
  */
 
+import { COR_LINKS_SUGERIDAS, normalizarCorLinks } from '../core/athenes_cor_links.js';
 import { contarUsoDoEstilo, excluirEstilo } from '../core/athenes_estilos.js';
 import { secaoAvancadaHtml, ligarCamposAvancados, gravarRascunhoNoEstilo } from './athenes_editor_estilo_modal.js';
 import { ptParaMm, mmParaPt, FONTES_SISTEMA, PESOS_FONTE, estiloParaCss, alinhamentoCss, ALINHAMENTOS } from '../core/athenes_estilos.js';
@@ -1328,18 +1329,37 @@ export class PainelPropriedades {
             <option value="dupla" ${b.estilo_linha === 'dupla' ? 'selected' : ''}>Linha Dupla Editorial</option>
           </select>
         </label>
+        <label>Espessura do fio (pt) <small>0,5 = fio fino de revista · 2–3 = fio grosso de cabeçalho</small>
+          <input type="number" id="rmDivisorEspessura" min="0.25" max="12" step="0.25" value="${b.espessura_pt ?? 0.75}">
+        </label>
+        <label>Cor do fio
+          <input type="color" id="rmDivisorCor" value="${/^#[0-9a-f]{6}$/i.test(b.cor || '') ? b.cor : '#CBD5E1'}">
+        </label>
+        <label>Largura (% da coluna)
+          <input type="number" id="rmDivisorLargura" min="5" max="100" step="1" value="${b.largura_pct ?? 100}">
+        </label>
+        <label>Alinhamento do fio
+          <select id="rmDivisorAlinhamento" class="glx-select">
+            <option value="esquerda" ${(b.alinhamento_linha || 'esquerda') === 'esquerda' ? 'selected' : ''}>À esquerda</option>
+            <option value="centro" ${b.alinhamento_linha === 'centro' ? 'selected' : ''}>Centralizado</option>
+            <option value="direita" ${b.alinhamento_linha === 'direita' ? 'selected' : ''}>À direita</option>
+          </select>
+        </label>
+        <label>Espaço Antes (mm)
+          <input type="number" id="rmDivisorEspacoAntes" min="0" max="40" step="0.5" value="${ptParaMm(b.espaco_antes_pt ?? 6)}">
+        </label>
         <label>Espaço Depois (mm)
-          <input type="number" id="rmDivisorEspaco" min="0" max="40" step="0.5" value="${ptParaMm(b.espaco_depois_pt ?? 8)}">
+          <input type="number" id="rmDivisorEspaco" min="0" max="40" step="0.5" value="${ptParaMm(b.espaco_depois_pt ?? 6)}">
         </label>
       `;
-      box.querySelector('#rmDivisorEstilo')?.addEventListener('change', e => {
-        b.estilo_linha = e.target.value;
-        this.notificarMudanca();
-      });
-      box.querySelector('#rmDivisorEspaco')?.addEventListener('input', e => {
-        b.espaco_depois_pt = mmParaPt(parseFloat(e.target.value));
-        this.notificarMudanca();
-      });
+      const ligar = (sel, evento, fn) => box.querySelector(sel)?.addEventListener(evento, e => { fn(e.target.value); this.notificarMudanca(); });
+      ligar('#rmDivisorEstilo', 'change', v => { b.estilo_linha = v; });
+      ligar('#rmDivisorEspessura', 'input', v => { b.espessura_pt = Math.min(12, Math.max(0.25, parseFloat(v) || 0.75)); });
+      ligar('#rmDivisorCor', 'input', v => { b.cor = v; });
+      ligar('#rmDivisorLargura', 'input', v => { b.largura_pct = Math.min(100, Math.max(5, parseFloat(v) || 100)); });
+      ligar('#rmDivisorAlinhamento', 'change', v => { b.alinhamento_linha = v; });
+      ligar('#rmDivisorEspacoAntes', 'input', v => { b.espaco_antes_pt = mmParaPt(parseFloat(v)) || 0; });
+      ligar('#rmDivisorEspaco', 'input', v => { b.espaco_depois_pt = mmParaPt(parseFloat(v)) || 0; });
     }
     else if (b.tipo === 'espaco') {
       box.innerHTML = `
@@ -1364,9 +1384,16 @@ export class PainelPropriedades {
             ${ESTILOS_BIBLIOGRAFIA.map(e => `<option value="${e.id}" ${b.estilo_bibliografia === e.id ? 'selected' : ''}>${e.rotulo}</option>`).join('')}
           </select>
         </label>
+        <label style="font:700 12px var(--glx-font); display:block; margin-top:10px;">Cor das citações e links (todo o documento)
+          <select id="rmCorLinks" class="glx-select" style="width:100%; margin-top:4px;">
+            ${COR_LINKS_SUGERIDAS.map(([v, r]) => `<option value="${v}" ${normalizarCorLinks(this.doc.cor_links) === v ? 'selected' : ''}>${r}</option>`).join('')}
+            ${normalizarCorLinks(this.doc.cor_links) && !COR_LINKS_SUGERIDAS.some(([v]) => v === normalizarCorLinks(this.doc.cor_links)) ? `<option value="${normalizarCorLinks(this.doc.cor_links)}" selected>Personalizada (${normalizarCorLinks(this.doc.cor_links)})</option>` : ''}
+          </select>
+        </label>
         <div style="font-size:11px; color:#64748B; margin-top:6px; line-height:1.4;">A lista é montada sozinha com as obras citadas pelo Zotero. Autor-data: ordem alfabética; numérico: ordem de citação. O formato muda conforme o tipo da obra (artigo, livro, capítulo, congresso, tese, relatório, página web).</div>
       `;
       box.querySelector('#rmEstiloBibliografia')?.addEventListener('change', e => { if (e.target.value) b.estilo_bibliografia = e.target.value; else delete b.estilo_bibliografia; this.notificarMudanca(true); });
+      box.querySelector('#rmCorLinks')?.addEventListener('change', e => { const c = normalizarCorLinks(e.target.value); if (c) this.doc.cor_links = c; else delete this.doc.cor_links; this.notificarMudanca(true); });
     }
     else if (b.tipo === 'quebra_pagina') {
       box.innerHTML = `
@@ -1449,6 +1476,7 @@ export class PainelPropriedades {
         <div class="rm-icg ath-fmt-icones" role="group" aria-label="Formato do texto do estilo">
           <button type="button" class="rm-ic-bt ${rasc.italico ? 'on' : ''}" id="athEstiloItalico" aria-label="Itálico" aria-pressed="${Boolean(rasc.italico)}" title="Itálico">${svgIcone('italico', 16)}</button>
           <button type="button" class="rm-ic-bt ath-fmt-txt ${rasc.caixa_alta ? 'on' : ''}" id="athEstiloCaixaAlta" aria-label="Caixa alta" aria-pressed="${Boolean(rasc.caixa_alta)}" title="Caixa alta: todo o texto em letras maiúsculas">AA</button>
+          <button type="button" class="rm-ic-bt ath-fmt-txt ${rasc.versalete ? 'on' : ''}" id="athEstiloVersalete" aria-label="Versalete" aria-pressed="${Boolean(rasc.versalete)}" title="Versalete: minúsculas viram maiúsculas pequenas (títulos de revista: Aʙsᴛʀᴀᴄᴛ)" style="font-variant:small-caps;">Aa</button>
           <button type="button" class="rm-ic-bt ath-fmt-txt ${rasc.hifenizacao ? 'on' : ''}" id="athEstiloHifenizacao" aria-label="Hifenização" aria-pressed="${Boolean(rasc.hifenizacao)}" title="Hifenização: divide palavras no fim da linha (exem-plo)">a-b</button>
         </div>
       </div>
@@ -1579,6 +1607,7 @@ export class PainelPropriedades {
 
     alternarFormato('#athEstiloItalico', 'italico');
     alternarFormato('#athEstiloCaixaAlta', 'caixa_alta');
+    alternarFormato('#athEstiloVersalete', 'versalete');
 
     box.querySelector('#athBtnSalvarEstilo').addEventListener('click', (e) => {
       e.preventDefault();

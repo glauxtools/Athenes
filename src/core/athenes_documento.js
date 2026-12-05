@@ -4,6 +4,7 @@
  * Arquitetura declarativa e reativa com repaginação automática e fluxo contínuo.
  */
 
+import { normalizarDivisor } from './athenes_divisor.js';
 import { extrairItensSumario, nivelDe } from './athenes_sumario.js';
 import { TIPOS_BLOCO_TEXTO, sanearHtmlTexto, ajusteDeFragmento } from './athenes_estilo_exclusivo.js';
 import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, larguraDoBlocoPt } from './athenes_fragmentos.js';
@@ -465,6 +466,7 @@ export function criarNovoBloco(tipo, dados = {}) {
     case 'divisor':
       b.tipo = 'divisor';
       b.estilo_linha = dados.estilo_linha || 'solida';
+      for (const k of ['espessura_pt', 'cor', 'largura_pct', 'alinhamento_linha', 'espaco_antes_pt', 'espaco_depois_pt']) if (dados[k] !== undefined) b[k] = dados[k];
       break;
 
     case 'espaco':
@@ -610,8 +612,10 @@ export function estimarAlturaBlocoPt(bloco, ctx = null) {
       return 28 + nLinhas * 28 + 10;
     }
 
-    case 'divisor':
-      return 14;
+    case 'divisor': {
+      const d = normalizarDivisor(bloco);
+      return Math.ceil(d.espaco_antes_pt + d.espaco_depois_pt + d.espessura_pt);
+    }
 
     case 'espaco':
       return bloco.altura_pt || 24;
@@ -695,9 +699,7 @@ export function repaginarDocumento(doc) {
     const geo = geometriaCorpoMm(mestra);
     const alturaUtilPt = geo.alturaCorpoMm * PT_POR_MM;
     const encaixar = fluxoColunasAtivo(doc, mestra);
-    const larguraFolha = encaixar
-      ? dimensoesPapelMm(mestra.formato, mestra.orientacao, mestra.dimensoes_personalizadas).largura_mm
-      : (paisagem ? 297 : 210);
+    const larguraFolha = dimensoesPapelMm(mestra.formato, mestra.orientacao, mestra.dimensoes_personalizadas).largura_mm;
     const larguraPt = (larguraFolha - geo.margemEsq - geo.margemDir) * PT_POR_MM;
     const estilosPorId = Object.fromEntries((doc.estilos || []).map(e => [e.id, e]));
     // Fluxo contínuo em colunas (Elsevier/IEEE): o texto desce a coluna esquerda, sobe para a direita e segue na

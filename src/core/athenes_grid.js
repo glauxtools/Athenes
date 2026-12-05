@@ -21,8 +21,17 @@ export const MM_PARA_PX_96DPI = 96 / 25.4; // ~3.7795 px por mm a 96 DPI
 /**
  * Retorna as dimensões físicas da folha em mm (já orientada)
  */
+const APELIDOS_FORMATO = { a4: 'A4', a3: 'A3', carta: 'Letter', letter: 'Letter', executivo: 'Executive', executive: 'Executive', personalizado: 'Personalizado', custom: 'Personalizado' };
+
+/** Nome canônico do formato ('a4' → 'A4', 'carta' → 'Letter'…); desconhecido vira A4. */
+export function chaveFormatoPapel(formato) {
+  if (FORMATOS_PAPEL[formato]) return formato;
+  return APELIDOS_FORMATO[String(formato || '').trim().toLowerCase()] || 'A4';
+}
+
 export function dimensoesPapelMm(formato = 'A4', orientacao = 'retrato', personal = null) {
-  const f = FORMATOS_PAPEL[formato] || FORMATOS_PAPEL.A4;
+  formato = chaveFormatoPapel(formato);
+  const f = FORMATOS_PAPEL[formato];
   let w = f.w_mm;
   let h = f.h_mm;
 

@@ -306,6 +306,7 @@ export class ModalEditorEstilo {
             <button type="button" class="rm-ic-bt ${r.italico ? 'on' : ''}" id="athModalEstiloItalico" aria-pressed="${Boolean(r.italico)}" title="Itálico">${svgIcone('italico', 16)}</button>
             <button type="button" class="rm-ic-bt ${r.sublinhado ? 'on' : ''}" id="athModalEstiloSublinhado" aria-pressed="${Boolean(r.sublinhado)}" title="Sublinhado">${svgIcone('sublinhado', 16)}</button>
             <button type="button" class="rm-ic-bt ath-fmt-txt ${r.caixa_alta ? 'on' : ''}" id="athModalEstiloCaixaAlta" aria-pressed="${Boolean(r.caixa_alta)}" title="Caixa alta: todo o texto em letras maiúsculas">AA</button>
+            <button type="button" class="rm-ic-bt ath-fmt-txt ${r.versalete ? 'on' : ''}" id="athModalEstiloVersalete" aria-pressed="${Boolean(r.versalete)}" title="Versalete: minúsculas viram maiúsculas pequenas (títulos de revista: Aʙsᴛʀᴀᴄᴛ)" style="font-variant:small-caps;">Aa</button>
             <button type="button" class="rm-ic-bt ath-fmt-txt ${r.hifenizacao ? 'on' : ''}" id="athModalEstiloHifen" aria-pressed="${Boolean(r.hifenizacao)}" title="Hifenização: divide palavras no fim da linha (a-b)">a-b</button>
           </div>
         </div>
@@ -400,7 +401,7 @@ export class ModalEditorEstilo {
     });
 
     // ícones de formato: alternam o campo no rascunho do estilo
-    [['#athModalEstiloItalico', 'italico'], ['#athModalEstiloSublinhado', 'sublinhado'], ['#athModalEstiloCaixaAlta', 'caixa_alta'], ['#athModalEstiloHifen', 'hifenizacao']].forEach(([id, campo]) => {
+    [['#athModalEstiloItalico', 'italico'], ['#athModalEstiloSublinhado', 'sublinhado'], ['#athModalEstiloCaixaAlta', 'caixa_alta'], ['#athModalEstiloVersalete', 'versalete'], ['#athModalEstiloHifen', 'hifenizacao']].forEach(([id, campo]) => {
       modal.querySelector(id)?.addEventListener('click', (e) => {
         this.rascunho[campo] = !this.rascunho[campo];
         e.currentTarget.classList.toggle('on', Boolean(this.rascunho[campo]));

@@ -10,6 +10,8 @@ import { calcularNumeracaoSecoes, extrairItensSumario, sumarioHtml, configEfetiv
 import { cssFontesImportadas } from './athenes_fontes.js';
 import { margensEfetivasMm } from './athenes_mestra_canvas.js';
 import { dimensoesPapelMm } from './athenes_grid.js';
+import { htmlDivisor, htmlEspaco } from './athenes_divisor.js';
+import { cssCorLinks } from './athenes_cor_links.js';
 import { estiloParaCss, estiloParaCssComAlinhamento, estiloParaCssTipografia, estiloParaCssNumeracao, FONTES_SISTEMA } from './athenes_estilos.js';
 import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
@@ -261,11 +263,15 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
 
       // mesmo visual do editor: sem estilo escolhido, título 13px/negrito, legenda 12px cinza e fonte 11px itálico; blocos separados por 6px
       const estLegFig = estilosMap.legenda || null; const estFonteFig = estilosMap.fonte_citada || null;
+      const tituloFigHtml = bloco.mostrar_titulo !== false && titFig
+        ? '<div class="ath-legenda" style="' + cssTextoPapel(bloco, 'titulo', estilosMap, estLegFig, 'font-size:9.75pt; line-height:1.5; font-weight:800; color:#1F2733;') + '">' + tituloComNumeracaoHtml(bloco, estilosMap) + '</div>'
+        : '';
       return '<figure class="ath-bloco ath-figura-composta" style="margin:12px 0; break-inside:avoid; display:flex; flex-direction:column; gap:6px; ' + Object.entries(gerarCssMolduraBloco(bloco)).map(([k, v]) => `${k.replace(/([A-Z])/g, '-$1').toLowerCase()}:${v};`).join(' ') + ' ' + cssObjParaString(d.bloco) + '; margin-bottom:12px;" data-id="' + bloco.id + '">' + // o editor limpa a margem inferior da moldura e fica a da classe da figura (12px)
-        (bloco.mostrar_titulo !== false && titFig ? '<div class="ath-legenda" style="' + cssTextoPapel(bloco, 'titulo', estilosMap, estLegFig, 'font-size:9.75pt; line-height:1.5; font-weight:800; color:#1F2733;') + '">' + tituloComNumeracaoHtml(bloco, estilosMap) + '</div>' : '') +
+        (tituloFigHtml && bloco.posicao_titulo !== 'base' ? tituloFigHtml : '') +
         '<div style="' + cssObjParaString(d.grade) + (bloco.moldura_tipo === 'cartao_suave' ? '; padding:6px; background:#F8FAFC; border-radius:6px;' : '') + '">' +
           itensHtml +
         '</div>' +
+        (tituloFigHtml && bloco.posicao_titulo === 'base' ? tituloFigHtml : '') + // revistas (Elsevier, Springer): "Fig. 1." embaixo da figura
         (bloco.mostrar_legenda !== false && bloco.legenda_geral ? '<div style="' + cssTextoPapel(bloco, 'legenda', estilosMap, null, 'font-size:9pt; color:#475569; line-height:1.35;') + '">' + bloco.legenda_geral + '</div>' : '') +
         (bloco.mostrar_fonte !== false && bloco.fonte ? '<div class="ath-fonte" style="' + cssTextoPapel(bloco, 'fonte', estilosMap, estFonteFig, 'font-size:8.25pt; line-height:1.5; color:#6B7585; font-style:italic;') + '">' + bloco.fonte + '</div>' : '') +
       '</figure>';
@@ -367,6 +373,12 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       </div>`;
     }
 
+    case 'divisor':
+      return htmlDivisor(bloco);
+
+    case 'espaco':
+      return htmlEspaco(bloco);
+
     case 'separador':
       if (bloco.tipo_separador === 'quebra_pagina') {
         return '<div class="ath-quebra-pagina" style="break-after:page; page-break-after:always; height:0;"></div>';
@@ -396,6 +408,7 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
 
   const prefixosSecoes = calcularNumeracaoSecoes(documento);
   const marcadores = mapaMarcadores(documento);
+  const folhasUsadas = new Map(); // cada tamanho de folha vira uma página nomeada do CSS (@page) — A4, Carta, revista 165×240…
   const paginasHtml = (documento.paginas || []).map((pag, index) => {
     const modelo = modeloDaPagina(documento, pag);
     const dimFolha = dimensoesPapelMm(modelo.formato, modelo.orientacao, modelo.dimensoes_personalizadas);
@@ -488,7 +501,9 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
       }).join('\n');
     }
     
-return `<section class="ath-pagina" style="position:relative; width:${largura_mm}mm; height:${altura_mm}mm; overflow:hidden; padding:${geo.topoMm}mm ${m.r}mm ${geo.baseMm}mm ${m.l}mm;" data-pagina="${index + 1}">
+    const nomeFolha = `ath-folha-${String(Math.round(largura_mm * 10))}x${String(Math.round(altura_mm * 10))}`;
+    folhasUsadas.set(nomeFolha, { largura_mm, altura_mm });
+    return `<section class="ath-pagina" style="page:${nomeFolha}; position:relative; width:${largura_mm}mm; height:${altura_mm}mm; overflow:hidden; padding:${geo.topoMm}mm ${m.r}mm ${geo.baseMm}mm ${m.l}mm;" data-pagina="${index + 1}">
       ${elemRecHtml}
       ${cabHtml}
       <div class="ath-folha-corpo" style="position:relative; z-index:1; display:flex; flex-direction:column; min-height:${altura_mm - geo.topoMm - geo.baseMm}mm;">
@@ -503,9 +518,10 @@ return `<section class="ath-pagina" style="position:relative; width:${largura_mm
 
   const cssGeral = `
     @page {
-      size: A4 portrait;
+      size: ${(() => { const f = folhasUsadas.values().next().value; return f ? `${f.largura_mm}mm ${f.altura_mm}mm` : 'A4 portrait'; })()};
       margin: 0;
     }
+    ${[...folhasUsadas].map(([nome, f]) => `@page ${nome} { size: ${f.largura_mm}mm ${f.altura_mm}mm; margin: 0; }`).join(' ')}
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: #E2E8F0; font-family: 'Nunito', system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
@@ -570,6 +586,7 @@ return `<section class="ath-pagina" style="position:relative; width:${largura_mm
     .ath-colunas-fluxo > .ath-bloco-grid:first-child > :first-child { margin-top: 0; }
     a.ath-citacao-link { color: inherit; text-decoration: none; } /* citação linkada: sem cara de link (a limpeza de estilos tira o style inline) */
 
+    ${cssCorLinks(documento)}
     ${cssMarcadoresNota(obterConfigNotas(documento), '', id => (FONTES_SISTEMA[id]?.familia || '').replace(/"/g, "'"))}
     ${cssFontesImportadas(documento)}
     ${cssAvancadoDosEstilos(documento.estilos)}

@@ -30,6 +30,6 @@ test('PDF: blocos de um grupo ficam lado a lado na grade de 12 colunas (como no 
 
 test('PDF: a folha tem altura travada no tamanho do papel (nunca cresce nem vira folha extra)', () => {
   const html = gerarDocumentoHtmlPdf(docComGrupo());
-  assert.match(html, /class="ath-pagina" style="position:relative; width:210mm; height:297mm; overflow:hidden;/);
+  assert.match(html, /class="ath-pagina" style="page:ath-folha-2100x2970; position:relative; width:210mm; height:297mm; overflow:hidden;/);
   assert.doesNotMatch(html, /class="ath-pagina"[^>]*min-height:297mm/);
 });

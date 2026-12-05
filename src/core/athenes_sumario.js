@@ -46,7 +46,8 @@ export function normalizarNumeracaoSecoes(c) {
     ativa: !!c?.ativa,
     separador: ['.', '-', ''].includes(c?.separador) ? c.separador : '.',
     ate_nivel: Math.round(NUM(c?.ate_nivel, 1, NIVEL_MAX, NIVEL_MAX)),
-    iniciar_em: Math.round(NUM(c?.iniciar_em, 1, 999, 1))
+    iniciar_em: Math.round(NUM(c?.iniciar_em, 1, 999, 1)),
+    ponto_final: !!c?.ponto_final // "1." e "1.1." (revistas Elsevier, Springer…) em vez de "1" e "1.1"
   };
 }
 
@@ -77,7 +78,7 @@ export function calcularNumeracaoSecoes(doc) {
       for (let i = 1; i < n; i++) if (cont[i] === 0) cont[i] = i === 1 ? cfg.iniciar_em : 1; // nível pulado
       cont[n] = cont[n] === 0 ? (n === 1 ? cfg.iniciar_em : 1) : cont[n] + 1;
       for (let i = n + 1; i <= NIVEL_MAX; i++) cont[i] = 0;
-      mapa.set(b.id, { prefixo: cont.slice(1, n + 1).join(cfg.separador || ''), nivel: n });
+      mapa.set(b.id, { prefixo: cont.slice(1, n + 1).join(cfg.separador || '') + (cfg.ponto_final ? '.' : ''), nivel: n });
     }
   }
   return mapa;

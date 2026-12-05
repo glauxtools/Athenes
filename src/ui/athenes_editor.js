@@ -10,6 +10,7 @@ import { CamadaSemanticaEditorUI } from './athenes_semantica_ui.js';
  * - Coluna 3 (Direita): Inspetor de Bloco, Posição na Folha (12 colunas) e Blocos Compostos.
  */
 
+import { cssCorLinks } from '../core/athenes_cor_links.js';
 import { contarUsoDoEstilo, excluirEstilo, ESTILOS_PROTEGIDOS } from '../core/athenes_estilos.js';
 import { tornarColunasRedimensionaveis } from './athenes_colunas_redim.js';
 import { obterTokenDrive } from '../core/athenes_drive_sync.js';
@@ -2185,6 +2186,11 @@ export class EditorView {
     if (!stNotas) { stNotas = document.createElement('style'); stNotas.id = 'athNotasCss'; document.head.appendChild(stNotas); }
     const cssNotas = cssMarcadoresNota(obterConfigNotas(this.doc), '#rmPrevPalco ', id => FONTES_SISTEMA[id]?.familia || '');
     if (stNotas.textContent !== cssNotas) stNotas.textContent = cssNotas;
+    // cor dos links e citações do documento (ex.: azul das revistas Elsevier)
+    let stLinks = document.getElementById('athCorLinksCss');
+    if (!stLinks) { stLinks = document.createElement('style'); stLinks.id = 'athCorLinksCss'; document.head.appendChild(stLinks); }
+    const cssLinks = cssCorLinks(this.doc, '#rmPrevPalco ');
+    if (stLinks.textContent !== cssLinks) stLinks.textContent = cssLinks;
 
     repaginarDocumento(this.doc);
     recalcularNumeracaoAutomatica(this.doc);

@@ -277,6 +277,7 @@ export function montarPainelSumario(doc, bloco, aoMudar) {
           </span>
         </label>
         ${campo('Numerar até o nível', sel('num_ate', Array.from({ length: NIVEL_MAX }, (_, i) => [i + 1, `Nível ${i + 1}`]), numeracao.ate_nivel))}
+        ${campo('Formato do número', sel('num_formato', [['.', '1  ·  1.1  ·  1.1.1 (ABNT)'], ['.|ponto', '1.  ·  1.1.  ·  1.1.1. (Elsevier, revistas)'], ['-', '1  ·  1-1  ·  1-1-1'], ['', '1  ·  11  ·  111']], numeracao.separador + (numeracao.ponto_final ? '|ponto' : '')))}
         <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">
           Configuração global do documento. Se ativa, números digitados manualmente no início de títulos são tratados de forma limpa pelo gerador editorial.
         </p>
@@ -300,7 +301,10 @@ export function montarPainelSumario(doc, bloco, aoMudar) {
     const v = el.type === 'checkbox' ? el.checked : el.value;
     const n = parseFloat(v);
     if (k.startsWith('num_')) {
-      doc.numeracao_secoes = normalizarNumeracaoSecoes({ ...(doc.numeracao_secoes || {}), ...(k === 'num_ativa' ? { ativa: v } : { ate_nivel: parseInt(v, 10) }) });
+      const mudanca = k === 'num_ativa' ? { ativa: v }
+        : k === 'num_formato' ? { separador: String(v).split('|')[0], ponto_final: String(v).endsWith('|ponto') }
+        : { ate_nivel: parseInt(v, 10) };
+      doc.numeracao_secoes = normalizarNumeracaoSecoes({ ...(doc.numeracao_secoes || {}), ...mudanca });
       aoMudar(); desenhar(); return true;
     }
     const c = cfg();

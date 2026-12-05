@@ -16,7 +16,7 @@ describe('Athenes — Exportação PDF (HTML Paged Media)', () => {
 
     assert.ok(html.includes('<!doctype html>'));
     assert.ok(html.includes('@page'));
-    assert.ok(html.includes('size: A4 portrait'));
+    assert.ok(html.includes('size: 210mm 297mm'), 'a folha do PDF segue o tamanho da mestra (A4)');
     assert.ok(html.includes('ath-pagina'));
     assert.ok(html.includes('INTRODUÇÃO'));
     assert.ok(html.includes('ath-tabela'));

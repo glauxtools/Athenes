@@ -754,6 +754,7 @@ export const metodosBarraContextual = {
     else inlineProps.push('font-style: normal');
     if (estilo.sublinhado) inlineProps.push('text-decoration: underline');
     if (estilo.caixa_alta) inlineProps.push('text-transform: uppercase');
+    if (estilo.versalete) inlineProps.push('font-variant: small-caps');
     if (estilo.espacamento_letras_em) inlineProps.push(`letter-spacing: ${estilo.espacamento_letras_em}em`);
     if (estilo.entrelinha) inlineProps.push(`line-height: ${estilo.entrelinha}`);
     const inlineCss = inlineProps.join('; ');
