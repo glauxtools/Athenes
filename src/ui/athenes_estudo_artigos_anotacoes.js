@@ -316,15 +316,22 @@ export const metodosEstudoAnotacoes = {
       };
 
       const rectSel = range.getBoundingClientRect();
-      const top = Math.max(12, rectSel.top - 48);
-      const left = Math.max(180, Math.min(window.innerWidth - 180, rectSel.left + (rectSel.width / 2)));
-
-      popSel.style.top = `${Math.round(top)}px`;
-      popSel.style.left = `${Math.round(left)}px`;
+      const viewport = window.visualViewport;
+      const viewportLeft = viewport?.offsetLeft || 0;
+      const viewportTop = viewport?.offsetTop || 0;
+      const viewportWidth = viewport?.width || window.innerWidth;
+      const viewportHeight = viewport?.height || window.innerHeight;
+      popSel.style.maxWidth = `${Math.max(80, viewportWidth - 24)}px`;
+      popSel.style.maxHeight = `${Math.max(80, viewportHeight - 24)}px`;
       popSel.hidden = false;
       const bounds = popSel.getBoundingClientRect();
-      if (bounds.left < 12) popSel.style.left = `${Math.round(left + 12 - bounds.left)}px`;
-      else if (bounds.right > window.innerWidth - 12) popSel.style.left = `${Math.round(left - bounds.right + window.innerWidth - 12)}px`;
+      const halfWidth = bounds.width / 2;
+      const left = Math.max(viewportLeft + halfWidth + 12, Math.min(viewportLeft + viewportWidth - halfWidth - 12, rectSel.left + rectSel.width / 2));
+      const above = rectSel.top - bounds.height - 10;
+      const below = rectSel.bottom + 10;
+      const top = above >= viewportTop + 12 ? above : Math.min(below, viewportTop + viewportHeight - bounds.height - 12);
+      popSel.style.top = `${Math.round(Math.max(viewportTop + 12, top))}px`;
+      popSel.style.left = `${Math.round(left)}px`;
     };
 
     let prevRange = null;
@@ -347,15 +354,29 @@ export const metodosEstudoAnotacoes = {
       });
     };
 
-    palco.addEventListener('mouseup', () => {
-      encerrarModoSelecting();
-      setTimeout(verificarSelecaoTexto, 20);
-    });
+    // No toque, pointerup e touchend chegam juntos: cada chamada cancela as verificações
+    // pendentes da anterior, e um novo pointerdown cancela todas (senão uma verificação
+    // atrasada encerraria o modo de seleção no meio da próxima seleção).
+    let timersSelecao = [];
+    const cancelarVerificacoesSelecao = () => {
+      timersSelecao.forEach(clearTimeout);
+      timersSelecao = [];
+    };
+    const verificarAposSelecao = () => {
+      isPointerDown = false;
+      cancelarVerificacoesSelecao();
+      const agendar = (ms, acao) => timersSelecao.push(setTimeout(() => { if (!isPointerDown) acao(); }, ms));
+      agendar(60, () => { verificarSelecaoTexto(); if (!popSel.hidden) encerrarModoSelecting(); });
+      // A seleção nativa por toque longo pode ser concluída depois do pointerup.
+      agendar(350, () => { if (popSel.hidden) verificarSelecaoTexto(); if (!popSel.hidden) encerrarModoSelecting(); });
+      agendar(750, () => { if (popSel.hidden) verificarSelecaoTexto(); encerrarModoSelecting(); });
+    };
+    palco.addEventListener('mouseup', verificarAposSelecao);
     palco.addEventListener('pointerup', evento => {
       if (evento.pointerType === 'mouse') return;
-      encerrarModoSelecting();
-      setTimeout(verificarSelecaoTexto, 120);
+      verificarAposSelecao();
     });
+    palco.addEventListener('touchend', verificarAposSelecao, { passive: true });
     palco.addEventListener('keyup', () => {
       if (!isPointerDown) encerrarModoSelecting();
       setTimeout(verificarSelecaoTexto, 20);
@@ -363,6 +384,7 @@ export const metodosEstudoAnotacoes = {
     palco.addEventListener('scroll', () => { popSel.hidden = true; }, { passive: true });
     palco.addEventListener('pointerdown', (e) => {
       isPointerDown = true;
+      cancelarVerificacoesSelecao();
       if (!e.target.closest('#athPdfSelecaoPopover')) {
         popSel.hidden = true;
       }
@@ -551,9 +573,12 @@ export const metodosEstudoAnotacoes = {
       navigator.clipboard?.writeText(formatada);
       const btn = popSel.querySelector('#athSelBtnCopiarAbnt span');
       if (btn) {
+        const botaoCopiar = popSel.querySelector('#athSelBtnCopiarAbnt');
         btn.textContent = 'Copiado ✓';
+        botaoCopiar?.setAttribute('aria-label', 'Citação ABNT copiada');
         setTimeout(() => {
           btn.textContent = 'Copiar ABNT';
+          botaoCopiar?.setAttribute('aria-label', 'Copiar citação ABNT');
           popSel.hidden = true;
         }, 900);
       }
