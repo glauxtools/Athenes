@@ -52,7 +52,8 @@ import { driveConectado, tokenDriveValido, obterTokenDrive, obterTokenOuConectar
 import { metodosDashboardModais } from './athenes_dashboard_modais.js';
 import { metodosDashboardPastas } from './athenes_dashboard_pastas.js';
 import { metodosDashboardSincronia } from './athenes_dashboard_sincronia.js';
-import { mostrarCadernoDocumento } from './athenes_dashboard_caderno.js';
+import { criarCaderno3D } from './athenes_dashboard_caderno.js';
+import { abrirLivro3D, fecharLivro3D, tratarTecladoLivro3D } from './athenes_estudo_artigos_estante.js';
 
 export class DashboardView {
   constructor(containerEl, opcoes = {}) {
@@ -174,26 +175,25 @@ export class DashboardView {
     if (this.abaAtiva !== 'escrita') return;
     const cardAtual = card?.isConnected ? card : [...this.container.querySelectorAll('[data-doc-id]')]
       .find(el => el.dataset.docId === String(doc.id));
-    this._fecharCaderno?.();
-    let carregamento;
-    const fechar = mostrarCadernoDocumento(doc, {
-      retornoFoco: cardAtual,
-      onFechar: () => { this._fecharCaderno = null; },
-      onAbrir: async () => {
-        const completo = await carregamento;
-        if (completo) this.onAbrirDocumento(completo);
-      }
-    });
-    this._fecharCaderno = fechar;
-    carregamento = doc.precisaCarregarConteudo
+    if (!cardAtual || cardAtual.classList.contains('aberto')) return;
+    // O caderno abre no lugar, com a mesma animação do livro da estante: a capa gira e mostra a ficha do documento.
+    abrirLivro3D(cardAtual, doc, { scrim: this.container.querySelector('#athCadernoScrim') });
+    // Na última fileira ou no celular, a folha aberta (mais alta que a capa) pode passar da tela: rola até caber.
+    requestAnimationFrame(() => cardAtual.querySelector('.ath-caderno-folha')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    if (cardAtual._carregamentoCaderno) return;
+    cardAtual._carregamentoCaderno = doc.precisaCarregarConteudo
       ? this.carregarDocumentoCompleto(doc, cardAtual)
       : Promise.resolve(doc);
     if (doc.precisaCarregarConteudo) {
-      carregamento.then(completo => {
-        if (this._fecharCaderno !== fechar) return;
-        fechar.atualizar(completo || doc, { falha: !completo });
+      cardAtual._carregamentoCaderno.then(completo => {
+        if (cardAtual.isConnected) cardAtual.atualizarCaderno(completo || doc, { falha: !completo });
       });
     }
+  }
+
+  /** Fecha o caderno aberto na grade, se houver (Esc, clique no fundo ou antes de redesenhar a lista). */
+  fecharCadernoAberto() {
+    this.container.querySelectorAll('#athDocsGrid .ath-caderno-3d.aberto').forEach(caderno => fecharLivro3D(caderno));
   }
 
   obterIniciais(nome) {
@@ -402,6 +402,7 @@ export class DashboardView {
               </div>
             </div>
 
+            <div class="ath-estante-scrim" id="athCadernoScrim"></div>
             <div class="ath-docs-grid" id="athDocsGrid">
               <!-- Cards dos documentos -->
             </div>
@@ -613,6 +614,12 @@ export class DashboardView {
       : '#athSecaoDashArtigosZotero > .ath-dash-head');
     const acoesAtivas = cabecalhoAtivo?.querySelector('.ath-dash-head-acoes');
     if (acoesAtivas) root.querySelector('#athDashPastaBanner')?.appendChild(acoesAtivas);
+    // Busca, ordenar e filtrar dos documentos ficam no cabeçalho da pasta, no mesmo lugar em que ficam na biblioteca de PDFs.
+    const filtrosDocs = root.querySelector('#athSecaoDashEscrita > .ath-dash-filtros-linha');
+    if (filtrosDocs && acoesAtivas && this.abaAtiva === 'escrita') {
+      filtrosDocs.className = 'ath-bib-busca-grupo ath-bib-busca-no-topo';
+      acoesAtivas.parentNode.insertBefore(filtrosDocs, acoesAtivas);
+    }
     root.querySelectorAll('#athSecaoDashEscrita > .ath-dash-head, #athSecaoDashArtigosZotero > .ath-dash-head')
       .forEach(cabecalho => cabecalho.remove());
 
@@ -861,6 +868,8 @@ export class DashboardView {
   atualizarGrid() {
     const gridEl = this.container.querySelector('#athDocsGrid');
     if (!gridEl) return;
+    this.fecharCadernoAberto(); // solta os ouvintes do caderno aberto antes de a lista ser refeita
+    this.container.querySelector('#athCadernoScrim')?.classList.remove('ativo');
     gridEl.innerHTML = '';
 
     const filtrados = this.documentos.filter(doc => {
@@ -911,12 +920,6 @@ export class DashboardView {
 
     const ordemIds = filtrados.map(d => d.id);
     for (const doc of filtrados) {
-      const card = document.createElement('div');
-      card.className = 'ath-doc-card';
-      card.tabIndex = 0;
-      card.setAttribute('role', 'button');
-      card.setAttribute('aria-label', `Ver caderno de ${doc.titulo || 'documento'}`);
-
       const dataFormatada = new Date(doc.dataModificacao || doc.dataCriacao || Date.now()).toLocaleDateString('pt-BR');
       const autorPrincipal = doc.metadados?.autores?.[0]?.nome || this.perfilUsuario?.nome || 'Autor Principal';
 
@@ -927,43 +930,49 @@ export class DashboardView {
       };
       const st = statusMap[doc.estado] || statusMap.rascunho;
 
-      card.innerHTML = `
-        <div class="ath-doc-card-header">
+      // Caderno com capa: fechado mostra a capa; ao clicar, abre no lugar como o livro da estante de PDFs.
+      const card = criarCaderno3D(doc, {
+        autorCapa: autorPrincipal,
+        seloHtml: `
           <span class="ath-badge ath-badge-primary">${escapeHtml(doc.tipoDoc?.toUpperCase() || 'DOCUMENTO')}</span>
           <span class="ath-badge ${st.classe}">${st.rotulo}</span>
-          ${doc.salvoNuvem ? `<span class="ath-badge" style="background:#EEF4FA; color:#314F79; font-weight:700; border:1px solid #C8D7E6; display:inline-flex; align-items:center; gap:4px;">${svgIcone('nuvem_ok', 11)} NUVEM</span>` : ''}
-        </div>
-
-        <div class="ath-doc-card-capa-preview">
-          <span class="ath-doc-card-capa-marca">ATHENES · ${escapeHtml(doc.metadados?.ano || '')}</span>
-          <h3 class="ath-doc-card-titulo">${escapeHtml(doc.titulo || 'Documento sem título')}</h3>
-          ${doc.subtitulo ? `<p class="ath-doc-card-subtitulo">${escapeHtml(doc.subtitulo)}</p>` : ''}
-          <span class="ath-doc-card-capa-autor">${escapeHtml(autorPrincipal)}</span>
-        </div>
-
-        <div class="ath-doc-card-meta">
+          ${doc.salvoNuvem ? `<span class="ath-badge ath-badge-nuvem">${svgIcone('nuvem_ok', 11)} NUVEM</span>` : ''}`,
+        rodapeHtml: `
           <span>Modificado em ${dataFormatada}</span>
           <div class="ath-doc-card-actions">
-            <button type="button" class="ath-btn ath-btn-sm ath-btn-excluir" title="Excluir">${svgIcone('lixeira', 12)}</button>
-          </div>
-        </div>
-      `;
+            <button type="button" class="ath-btn ath-btn-sm ath-btn-excluir" title="Excluir" aria-label="Excluir documento">${svgIcone('lixeira', 12)}</button>
+          </div>`
+      });
 
       card.addEventListener('click', async (ev) => {
+        if (card.classList.contains('aberto')) {
+          // Aberto: só os botões da folha respondem (o resto do clique fica com a própria folha).
+          if (ev.target.closest('.ath-caderno-fechar')) { fecharLivro3D(card); return; }
+          if (ev.target.closest('.ath-caderno-abrir-editor')) {
+            const completo = await card._carregamentoCaderno;
+            fecharLivro3D(card);
+            if (completo) this.onAbrirDocumento(completo);
+          }
+          return;
+        }
+        if (card.classList.contains('ath-livro-fechando')) return;
         if (this.arquivos.aoClicarCard(ev, doc)) return; // seleção (Ctrl/Shift/checkbox) e menu "···"
         if (ev.target.closest('.ath-btn-excluir')) {
           ev.stopPropagation();
           await this.arquivos.excluir([doc]); // mesmo caminho do menu: confirma, remove, e o documento não volta ao sincronizar
           return;
         }
-        await this.abrirCadernoDocumento(doc, card);
+        this.abrirCadernoDocumento(doc, card);
       });
 
       card.addEventListener('keydown', ev => {
+        if (card.classList.contains('aberto')) { tratarTecladoLivro3D(ev, card); return; }
         if (ev.target !== card || (ev.key !== 'Enter' && ev.key !== ' ')) return;
         ev.preventDefault();
         this.abrirCadernoDocumento(doc, card);
       });
+      // Caderno aberto não é arrastado para pastas.
+      card.addEventListener('dragstart', ev => { if (card.classList.contains('aberto')) { ev.preventDefault(); ev.stopImmediatePropagation(); } });
 
       this.arquivos.decorarCard(card, doc, ordemIds);
       gridEl.appendChild(card);

@@ -651,19 +651,19 @@ function containerDoLivro(livro) {
  *
  * @param {HTMLElement} livroEl - Elemento .ath-livro-3d
  * @param {object} ref - BookReferenceItem
- * @param {object} [opcoes={}] - { callbacks }
+ * @param {object} [opcoes={}] - { callbacks, scrim } (scrim: fundo escurecido próprio; sem ele vale o da estante)
  */
-export function abrirLivro3D(livroEl, ref, { callbacks = {} } = {}) {
+export function abrirLivro3D(livroEl, ref, { callbacks = {}, scrim: scrimProprio = null } = {}) {
   if (!livroEl) return;
   const container = containerDoLivro(livroEl);
   const atual = sequenciasEstante.get(container);
   if (atual) {
     if (atual.livro === livroEl && !atual.fechando) return;
-    atual.proximo = { livroEl, ref, callbacks };
+    atual.proximo = { livroEl, ref, callbacks, scrim: scrimProprio };
     if (!atual.fechando) fecharLivro3D(atual.livro);
     return;
   }
-  const scrim = globalThis.document?.getElementById?.('athEstanteScrim');
+  const scrim = scrimProprio || globalThis.document?.getElementById?.('athEstanteScrim');
   sequenciasEstante.set(container, { livro: livroEl, scrim });
   livroEl.scrollIntoView?.({ behavior: 'instant', block: 'center', inline: 'nearest' });
   const rectLivro = livroEl.getBoundingClientRect?.();
@@ -892,7 +892,7 @@ export function fecharLivro3D(livroEl) {
     }
     const proximo = estado?.proximo;
     if (proximo && proximo.livroEl.isConnected !== false) {
-      abrirLivro3D(proximo.livroEl, proximo.ref, { callbacks: proximo.callbacks });
+      abrirLivro3D(proximo.livroEl, proximo.ref, { callbacks: proximo.callbacks, scrim: proximo.scrim });
     } else {
       estado?.scrim?.classList.remove('ativo');
       if (livroEl.isConnected !== false) (livroEl._focoAnterior || livroEl).focus?.({ preventScroll: true });

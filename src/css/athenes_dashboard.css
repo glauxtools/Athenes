@@ -66,10 +66,6 @@
     grid-template-columns: 1fr;
     gap: 10px;
   }
-  .ath-docs-grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 10px;
-  }
 }
 
 /* Barra Superior: Marca + Abas (Escrita vs Artigos Zotero/PDF) + Identificação/Login */
@@ -336,354 +332,283 @@
   padding-left: 36px;
 }
 
+/* Cadernos dos documentos: mesmas peças e mesma animação do livro da estante de PDFs (athenes_estante_3d.css),
+   com cara de caderno: capa colorida com etiqueta, espiral na lombada e folhas pautadas por dentro. */
 .ath-docs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(218px, 260px));
-  gap: 20px;
-}
-
-/* Capa de caderno dos documentos. */
-.ath-doc-card {
-  background: #F4F0E6;
-  border: 2px solid #BDAF9E;
-  border-radius: 8px 12px 12px 8px;
-  padding: 12px 12px 10px 20px;
-  box-shadow: 4px 8px 18px rgba(29, 42, 57, .15), inset 5px 0 0 #6A4B38;
   display: flex;
-  flex-direction: column;
-  transition: all 0.2s ease;
-  position: relative;
-  cursor: pointer;
-  min-height: 292px;
-  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 38px 50px;
+  padding: 10px 30px 200px 16px; /* folga embaixo: o caderno aberto (420px) cabe mesmo na última fileira */
 }
 
-.ath-doc-card::before {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  top: 16px;
-  bottom: 16px;
-  left: -11px;
-  width: 19px;
-  background: radial-gradient(ellipse at center, transparent 35%, #48515B 40% 54%, #A7ADB1 59%, transparent 64%) left top / 19px 23px repeat-y;
-  pointer-events: none;
+.ath-docs-grid .ath-caderno-3d {
+  width: 184px;
+  flex: 0 0 184px;
+  margin: 0;
 }
 
-.ath-doc-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 5px 12px 22px rgba(29, 42, 57, .2), inset 5px 0 0 #6A4B38;
-  border-color: #8F7B67;
+.ath-caderno-3d .ath-livro-capa {
+  padding: 11px 10px 9px 24px;
+  gap: 8px;
+  color: #FFFFFF;
+  border-radius: 3px 9px 9px 3px;
 }
-
-.ath-doc-card:focus-visible {
-  outline: 3px solid #314F79;
-  outline-offset: 5px;
-}
-
-.ath-doc-card-capa-preview {
-  flex: 1 1 auto;
-  min-height: 177px;
-  background: repeating-linear-gradient(to bottom, #FFFEF9 0 25px, #DCE8E9 26px, #FFFEF9 27px);
-  border: 1px solid #D5CDC0;
-  border-radius: 3px 6px 6px 3px;
-  padding: 14px 12px 12px 18px;
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  text-align: left;
-  overflow: hidden;
-  position: relative;
-}
-
-.ath-doc-card-capa-preview::before {
+/* faixa da encadernação, onde a espiral atravessa a capa */
+.ath-caderno-3d .ath-livro-capa::before {
   content: '';
   position: absolute;
   top: 0;
+  bottom: 0;
   left: 0;
-  width: 5px;
-  height: 100%;
-  background: #D3AC87;
+  width: 14px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .26), rgba(0, 0, 0, .1));
+  border-right: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 3px 0 0 3px;
+  pointer-events: none;
 }
+.ath-caderno-3d .ath-livro-capa-tras { border-radius: 3px 9px 9px 3px; }
 
-.ath-doc-card-capa-marca {
-  color: #746655;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .12em;
-  line-height: 27px;
-  margin-bottom: 0;
+/* Arames da encadernação (wire-o): cada argola sai de um furo da capa e abraça a lombada. Fechado, o furo fica só na capa;
+   aberto, a argola liga os furos das duas folhas. As duas versões se alternam no meio do giro da capa. */
+.ath-caderno-espiral {
+  position: absolute;
+  z-index: 14;
+  top: 5px;
+  left: -10px;
+  width: 22px;
+  height: calc(100% - 10px); /* de ponta a ponta da capa */
+  pointer-events: none;
+  filter: drop-shadow(0 1.5px 1px rgba(0, 0, 0, .28));
+  transition: height 0.28s ease 0.5s;
 }
-
-.ath-doc-card-capa-autor {
-  font-size: 10px;
-  font-weight: 650;
-  color: #586679;
-  margin-top: auto;
-  line-height: 27px;
+.ath-caderno-espiral::before,
+.ath-caderno-espiral::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: left top / 22px 16px no-repeat space; /* argolas inteiras, distribuídas por toda a altura */
+  transition: opacity 0.12s ease 0.3s;
 }
+.ath-caderno-espiral::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='16' viewBox='0 0 22 16'%3E%3Crect x='13.6' y='5' width='5.6' height='6' rx='1.8' fill='%230B1118' fill-opacity='.72'/%3E%3Cpath d='M2.4 8.8 C2.4 11.2 5.5 12 9.6 12' fill='none' stroke='%232C343C' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M16.4 8.2 C16.4 3 2.4 3 2.4 8.8' fill='none' stroke='%233E4750' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16.4 8.2 C16.4 3 2.4 3 2.4 8.8' fill='none' stroke='%23AEB6BD' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M14.6 5.3 C11.5 3.9 6.4 4 3.9 5.9' fill='none' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='.7' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.ath-caderno-espiral::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='16' viewBox='0 0 22 16'%3E%3Crect x='1.6' y='5' width='5.6' height='6' rx='1.8' fill='%230B1118' fill-opacity='.5'/%3E%3Crect x='14.8' y='5' width='5.6' height='6' rx='1.8' fill='%230B1118' fill-opacity='.5'/%3E%3Cpath d='M4.4 8.4 C4.4 2.6 17.6 2.6 17.6 8.4' fill='none' stroke='%233E4750' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M4.4 8.4 C4.4 2.6 17.6 2.6 17.6 8.4' fill='none' stroke='%23AEB6BD' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M6.4 5.2 C9 3.8 13 3.8 15.6 5.2' fill='none' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='.7' stroke-linecap='round'/%3E%3C/svg%3E"); opacity: 0; }
+.ath-caderno-3d.aberto .ath-caderno-espiral {
+  height: 410px;
+  transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ath-caderno-3d.aberto .ath-caderno-espiral::before { opacity: 0; transition-delay: 0.6s; }
+.ath-caderno-3d.aberto .ath-caderno-espiral::after { opacity: 1; transition-delay: 0.6s; }
 
-.ath-doc-card-header {
+.ath-caderno-3d .ath-doc-card-header {
   display: flex;
-  flex-wrap: wrap; /* os selos (tipo, situação, nuvem, compartilhado) quebram de linha em vez de passar do cartão */
-  justify-content: flex-start;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
-  margin-bottom: 8px;
+  gap: 3px 5px;
   min-width: 0;
+  margin: 0;
+  padding-right: 22px; /* lugar da caixa de seleção, no canto de cima */
+  min-height: 20px;
 }
-
-.ath-doc-card-header .ath-badge {
-  font-size: 9.5px;
-  padding: 1px 7px;
-  letter-spacing: 0.03em;
+.ath-caderno-3d .ath-doc-card-header .ath-badge {
+  font-size: calc(8.5px * var(--ath-capa-escala-texto, 1));
+  padding: 1px 6px;
+  letter-spacing: .03em;
   white-space: nowrap;
   max-width: 100%;
+  background: rgba(255, 255, 255, .92);
+  transition: font-size 0.28s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
 }
+.ath-caderno-3d .ath-badge-nuvem { color: #314F79; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 
-.ath-doc-card-titulo {
-  margin: 0;
-  font-size: 16px;
+/* Etiqueta colada na capa, com o título do documento */
+.ath-caderno-etiqueta {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px 8px;
+  background: #FFFDF6;
+  border: 1px solid rgba(0, 0, 0, .18);
+  border-radius: 5px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .22);
+  overflow: hidden;
+  color: #22344B;
+}
+.ath-caderno-etiqueta-marca {
+  font-size: calc(7.5px * var(--ath-capa-escala-texto, 1));
   font-weight: 800;
-  color: var(--ath-text);
-  line-height: 27px;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: .12em;
+  color: #8A7A66;
 }
-
-.ath-doc-card-subtitulo {
-  margin: 0 0 12px 0;
-  font-size: 11px;
-  color: var(--ath-text-secondary);
-  line-height: 27px;
+.ath-caderno-etiqueta-titulo {
+  margin: 0;
+  font-size: calc(13px * var(--ath-capa-escala-texto, 1));
+  line-height: 1.25;
+  font-weight: 800;
+  color: #1E2B3D;
   display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ath-caderno-etiqueta-subtitulo {
+  margin: 0;
+  font-size: calc(9.5px * var(--ath-capa-escala-texto, 1));
+  line-height: 1.3;
+  color: #586679;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ath-caderno-etiqueta-autor {
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1px solid #E4DCCB;
+  font-size: calc(9px * var(--ath-capa-escala-texto, 1));
+  font-weight: 650;
+  color: #586679;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-height: 32px;
 }
+.ath-caderno-etiqueta :is(.ath-caderno-etiqueta-marca, .ath-caderno-etiqueta-titulo, .ath-caderno-etiqueta-subtitulo, .ath-caderno-etiqueta-autor) {
+  transition: font-size 0.28s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
+}
+.ath-caderno-3d.aberto .ath-caderno-etiqueta :is(.ath-caderno-etiqueta-marca, .ath-caderno-etiqueta-titulo, .ath-caderno-etiqueta-subtitulo, .ath-caderno-etiqueta-autor),
+.ath-caderno-3d.aberto .ath-doc-card-header .ath-badge {
+  transition: font-size 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* como no livro: o que está escrito na frente da capa some quando ela fica de lado no giro */
+.ath-caderno-3d.aberto .ath-caderno-etiqueta,
+.ath-caderno-3d.aberto .ath-doc-chk {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease 0.42s;
+}
+.ath-caderno-3d.aberto .ath-livro-capa-footer { pointer-events: none; }
+.ath-caderno-3d:is(.aberto, .ath-livro-fechando) .ath-doc-chk { display: none; }
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-rotulo { text-transform: uppercase; }
 
-.ath-doc-card-meta {
+.ath-caderno-3d .ath-doc-card-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 7px;
-  border-top: 1px solid var(--ath-line-soft);
-  font-size: 11px;
-  color: var(--ath-muted);
   gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, .86);
 }
-.ath-doc-card-meta > span:first-child {
+.ath-caderno-3d .ath-doc-card-meta > span:first-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
 }
-
-.ath-doc-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ath-caderno-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1300;
-  display: grid;
+.ath-doc-card-actions { display: flex; align-items: center; gap: 5px; flex: none; }
+.ath-caderno-3d .ath-doc-card-actions :is(.ath-doc-mais, .ath-btn-excluir) {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  display: inline-grid;
   place-items: center;
-  padding: 24px;
-  background: rgba(20, 32, 49, .58);
-  box-sizing: border-box;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid rgba(0, 0, 0, .18);
 }
+.ath-caderno-3d .ath-doc-chk { top: 9px; left: auto; right: 9px; z-index: 13; }
+.ath-caderno-3d.ath-doc-card.ath-sel { outline: none; background: none; }
+.ath-caderno-3d.ath-sel .ath-livro-capa { outline: 3px solid #2F7BD0; outline-offset: 2px; }
 
-.ath-caderno-aberto {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
-  width: min(900px, 100%);
-  height: min(560px, calc(100vh - 48px));
-  min-height: 360px;
-  border: 9px solid #70513A;
-  border-radius: 16px;
-  background: #70513A;
-  box-shadow: 0 24px 60px rgba(6, 17, 34, .4);
+/* Por dentro: folhas pautadas. À esquerda o verso da capa (título e resumo); à direita a ficha do documento. */
+.ath-caderno-3d .ath-caderno-verso,
+.ath-caderno-3d .ath-caderno-folha {
+  background: repeating-linear-gradient(to bottom, #FFFEF9 0 23px, #DCE8E9 24px, #FFFEF9 25px);
+  color: #22344B;
 }
-
-.ath-caderno-capa-interna,
-.ath-caderno-pagina {
-  min-width: 0;
-  overflow: hidden;
-  background: repeating-linear-gradient(to bottom, #FFFEF9 0 29px, #DAE7E9 30px, #FFFEF9 31px);
+.ath-caderno-3d .ath-caderno-verso {
+  padding: 22px 30px 16px 22px;
+  border-left: 0;
+  border: 1px solid #D5CDC0;
+  box-shadow: inset 10px 0 16px rgba(60, 45, 20, .08);
 }
+.ath-caderno-3d .ath-caderno-verso :is(.ath-livro-verso-rotulo, .ath-livro-verso-resumo-rotulo) { color: #9A5A22; }
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-titulo { color: #22344B; font-size: 17px; -webkit-line-clamp: 4; }
+.ath-caderno-verso-subtitulo { font-size: 12px; line-height: 1.35; color: #586679; }
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-resumo { color: #34465B; -webkit-line-clamp: 9; }
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-resumo-rotulo,
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-fonte { border-top-color: rgba(34, 52, 75, .18); }
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-fonte { color: #66788B; }
 
-.ath-caderno-capa-interna {
-  display: flex;
-  flex-direction: column;
-  padding: 42px 38px 30px 44px;
-  border-radius: 8px 2px 2px 8px;
-  box-shadow: inset -8px 0 18px rgba(62, 49, 37, .09);
+.ath-caderno-3d .ath-caderno-folha {
+  padding: 18px 16px 12px 26px;
+  border-color: #D5CDC0;
+  cursor: default;
+  user-select: text;
 }
-
-.ath-caderno-sobretitulo {
-  color: #856548;
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.ath-caderno-capa-interna h2 {
-  margin: 34px 0 0;
-  color: #213954;
-  font-size: clamp(20px, 2.2vw, 29px);
-  line-height: 31px;
-  overflow-wrap: anywhere;
-}
-
-.ath-caderno-subtitulo {
-  margin: 0;
-  color: #566475;
-  font-size: 13px;
-  line-height: 31px;
-}
-
-.ath-caderno-resumo {
-  margin-top: 31px;
-  overflow-y: auto;
-  color: #3C4C5F;
-  line-height: 31px;
-}
-
-.ath-caderno-resumo strong {
-  color: #314F79;
-  font-size: 12px;
-  text-transform: uppercase;
-  line-height: 31px;
-}
-
-.ath-caderno-resumo p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 31px;
-  white-space: pre-line;
-}
-
-.ath-caderno-autor {
-  margin-top: auto;
-  padding-top: 18px;
-  color: #526175;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 31px;
-}
-
-.ath-caderno-espiral {
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  align-items: center;
-  margin: 7px -7px;
-}
-
-.ath-caderno-espiral span {
-  width: 32px;
-  height: 12px;
-  border: 4px solid #56616B;
-  border-radius: 50%;
-  background: linear-gradient(#C8CED0, #7F898E);
-  box-shadow: 0 2px 2px rgba(0,0,0,.2);
-}
-
-.ath-caderno-pagina {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 36px 30px 24px 36px;
-  border-radius: 2px 8px 8px 2px;
-  box-shadow: inset 8px 0 18px rgba(62, 49, 37, .1);
-}
-
-.ath-caderno-fechar {
-  position: absolute;
-  top: 8px;
-  right: 9px;
-  z-index: 3;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: #EEF1F2;
-  color: #314F79;
-  font-size: 22px;
-  cursor: pointer;
-}
-
-.ath-caderno-pagina-conteudo {
-  flex: 1 1 auto;
+.ath-caderno-folha-conteudo {
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #B8C6CB transparent;
+  padding-right: 4px;
 }
-
-.ath-caderno-pagina h3 {
-  margin: 13px 0 18px;
-  color: #213954;
+.ath-caderno-sobretitulo {
+  display: block;
+  color: #9A5A22;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.ath-caderno-folha .ath-folha-titulo { margin: 6px 0 10px; font-size: 16px; font-weight: 800; color: #22344B; outline: none; }
+.ath-caderno-fechar {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #C7D1DA;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #314F79;
   font-size: 18px;
-  line-height: 31px;
-}
-
-.ath-caderno-dados {
+  line-height: 1;
+  cursor: pointer;
   display: grid;
-  gap: 0;
-  margin: 0 0 31px;
+  place-items: center;
+  padding: 0;
 }
-
-.ath-caderno-dados div {
-  display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 8px;
-  font-size: 12px;
-  min-height: 31px;
-  line-height: 31px;
-}
-
+.ath-caderno-fechar:hover { background: #EEF4FA; border-color: #314F79; }
+.ath-caderno-dados { margin: 0 0 14px; display: grid; gap: 5px; }
+.ath-caderno-dados div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; font-size: 11.5px; line-height: 1.4; }
 .ath-caderno-dados dt { color: #69788A; font-weight: 700; }
 .ath-caderno-dados dd { margin: 0; color: #2E3F54; overflow-wrap: anywhere; }
-.ath-caderno-referencias h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.ath-caderno-referencias h3 span { padding: 2px 7px; border-radius: 12px; background: #E7EEF5; font-size: 12px; }
-.ath-caderno-referencias ol { margin: 0; padding-left: 22px; }
-.ath-caderno-referencias li { padding: 0; color: #34465B; font-size: 12px; line-height: 31px; }
-.ath-caderno-referencias li strong { display: block; font-weight: 700; line-height: 31px; }
-.ath-caderno-referencias li small { display: block; color: #66788B; line-height: 31px; }
-.ath-caderno-sem-refs, .ath-caderno-mais-refs { color: #66788B; font-size: 12px; }
-.ath-caderno-abrir-editor { flex: 0 0 auto; margin-top: 14px; padding: 10px 14px; }
+.ath-caderno-referencias h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; font-weight: 800; color: #22344B; }
+.ath-caderno-referencias h3 span { padding: 1px 7px; border-radius: 12px; background: #E3EAF2; color: #314F79; font-size: 10.5px; }
+.ath-caderno-referencias ol { margin: 0; padding-left: 18px; }
+.ath-caderno-referencias li { padding: 0 0 6px; color: #34465B; font-size: 11.5px; line-height: 1.35; }
+.ath-caderno-referencias li strong { display: block; font-weight: 700; }
+.ath-caderno-referencias li small { display: block; color: #66788B; }
+.ath-caderno-sem-refs, .ath-caderno-mais-refs { margin: 0; color: #66788B; font-size: 11.5px; line-height: 1.4; }
+.ath-caderno-abrir-editor { flex: 0 0 auto; margin-top: 10px; width: 100%; justify-content: center; }
 
-@media (max-width: 700px) {
-  .ath-caderno-overlay { padding: 12px; }
-  .ath-caderno-aberto {
-    display: block;
-    height: auto;
-    max-height: calc(100vh - 24px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-  .ath-caderno-capa-interna { max-height: none; overflow: visible; padding: 20px 24px 24px; }
-  .ath-caderno-capa-interna h2 { margin: 15px 0 0; font-size: 18px; }
-  .ath-caderno-resumo { margin-top: 15px; overflow: visible; }
-  .ath-caderno-autor, .ath-caderno-espiral { display: none; }
-  .ath-caderno-pagina { min-height: 0; overflow: visible; padding: 18px 20px 20px; }
-  .ath-caderno-pagina-conteudo { overflow: visible; }
-  .ath-caderno-fechar { top: 8px; right: 8px; }
+@media (max-width: 520px) {
+  /* folhas estreitas no celular: rótulo em cima, valor embaixo */
+  .ath-caderno-dados div { grid-template-columns: 1fr; gap: 0; }
+  .ath-caderno-3d .ath-caderno-folha { padding: 14px 8px 8px 18px; }
+  .ath-caderno-3d .ath-caderno-verso { padding: 16px 18px 12px 12px; }
+  .ath-caderno-3d .ath-caderno-verso .ath-livro-verso-titulo { font-size: 14px; }
+  .ath-caderno-folha .ath-folha-titulo { font-size: 14px; }
+}
+@media (max-width: 620px) {
+  .ath-docs-grid { gap: 28px 34px; padding: 8px 22px 200px 14px; }
+  .ath-docs-grid .ath-caderno-3d { width: 150px; flex-basis: 150px; }
 }
 
 /* ==========================================================================
@@ -3373,12 +3298,12 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-dash-pasta-banner > .ath-bib-busca-no-topo { gap: 8px; padding-right: 12px; border-right: 1px solid #E2E8F0; }
 .ath-bib-busca-no-topo .ath-btn-icone { width: 38px; height: 38px; }
 .ath-bib-busca-no-topo .ath-busca-box input { height: 38px; }
-.ath-dash-pasta-banner > .ath-bib-busca-no-topo + #athHeaderAcoesZotero { margin-left: 12px; gap: 8px; }
+.ath-dash-pasta-banner > .ath-bib-busca-no-topo + .ath-dash-head-acoes { margin-left: 12px; gap: 8px; }
 
 /* Tablet: o grupo da busca encolhe primeiro e a descrição da pasta some, para os botões não se espremerem */
 @media (max-width: 1100px) {
   .ath-dash-pasta-banner > .ath-bib-busca-no-topo { flex: 1 1 200px; min-width: 150px; gap: 6px; padding-right: 8px; }
-  .ath-dash-pasta-banner > .ath-bib-busca-no-topo + #athHeaderAcoesZotero { margin-left: 8px; gap: 6px; }
+  .ath-dash-pasta-banner > .ath-bib-busca-no-topo + .ath-dash-head-acoes { margin-left: 8px; gap: 6px; }
   .ath-dash-pasta-banner:has(.ath-bib-busca-no-topo) .ath-dash-pasta-banner-info small { display: none; }
 }
 
