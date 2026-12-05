@@ -14,6 +14,7 @@ import { ancoraDaReferencia, nomeMarcadorWord, referenciaDoBlocoCitacao } from '
 import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista } from './athenes_marcadores.js';
 import { latexParaTexto } from './athenes_formula.js';
 import { gerarSumarioDinamico, modeloDaPagina, obterTituloCompletoComNumeracao, recalcularNumeracaoAutomatica } from './athenes_documento.js';
+import { colunasDoFluxoContinuo, espacoEntreColunasMm, atravessaColunas } from './athenes_fluxo_continuo.js';
 import { documentoComSugestoesResolvidas } from './athenes_diff.js';
 import { resolverAreasPagina, normalizarNumeracao, normalizarArea, estiloEfetivoNumeracao } from './athenes_paginacao.js';
 import { FONTES_SISTEMA } from './athenes_estilos.js';
@@ -211,7 +212,12 @@ const FMT_NOTA = { numerico: 'decimal', alfabetico: 'lowerLetter', simbolos: 'ch
 const REINICIO_NOTA = { documento: 'continuous', secao: 'eachSect', pagina: 'eachPage' };
 const NS_R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
-function gerarSectPrXml(mestra, ehUltima = false, sIdx = 0) {
+/**
+ * `opcoes.cols`: nº de colunas desta parte da seção (fluxo contínuo: 1 na faixa de uma figura que corta as colunas).
+ * `opcoes.continua`: a parte começa na mesma página da anterior (quebra de seção contínua); o Word equilibra as
+ * colunas da parte que termina numa quebra contínua, como o CSS faz antes de uma figura larga.
+ */
+function gerarSectPrXml(mestra, ehUltima = false, sIdx = 0, opcoes = {}) {
   const m = mestra.margens_mm || mestra.margens || { t: 30, r: 20, b: 20, l: 30 };
   const topDxa = Math.round((m.t || 30) * MM_PARA_DXA);
   const rightDxa = Math.round((m.r || 20) * MM_PARA_DXA);
@@ -223,7 +229,8 @@ function gerarSectPrXml(mestra, ehUltima = false, sIdx = 0) {
   const widthDxa = Math.round(papel.largura_mm * MM_PARA_DXA);
   const heightDxa = Math.round(papel.altura_mm * MM_PARA_DXA);
   const orient = paisagem ? 'landscape' : 'portrait';
-  const cols = Math.max(1, mestra.colunas || (mestra.grade?.colunas || 1));
+  const cols = Math.max(1, opcoes.cols ?? (mestra.colunas || (mestra.grade?.colunas || 1)));
+  const espacoColsDxa = mestra.grade?.gap_mm !== undefined ? Math.round(espacoEntreColunasMm(mestra) * MM_PARA_DXA) : 720;
   const doc = ctxDocx?.documento;
   const hf = ctxDocx?.hfs?.get(mestra.id);
 
@@ -244,7 +251,7 @@ function gerarSectPrXml(mestra, ehUltima = false, sIdx = 0) {
   // Numeração de páginas: estilo (romano/letras) e reinício na seção
   const num = normalizarNumeracao(doc || {}, mestra);
   const fmt = FMT_PGNUM[estiloEfetivoNumeracao(num)] || 'decimal';
-  const reinicia = num.legado ? (sIdx === 0 && num.iniciar_em > 1) : (sIdx === 0 ? num.iniciar_em !== 1 : num.continuar === false);
+  const reinicia = !opcoes.continua && (num.legado ? (sIdx === 0 && num.iniciar_em > 1) : (sIdx === 0 ? num.iniciar_em !== 1 : num.continuar === false));
   const pgNumType = `<w:pgNumType w:fmt="${fmt}"${reinicia ? ` w:start="${num.iniciar_em}"` : ''}/>`;
 
   // Distâncias do cabeçalho/rodapé à borda da folha
@@ -256,11 +263,12 @@ function gerarSectPrXml(mestra, ehUltima = false, sIdx = 0) {
   return `<w:sectPr>
     ${refs.join('\n    ')}
     ${footnotePr}
+    ${opcoes.continua ? '<w:type w:val="continuous"/>' : ''}
     <w:pgSz w:w="${widthDxa}" w:h="${heightDxa}" w:orient="${orient}"/>
     <w:pgMar w:top="${topDxa}" w:right="${rightDxa}" w:bottom="${bottomDxa}" w:left="${leftDxa}" w:header="${hdrDxa}" w:footer="${ftrDxa}"/>
     ${pgNumType}
-    <w:cols w:num="${cols}" w:space="720"/>
-    ${hf?.titlePg ? '<w:titlePg/>' : ''}
+    <w:cols w:num="${cols}" w:space="${espacoColsDxa}"${cols > 1 ? ' w:equalWidth="1"' : ''}/>
+    ${hf?.titlePg && !opcoes.continua ? '<w:titlePg/>' : ''}
   </w:sectPr>`;
 }
 
@@ -744,8 +752,22 @@ export async function exportarParaDocx(documento, opcoes = {}) {
 
     const ehUltimaSecao = sIdx === secoes.length - 1;
     const blocosDaSecao = Array.isArray(sec.blocos) ? sec.blocos : [];
+    // fluxo contínuo em colunas: cada figura/tabela que corta as colunas fica numa parte de 1 coluna entre
+    // quebras de seção contínuas; o texto antes dela fica equilibrado nas colunas (o Word faz o equilíbrio)
+    const nColsFluxo = colunasDoFluxoContinuo(mestra);
+    let parteAtual = null; // 'colunas' | 'largura'
+    let partesFechadas = 0;
+    const colsDaParte = () => (parteAtual === 'largura' ? 1 : (nColsFluxo || undefined));
 
     for (const b of blocosDaSecao) {
+      if (nColsFluxo && b.tipo !== 'quebra_pagina') {
+        const parte = atravessaColunas(b) ? 'largura' : 'colunas';
+        if (parteAtual && parte !== parteAtual) {
+          bodyXmlParts.push(`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr>${gerarSectPrXml(mestra, false, sIdx, { cols: colsDaParte(), continua: partesFechadas > 0 })}</w:pPr></w:p>`);
+          partesFechadas++;
+        }
+        parteAtual = parte;
+      }
       if (b.tipo === 'quebra_pagina') {
         bodyXmlParts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
         continue;
@@ -1082,11 +1104,12 @@ export async function exportarParaDocx(documento, opcoes = {}) {
     }
 
     // Se não for a última seção, insere a quebra de seção nativa do Word (<w:sectPr>) no parágrafo final
+    const opcoesParte = nColsFluxo ? { cols: colsDaParte(), continua: partesFechadas > 0 } : {};
     if (!ehUltimaSecao) {
-      bodyXmlParts.push(`<w:p><w:pPr>${gerarSectPrXml(mestra, false, sIdx)}</w:pPr></w:p>`);
+      bodyXmlParts.push(`<w:p><w:pPr>${gerarSectPrXml(mestra, false, sIdx, opcoesParte)}</w:pPr></w:p>`);
     } else {
       // Última seção: sectPr no nível raiz do body
-      bodyXmlParts.push(gerarSectPrXml(mestra, true, sIdx));
+      bodyXmlParts.push(gerarSectPrXml(mestra, true, sIdx, opcoesParte));
     }
   }
 

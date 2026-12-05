@@ -25,6 +25,7 @@ import { obterConfigNotas, aplicarRotulosNotasHtml, sanitizarHtmlNota, cssMarcad
 import { descreverFigura, cssObjParaString, PLACEHOLDER_IMG } from './athenes_figura_layout.js';
 import { cssColunasTexto } from './athenes_colunas_texto.js';
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
+import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
 import { obterEstiloTabela, dimensoesTabela, resolverCelula, celulaParaCss, tabelaParaCss } from './athenes_tabela_estilo.js';
 import { rotuloDaFigura, gerarSumarioDinamico, modeloDaPagina, formatarNumeroPagina, gerarCssMolduraBloco, repaginarDocumento, colapsoEntreBlocosPt, margensTextoPt, obterTituloCompletoComNumeracao, obterPrefixoNumeracao, recalcularNumeracaoAutomatica } from './athenes_documento.js';
@@ -404,6 +405,7 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     // senão cada bloco do grupo vira uma linha inteira e a página cresce além da área útil
     const grade12 = cols === 1;
     const encaixar = fluxoColunasAtivo(documento, modelo);
+    const nFluxo = colunasDoFluxoContinuo(modelo); // texto corrido em colunas (Elsevier): o CSS equilibra as colunas
     const gap = modelo.grade?.gap_mm || 0;
 
     const geo = geometriaCorpoMm(modelo);
@@ -415,17 +417,23 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     const blocosPag = pag.blocos || [];
     const renderizar = (b, i) => {
       const span = Math.min(cols, b.span || 1);
-      const gridCol = encaixar ? '' : grade12 ? `grid-column: ${Math.min(12, Math.max(1, b.col || 1))} / span ${Math.min(12, Math.max(1, b.span || 12))};` : (cols > 1 ? `grid-column: span ${span};` : '');
+      const gridCol = encaixar || nFluxo ? '' : grade12 ? `grid-column: ${Math.min(12, Math.max(1, b.col || 1))} / span ${Math.min(12, Math.max(1, b.span || 12))};` : (cols > 1 ? `grid-column: span ${span};` : '');
       // margens colapsadas (maior de "depois" e "antes"), como no Word: sem isso o espaço entre parágrafos dobrava
       const mesmaLinha = grade12 && i > 0 && b.grupo && blocosPag[i - 1].grupo === b.grupo; // lado a lado: sem colapso vertical entre eles
-      const colapso = !encaixar && cols === 1 && !mesmaLinha ? (i > 0 ? colapsoEntreBlocosPt(blocosPag[i - 1], b, estilosMap) : (margensTextoPt(b, estilosMap)?.antes || 0)) : 0;
+      const colapso = !encaixar && !nFluxo && cols === 1 && !mesmaLinha ? (i > 0 ? colapsoEntreBlocosPt(blocosPag[i - 1], b, estilosMap) : (margensTextoPt(b, estilosMap)?.antes || 0)) : 0;
       // figuras, tabelas, fórmulas… também ganham o espaço antes/depois do estilo do bloco, como na folha do editor (texto já leva o seu na própria margem)
       const ehTextoB = ['paragrafo', 'texto', 'titulo', 'subtitulo', 'citacao'].includes(b.tipo);
       const estB = estilosMap[b.estiloId] || estilosMap.corpo || {};
       const margemBloco = ehTextoB ? '' : ` margin-top:${b.espaco_antes_pt ?? estB.espaco_antes_pt ?? 0}pt; margin-bottom:${b.espaco_depois_pt ?? estB.espaco_depois_pt ?? 8}pt;`;
-      return `<div class="ath-bloco-grid" style="${gridCol}${colapso ? ` margin-top:-${colapso}pt;` : ''}${margemBloco}">${renderizarBlocoHtml(b, estilosMap, documento, opcoesPag)}</div>`;
+      // nas colunas, figura/tabela/fórmula não se partem entre duas colunas e o título não fica sozinho no pé da coluna
+      const quebraColuna = nFluxo ? (quebraEntreColunas(b) ? '' : ' break-inside:avoid;') + (b.tipo === 'titulo' || b.manterComProximo ? ' break-after:avoid;' : '') : '';
+      return `<div class="ath-bloco-grid" style="${gridCol}${colapso ? ` margin-top:-${colapso}pt;` : ''}${margemBloco}${quebraColuna}">${renderizarBlocoHtml(b, estilosMap, documento, opcoesPag)}</div>`;
     };
-    const blocosHtml = encaixar
+    const blocosHtml = nFluxo
+      ? faixasDoFluxoContinuo(blocosPag).map(f => f.atravessa
+        ? `<div class="ath-colunas-largura">${f.blocos.map(b => renderizar(b, blocosPag.indexOf(b))).join('\n')}</div>`
+        : `<div class="ath-colunas-fluxo" style="${cssRegiaoColunas(nFluxo, `${espacoEntreColunasMm(modelo)}mm`)}">${f.blocos.map(b => renderizar(b, blocosPag.indexOf(b))).join('\n')}</div>`).join('\n')
+      : encaixar
       ? faixasDoFluxo(blocosPag).map(faixa => `<div class="ath-encaixe-faixa">${faixa.map(({ inicio, fim, blocos }) =>
         `<div class="ath-encaixe-coluna" style="grid-column:${inicio}/${fim}">${blocos.map(renderizar).join('\n')}</div>`).join('')}</div>`).join('\n')
       : blocosPag.map(renderizar).join('\n');
@@ -484,7 +492,7 @@ return `<section class="ath-pagina" style="position:relative; width:${largura_mm
       ${elemRecHtml}
       ${cabHtml}
       <div class="ath-folha-corpo" style="position:relative; z-index:1; display:flex; flex-direction:column; min-height:${altura_mm - geo.topoMm - geo.baseMm}mm;">
-        <div class="ath-grid" style="display:grid; align-content:start; grid-template-columns:repeat(${grade12 ? 12 : cols}, minmax(0, 1fr)); column-gap:${grade12 ? 3.175 : gap}mm; flex:1;">
+        <div class="ath-grid" style="${nFluxo ? 'display:block;' : `display:grid; align-content:start; grid-template-columns:repeat(${grade12 ? 12 : cols}, minmax(0, 1fr)); column-gap:${grade12 ? 3.175 : gap}mm;`} flex:1;">
           ${blocosHtml}
         </div>
         ${notasHtml}
@@ -558,6 +566,8 @@ return `<section class="ath-pagina" style="position:relative; width:${largura_mm
     .ath-encaixe-faixa { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 3.175mm; align-items: start; }
     .ath-encaixe-coluna { min-width: 0; display: flex; flex-direction: column; }
     .ath-encaixe-coluna .ath-bloco-grid { display: flow-root; }
+    .ath-colunas-fluxo { orphans: 2; widows: 2; } /* texto corrido em colunas: nada de linha sozinha no pé ou no topo da coluna */
+    .ath-colunas-fluxo > .ath-bloco-grid:first-child > :first-child { margin-top: 0; }
     a.ath-citacao-link { color: inherit; text-decoration: none; } /* citação linkada: sem cara de link (a limpeza de estilos tira o style inline) */
 
     ${cssMarcadoresNota(obterConfigNotas(documento), '', id => (FONTES_SISTEMA[id]?.familia || '').replace(/"/g, "'"))}

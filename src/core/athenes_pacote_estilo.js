@@ -21,6 +21,7 @@ import { ESTILOS_BIBLIOGRAFIA } from './athenes_bibliografia_estilos.js';
 import { obterConfigNotas } from './athenes_notas_rodape.js';
 import { extrairEstiloFigura, sanitizarEstiloFigura, aplicarEstiloFiguraAoBloco, extrairTipografiaTituloFonte } from './athenes_figura_layout.js';
 import { normalizarColunasTexto } from './athenes_colunas_texto.js';
+import { normalizarGradeMestra } from './athenes_fluxo_continuo.js';
 import { extrairEstiloGlobalTabela, sanitizarEstiloTabela, garantirEstiloTabela } from './athenes_tabela_estilo.js';
 
 export const VERSAO_SCHEMA_TEMA = 'athenes-tema-v1';
@@ -49,6 +50,8 @@ export function exportarPacoteEstilo(documento, opcoes = {}) {
     : (Array.isArray(documento.modelosPagina) && documento.modelosPagina.length > 0
       ? JSON.parse(JSON.stringify(documento.modelosPagina))
       : criarModelosPaginaPadrao(documento.perfil || 'abnt'));
+
+  for (const m of mestras) if (m && m.grade !== undefined) m.grade = normalizarGradeMestra(m.grade);
 
   const modelosBlocos = Array.isArray(documento.modelos_blocos)
     ? JSON.parse(JSON.stringify(documento.modelos_blocos))
@@ -186,6 +189,13 @@ export function extrairConfiguracaoMoldurasDoDocumento(doc) {
     }
   }
 
+  // figura/tabela/quadro largos que cortam as colunas da mestra (fluxo contínuo): vale o que a maioria dos blocos do tipo usa
+  const tiposDoPadrao = { figura: ['figura', 'imagem'], tabela: ['tabela'], quadro: ['quadro'] };
+  for (const [chave, tipos] of Object.entries(tiposDoPadrao)) {
+    const doTipo = todosBlocos.filter(b => tipos.includes(b.tipo));
+    if (doTipo.length && doTipo.filter(b => b.atravessa_colunas === true).length * 2 > doTipo.length) padroes[chave].atravessa_colunas = true;
+  }
+
   return padroes;
 }
 
@@ -265,7 +275,11 @@ export function validarPacoteEstilo(conteudo) {
     },
     estilos: obj.estilos.map(sanitizarEstiloAvancado),
     ...(Array.isArray(obj.fontes) ? { fontes: sanearDeclaracaoDeFontes(obj.fontes) } : {}),
-    mestras: (Array.isArray(obj.mestras) && obj.mestras.length > 0 ? obj.mestras : criarModelosPaginaPadrao('abnt')).map(m => normalizarMestraCanvas(m)),
+    mestras: (Array.isArray(obj.mestras) && obj.mestras.length > 0 ? obj.mestras : criarModelosPaginaPadrao('abnt')).map(m => {
+      const r = normalizarMestraCanvas(m);
+      if (r && typeof r === 'object' && r.grade !== undefined) r.grade = normalizarGradeMestra(r.grade); // colunas do fluxo contínuo
+      return r;
+    }),
     modelos_blocos: Array.isArray(obj.modelos_blocos) ? obj.modelos_blocos : [],
     ...(obj.layout_padrao_texto && typeof obj.layout_padrao_texto === 'object'
       ? { layout_padrao_texto: normalizarColunasTexto({ colunas_texto: obj.layout_padrao_texto.colunas, espaco_colunas_mm: obj.layout_padrao_texto.espacoMm }) } : {}),
@@ -278,6 +292,10 @@ export function validarPacoteEstilo(conteudo) {
   const confFig = pacoteNormalizado.layout_padrao_figuras.figura;
   if (confFig && typeof confFig === 'object' && confFig.estilo_figura) {
     confFig.estilo_figura = sanitizarEstiloFigura(confFig.estilo_figura);
+  }
+  for (const tipo of ['figura', 'tabela', 'quadro']) { // figura/tabela larga que corta as colunas da mestra: só booleano
+    const conf = pacoteNormalizado.layout_padrao_figuras[tipo];
+    if (conf && typeof conf === 'object' && 'atravessa_colunas' in conf && typeof conf.atravessa_colunas !== 'boolean') delete conf.atravessa_colunas;
   }
   for (const tipo of ['tabela', 'quadro']) {
     const conf = pacoteNormalizado.layout_padrao_figuras[tipo];
@@ -379,6 +397,11 @@ export function aplicarPacoteEstilo(documento, pacote, opcoes = {}) {
   if (aplicarNosBlocosExistentes && p.layout_padrao_figuras) {
     const todosBlocos = (documento.secoes || []).flatMap(s => s.blocos || []);
     for (const b of todosBlocos) {
+      // largura nas colunas da mestra (cortar as colunas ou correr dentro delas)
+      const confLargura = p.layout_padrao_figuras[b.tipo === 'imagem' ? 'figura' : b.tipo];
+      if (typeof confLargura?.atravessa_colunas === 'boolean' && ['figura', 'imagem', 'tabela', 'quadro'].includes(b.tipo)) {
+        if (confLargura.atravessa_colunas) b.atravessa_colunas = true; else delete b.atravessa_colunas;
+      }
       if ((b.tipo === 'figura' || b.tipo === 'imagem') && p.layout_padrao_figuras.figura) {
         const conf = p.layout_padrao_figuras.figura;
         if (conf.moldura_tipo) b.moldura_tipo = conf.moldura_tipo;
@@ -495,6 +518,11 @@ INSTRUÇÕES DE ANÁLISE:
      "espelhada": true usa o espelho horizontal dos elementos nas páginas pares (frente e verso). "guias": [{ "eixo": "v" | "h", "pos_mm" }] são guias de régua.
      "grade_guia": { "visivel", "snap", "passo_mm" (malha regular), "colunas", "linhas", "calha_mm" } é a grade de diagramação da folha.
    - Atribuição de mestras por página ("configuracaoGlobal.atribuicoes_mestra"): [{ "mestraId", "de", "ate" }] (páginas 1-based; "ate" omitido = até o fim; vence o intervalo mais específico).
+   - Texto em colunas (revistas Elsevier, IEEE, Springer): numa mestra "progressiva", "grade": { "colunas": 2, "gap_mm": 5 } faz o texto correr sozinho —
+     desce a coluna esquerda, sobe para a direita e segue na página seguinte; as colunas ficam equilibradas no fim da seção e acima de figuras largas.
+     "colunas" (1-4 no fluxo) e "gap_mm" (espaço entre colunas, 0-30). Figuras/tabelas que cortam as duas colunas no meio da página:
+     "layout_padrao_figuras": { "figura": { "atravessa_colunas": true }, "tabela": { "atravessa_colunas": true } } (no bloco, a mesma chave "atravessa_colunas").
+     Use 1 coluna para capa e resumo de largura total (outra mestra) e 2 colunas para o corpo do artigo.
    - Encaixe de blocos ("configuracaoGlobal.fluxo_colunas"): booleano opcional. Em páginas progressivas com grade de 12 posições, true empilha blocos de mesma faixa e mantém faixas disjuntas independentes. Um bloco que cruza faixas começa abaixo delas.
 
    - Estilo da citação e da lista de referências ("configuracaoGlobal.estilo_citacao"): "abnt" | "abnt_numerico" | "apa" | "harvard" | "chicago" | "mla" | "vancouver" | "ieee" (omita se o documento não indicar)

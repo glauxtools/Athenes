@@ -6,9 +6,10 @@
 
 import { extrairItensSumario, nivelDe } from './athenes_sumario.js';
 import { TIPOS_BLOCO_TEXTO, sanearHtmlTexto, ajusteDeFragmento } from './athenes_estilo_exclusivo.js';
-import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco } from './athenes_fragmentos.js';
+import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, larguraDoBlocoPt } from './athenes_fragmentos.js';
+import { colunasDoFluxoContinuo, espacoEntreColunasMm, larguraDaColunaPt, atravessaColunas, simularColunas, alturaEquilibradaPt, quebraEntreColunas, RESERVA_MANTER_COM_PROXIMO_PT } from './athenes_fluxo_continuo.js';
 import { normalizarColunasTexto } from './athenes_colunas_texto.js';
-import { criarFluxoDeColunas, fluxoColunasAtivo, intervaloDoBloco, larguraDoBlocoNoFluxo } from './athenes_fluxo_colunas.js';
+import { criarFluxoDeColunas, fluxoColunasAtivo, intervaloDoBloco } from './athenes_fluxo_colunas.js';
 import { dimensoesPapelMm } from './athenes_grid.js';
 import { garantirEstilosDeTitulos } from './athenes_estilos.js';
 import { aplicarRegrasMestraNasPaginas, vincularOverridesAsPaginas } from './athenes_mestra_canvas.js';
@@ -541,7 +542,7 @@ export function estimarAlturaBlocoPt(bloco, ctx = null) {
   const medida = alturaMedidaDoBloco(bloco); // a altura medida na folha vale mais que a estimativa
   if (medida) return medida;
   if (ctx?.larguraPt && (bloco.tipo === 'tabela' || bloco.tipo === 'quadro')) {
-    const largura = ctx.fluxoColunas ? larguraDoBlocoNoFluxo(bloco, ctx.larguraPt, ctx.gapGradePt) : ctx.larguraPt;
+    const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(bloco, ctx) : ctx.larguraPt;
     return alturaTabelaPt(bloco, largura);
   }
   if (ctx?.estilos && (bloco.tipo === 'paragrafo' || bloco.tipo === 'titulo' || bloco.tipo === 'citacao')) {
@@ -591,7 +592,7 @@ export function estimarAlturaBlocoPt(bloco, ctx = null) {
       else if (layout === '4_grade') mult = 1.4;
       else if (obterLayoutFigura(layout).rows.length > 2) mult = 2.1; // 3×2 e demais com 3 linhas
       else if (layout === '3_panoramica') mult = 1.4;
-      return 180 * mult + 36; // imagem/grid + título, legenda geral e fonte
+      return 180 * mult * (ctx?.escalaFigura ?? 1) + 36; // imagem/grid + título, legenda geral e fonte (numa coluna estreita a imagem encolhe junto)
     }
 
     case 'mapa': {
@@ -699,6 +700,14 @@ export function repaginarDocumento(doc) {
       : (paisagem ? 297 : 210);
     const larguraPt = (larguraFolha - geo.margemEsq - geo.margemDir) * PT_POR_MM;
     const estilosPorId = Object.fromEntries((doc.estilos || []).map(e => [e.id, e]));
+    // Fluxo contínuo em colunas (Elsevier/IEEE): o texto desce a coluna esquerda, sobe para a direita e segue na
+    // página seguinte; um bloco `atravessa_colunas` corta todas as colunas e o texto acima dele fica equilibrado.
+    const nCols = colunasDoFluxoContinuo(mestra);
+    const larguraColPt = nCols ? larguraDaColunaPt(larguraPt, nCols, espacoEntreColunasMm(mestra)) : larguraPt;
+    const ctxColuna = { estilos: estilosPorId, larguraPt: larguraColPt, larguraInteira: true, fluxoColunas: true, escalaFigura: larguraColPt / larguraPt };
+    const ctxLargo = { estilos: estilosPorId, larguraPt, larguraInteira: true, fluxoColunas: true };
+    let topoFaixasPt = 0; // altura das faixas já fechadas da página (colunas equilibradas + blocos que atravessam)
+    let regiao = [];      // blocos da faixa em colunas em montagem: { h, divisivel, reserva, bloco }
 
     let blocosPag = [];
     let alturaAcumuladaPt = 0;
@@ -728,6 +737,8 @@ export function repaginarDocumento(doc) {
       });
       blocosPag = [];
       alturaAcumuladaPt = 0;
+      topoFaixasPt = 0;
+      regiao = [];
       if (encaixar) fluxo = criarFluxoDeColunas();
       notasPag = resto; // o que não coube continua no topo da página seguinte
     };
@@ -749,6 +760,80 @@ export function repaginarDocumento(doc) {
         // PÁGINA FIXA: 1 página (ou as quebras explícitas); as notas dos blocos acompanham a página
         blocosPag.push(b);
         notasPag.push(...idsNotasDoBloco(b).filter(id => registroNotas.has(id)).map(segmentoDe));
+        continue;
+      }
+
+      // PÁGINA PROGRESSIVA EM COLUNAS: o texto corre sozinho de uma coluna para a outra e para a página seguinte
+      if (nCols) {
+        const largo = atravessaColunas(b);
+        const ctxB = largo ? ctxLargo : ctxColuna;
+        const anteriorNaRegiao = regiao.length ? regiao[regiao.length - 1].bloco : null;
+        // dentro das colunas os blocos ficam em fluxo de bloco: as margens colapsam como no CSS
+        const altPt = Math.max(0, estimarAlturaBlocoPt(b, ctxB) - (!largo && anteriorNaRegiao ? colapsoEntreBlocosPt(anteriorNaRegiao, b, estilosPorId) : 0));
+        const notasDoBloco = idsNotasDoBloco(b).filter(id => registroNotas.has(id));
+        const novas = notasDoBloco.filter(id => !notasPag.some(x => x.id === id)).map(segmentoDe);
+        const alturaNovasPt = novas.reduce((t, x) => t + alturaSegmentoPt(x.html, cfgNotas, larguraPt), 0)
+          + (notasPag.length === 0 && novas.length ? alturaSeparadorPt(cfgNotas) : 0);
+        const livreVerticalPt = alturaUtilPt - alturaNotasPag() - alturaNovasPt; // altura do corpo sem as notas
+        const atualizarAltura = () => { alturaAcumuladaPt = topoFaixasPt + alturaEquilibradaPt(regiao, nCols); };
+        const colocar = (bloco, item, notas) => {
+          blocosPag.push(bloco);
+          notasPag.push(...notas.filter(x => !notasPag.some(y => y.id === x.id)));
+          if (item) regiao.push(item); else { topoFaixasPt += alturaEquilibradaPt(regiao, nCols) + altPt; regiao = []; }
+          atualizarAltura();
+        };
+        const notasDe = (bloco) => idsNotasDoBloco(bloco).filter(id => registroNotas.has(id)).map(segmentoDe);
+
+        if (!largo) {
+          const item = { h: altPt, divisivel: quebraEntreColunas(b), reserva: b.manterComProximo ? RESERVA_MANTER_COM_PROXIMO_PT : 0, bloco: b };
+          const C = livreVerticalPt - topoFaixasPt;
+          // título "manter com o próximo": precisa caber com um pouco do bloco seguinte embaixo
+          const teste = item.reserva && blocosPag.length ? [...regiao, item, { h: 1, divisivel: true }] : [...regiao, item];
+          if (simularColunas(teste, nCols, C).cabe) { colocar(b, item, novas); continue; }
+          // não cabe: o texto se divide, o começo enche o que resta das colunas e o resto vai para a página seguinte
+          if (podeDividir(b, true)) {
+            const sobra = simularColunas(regiao, nCols, C);
+            const dv = sobra.cabe && sobra.livrePt > 0 ? dividirParaPagina(b, sobra.livrePt, ctxColuna, blocosPag.length === 0) : null;
+            if (dv) {
+              const hPrimeiro = Math.max(0, estimarAlturaBlocoPt(dv.primeiro, ctxColuna) - (anteriorNaRegiao ? colapsoEntreBlocosPt(anteriorNaRegiao, dv.primeiro, estilosPorId) : 0));
+              colocar(dv.primeiro, { h: hPrimeiro, divisivel: true, reserva: 0, bloco: dv.primeiro }, notasDe(dv.primeiro));
+              fecharPagina();
+              fila.splice(bIdx + 1, 0, dv.resto);
+              continue;
+            }
+          }
+          if (blocosPag.length === 0) { colocar(b, item, novas); continue; } // maior que a página vazia: fica, não há para onde ir
+          fecharPagina();
+          bIdx--; // tenta de novo na página nova (as notas que continuaram da anterior já contam)
+          continue;
+        }
+
+        // bloco que atravessa as colunas: o texto acima dele fica equilibrado; ele vem logo abaixo
+        const topoPt = topoFaixasPt + alturaEquilibradaPt(regiao, nCols);
+        if (topoPt + altPt <= livreVerticalPt + 0.5 || blocosPag.length === 0) {
+          if (topoPt + altPt > livreVerticalPt + 0.5 && podeDividir(b, true)) {
+            const dv = dividirParaPagina(b, livreVerticalPt - topoPt, ctxLargo, true);
+            if (dv) {
+              blocosPag.push(dv.primeiro); notasPag.push(...notasDe(dv.primeiro));
+              fecharPagina();
+              fila.splice(bIdx + 1, 0, dv.resto);
+              continue;
+            }
+          }
+          colocar(b, null, novas);
+          continue;
+        }
+        if (podeDividir(b, true)) { // tabela larga: começa aqui e continua na página seguinte
+          const dv = dividirParaPagina(b, livreVerticalPt - topoPt, ctxLargo, false);
+          if (dv) {
+            blocosPag.push(dv.primeiro); notasPag.push(...notasDe(dv.primeiro).filter(x => !notasPag.some(y => y.id === x.id)));
+            fecharPagina();
+            fila.splice(bIdx + 1, 0, dv.resto);
+            continue;
+          }
+        }
+        fecharPagina();
+        bIdx--;
         continue;
       }
 

@@ -19,6 +19,7 @@ import {
   calcularLinhas, linhaDoBloco, moverParaLinha, igualarLinha, LIMITE_BLOCOS_POR_LINHA
 } from '../core/athenes_documento.js';
 import { svgIcone } from './athenes_icones.js';
+import { colunasDoFluxoContinuo } from '../core/athenes_fluxo_continuo.js';
 import { criarSeletorFonte } from './athenes_seletor_fonte.js';
 import { sanearHtmlTexto, cssDoEstiloDeTrecho } from '../core/athenes_estilo_exclusivo.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
@@ -203,6 +204,16 @@ export class PainelPropriedades {
 
     const avisosDiagnostico = [];
 
+    // mestra em 2+ colunas: o texto corre sozinho entre as colunas; a linha e a grade de 12 não se aplicam
+    const secaoDoBloco = (this.doc.secoes || []).find(s => (s.blocos || []).some(x => x.id === b.id));
+    const nFluxo = colunasDoFluxoContinuo((this.doc.mestras || []).find(m => m.id === secaoDoBloco?.mestraId));
+    if (nFluxo) {
+      try {
+        this.renderizarControleColunas(wrapper, secaoDoBloco.blocos.find(x => x.id === b.id) || b, nFluxo);
+      } catch (err) {
+        avisosDiagnostico.push(`Colunas (${b.tipo}): ${err.message}`);
+      }
+    } else {
     // 2. Seção LINHA (Pills 1, 2, 3, 4, +)
     try {
       this.renderizarControleLinha(wrapper, b);
@@ -215,6 +226,7 @@ export class PainelPropriedades {
       this.renderizarControleGrade12(wrapper, b);
     } catch (err) {
       avisosDiagnostico.push(`Grade 12 (${b.tipo}): ${err.message}`);
+    }
     }
 
     // 4. Controles Específicos do Bloco
@@ -341,6 +353,31 @@ export class PainelPropriedades {
     }
 
     wrapper.appendChild(secLinha);
+  }
+
+  /** Mestra em colunas: o bloco corre na coluna (padrão) ou corta todas as colunas (figura/tabela larga). */
+  renderizarControleColunas(wrapper, b, nFluxo) {
+    const sec = document.createElement('div');
+    sec.className = 'rm-grade-sel';
+    sec.style.paddingTop = '10px';
+    const barras = (largo) => Array.from({ length: nFluxo }, (_, i) => `<i class="${largo || i === 0 ? 'on' : ''}"></i>`).join('');
+    sec.innerHTML = `
+      <span class="rm-rot">COLUNAS DO TEXTO</span>
+      <div class="rm-pres" role="radiogroup" aria-label="Largura do bloco nas colunas">
+        <button type="button" class="rm-pre" data-largo="0" role="radio" aria-checked="${b.atravessa_colunas !== true}"><div class="rm-pre-bar">${barras(false)}</div><small>Na coluna</small></button>
+        <button type="button" class="rm-pre" data-largo="1" role="radio" aria-checked="${b.atravessa_colunas === true}"><div class="rm-pre-bar">${barras(true)}</div><small>Corta as ${nFluxo} colunas</small></button>
+      </div>
+      <span class="rm-dica">O texto desce uma coluna, sobe para a seguinte e continua na próxima página. Figuras e tabelas largas podem cortar as colunas: o texto acima delas fica equilibrado.</span>
+    `;
+    sec.querySelectorAll('[data-largo]').forEach(btn => {
+      btn.classList.toggle('on', btn.getAttribute('aria-checked') === 'true');
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (btn.dataset.largo === '1') b.atravessa_colunas = true; else delete b.atravessa_colunas;
+        this.notificarMudanca(true);
+      });
+    });
+    wrapper.appendChild(sec);
   }
 
   renderizarControleGrade12(wrapper, b) {

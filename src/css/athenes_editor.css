@@ -1218,6 +1218,12 @@ html, body, button, input, select, textarea, option, summary, label, table,
   align-items: start;
 }
 .ath-encaixe-coluna { min-width: 0; display: flex; flex-direction: column; }
+/* fluxo contínuo em colunas (mestra com 2+ colunas): o texto corre de uma coluna para a outra, como no PDF */
+.ath-colunas-fluxo { orphans: 2; widows: 2; }
+.ath-colunas-fluxo > .ath-bloco-folha:not(.ath-bloco-quebra-coluna) { break-inside: avoid; }
+.ath-colunas-fluxo > .ath-bloco-folha.ath-bloco-quebra-coluna { break-inside: auto; }
+.ath-colunas-fluxo > .ath-bloco-folha.ath-bloco-titulo-coluna { break-after: avoid; }
+.ath-colunas-largura > .ath-bloco-folha { outline: 1px dashed rgba(49, 79, 121, 0.25); outline-offset: 2px; }
 .ath-dialog-encaixe { display: flex; align-items: center; gap: 6px; }
 .ath-fluxo-blocos {
   position: absolute;

@@ -103,7 +103,7 @@ export const limparCalibracaoTexto = () => CALIBRACAO.clear();
  */
 const ALTURA_MEDIDA = new Map();
 export const TIPOS_COM_ALTURA_MEDIDA = new Set(['figura', 'imagem', 'mapa', 'formula', 'campos', 'tabela', 'quadro']);
-const assinaturaAltura = (b) => [b.tipo, b.layout, b.span, b.col, (b.itens || []).length, (b.linhas || []).length, (b.colunas || []).length, String(b.titulo || '').length, String(b.legenda || '').length, String(b.legenda_geral || '').length, String(b.fonte || '').length, String(b.latex || '').length, b.proporcao, b.altura_mm].join('|');
+const assinaturaAltura = (b) => [b.tipo, b.layout, b.span, b.col, b.atravessa_colunas === true, (b.itens || []).length, (b.linhas || []).length, (b.colunas || []).length, String(b.titulo || '').length, String(b.legenda || '').length, String(b.legenda_geral || '').length, String(b.fonte || '').length, String(b.latex || '').length, b.proporcao, b.altura_mm].join('|');
 /** Guarda a altura medida (pt). Devolve true se mudou o suficiente para a paginação precisar ser refeita. */
 export function definirAlturaMedida(bloco, pt) {
   if (!bloco?.id || !Number.isFinite(pt) || pt <= 0) return false;
@@ -121,6 +121,16 @@ export const limparAlturasMedidas = () => ALTURA_MEDIDA.clear();
 const POR_LINHA_USADO = new Map(); // caracteres por linha usados na última paginação de cada bloco (base da medição)
 export const porLinhaUsadoNoTexto = (id) => POR_LINHA_USADO.get(id) || 0;
 
+/**
+ * Largura (pt) que o bloco ocupa: no fluxo contínuo em colunas (`ctx.larguraInteira`) é a da coluna (ou da página,
+ * se atravessa as colunas) e `col`/`span` não contam; no encaixe, a faixa da grade de 12; senão, a fração `span`/12.
+ */
+export function larguraDoBlocoPt(bloco, ctx) {
+  if (ctx.larguraInteira) return ctx.larguraPt;
+  if (ctx.fluxoColunas) return larguraDoBlocoNoFluxo(bloco, ctx.larguraPt, ctx.gapGradePt);
+  return ctx.larguraPt * Math.min(12, Math.max(1, bloco.span || 12)) / 12;
+}
+
 /** Tamanho, entrelinha, espaços e caracteres por linha de um bloco de texto (ou null sem estilo). */
 export function parametrosTextoPt(bloco, ctx) {
   const est = ctx.estilos[bloco.estiloId] || (bloco.tipo === 'titulo' ? ctx.estilos[`titulo${Math.min(6, bloco.nivel || 1)}`] : null) || ctx.estilos.corpo;
@@ -132,9 +142,7 @@ export function parametrosTextoPt(bloco, ctx) {
   const depois = aj.espaco_depois_pt ?? est.espaco_depois_pt ?? 0;
   const recuoMm = est.recuo_esquerdo_mm ?? 0;
   const { colunas, espacoMm } = bloco.tipo === 'paragrafo' ? normalizarColunasTexto(bloco) : { colunas: 1, espacoMm: 0 };
-  const larguraBloco = (ctx.fluxoColunas
-    ? larguraDoBlocoNoFluxo(bloco, ctx.larguraPt, ctx.gapGradePt)
-    : ctx.larguraPt * Math.min(12, Math.max(1, bloco.span || 12)) / 12) - recuoMm * PT_POR_MM;
+  const larguraBloco = larguraDoBlocoPt(bloco, ctx) - recuoMm * PT_POR_MM;
   const larg = Math.max(20, (larguraBloco - (colunas - 1) * espacoMm * PT_POR_MM) / colunas);
   const largChar = tam * (est.caixa_alta ? 0.63 : 0.5) * ((est.peso || 400) >= 700 ? 1.06 : 1);
   const idOrigem = bloco._frag?.origemId || bloco.id;
@@ -256,7 +264,7 @@ function dividirTexto(b, livrePt, ctx, topoDePagina) {
 function dividirTabela(b, livrePt, ctx, topoDePagina) {
   const linhas = b.linhas || [];
   const f = b._frag || {};
-  const largura = ctx.fluxoColunas ? larguraDoBlocoNoFluxo(b, ctx.larguraPt, ctx.gapGradePt) : ctx.larguraPt;
+  const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : ctx.larguraPt;
   const cab = b.com_cabecalho !== false ? alturaLinhaTabelaPt(b.colunas || [], b, largura) : 0;
   // folga de 10 pt: a estimativa das linhas de tabela nunca pode passar da margem inferior
   let restante = livrePt - 10 - (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) - cab - ALT_CONTINUA;

@@ -69,6 +69,7 @@ import { abrirPopoverEstiloTabela } from './athenes_tabela_ui.js';
 import { instalarZoomCanvas } from './athenes_zoom_canvas.js';
 import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
 import { faixasDoFluxo, fluxoColunasAtivo, intervaloDoBloco } from '../core/athenes_fluxo_colunas.js';
+import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from '../core/athenes_fluxo_continuo.js';
 import { ligarReguasDoDocumento } from './athenes_reguas_documento.js';
 
 /** As réguas começam visíveis; a escolha da pessoa fica lembrada. */
@@ -2428,11 +2429,18 @@ export class EditorView {
 
       const estilosPorId = Object.fromEntries((this.doc.estilos || []).map(e => [e.id, e]));
       const encaixar = fluxoColunasAtivo(this.doc, mestraPag);
+      const nFluxo = colunasDoFluxoContinuo(mestraPag); // mestra em 2+ colunas: o texto corre sozinho entre as colunas (igual ao PDF)
+      if (nFluxo) gradeBlocos.style.display = 'block';
       const elementosDosBlocos = new Map();
       (pag.blocos || []).forEach((b, k, todos) => {
         const blocoEl = this.renderizarBlocoNaFolha(b, pag);
         this._blocoDoFluxo.set(blocoEl, { bloco: b, ordem: k });
-        if (encaixar) {
+        if (nFluxo) {
+          blocoEl.style.gridColumn = '';
+          blocoEl.classList.toggle('ath-bloco-quebra-coluna', quebraEntreColunas(b));
+          blocoEl.classList.toggle('ath-bloco-titulo-coluna', b.tipo === 'titulo' || !!b.manterComProximo);
+          elementosDosBlocos.set(b, blocoEl);
+        } else if (encaixar) {
           elementosDosBlocos.set(b, blocoEl);
         } else {
           const colapso = k > 0 ? colapsoEntreBlocosPt(todos[k - 1], b, estilosPorId) : (margensTextoPt(b, estilosPorId)?.antes || 0);
@@ -2440,7 +2448,18 @@ export class EditorView {
           gradeBlocos.appendChild(blocoEl);
         }
       });
-      if (encaixar) {
+      if (nFluxo) {
+        for (const faixa of faixasDoFluxoContinuo(pag.blocos || [])) {
+          const regiao = document.createElement('div');
+          regiao.className = faixa.atravessa ? 'ath-colunas-largura' : 'ath-colunas-fluxo';
+          if (!faixa.atravessa) {
+            regiao.style.cssText = cssRegiaoColunas(nFluxo, `${espacoEntreColunasMm(mestraPag) * pxPorMm}px`);
+            regiao.dataset.colunas = String(nFluxo);
+          }
+          for (const b of faixa.blocos) regiao.appendChild(elementosDosBlocos.get(b));
+          gradeBlocos.appendChild(regiao);
+        }
+      } else if (encaixar) {
         for (const faixa of faixasDoFluxo(pag.blocos || [])) {
           const linha = document.createElement('div');
           linha.className = 'ath-encaixe-faixa';
@@ -2903,18 +2922,31 @@ export class EditorView {
 
   /** Linhas realmente desenhadas num texto (agrupa os retângulos dos trechos pela posição vertical). */
   contarLinhasReais(el) {
-    const tops = [];
+    // texto que corre entre colunas: as linhas da 2ª coluna têm a mesma altura das da 1ª; conta cada coluna à parte
+    const regiao = el.closest?.('.ath-colunas-fluxo');
+    const nCol = Number(regiao?.dataset.colunas) || 1;
+    const rr = nCol > 1 ? regiao.getBoundingClientRect() : null;
+    const colunaDe = (q) => (rr ? Math.max(0, Math.min(nCol - 1, Math.floor((q.left + q.width / 2 - rr.left) / (rr.width / nCol)))) : 0);
+    const porColuna = new Map();
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode())) {
       if (!n.data.trim()) continue;
       const r = document.createRange();
       r.selectNodeContents(n);
-      for (const q of r.getClientRects()) if (q.height > 0) tops.push({ t: q.top, h: q.height });
+      for (const q of r.getClientRects()) {
+        if (q.height <= 0) continue;
+        const c = colunaDe(q);
+        if (!porColuna.has(c)) porColuna.set(c, []);
+        porColuna.get(c).push({ t: q.top, h: q.height });
+      }
     }
-    tops.sort((a, b) => a.t - b.t);
-    let linhas = 0; let ultimo = -Infinity;
-    for (const q of tops) { if (q.t - ultimo > q.h * 0.6) { linhas++; ultimo = q.t; } }
+    let linhas = 0;
+    for (const tops of porColuna.values()) {
+      tops.sort((a, b) => a.t - b.t);
+      let ultimo = -Infinity;
+      for (const q of tops) { if (q.t - ultimo > q.h * 0.6) { linhas++; ultimo = q.t; } }
+    }
     return linhas;
   }
 
@@ -2970,7 +3002,9 @@ export class EditorView {
       const grade = area.firstElementChild;
       if (!grade) return;
       const k = folha.getBoundingClientRect().width / ((Number(folha.dataset.largMm) || 210) * 3.7795) || 1;
-      const itens = [...grade.children].filter(el => el.classList?.contains('ath-bloco-folha'));
+      // na mestra em colunas os blocos ficam dentro das faixas (.ath-colunas-fluxo / .ath-colunas-largura)
+      const itens = [...grade.children].flatMap(el => (el.classList?.contains('ath-colunas-fluxo') || el.classList?.contains('ath-colunas-largura') ? [...el.children] : [el]))
+        .filter(el => el.classList?.contains('ath-bloco-folha') && !(el.classList.contains('ath-bloco-quebra-coluna') && el.parentElement?.classList.contains('ath-colunas-fluxo')));
       itens.forEach(el => { el.style.alignSelf = 'start'; }); // sem isso o bloco estica até a altura da linha (o vizinho do grupo)
       // a altura que a paginação soma inclui o espaço antes/depois do bloco, que fica fora do retângulo
       const medidas = itens.map(el => { const cs = getComputedStyle(el); return [el, el.getBoundingClientRect().height / k * 0.75 + (parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) * 0.75]; });
@@ -2984,7 +3018,9 @@ export class EditorView {
     // texto dividido: compara o fim do trecho com o limite real da folha
     this.container.querySelectorAll('.ath-folha-area-util').forEach(area => {
       const folhaA4 = area.parentElement;
-      const blocos = [...(area.firstElementChild?.children || [])];
+      const grade = area.firstElementChild;
+      const emColunas = !!grade?.querySelector(':scope > .ath-colunas-fluxo, :scope > .ath-colunas-largura');
+      const blocos = emColunas ? [...grade.querySelectorAll(':scope > * > .ath-bloco-folha')] : [...(grade?.children || [])];
       const ultimo = blocos[blocos.length - 1];
       const b = ultimo && achar(ultimo);
       const el = ultimo?.querySelector('.ath-texto-editable');
