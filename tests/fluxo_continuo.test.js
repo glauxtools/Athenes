@@ -5,6 +5,8 @@ import { criarNovoBloco, repaginarDocumento } from '../src/core/athenes_document
 import { criarDocumentoEmBranco } from '../src/core/athenes_templates.js';
 import { simularColunas, alturaEquilibradaPt, faixasDoFluxoContinuo, colunasDoFluxoContinuo, normalizarGradeMestra } from '../src/core/athenes_fluxo_continuo.js';
 import { gerarDocumentoHtmlPdf } from '../src/core/athenes_export_pdf.js';
+import { exportarParaDocx } from '../src/core/athenes_export_docx.js';
+import { abrirZip } from '../src/core/athenes_zip_leitor.js';
 import { exportarPacoteEstilo, validarPacoteEstilo, aplicarPacoteEstilo, obterPromptIaParaExtracaoDeLayout } from '../src/core/athenes_pacote_estilo.js';
 
 const docEmColunas = (blocos) => {
@@ -68,4 +70,50 @@ test('pacote de estilo: grade da mestra normalizada e figura larga padrão vão 
   aplicarPacoteEstilo(outro.doc, v.pacote, true);
   assert.equal(outro.doc.secoes[0].blocos[0].atravessa_colunas, true);
   assert.match(obterPromptIaParaExtracaoDeLayout(), /atravessa_colunas/);
+});
+
+test('figura larga que não cabe flutua para o topo da página seguinte e o texto depois dela enche a página atual', () => {
+  let resultado = null;
+  for (let n = 4; n <= 40 && !resultado; n++) {
+    const antes = Array.from({ length: n }, (_, i) => paragrafo(`a${i}`, 6));
+    const fig = figuraLarga();
+    const depois = Array.from({ length: 12 }, (_, i) => paragrafo(`d${i}`, 6));
+    const { doc } = docEmColunas([...antes, fig, ...depois]);
+    repaginarDocumento(doc);
+    const pagDaFigura = doc.paginas.findIndex(p => p.blocos.includes(fig));
+    if (pagDaFigura > 0) resultado = { doc, fig, depois, pagDaFigura };
+  }
+  assert.ok(resultado, 'em algum tamanho a figura deixa de caber na 1ª página');
+  const { doc, fig, depois, pagDaFigura } = resultado;
+  const anterior = doc.paginas[pagDaFigura - 1].blocos.map(b => b._frag?.origemId || b.id);
+  assert.ok(depois.some(b => anterior.includes(b.id)), 'o texto que vem depois da figura sobe e ocupa a página onde ela não coube');
+  assert.equal(doc.paginas[pagDaFigura].blocos[0], fig, 'a figura abre a página seguinte');
+  // nada se perde nem se repete
+  const ids = doc.paginas.flatMap(p => p.blocos).map(b => b._frag?.origemId || b.id);
+  assert.equal(new Set(ids).size, doc.secoes[0].blocos.length);
+});
+
+test('figura adiada no fim da seção ganha página própria; duas figuras adiadas mantêm a ordem', () => {
+  const f1 = figuraLarga(); const f2 = figuraLarga();
+  const { doc } = docEmColunas([...Array.from({ length: 40 }, (_, i) => paragrafo(i, 6)), f1, f2]);
+  repaginarDocumento(doc);
+  const ordem = doc.paginas.flatMap(p => p.blocos).filter(b => b === f1 || b === f2);
+  assert.deepEqual(ordem, [f1, f2]);
+});
+
+test('DOCX: corpo em 2 colunas com seções contínuas e a figura larga numa parte de 1 coluna', async () => {
+  const fig = figuraLarga();
+  const { doc } = docEmColunas([paragrafo(1, 8), fig, paragrafo(2, 8)]);
+  repaginarDocumento(doc);
+  const zip = abrirZip(await exportarParaDocx(doc));
+  const xml = new TextDecoder('utf-8').decode(await zip.ler('word/document.xml'));
+  const secoes = [...xml.matchAll(/<w:sectPr>([\s\S]*?)<\/w:sectPr>/g)].map(m => m[1]);
+  assert.equal(secoes.length, 3, 'texto | figura larga | texto');
+  const cols = secoes.map(x => Number(/<w:cols w:num="(\d+)"/.exec(x)?.[1]));
+  assert.deepEqual(cols, [2, 1, 2]);
+  assert.match(secoes[0], /w:space="284"/, 'espaço entre colunas vem de gap_mm (5 mm)');
+  assert.doesNotMatch(secoes[0], /w:type w:val="continuous"/, 'a 1ª parte começa em página nova');
+  assert.match(secoes[1], /<w:type w:val="continuous"\/>/);
+  assert.match(secoes[2], /<w:type w:val="continuous"\/>/);
+  assert.ok(secoes.every(x => x.indexOf('<w:type') < x.indexOf('<w:pgSz')), 'ordem do OOXML: w:type antes de w:pgSz');
 });

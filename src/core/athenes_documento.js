@@ -710,6 +710,9 @@ export function repaginarDocumento(doc) {
     const ctxLargo = { estilos: estilosPorId, larguraPt, larguraInteira: true, fluxoColunas: true };
     let topoFaixasPt = 0; // altura das faixas já fechadas da página (colunas equilibradas + blocos que atravessam)
     let regiao = [];      // blocos da faixa em colunas em montagem: { h, divisivel, reserva, bloco }
+    // figuras/tabelas largas que não couberam: "flutuam" para o topo da página seguinte e o texto que vem depois
+    // delas continua enchendo a página atual (como o LaTeX das revistas), em vez de deixar o resto da folha em branco
+    const adiados = [];
 
     let blocosPag = [];
     let alturaAcumuladaPt = 0;
@@ -746,6 +749,22 @@ export function repaginarDocumento(doc) {
     };
 
     const eFixa = mestra.modo_aplicacao === MODOS_APLICACAO_MESTRA.FIXA;
+
+    /** Abre a página nova com as figuras largas adiadas, na ordem; as que não cabem esperam a página seguinte. */
+    const colocarAdiados = () => {
+      while (adiados.length) {
+        const d = adiados[0];
+        const hD = estimarAlturaBlocoPt(d, ctxLargo);
+        const novasD = idsNotasDoBloco(d).filter(id => registroNotas.has(id) && !notasPag.some(x => x.id === id)).map(segmentoDe);
+        const hNotasD = novasD.reduce((t, x) => t + alturaSegmentoPt(x.html, cfgNotas, larguraPt), 0) + (notasPag.length === 0 && novasD.length ? alturaSeparadorPt(cfgNotas) : 0);
+        if (blocosPag.length && topoFaixasPt + hD > alturaUtilPt - alturaNotasPag() - hNotasD + 0.5) break;
+        adiados.shift();
+        blocosPag.push(d);
+        notasPag.push(...novasD);
+        topoFaixasPt += hD;
+        alturaAcumuladaPt = topoFaixasPt;
+      }
+    };
     // fila de trabalho: um parágrafo/tabela que não cabe vira fragmento e o restante volta para a fila
     const fila = [...blocosDaSecao];
     const ctxAltura = { estilos: estilosPorId, larguraPt, fluxoColunas: encaixar, gapGradePt: 9 };
@@ -767,6 +786,7 @@ export function repaginarDocumento(doc) {
 
       // PÁGINA PROGRESSIVA EM COLUNAS: o texto corre sozinho de uma coluna para a outra e para a página seguinte
       if (nCols) {
+        if (adiados.length && blocosPag.length === 0) colocarAdiados(); // página nova: as figuras adiadas vêm primeiro
         const largo = atravessaColunas(b);
         const ctxB = largo ? ctxLargo : ctxColuna;
         const anteriorNaRegiao = regiao.length ? regiao[regiao.length - 1].bloco : null;
@@ -810,6 +830,8 @@ export function repaginarDocumento(doc) {
           continue;
         }
 
+        // outra figura larga já está esperando a página seguinte: esta vai atrás dela (a ordem das figuras se mantém)
+        if (adiados.length) { adiados.push(b); continue; }
         // bloco que atravessa as colunas: o texto acima dele fica equilibrado; ele vem logo abaixo
         const topoPt = topoFaixasPt + alturaEquilibradaPt(regiao, nCols);
         if (topoPt + altPt <= livreVerticalPt + 0.5 || blocosPag.length === 0) {
@@ -834,8 +856,7 @@ export function repaginarDocumento(doc) {
             continue;
           }
         }
-        fecharPagina();
-        bIdx--;
+        adiados.push(b); // não cabe: flutua para o topo da próxima página e o texto seguinte continua nesta
         continue;
       }
 
@@ -900,6 +921,11 @@ export function repaginarDocumento(doc) {
       }
     }
 
+    // figuras largas que ainda esperam: cada página nova recebe as que couberem
+    for (let guardaAd = 0; adiados.length && guardaAd < 500; guardaAd++) {
+      if (blocosPag.length) fecharPagina();
+      colocarAdiados();
+    }
     // Última página da seção e, se sobrou continuação de nota, páginas adicionais só com as notas
     fecharPagina(eFixa);
     let guarda = 0;
