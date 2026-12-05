@@ -151,6 +151,11 @@ test('token vencido pausa a sincronização e só abre o Google ao conectar expl
   assert.equal(await obterTokenDrive({ cfg: {}, agora }), null);
   const vencido = { accessToken: 'velho', accessTokenExpiraEm: agora - 10 };
   assert.deepEqual(await Promise.all([obterTokenDrive({ cfg: vencido, agora }), obterTokenDrive({ cfg: vencido, agora })]), [null, null]);
+  // com a renovação pelo servidor ligada, sem sessão da nuvem ou com o servidor recusando, também não abre janela
+  const pelaRede = { ...vencido, renovacaoServidor: true };
+  assert.equal(await obterTokenDrive({ cfg: pelaRede, agora, obterJwt: async () => null }), null);
+  const recusa = async () => ({ ok: false, status: 404, json: async () => ({ reconectar: true }) });
+  assert.equal(await obterTokenDrive({ cfg: pelaRede, agora, fetchImpl: recusa, obterJwt: async () => 'jwt' }), null);
   assert.equal(await autenticarGoogleDrive(undefined, undefined, { silencioso: true }), null);
   assert.equal(initTokenClient.mock.callCount(), 0);
   assert.equal(await obterTokenOuConectar(vencido), 'novo');

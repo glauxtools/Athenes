@@ -1,12 +1,53 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Athenes — conectando</title></head>
-<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#475569;">
-<p>Conectando… esta janela fecha sozinha.</p>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Athenes — conectado</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { display:grid; place-items:center; font:15px/1.5 Nunito, 'Segoe UI', system-ui, sans-serif; color:#33465E;
+         background:radial-gradient(circle at 50% 0%, #EAF1FA 0, #F7F9FC 55%, #fff 100%); }
+  .c { display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center; padding:28px; }
+  .m { position:relative; width:76px; height:76px; border-radius:22px; background:#fff; display:grid; place-items:center; box-shadow:0 10px 30px rgba(49,79,121,.18); border:1px solid #E3EAF3; }
+  .m img { width:52px; height:52px; }
+  .selo { position:absolute; right:-8px; bottom:-8px; width:30px; height:30px; border-radius:50%; background:#2E8B57; display:grid; place-items:center; border:3px solid #fff; }
+  .selo svg { width:16px; height:16px; }
+  .erro .selo { background:#9B3B3B; }
+  h1 { margin:4px 0 0; font-size:19px; color:#1F3A52; }
+  p { margin:0; max-width:300px; color:#5B6B7F; }
+  button { margin-top:6px; border:1px solid #D5DEEA; background:#fff; color:#314F79; border-radius:9px; padding:7px 14px; font:700 13px inherit; cursor:pointer; }
+</style>
+</head>
+<body>
+<main class="c" id="c">
+  <div class="m"><img src="/src/ui/athenes_logo.svg" alt="Athenes"><span class="selo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="ic" d="M5 12.5l4.2 4.2L19 7"/></svg></span></div>
+  <h1 id="t">Pronto, conectado!</h1>
+  <p id="d">Voltando para o Athenes… esta janela fecha sozinha.</p>
+</main>
 <script>
-  // devolve o resultado do Google (no fragmento da URL) para a janela do Athenes e fecha; nada é guardado aqui
-  try { if (window.opener) window.opener.postMessage({ athenesOAuth: location.hash.slice(1) }, location.origin); } catch (e) {}
-  window.close();
+  // devolve o resultado do Google (no fragmento da URL ou, no fluxo de código, na query) para a janela do Athenes e fecha;
+  // nada é guardado aqui, e o endereço é limpo para o código não ficar no histórico
+  (function () {
+    var dados = location.hash.slice(1) || location.search.slice(1);
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    var erro = new URLSearchParams(dados).get('error');
+    if (erro) {
+      document.getElementById('c').className = 'c erro';
+      document.getElementById('ic').setAttribute('d', 'M7 7l10 10M17 7L7 17');
+      document.getElementById('t').textContent = 'Acesso não liberado';
+      document.getElementById('d').textContent = erro === 'access_denied' ? 'O acesso ao Google foi recusado. Você pode tentar de novo pelo Athenes.' : 'O Google não concluiu o login (' + erro + '). Tente de novo pelo Athenes.';
+    }
+    var enviou = false;
+    try { if (window.opener) { window.opener.postMessage({ athenesOAuth: dados }, location.origin); enviou = true; } } catch (e) {}
+    if (!enviou) {
+      if (!erro) document.getElementById('t').textContent = 'Quase lá';
+      document.getElementById('d').textContent = 'Não foi possível voltar automaticamente. Feche esta janela e tente de novo no Athenes.';
+      var b = document.createElement('button'); b.textContent = 'Fechar janela'; b.onclick = function () { window.close(); };
+      document.getElementById('c').appendChild(b);
+      return;
+    }
+    setTimeout(function () { window.close(); }, erro ? 2500 : 600);
+  })();
 </script>
 </body>
 </html>

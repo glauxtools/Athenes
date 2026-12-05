@@ -15,7 +15,19 @@ import { mostrarAviso } from './athenes_aviso.js';
 import { obterTokenDrive, marcarSessaoDriveExpirada, processarPastasExcluidas, docsRemovidosDoDrive, processarExclusoesPendentes, mesclarExclusoesDoServidor, obterPastaRaizDrive, repararPastaDosDocumentos, sincronizarZoteroComDrive, importarPastasDoDrive, listarBibliotecaDoDrive, mesclarBibliotecaDrive } from '../core/athenes_drive_sync.js';
 
 export const metodosDashboardSincronia = {
-  async sincronizarComSupabase(silencioso = false) {
+  /** Uma sincronização por vez: a automática (em segundo plano) e o botão nunca rodam juntos. */
+  sincronizarComSupabase(silencioso = false) {
+    if (this._sincEmCurso) {
+      if (!silencioso) this.arquivos?.toast?.('Já está sincronizando…', { ms: 2500 });
+      return this._sincEmCurso;
+    }
+    this._sincEmCurso = Promise.resolve()
+      .then(() => this._sincronizarAgora(silencioso))
+      .finally(() => { this._sincEmCurso = null; });
+    return this._sincEmCurso;
+  },
+
+  async _sincronizarAgora(silencioso = false) {
     await this.sincronizarCompartilhados();
     const perfilSrv = await this.sincronizarPerfilServidor(); // o que vale vem do servidor; o Drive entrega os arquivos
     const permitidos = perfilSrv && !perfilSrv.criado ? new Set(perfilSrv.indice.documentos.map(e => e.driveFileId).filter(Boolean)) : null;

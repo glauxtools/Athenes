@@ -4,7 +4,8 @@
  * Modos de Trabalho estilo Google Docs (Edição, Sugestão e Visualização) e Google Drive API.
  */
 
-import { cabecalhosSupabase, limparSessaoSupabase, temSessaoSupabase, trocarIdTokenPorSessao, decodificarJwt, lerSessaoSupabase } from './athenes_supabase_auth.js';
+import { cabecalhosSupabase, limparSessaoSupabase, temSessaoSupabase, trocarIdTokenPorSessao, decodificarJwt, lerSessaoSupabase, tokenSupabaseValido } from './athenes_supabase_auth.js';
+import { servidorRenovaDrive, marcarServidorIndisponivel, trocarCodigoNoServidor, guardarRenovacaoNoServidor } from './athenes_drive_renovacao.js';
 import { sanearBlocoDeTexto, sanearDocumentoEstilos } from './athenes_estilo_exclusivo.js';
 import { lerConta, gravarConta, definirContaAtiva, limparContaAtiva, obterContaAtiva } from './athenes_conta.js';
 export const SUPABASE_CONFIG_PADRAO = Object.freeze({
@@ -424,20 +425,35 @@ const aleatorio = () => hex(globalThis.crypto.getRandomValues(new Uint8Array(24)
  * UM ÚNICO login do Google que entrega tudo: o token de acesso (Drive) e o ID token (conta da nuvem protegida).
  * A janela é aberta de imediato (precisa estar dentro do clique, senão o navegador bloqueia). Devolve
  * { accessToken, idToken, expiresIn, nonce, claims }. Falhas voltam com a explicação (inclusive URI não autorizada).
+ *
+ * `modoCodigo` (booleano ou função assíncrona decidida enquanto a janela já mostra a marca do Athenes) pede o fluxo
+ * de código com PKCE e acesso offline: devolve { codigo, verificador, redirectUri, nonce, nonceHash } para o servidor
+ * trocar (ele guarda a autorização duradoura). Nesse modo os escopos antigos não entram (`include_granted_scopes=false`),
+ * para a autorização guardada nunca carregar, por exemplo, o envio de e-mail. `consentir` força a tela de consentimento
+ * (o Google só entrega a autorização duradoura de novo quando a pessoa consente outra vez).
  */
-export function loginGoogleCompleto(clientId = DEFAULT_GOOGLE_CLIENT_ID, { hint = '', forcarEscolha = false, janela = globalThis.window } = {}) {
+export function loginGoogleCompleto(clientId = DEFAULT_GOOGLE_CLIENT_ID, { hint = '', forcarEscolha = false, janela = globalThis.window, escopos = GOOGLE_AUTH_ESCOPOS, modoCodigo = false, consentir = false } = {}) {
   const state = aleatorio(); const nonce = aleatorio();
   const redirect = uriCallbackGoogle();
   const popup = janela?.open?.('about:blank', 'athenes_google', 'width=500,height=680');
   if (!popup) return Promise.reject(new Error('O navegador bloqueou a janela de login do Google. Permita pop-ups para este site e tente de novo.'));
+  pintarJanelaGoogle(popup); // em vez de uma página branca, a marca do Athenes enquanto o Google carrega
   return (async () => {
     const nonceHash = hex(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
+    const codigo = typeof modoCodigo === 'function' ? await Promise.resolve().then(modoCodigo).catch(() => false) : !!modoCodigo;
+    const verificador = codigo ? aleatorio() + aleatorio() : ''; // 96 caracteres hex (PKCE aceita 43–128)
     const q = new URLSearchParams({
-      client_id: clientId, redirect_uri: redirect, response_type: 'token id_token', scope: GOOGLE_AUTH_ESCOPOS,
-      state, nonce: nonceHash, include_granted_scopes: 'true'
+      client_id: clientId, redirect_uri: redirect, response_type: codigo ? 'code' : 'token id_token', scope: String(escopos || GOOGLE_AUTH_ESCOPOS).includes('openid') ? escopos : `openid ${escopos}`,
+      state, nonce: nonceHash, include_granted_scopes: codigo ? 'false' : 'true'
     });
+    if (codigo) {
+      const desafio = btoa(String.fromCharCode(...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      q.set('access_type', 'offline'); q.set('code_challenge', desafio); q.set('code_challenge_method', 'S256');
+    }
     if (hint) q.set('login_hint', hint);
-    if (forcarEscolha || !hint) q.set('prompt', 'select_account');
+    const prompts = [...(forcarEscolha || !hint ? ['select_account'] : []), ...(codigo && consentir ? ['consent'] : [])];
+    if (prompts.length) q.set('prompt', prompts.join(' '));
+    if (popup.closed) throw new Error('Login do Google cancelado.');
     popup.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
     return new Promise((resolve, reject) => {
       let fim = false; let vigia = null;
@@ -447,6 +463,10 @@ export function loginGoogleCompleto(clientId = DEFAULT_GOOGLE_CLIENT_ID, { hint 
         const r = new URLSearchParams(ev.data.athenesOAuth);
         if (r.get('error')) return encerrar(reject, new Error(`Login do Google recusado: ${r.get('error_description') || r.get('error')}`));
         if (r.get('state') !== state) return encerrar(reject, new Error('Resposta do Google inválida (state diferente). Tente de novo.'));
+        if (codigo) {
+          if (!r.get('code')) return encerrar(reject, new Error('O Google não devolveu o código de login esperado.'));
+          return encerrar(resolve, { codigo: r.get('code'), verificador, redirectUri: redirect, nonce, nonceHash });
+        }
         const idToken = r.get('id_token'); const claims = decodificarJwt(idToken);
         if (!r.get('access_token') || !idToken || !claims) return encerrar(reject, new Error('O Google não devolveu os tokens esperados.'));
         if (claims.nonce !== nonceHash) return encerrar(reject, new Error('Resposta do Google inválida (nonce diferente). Tente de novo.'));
@@ -458,6 +478,20 @@ export function loginGoogleCompleto(clientId = DEFAULT_GOOGLE_CLIENT_ID, { hint 
       }, 500);
     });
   })();
+}
+
+/** Tela de espera da janela de login (mesma origem do app, então pode ter a cara do Athenes). */
+export const HTML_JANELA_GOOGLE = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Athenes — conectando ao Google</title>
+<style>html,body{margin:0;height:100%}body{display:grid;place-items:center;font:15px/1.5 Nunito,'Segoe UI',system-ui,sans-serif;color:#33465E;background:radial-gradient(circle at 50% 0%,#EAF1FA 0,#F7F9FC 55%,#fff 100%)}
+.c{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:28px}
+.m{width:76px;height:76px;border-radius:22px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(49,79,121,.18);border:1px solid #E3EAF3}
+.m img{width:52px;height:52px}h1{margin:4px 0 0;font-size:19px;color:#1F3A52}p{margin:0;max-width:300px;color:#5B6B7F}
+.r{width:28px;height:28px;border-radius:50%;border:3px solid #D5DEEA;border-top-color:#314F79;animation:g .9s linear infinite}@keyframes g{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.r{animation:none}}</style></head>
+<body><main class="c"><div class="m"><img src="${globalThis.location?.origin || ''}/src/ui/athenes_logo.svg" alt="Athenes"></div><h1>Conectando ao Google</h1><p>Abrindo a página segura do Google para liberar o acesso ao seu Drive…</p><div class="r" role="status" aria-label="Carregando"></div></main></body></html>`;
+
+function pintarJanelaGoogle(popup) {
+  try { const d = popup.document; d.open(); d.write(HTML_JANELA_GOOGLE); d.close(); } catch (_) { /* janela de outra origem: segue sem enfeite */ }
 }
 
 /** Guarda o token do Drive (na conta ativa) com a validade, como fazia o fluxo anterior. */
@@ -475,9 +509,50 @@ export const abrirSessaoDaNuvem = (login) => trocarIdTokenPorSessao(login.idToke
  */
 export async function entrarNaNuvemComGoogle() {
   const cid = obterConfigGoogleDrive().clientId || DEFAULT_GOOGLE_CLIENT_ID;
-  const login = await loginGoogleCompleto(cid, { hint: obterPerfilColaborador().email || '' });
+  const login = await loginGoogleComRenovacao(cid, { hint: obterPerfilColaborador().email || '' });
   guardarTokenDrive(login.accessToken, login.expiresIn, cid);
-  return abrirSessaoDaNuvem(login);
+  const sessao = await abrirSessaoDaNuvem(login);
+  await concluirRenovacaoDrive(login);
+  return sessao;
+}
+
+/**
+ * Login do Google que, quando o servidor do Athenes sabe renovar o Drive, usa o fluxo de código: o servidor troca o
+ * código e prepara a autorização duradoura (`selado`). Sem esse servidor (ou com escopos extras, como o de e-mail),
+ * é o login de sempre. Devolve o mesmo formato de `loginGoogleCompleto`, mais `selado` no fluxo de código.
+ */
+export async function loginGoogleComRenovacao(clientId = DEFAULT_GOOGLE_CLIENT_ID, opcoes = {}, { fetchImpl = globalThis.fetch } = {}) {
+  const escopos = opcoes.escopos || GOOGLE_AUTH_ESCOPOS;
+  const login = await loginGoogleCompleto(clientId, {
+    ...opcoes, escopos,
+    modoCodigo: escopos === GOOGLE_AUTH_ESCOPOS ? () => servidorRenovaDrive({ clientId, fetchImpl }) : false,
+    consentir: Boolean(obterConfigGoogleDrive().pedirConsentimento)
+  });
+  if (!login.codigo) return login;
+  let troca;
+  try { troca = await trocarCodigoNoServidor(login, { fetchImpl }); }
+  catch (e) { marcarServidorIndisponivel(); throw e; } // o próximo clique usa o login de sempre
+  const claims = decodificarJwt(troca.idToken);
+  if (!claims || claims.nonce !== login.nonceHash) throw new Error('Resposta do Google inválida (nonce diferente). Tente de novo.');
+  return { accessToken: troca.accessToken, idToken: troca.idToken, expiresIn: troca.expiresIn, nonce: login.nonce, claims, selado: troca.selado };
+}
+
+/**
+ * Depois do login pelo fluxo de código: guarda no servidor a autorização duradoura (precisa da sessão da nuvem) e marca
+ * que este aparelho pode renovar o Drive pelo servidor. Sem `selado` o Google não mandou autorização nova, mas o
+ * servidor pode já ter uma de outro aparelho; se não tiver, a primeira renovação avisa e o próximo login pede consentimento.
+ */
+export async function concluirRenovacaoDrive(login, { fetchImpl = globalThis.fetch } = {}) {
+  if (!login || !('selado' in login)) return false; // login de sempre: nada a guardar
+  let guardou = false;
+  if (login.selado) {
+    const jwt = await tokenSupabaseValido(obterConfigSupabase(), { fetchImpl }).catch(() => null);
+    guardou = await guardarRenovacaoNoServidor(login.selado, jwt, { fetchImpl });
+  }
+  const cfg = obterConfigGoogleDrive();
+  const renovacaoServidor = guardou || !login.selado;
+  salvarConfigGoogleDrive({ ...cfg, renovacaoServidor, pedirConsentimento: !renovacaoServidor });
+  return guardou;
 }
 export const nuvemAutenticada = temSessaoSupabase;
 
@@ -807,7 +882,7 @@ export function extrairIdPastaDrive(urlOuId) {
 /** Ids da estrutura criada no Drive (antes eram descartados ao salvar a configuração e a estrutura se perdia). */
 function idsEstruturaDrive(o) {
   const r = {};
-  for (const k of ['pastaRaizId', 'raizFixa', 'pastaDocumentosId', 'pastaZoteroId', 'pastaRelatoriosId', 'accessTokenExpiraEm', 'ultimaSincronizacao', 'emailConectado']) if (o?.[k]) r[k] = o[k];
+  for (const k of ['pastaRaizId', 'raizFixa', 'pastaDocumentosId', 'pastaZoteroId', 'pastaRelatoriosId', 'accessTokenExpiraEm', 'ultimaSincronizacao', 'emailConectado', 'renovacaoServidor', 'pedirConsentimento']) if (o?.[k]) r[k] = o[k];
   return r;
 }
 
@@ -878,6 +953,17 @@ export async function autenticarGoogleDrive(clientId = DEFAULT_GOOGLE_CLIENT_ID,
   if (typeof window === 'undefined') throw new Error('Autenticação Google requer navegador.');
   const cid = (clientId || obterConfigGoogleDrive().clientId || DEFAULT_GOOGLE_CLIENT_ID).trim();
   if (!cid) throw new Error('Informe o Google Client ID para conectar ao Google Drive.');
+
+  // Fluxo próprio (janela com a marca do Athenes → Google → página de retorno do Athenes), aberto ainda dentro do clique.
+  // A janela do GIS ficava em branco enquanto o Google respondia; ele só é usado onde não há window.open.
+  if (typeof window.open === 'function') {
+    return loginGoogleComRenovacao(cid, { hint: obterPerfilColaborador().email || '', escopos: scope || GOOGLE_AUTH_ESCOPOS }).then(async (login) => {
+      guardarTokenDrive(login.accessToken, login.expiresIn, cid);
+      await concluirRenovacaoDrive(login).catch(() => false); // sem a sessão da nuvem, o Drive vale 1 h como antes
+      try { window.dispatchEvent(new CustomEvent('athenes:drive-conectado')); } catch (_) {}
+      return login.accessToken;
+    });
+  }
 
   // Carrega script oficial do Google Identity Services se necessário
   if (!window.google?.accounts?.oauth2) {

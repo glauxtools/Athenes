@@ -13,8 +13,10 @@ import {
   autenticarGoogleDrive,
   obterConfigGoogleDrive, salvarConfigGoogleDrive, obterPastasDriveLocais, salvarPastasDriveLocais,
   salvarArquivoNoGoogleDrive, obterOuCriarEstruturaPastasAthenes, explicarErroDrive,
-  listarArquivosDoGoogleDrive, baixarArquivoDoGoogleDrive
+  listarArquivosDoGoogleDrive, baixarArquivoDoGoogleDrive, guardarTokenDrive, obterConfigSupabase
 } from './athenes_colaboracao.js';
+import { tokenSupabaseValido } from './athenes_supabase_auth.js';
+import { pedirTokenAoServidor } from './athenes_drive_renovacao.js';
 import { lerConta, gravarConta } from './athenes_conta.js';
 import { decidirConfigZotero } from './athenes_zotero_config.js';
 
@@ -36,7 +38,8 @@ async function chamar(fetchImpl, url, opcoes, token) {
   return resp.json();
 }
 
-export const driveConectado = () => Boolean(obterConfigGoogleDrive().accessToken);
+/** Drive ligado neste aparelho: há token, ou o servidor do Athenes renova o token quando ele vence. */
+export const driveConectado = (cfg = obterConfigGoogleDrive()) => Boolean(cfg.accessToken || cfg.renovacaoServidor);
 
 /** O token guardado ainda vale (com a margem de segurança gravada na autenticação)? Sem data de validade (token antigo), vale. */
 export function tokenDriveValido(cfg = obterConfigGoogleDrive(), agora = Date.now()) {
@@ -49,9 +52,27 @@ export async function obterTokenOuConectar(cfg = obterConfigGoogleDrive()) {
   return autenticarGoogleDrive(cfg.clientId);
 }
 
-/** Consulta a autorização atual. Operações em segundo plano esperam pela reconexão quando ela vence. */
-export async function obterTokenDrive({ cfg = obterConfigGoogleDrive(), agora = Date.now() } = {}) {
-  return tokenDriveValido(cfg, agora) ? cfg.accessToken : null;
+let renovando = null; // uma renovação por vez: o painel, o editor e o Zotero pedem o token ao mesmo tempo
+
+/**
+ * Consulta a autorização atual. NUNCA abre janela: quando o token vence e este aparelho conectou o Drive pelo
+ * servidor do Athenes, pede um token novo a ele (com o JWT da sessão da nuvem). Sem isso, ou se o servidor
+ * responde que a autorização sumiu/foi revogada, devolve null e a sincronização pausa até "Reconectar Drive".
+ */
+export async function obterTokenDrive({ cfg = obterConfigGoogleDrive(), agora = Date.now(), fetchImpl = globalThis.fetch, obterJwt = null } = {}) {
+  if (tokenDriveValido(cfg, agora)) return cfg.accessToken;
+  if (!cfg.renovacaoServidor) return null;
+  renovando ||= (async () => {
+    try {
+      const jwt = await (obterJwt ? obterJwt() : tokenSupabaseValido(obterConfigSupabase(), { fetchImpl }));
+      if (!jwt) return null; // sem sessão da nuvem não há como provar quem é: espera o próximo login
+      const r = await pedirTokenAoServidor(jwt, { fetchImpl });
+      if (r?.accessToken) { guardarTokenDrive(r.accessToken, r.expiresIn, cfg.clientId); return r.accessToken; }
+      if (r?.reconectar) salvarConfigGoogleDrive({ ...obterConfigGoogleDrive(), renovacaoServidor: false, pedirConsentimento: true });
+      return null; // falha passageira: tenta de novo na próxima rodada
+    } catch { return null; } finally { renovando = null; }
+  })();
+  return renovando;
 }
 
 /** Procura a pasta pelo nome dentro do pai; cria quando não existe. */

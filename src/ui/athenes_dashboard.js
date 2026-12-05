@@ -6,6 +6,7 @@
  * Inclui barra superior de Identificação / Login do Usuário sincronizada com Supabase e Google Drive.
  */
 
+import { iniciarAutoSincronia } from './athenes_auto_sincronia.js';
 import { lerConta, obterContaAtiva } from '../core/athenes_conta.js';
 import { TIPOS_DOCUMENTO } from '../core/athenes_documento.js';
 
@@ -76,6 +77,8 @@ export class DashboardView {
     this.renderizar();
     if (typeof window !== 'undefined' && typeof fetch !== 'undefined') {
       setTimeout(() => this.sincronizarComSupabase(true), 1200);
+      // depois, sozinho: a cada poucos minutos e ao voltar para a janela (sem precisar clicar em Sincronizar)
+      this._pararAutoSincronia = iniciarAutoSincronia(this);
       // o servidor é a fonte da verdade: ao abrir, ao voltar para esta janela e depois de cada alteração local
       setTimeout(() => this.sincronizarPerfilServidor(), 300);
       let ultimaFoco = 0;
