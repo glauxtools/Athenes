@@ -646,7 +646,7 @@ export const metodosEstudoPastas = {
     if (!containerAlvo) return;
     const pastas = coletarPastasBibliografia();
     const mapaAgrupado = this.obterAgrupamentoPastas();
-    const totalGeral = this.artigosCatalogo().length;
+    const totalGeral = (this.artigos || []).filter(a => !a.compartilhadoComigo).length;
 
     // 1. Barra de Navegação (Breadcrumb + Botão Estante Geral + Nova Pasta)
     let navBar = containerAlvo.querySelector('#athBibNavBar');
@@ -784,7 +784,7 @@ export const metodosEstudoPastas = {
 
     const totalPill = container.querySelector('#athBibTotalObrasPill');
     if (totalPill) {
-      totalPill.textContent = String(this.artigosCatalogo().length);
+      totalPill.textContent = String((this.artigos || []).filter(a => !a.compartilhadoComigo).length);
     }
   },
 

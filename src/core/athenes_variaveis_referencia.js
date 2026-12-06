@@ -4,9 +4,13 @@
  * Módulo puro em ES Modules para classificação (ex.: Inclusão/Exclusão), cores e status de leitura.
  */
 import { lerConta, gravarConta, chaveConta } from './athenes_conta.js';
+import { sincronizarDado } from './athenes_dados_servidor.js';
+import { nuvemAutenticada } from './athenes_colaboracao.js';
 
 export const CHAVE_CATALOGO_VARIAVEIS = 'athenes_variaveis_catalogo';
+export const CHAVE_SERVIDOR_CATALOGO_VARIAVEIS = 'catalogo_variaveis';
 const memoriaCatalogoPorConta = new Map();
+let timerSyncCatalogo = null;
 
 const CHAVES_PROIBIDAS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -126,7 +130,7 @@ function normalizarDefinicaoCatalogo(def) {
   return { id, nome, tipo, opcoes };
 }
 
-export function salvarCatalogoVariaveis(catalogo = []) {
+export function salvarCatalogoVariaveis(catalogo = [], { sincronizarNuvem = true } = {}) {
   const lista = [];
   const vistos = new Set();
   for (const raw of (Array.isArray(catalogo) ? catalogo : [])) {
@@ -143,7 +147,55 @@ export function salvarCatalogoVariaveis(catalogo = []) {
   } catch (_) {
     // ambiente sem storage persistente
   }
+  if (sincronizarNuvem) agendarSincronizacaoCatalogoVariaveis();
   return lista;
+}
+
+export function mesclarCatalogoVariaveis(servidor, local) {
+  const itensSrv = Array.isArray(servidor?.itens) ? servidor.itens : (Array.isArray(servidor) ? servidor : []);
+  const itensLoc = Array.isArray(local?.itens) ? local.itens : (Array.isArray(local) ? local : []);
+  const mapa = new Map();
+  const juntar = (raw) => {
+    const norm = normalizarDefinicaoCatalogo(raw);
+    if (!norm) return;
+    const atual = mapa.get(norm.id);
+    if (!atual) {
+      mapa.set(norm.id, { ...norm, opcoes: [...norm.opcoes] });
+      return;
+    }
+    const vistas = new Set(atual.opcoes.map(o => o.toLocaleLowerCase('pt-BR')));
+    for (const op of norm.opcoes) {
+      const k = op.toLocaleLowerCase('pt-BR');
+      if (!vistas.has(k)) {
+        vistas.add(k);
+        atual.opcoes.push(op);
+      }
+    }
+    if (atual.opcoes.length) atual.tipo = 'selecao';
+  };
+  for (const x of itensSrv) juntar(x);
+  for (const x of itensLoc) juntar(x);
+  const itens = [...mapa.values()].slice(0, 100);
+  const canon = (arr) => JSON.stringify([...(arr || [])].sort((a, b) => String(a.id).localeCompare(String(b.id))));
+  return { valor: { itens }, mudouServidor: !servidor || canon(itensSrv) !== canon(itens) };
+}
+
+export function agendarSincronizacaoCatalogoVariaveis(atrasoMs = 600) {
+  if (!nuvemAutenticada()) return;
+  if (timerSyncCatalogo) clearTimeout(timerSyncCatalogo);
+  timerSyncCatalogo = setTimeout(() => {
+    timerSyncCatalogo = null;
+    sincronizarCatalogoVariaveis().catch(() => {});
+  }, atrasoMs);
+}
+
+export async function sincronizarCatalogoVariaveis({ fetchImpl = globalThis.fetch } = {}) {
+  if (!nuvemAutenticada()) return null;
+  const local = { itens: obterCatalogoVariaveis([]) };
+  const r = await sincronizarDado(CHAVE_SERVIDOR_CATALOGO_VARIAVEIS, local, mesclarCatalogoVariaveis, { fetchImpl });
+  const itens = Array.isArray(r?.valor?.itens) ? r.valor.itens : [];
+  salvarCatalogoVariaveis(itens, { sincronizarNuvem: false });
+  return itens;
 }
 
 export function obterCatalogoVariaveis(artigos = []) {
@@ -253,8 +305,10 @@ export function definirVariavelNoArtigo(art, nome, valor) {
     }
   }
 
+  const agora = new Date().toISOString();
   art.variaveisPersonalizadas = mapa;
-  art.atualizadoEm = new Date().toISOString();
+  art.variaveisAtualizadoEm = agora;
+  art.atualizadoEm = agora;
   return true;
 }
 
@@ -271,7 +325,11 @@ export function removerVariavelDoArtigo(art, nome) {
     }
   }
   art.variaveisPersonalizadas = mapa;
-  if (mudou) art.atualizadoEm = new Date().toISOString();
+  if (mudou) {
+    const agora = new Date().toISOString();
+    art.variaveisAtualizadoEm = agora;
+    art.atualizadoEm = agora;
+  }
   return mudou;
 }
 

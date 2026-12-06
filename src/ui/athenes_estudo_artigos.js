@@ -39,7 +39,7 @@ import {registrosReferencias,CAMPOS_RELACOES,camposRelacoesComVariaveis,inserirF
 import * as documentosRelacoes from '../core/athenes_repositorio.js';
 import { aplicarEspelhoZotero, aplicarColecoesZoteroAosArtigos, descartarColecoesQueSairamDoZotero, escolherEspelhoZotero, artigoEstaNaPasta, artigoEstaNasPastas, remapearPastasDosArtigos, resolverAliasPasta, coletarIdsDescendentesPasta } from '../core/athenes_zotero_pastas.js';
 import { abrirModalPanorama } from './athenes_panorama_ui.js';
-import { obterCatalogoVariaveis, registrarVariavelNoCatalogo, definirVariavelNoArtigo, removerVariavelDoArtigo, normalizarMapaVariaveis, slugVariavel } from '../core/athenes_variaveis_referencia.js';
+import { obterCatalogoVariaveis, registrarVariavelNoCatalogo, definirVariavelNoArtigo, removerVariavelDoArtigo, normalizarMapaVariaveis, slugVariavel, sincronizarCatalogoVariaveis } from '../core/athenes_variaveis_referencia.js';
 import { aplicarFilhosZoteroAoArtigo } from '../core/athenes_zotero_anexos_notas.js';
 import { tokenPodeLerTodoODrive, listarConteudoDoDrive, copiarPdfDoDriveParaAthenes, ESCOPOS_COM_LEITURA } from '../core/athenes_drive_navegar.js';
 import { mostrarAviso, mostrarDialogoAviso } from './athenes_aviso.js';
@@ -167,7 +167,17 @@ export class EstudoArtigosView {
       });
     }
     this.carregarCompartilhados();
+    sincronizarCatalogoVariaveis().catch(() => {});
     if (this.zoteroClient?.apiKey) this.carregarGruposZotero().catch(() => {});
+    if (typeof window !== 'undefined' && containerEl) {
+      this._descarregarEnviosPendentes = () => {
+        if (bib.temEnvioPendente?.()) sincronizarBibliotecaArtigosAgora();
+      };
+      window.addEventListener('pagehide', this._descarregarEnviosPendentes);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') this._descarregarEnviosPendentes?.();
+      });
+    }
     if (containerEl && typeof window !== 'undefined') {
       this._atualizarZoteroAoVoltar = () => this.sincronizarZoteroAutomaticamente();
       document.addEventListener('visibilitychange', this._atualizarZoteroAoVoltar);
@@ -740,13 +750,17 @@ export class EstudoArtigosView {
     lerSnapshotArtigosIdb().then(snapshot => {
       if (snapshot?.porChave) {
         let mudou = false;
+        let recuperouDados = false;
         for (const a of this.artigos) {
           const dados = snapshot.porChave[String(a.id)] || (a.chaveZotero && snapshot.porChave[`zot:${a.chaveZotero}`]);
           if (dados) {
+            const antesVars = JSON.stringify(a.variaveisPersonalizadas || {});
             mesclarFichamentoPreservandoDados(a, dados);
+            if (JSON.stringify(a.variaveisPersonalizadas || {}) !== antesVars) recuperouDados = true;
             mudou = true;
           }
         }
+        if (recuperouDados) salvarArtigosEstudo(this.artigos);
         if (this.artigoAberto) {
           const dadosAberto = snapshot.porChave[String(this.artigoAberto.id)] || (this.artigoAberto.chaveZotero && snapshot.porChave[`zot:${this.artigoAberto.chaveZotero}`]);
           if (dadosAberto) {
@@ -2072,17 +2086,41 @@ export class EstudoArtigosView {
     if (filtrados.length === 0) {
       const pastaInfo = buscarPastaNaArvore(obterPastasDriveLocais(), this.pastaFiltroId);
       const rotuloLocal = pastaInfo?.nome ? `na pasta "${pastaInfo.nome}"` : 'para este filtro';
+      const temBusca = Boolean(this.filtroBusca);
+      const temFiltrosAtivos = temBusca || (this.filtroStatus && this.filtroStatus !== 'todos') ||
+        Object.values(this.filtrosObra || {}).some(Boolean) ||
+        Object.keys(this.filtrosVariaveis || {}).length > 0;
       const estanteVazia = renderizarEstante3D([], { maxPorPrateleira });
       const cardVazio = estanteVazia.querySelector('.ath-estante-vazia-card');
       if (cardVazio) {
-        cardVazio.innerHTML = `
-          <p style="font-size:15px; font-weight:800; color:#1F2733; margin:0 0 6px 0;">Nenhuma obra encontrada ${escapeHtml(rotuloLocal)}</p>
-          <p style="font-size:12.5px; color:#64748B; margin:0 0 14px 0;">${this.pastaFiltroId === 'compartilhados_comigo' ? 'Os artigos compartilhados com seu e-mail Google aparecerão aqui.' : 'Sincronize sua biblioteca Zotero ou vincule um novo PDF para esta pasta de bibliografia.'}</p>
-          ${this.pastaFiltroId === 'compartilhados_comigo' ? '' : `<button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnVincularArtigoVazio">${svgIcone('mais', 13)} Vincular Artigo & PDF</button>`}
-        `;
-        cardVazio.querySelector('#athBtnVincularArtigoVazio')?.addEventListener('click', () => {
-          this.abrirModalVincularArtigo({ pastaId: this.pastaFiltroId });
-        });
+        if (temFiltrosAtivos) {
+          const descFiltro = temBusca
+            ? `Nenhuma obra ${rotuloLocal} corresponde à busca "${this.filtroBusca}".`
+            : `Nenhuma obra ${rotuloLocal} corresponde aos filtros ativos.`;
+          cardVazio.innerHTML = `
+            <p style="font-size:15px; font-weight:800; color:#1F2733; margin:0 0 6px 0;">${escapeHtml(descFiltro)}</p>
+            <p style="font-size:12.5px; color:#64748B; margin:0 0 14px 0;">Limpe a busca ou os filtros para voltar a exibir todas as obras desta pasta.</p>
+            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnLimparFiltrosVazio">Limpar busca e filtros</button>
+          `;
+          cardVazio.querySelector('#athBtnLimparFiltrosVazio')?.addEventListener('click', () => {
+            this.filtroBusca = '';
+            this.filtroStatus = 'todos';
+            this.filtrosObra = { anoDe: '', anoAte: '', autor: '', editora: '', palavra: '' };
+            this.filtrosVariaveis = {};
+            const inp = this.container?.querySelector('#athEstudoBuscaInput');
+            if (inp) inp.value = '';
+            this.atualizarGridCatalogo();
+          });
+        } else {
+          cardVazio.innerHTML = `
+            <p style="font-size:15px; font-weight:800; color:#1F2733; margin:0 0 6px 0;">Nenhuma obra encontrada ${escapeHtml(rotuloLocal)}</p>
+            <p style="font-size:12.5px; color:#64748B; margin:0 0 14px 0;">${this.pastaFiltroId === 'compartilhados_comigo' ? 'Os artigos compartilhados com seu e-mail Google aparecerão aqui.' : 'Sincronize sua biblioteca Zotero ou vincule um novo PDF para esta pasta de bibliografia.'}</p>
+            ${this.pastaFiltroId === 'compartilhados_comigo' ? '' : `<button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnVincularArtigoVazio">${svgIcone('mais', 13)} Vincular Artigo & PDF</button>`}
+          `;
+          cardVazio.querySelector('#athBtnVincularArtigoVazio')?.addEventListener('click', () => {
+            this.abrirModalVincularArtigo({ pastaId: this.pastaFiltroId });
+          });
+        }
       }
       grid.appendChild(estanteVazia);
       return;
@@ -2170,17 +2208,19 @@ export class EstudoArtigosView {
               else if (meta.valor) definirVariavelNoArtigo(alvo, meta.nome, meta.valor);
             }
             salvarArtigosEstudo(this.artigos, art);
+            sincronizarBibliotecaArtigosAgora();
             this.registrarSnapshotCatalogo();
             if (meta.remover) {
-              mostrarAviso(`Variável "${meta.nome}" removida de ${alvos.length} artigo(s).`, { tipo: 'ok' });
+              mostrarAviso(`Variável "${meta.nome}" removida de ${alvos.length} artigo(s).`, { tipo: 'sucesso' });
             } else if (meta.valor) {
-              mostrarAviso(`Variável "${meta.nome}" aplicada a ${alvos.length} artigo(s).`, { tipo: 'ok' });
+              mostrarAviso(`Variável "${meta.nome}" aplicada a ${alvos.length} artigo(s).`, { tipo: 'sucesso' });
             } else {
-              mostrarAviso(`Variável "${meta.nome}" adicionada ao catálogo.`, { tipo: 'ok' });
+              mostrarAviso(`Variável "${meta.nome}" adicionada ao catálogo.`, { tipo: 'sucesso' });
             }
             return;
           }
           salvarArtigosEstudo(this.artigos, art);
+          sincronizarBibliotecaArtigosAgora();
           this.registrarSnapshotCatalogo();
         },
         obterCatalogoVariaveisFn: () => obterCatalogoVariaveis(this.artigos),

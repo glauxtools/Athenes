@@ -30,6 +30,11 @@ export function pdfFoiRecusado(art, idArquivo) {
   return Boolean(id) && Array.isArray(art?.pdfsRecusados) && art.pdfsRecusados.includes(id);
 }
 
+function variaveisTemDados(v) {
+  if (!v || typeof v !== 'object') return false;
+  return Object.values(v).some(val => Array.isArray(val) ? val.some(x => String(x || '').trim()) : Boolean(String(val || '').trim()));
+}
+
 function enriquecerItemMesclado(vencedor, outro) {
   if (!vencedor || !outro) return vencedor;
   const fVenc = vencedor.fichamento;
@@ -45,6 +50,20 @@ function enriquecerItemMesclado(vencedor, outro) {
     clonar().fichamento = fOut;
   } else if (fVenc && fOut && (fOut.atualizadoEm || '') > (fVenc.atualizadoEm || '')) {
     clonar().fichamento = fOut;
+  }
+  // Variáveis personalizadas: edição mais recente de variáveis vence; se o vencedor não tem variáveis e o outro tem, preserva
+  const vVenc = vencedor.variaveisPersonalizadas;
+  const vOut = outro.variaveisPersonalizadas;
+  const vEmVenc = vencedor.variaveisAtualizadoEm || '';
+  const vEmOut = outro.variaveisAtualizadoEm || '';
+  if (vEmOut && vEmOut > vEmVenc) {
+    const atual = clonar();
+    atual.variaveisPersonalizadas = vOut ? { ...vOut } : {};
+    atual.variaveisAtualizadoEm = vEmOut;
+  } else if (!variaveisTemDados(vVenc) && variaveisTemDados(vOut) && !vEmVenc) {
+    const atual = clonar();
+    atual.variaveisPersonalizadas = { ...vOut };
+    if (vEmOut) atual.variaveisAtualizadoEm = vEmOut;
   }
   // PDFs desvinculados valem nos dois lados (um computador desvinculou: o outro não religa)
   const recusados = [...new Set([...(vencedor.pdfsRecusados || []), ...(outro.pdfsRecusados || [])])];

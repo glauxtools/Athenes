@@ -360,12 +360,14 @@ export const metodosEstudoPainelDireito = {
           if (valDe(n).toLocaleLowerCase('pt-BR') === op.toLocaleLowerCase('pt-BR')) removerVariavelDoArtigo(art, n);
           else definirVariavelNoArtigo(art, n, op);
           salvarArtigosEstudo(this.artigos, art);
+          sincronizarBibliotecaArtigosAgora();
           this.registrarSnapshotArtigo?.(art);
           renderVarsDireito();
         }));
         listaEl.querySelectorAll('[data-dir-var-clear]').forEach(btn => btn.addEventListener('click', () => {
           removerVariavelDoArtigo(art, btn.dataset.dirVarClear);
           salvarArtigosEstudo(this.artigos, art);
+          sincronizarBibliotecaArtigosAgora();
           this.registrarSnapshotArtigo?.(art);
           renderVarsDireito();
         }));
@@ -374,6 +376,7 @@ export const metodosEstudoPainelDireito = {
           if (!v) removerVariavelDoArtigo(art, inp.dataset.dirVarInput);
           else definirVariavelNoArtigo(art, inp.dataset.dirVarInput, v);
           salvarArtigosEstudo(this.artigos, art);
+          sincronizarBibliotecaArtigosAgora();
           this.registrarSnapshotArtigo?.(art);
           renderVarsDireito();
         }));
@@ -393,6 +396,7 @@ export const metodosEstudoPainelDireito = {
         registrarVariavelNoCatalogo({ nome: n, opcoes: ops }, this.artigos || [art]);
         if (v) definirVariavelNoArtigo(art, n, v);
         salvarArtigosEstudo(this.artigos, art);
+        sincronizarBibliotecaArtigosAgora();
         this.registrarSnapshotArtigo?.(art);
         box.querySelector('#athEstudoVarNovaNome').value = '';
         box.querySelector('#athEstudoVarNovaVal').value = '';
