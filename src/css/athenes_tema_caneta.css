@@ -2261,3 +2261,25 @@ html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-
   font-size: 13px !important;
   border-radius: 0 !important;
 }
+
+/* Seletores de cor do editor (Cor do fio, cores da figura…): amostra quadrada com moldura de caneta */
+html body #athAppEditor input[type="color"]:not(.ath-folha-a4 *):not([style*="opacity:0"]) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 64px;
+  height: 34px;
+  padding: 3px;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  cursor: pointer;
+}
+html body #athAppEditor input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+html body #athAppEditor input[type="color"]::-webkit-color-swatch { border: 1px solid var(--pen-ink-faint); border-radius: 3px; }
+html body #athAppEditor input[type="color"]::-moz-color-swatch { border: 1px solid var(--pen-ink-faint); border-radius: 3px; }
+html body #athAppEditor input[type="color"]:not(.ath-folha-a4 *):hover { background-color: var(--pen-orange-1); }
+/* dicas pequenas ao lado dos rótulos (ex.: "0,5 = fio fino de revista") */
+html body #athInspectorContainer .rm-props label > small { color: var(--pen-ink-soft); font-style: italic; }
