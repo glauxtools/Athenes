@@ -181,7 +181,11 @@ export function criarRotasDrive({ env = process.env, fetchImpl = globalThis.fetc
       return res.status(400).json({ erro: 'Pedido de login inválido.' });
     }
     const r = await chamarGoogleToken(c, { grant_type: 'authorization_code', code: codigo, code_verifier: verificador, redirect_uri: redirectUri }, fetchImpl);
-    if (!r.ok) return res.status(400).json({ erro: 'O Google recusou o login. Tente de novo.' });
+    if (!r.ok) {
+      const motivo = /^[a-z_]{1,40}$/.test(String(r.dados?.error || '')) ? r.dados.error : `http_${r.status}`;
+      console.error('drive_conectar_recusado', JSON.stringify({ motivo, status: r.status }));
+      return res.status(400).json({ erro: `O Google recusou o login (${motivo}). Tente de novo.`, motivo });
+    }
     const claims = payloadJwt(r.dados.id_token); // veio direto do Google (TLS + client secret): não precisa conferir assinatura
     const emissorOk = ['accounts.google.com', 'https://accounts.google.com'].includes(claims?.iss);
     const audOk = Array.isArray(claims?.aud) ? claims.aud.includes(c.clientId) : claims?.aud === c.clientId;
