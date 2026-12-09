@@ -2002,8 +2002,14 @@ export class EstudoArtigosView {
     if (larguraGrade > 0 && larguraGrade < 650 && grid.style?.setProperty) {
       const recuo = 8 + 28; // padding da estante + padding da prateleira (athenes_tema_caneta.css)
       const k = (larguraGrade - recuo - (maxPorPrateleira - 1) * espacamentoEstante()) / (maxPorPrateleira * 164);
-      grid.style.setProperty('--ath-livro-k', String(Math.max(0.3, Math.min(1, Math.round(k * 10000) / 10000))));
-    } else grid.style?.removeProperty?.('--ath-livro-k');
+      const kTxt = String(Math.max(0.3, Math.min(1, Math.round(k * 10000) / 10000)));
+      grid.style.setProperty('--ath-livro-k', kTxt);
+      // a faixa de pastas (fichários) fica fora da grade: recebe a mesma escala para ter a altura dos livros
+      grid.closest?.('.ath-estudo-catalogo')?.style?.setProperty('--ath-livro-k', kTxt);
+    } else {
+      grid.style?.removeProperty?.('--ath-livro-k');
+      grid.closest?.('.ath-estudo-catalogo')?.style?.removeProperty?.('--ath-livro-k');
+    }
     if (typeof ResizeObserver !== 'undefined' && !this._observadorEstante) {
       this._observadorEstante = new ResizeObserver(entradas => {
         const largura = entradas[0]?.contentRect?.width;

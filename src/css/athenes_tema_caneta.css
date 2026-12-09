@@ -2740,3 +2740,6 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 }
 .ath-prateleira-etiqueta:not(:has(.ath-prateleira-etiqueta-qtd)) { padding-right: 10px; }
 .ath-estante-prateleira.ath-prateleira-inicio-secao { margin-top: 30px; }
+
+/* Celular: os fichários das pastas encolhem junto com os livros (mesma altura que eles na prateleira) */
+#athBibFoldersTrackContainer { zoom: min(1, calc(var(--ath-livro-k, 1) * 1.07)); }
