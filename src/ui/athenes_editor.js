@@ -3161,7 +3161,8 @@ export class EditorView {
         // o 1º pedaço que sobe começa um parágrafo novo? então o espaço entre parágrafos também precisa caber
         const novoParagrafo = /<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''));
         const k = novoParagrafo ? Math.floor((sobra - gapTela) / lh - 0.05) : delta;
-        if (k > 0 && linhasProx.length > k + 1) { corrigir(-linhasProx.slice(0, k).reduce((t, x) => t + x, 0)); return; } // a página seguinte fica com 2+ linhas
+        // linha órfã: um parágrafo novo só começa no fim da página se couberem 2 linhas dele
+        if (k > 0 && !(novoParagrafo && k < 2) && linhasProx.length > k + 1) { corrigir(-linhasProx.slice(0, k).reduce((t, x) => t + x, 0)); return; } // a página seguinte fica com 2+ linhas
         if (k > 0 && !prox) { const atual = calibracaoDoTexto(b._frag.origemId); definirCalibracaoTexto(b._frag.origemId, atual * linhasAqui.length / Math.max(2, linhasAqui.length + k)); mudou = true; }
         return;
       }

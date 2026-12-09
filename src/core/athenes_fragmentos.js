@@ -247,7 +247,7 @@ function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
   const total = linhasEstimadas(b.texto, P.porLinha); // conta também as quebras de linha/parágrafo internas
   const alturaLinha = P.tam * P.ent;
   const livre = livrePt - (topoDePagina ? 0 : P.antes);
-  if (total < 3 || livre < alturaLinha) return null; // a página aproveita até a última linha; só a página seguinte precisa receber 2+ linhas (sem viúva)
+  if (total < 4 || livre < alturaLinha * 2) return null; // evita viúva/órfã: pelo menos 2 linhas de cada lado
   // percorre os trechos (separados por <br>, </p>, </div>, </li>) somando linhas e o espaço entre parágrafos até esgotar o que resta
   const trechos = String(b.texto || '').split(/(<br\s*\/?>|<\/p>|<\/div>|<\/li>)/i);
   let usadoGap = 0; let linhas = 0; let ini = 0; let corte = plano.length - 1; let achou = false;
@@ -265,7 +265,7 @@ function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
     const sep = (trechos[i + 1] || '').toLowerCase();
     if (/<\/(p|div)>/.test(sep)) usadoGap += P.gapParagrafo; else if (sep === '</li>') usadoGap += P.gapParagrafo * 0.4;
   }
-  if (!achou || linhas < 1) return null;
+  if (!achou || linhas < 2) return null;
   if (total - linhas < 2) { corte = Math.max(0, corte - (2 - (total - linhas)) * P.porLinha); }
   corte = Math.min(plano.length - 1, corte);
   if (recuo) {
