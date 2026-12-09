@@ -1,0 +1,320 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Athenes — Tema "Caneta": traço fino de caneta, papel creme e cores pastel.
+   Camada carregada por último: só sobrepõe a interface (painéis, botões, campos, abas, modais).
+   Não toca no conteúdo da folha (.ath-folha-a4), nos cadernos, na estante, nos fichários
+   nem nas animações de livro e caderno. Para desligar o tema, remova o <link> do index.html. */
+
+:root {
+  /* Tinta e papel */
+  --pen-ink: #26324A;
+  --pen-ink-soft: #4A5672;
+  --pen-ink-faint: #8A93A8;
+  --pen-paper: #FBF7EE;
+  --pen-paper-dot: #E7DFCC;
+  --pen-sheet: #FFFDF8;
+  --pen-sheet-2: #F6F1E4;
+
+  /* Marca-texto: só azuis e laranjas */
+  --pen-blue-1: #E6EFFA;   /* azul bem claro */
+  --pen-blue-2: #CFE0F5;   /* azul claro */
+  --pen-blue-3: #9FC0E8;   /* azul médio */
+  --pen-orange-1: #FFEBD9; /* laranja bem claro */
+  --pen-orange-2: #FFD3AD; /* laranja claro */
+  --pen-orange-3: #F5A15F; /* laranja médio */
+
+  /* Traço */
+  --pen-w: 1.5px;
+  --pen-line: var(--pen-w) solid var(--pen-ink);
+  --pen-dash: var(--pen-w) dashed var(--pen-ink-faint);
+
+  /* Cantos levemente irregulares, como desenhados à mão */
+  --pen-rad: 16px 19px 15px 18px / 18px 15px 19px 16px;
+  --pen-rad-md: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  --pen-rad-sm: 8px 10px 7px 9px / 9px 7px 10px 8px;
+
+  /* Sombra de recorte (sem desfoque) */
+  --pen-shadow: 2px 2px 0 var(--pen-ink);
+  --pen-shadow-sm: 1.5px 1.5px 0 var(--pen-ink);
+
+  /* Tokens existentes reaproveitados pelo CSS antigo */
+  --ath-bg: var(--pen-paper);
+  --ath-bg-translucent: rgba(251, 247, 238, 0.94);
+  --ath-surface: var(--pen-sheet);
+  --ath-surface-elevated: var(--pen-sheet-2);
+  --ath-surface-hover: #F3ECDA;
+  --ath-input: #FFFFFF;
+  --ath-input-border: var(--pen-ink);
+  --ath-line: #D9CFB8;
+  --ath-line-soft: #EEE6D3;
+  --ath-text: var(--pen-ink);
+  --ath-text-secondary: var(--pen-ink-soft);
+  --ath-muted: #6E7790;
+  --ath-primary-soft: var(--pen-blue-2);
+  --ath-primary-line: var(--pen-ink);
+  --ath-radius-sm: 8px;
+  --ath-radius: 14px;
+  --ath-radius-lg: 18px;
+  --ath-shadow-sm: none;
+  --ath-shadow: var(--pen-shadow-sm);
+  --ath-shadow-lg: 3px 3px 0 var(--pen-ink);
+  --glx-text: var(--pen-ink);
+  --glx-field: #FFFFFF;
+  --glx-line: var(--pen-ink);
+}
+
+/* ── Papel pontilhado de fundo ───────────────────────────────────────────── */
+html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
+  background-color: var(--pen-paper);
+  background-image: radial-gradient(var(--pen-paper-dot) 1.1px, transparent 1.3px);
+  background-size: 22px 22px;
+  color: var(--pen-ink);
+}
+
+/* ── Painéis e cartões de interface ──────────────────────────────────────── */
+.ath-dash-topbar,
+.ath-dash-layout,
+.ath-dash-pasta-banner,
+.ath-dashboard:not(.ath-dashboard-estudio-full) .ath-dash-main-area > #athSecaoDashEscrita:not([hidden]),
+.ath-dashboard:not(.ath-dashboard-estudio-full) .ath-dash-main-area > #athSecaoDashArtigosZotero:not([hidden]),
+.ath-login-card,
+.ath-modal,
+.ath-menu-popover,
+.rm-card-meio-a-meio,
+.rm-barra-blocos,
+.rm-props,
+.rm-prev {
+  background: var(--pen-sheet);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad);
+  box-shadow: var(--pen-shadow);
+}
+
+.ath-dash-layout { background: var(--pen-sheet-2); }
+.ath-dash-sidebar {
+  background: var(--pen-sheet-2);
+  border-right: var(--pen-dash);
+}
+.ath-dash-sidebar-acoes { border-top: var(--pen-dash); }
+.ath-dash-sidebar-head { border-bottom: var(--pen-dash); }
+
+/* Faixa de cor no topo dos painéis principais, como fita adesiva */
+.ath-dash-pasta-banner,
+.ath-login-card,
+.ath-modal-head {
+  position: relative;
+}
+.ath-dash-pasta-banner { background: var(--pen-orange-2); }
+.ath-modal-head {
+  background: var(--pen-blue-2);
+  border-bottom: var(--pen-line);
+}
+.ath-modal-foot { border-top: var(--pen-dash); background: var(--pen-sheet-2); }
+.ath-modal-backdrop { background: rgba(38, 50, 74, 0.35); }
+
+/* Palco do editor: mesa de papel atrás da folha (a folha em si não muda) */
+.rm-prev { background: #EFE8D6; }
+
+/* Topo do editor */
+.ath-topo-shell {
+  background: var(--pen-sheet);
+  border-bottom: var(--pen-line);
+  box-shadow: none;
+}
+
+/* ── Botões ──────────────────────────────────────────────────────────────── */
+.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.rm-btn-menu-topo,
+.rm-pre,
+.ath-dash-user-pill,
+.ath-caixa-estilo-btn,
+.ath-modo-atual {
+  background: var(--pen-sheet);
+  color: var(--pen-ink);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad-sm);
+  box-shadow: var(--pen-shadow-sm);
+  transition: transform .08s ease, box-shadow .08s ease, background-color .12s ease;
+}
+.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
+.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
+.rm-btn-menu-topo:hover,
+.rm-pre:hover,
+.ath-dash-user-pill:hover,
+.ath-caixa-estilo-btn:hover,
+.ath-modo-atual:hover {
+  background: var(--pen-orange-1);
+  border-color: var(--pen-ink);
+}
+.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):active,
+.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):active,
+.rm-btn-menu-topo:active,
+.rm-pre:active,
+.ath-dash-user-pill:active,
+.ath-caixa-estilo-btn:active,
+.ath-modo-atual:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--pen-ink);
+}
+.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled,
+.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled { box-shadow: none; transform: none; }
+
+.glx-btn-soft:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) { background: var(--pen-blue-2); }
+.rm-btn-menu-topo.on,
+.ath-btn-semantica-topo.on { background: var(--pen-blue-1); }
+
+.ath-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.glx-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
+  background: var(--ath-primary);
+  color: #fff;
+  border-color: var(--pen-ink);
+}
+.ath-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
+.glx-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover {
+  background: var(--ath-primary-hover);
+  color: #fff;
+}
+
+/* Botões que só têm ícone ficam quadradinhos */
+.ath-btn-icone:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) { border-radius: var(--pen-rad-sm); }
+
+/* ── Campos ──────────────────────────────────────────────────────────────── */
+.ath-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.glx-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.glx-select:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.ath-doc-titulo-topo,
+.ath-dash-layout select,
+.ath-dash-layout textarea,
+.ath-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.ath-modal select,
+.ath-modal textarea,
+.ath-login-card input:not([type="checkbox"]):not([type="radio"]),
+.ath-login-card select,
+.rm-props textarea,
+.rm-props select,
+.rm-props input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  background: #FFFFFF;
+  color: var(--pen-ink);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad-sm);
+  box-shadow: none;
+}
+.ath-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
+.glx-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
+.glx-select:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
+.ath-doc-titulo-topo:focus,
+.ath-modal input:focus,
+.ath-modal select:focus,
+.ath-modal textarea:focus,
+.ath-login-card input:focus,
+.ath-login-card select:focus,
+.rm-props textarea:focus,
+.rm-props input:focus,
+.rm-props select:focus {
+  outline: none;
+  border-color: var(--pen-ink);
+  box-shadow: 0 0 0 3px var(--pen-orange-2);
+}
+::placeholder { color: var(--pen-ink-faint); }
+
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); }
+
+/* ── Abas principais (Escrita / Leitura) como abas de fichário ───────────── */
+.ath-dash-nav-paginas {
+  background: transparent;
+  border: 0;
+  gap: 8px;
+  padding: 0;
+}
+.ath-dash-aba-btn {
+  background: var(--pen-sheet);
+  color: var(--pen-ink);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad-md);
+  box-shadow: var(--pen-shadow-sm);
+  height: 36px;
+}
+.ath-dash-aba-btn:hover { background: var(--pen-orange-1); }
+#athTabDashEscrita.on { background: var(--pen-blue-2); color: var(--pen-ink); }
+#athTabDashArtigosZotero.on { background: var(--pen-orange-2); color: var(--pen-ink); }
+.ath-dash-aba-btn.on svg { color: var(--pen-ink); stroke: currentColor; }
+
+/* Abas internas de modal (Em branco, Galeria, ...) */
+.ath-modal [role="tab"][aria-selected="true"],
+.ath-modal .on[role="tab"] {
+  color: var(--pen-ink);
+  border-bottom-color: var(--pen-ink);
+}
+
+/* ── Barra lateral: pastas ───────────────────────────────────────────────── */
+.ath-pasta-item {
+  border: var(--pen-w) solid transparent;
+  border-radius: var(--pen-rad-sm);
+}
+.ath-pasta-item:hover { background: var(--pen-sheet); border-color: var(--pen-ink-faint); }
+.ath-pasta-item.active {
+  background: var(--pen-blue-2);
+  border-color: var(--pen-ink);
+  box-shadow: var(--pen-shadow-sm);
+}
+.ath-pasta-item.active::before { display: none; }
+#athDriveStatus {
+  background: var(--pen-orange-1);
+  box-shadow: none;
+  border-style: dashed;
+}
+
+/* Contadores e etiquetas como adesivos */
+.ath-pasta-item .ath-pasta-contagem,
+.ath-pasta-count,
+.ath-badge:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.ath-tag:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
+  border: 1px solid var(--pen-ink);
+  border-radius: 999px;
+  background: var(--pen-sheet);
+  color: var(--pen-ink);
+}
+
+/* ── Listas do editor (mestras e blocos) ─────────────────────────────────── */
+.rm-mestra-card,
+.rm-bl {
+  background: var(--pen-sheet);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad-md);
+}
+.rm-mestra-card.sel,
+.rm-bl.sel {
+  background: var(--pen-blue-2);
+  box-shadow: var(--pen-shadow-sm);
+}
+.rm-card-meio-a-meio-rodape { border-top: var(--pen-dash); }
+
+/* Chrome de seleção do bloco na folha (a tipografia do bloco não muda) */
+.ath-bloco-barra-rapida {
+  background: var(--pen-orange-2);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad-sm);
+  box-shadow: var(--pen-shadow-sm);
+}
+
+/* ── Login ───────────────────────────────────────────────────────────────── */
+.ath-login-card { background: var(--pen-sheet); }
+.ath-login-divisor::before,
+.ath-login-divisor::after { border-top: var(--pen-dash); background: none; }
+.ath-login-lembrar-box {
+  background: var(--pen-blue-2);
+  border: var(--pen-line);
+  border-radius: var(--pen-rad-sm);
+}
+
+/* ── Menus suspensos ─────────────────────────────────────────────────────── */
+.ath-menu-popover-header { border-bottom: var(--pen-dash); }
+.ath-menu-popover-lista button:hover,
+.ath-menu-popover-lista li:hover { background: var(--pen-orange-1); }
+
+/* ── Divisórias tracejadas ───────────────────────────────────────────────── */
+.ath-dash-head { border-bottom-style: dashed; }
+hr { border: 0; border-top: var(--pen-dash); }
+
+/* Foco de teclado visível e coerente com o traço */
+:focus-visible { outline: 2px dashed var(--pen-ink); outline-offset: 2px; }
