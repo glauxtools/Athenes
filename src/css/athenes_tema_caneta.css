@@ -2700,7 +2700,12 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 @supports not selector(::-webkit-scrollbar) {
   html, html * { scrollbar-width: thin; scrollbar-color: #B6C3D4 transparent; }
 }
-.rm-col-esq, .rm-col-dir { scrollbar-gutter: stable; padding-right: 6px !important; }
+/* Barras dos painéis laterais do editor ficam do lado de fora (esquerda na coluna esquerda, direita na direita),
+   para o afastamento entre painel e folha ser igual dos dois lados. */
+.rm-col-esq, .rm-col-dir { scrollbar-gutter: stable; }
+.rm-col-dir { padding-right: 6px !important; }
+.rm-col-esq { direction: rtl; padding-right: 0 !important; padding-left: 6px !important; }
+.rm-col-esq > * { direction: ltr; }
 /* A moldura da folha cabe na coluna dela (antes passava 20px por baixo do painel da direita) */
 .ath-palco-reguas > .rm-prev-palco { width: auto !important; max-width: calc(100% - 20px); box-sizing: border-box; }
 .ath-palco-reguas.sem-reguas > .rm-prev-palco,
