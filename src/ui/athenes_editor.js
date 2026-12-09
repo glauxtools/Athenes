@@ -1392,9 +1392,12 @@ export class EditorView {
     const btMenus = root.querySelector('#athBtnMenusCelular');
     const grupo = root.querySelector('#athGrupoExibir');
     const btExibir = root.querySelector('#athBtnExibir');
-    const abrir = (alvo, botao, sim) => { alvo?.classList.toggle('aberto', sim); botao?.setAttribute('aria-expanded', String(sim)); };
+    const fecharModo = () => { const m = root.querySelector('#athModoMenu'); if (m && !m.hidden) { m.hidden = true; root.querySelector('#athBtnModoAtual')?.setAttribute('aria-expanded', 'false'); } };
+    const abrir = (alvo, botao, sim) => { if (sim) fecharModo(); alvo?.classList.toggle('aberto', sim); botao?.setAttribute('aria-expanded', String(sim)); };
     btMenus?.addEventListener('click', (e) => { e.stopPropagation(); abrir(menus, btMenus, !menus.classList.contains('aberto')); abrir(grupo, btExibir, false); });
     btExibir?.addEventListener('click', (e) => { e.stopPropagation(); abrir(grupo, btExibir, !grupo.classList.contains('aberto')); abrir(menus, btMenus, false); });
+    // abrir o menu de modo fecha os outros dois
+    root.querySelector('#athBtnModoAtual')?.addEventListener('click', () => { abrir(grupo, btExibir, false); abrir(menus, btMenus, false); });
     // Configuração de Página abre um modal: a lista sai da frente
     root.querySelector('#athBtnMenuCabRod')?.addEventListener('click', () => abrir(menus, btMenus, false));
     this._fecharMenusCelular = (e) => {

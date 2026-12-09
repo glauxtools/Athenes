@@ -1973,3 +1973,35 @@ html body .rm-estilo-previa { border: var(--pen-dash) !important; border-radius:
   .rm-prev-menus-topo.aberto .rm-topo-popover:not([hidden]) { z-index: 1300 !important; }
   .ath-topo-shell:has(.rm-topo-popover:not([hidden])) { z-index: 1300; }
 }
+@media (max-width: 640px) {
+  /* faixa de blocos mora no rodapé: modo e exibição sobem para a primeira linha, e a barra fica com uma linha só */
+  #rmBarraBlocos::after { content: none; display: none; }
+  #rmBarraBlocos { flex-wrap: nowrap !important; }
+  #rmBarraBlocos > .ath-caixa-estilo { flex: 1 1 60px; min-width: 0; }
+  #rmBarraBlocos > :is(.ath-modo-wrap, .ath-grupo-exibir) { order: 6; flex: none; }
+  /* lista de exibição alinhada pela direita, para não sair da tela */
+  .ath-grupo-exibir.aberto .ath-grupo-exibir-lista { left: auto; right: 0; }
+}
+/* menu do modo de trabalho (Edição / Sugestão / Comparar / Leitura) */
+html body .ath-modo-menu {
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 10px;
+  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+}
+html body .ath-modo-menu .ath-btn-modo-trab { font: 700 14px/1 var(--pen-font) !important; color: var(--pen-ink) !important; border: 0 !important; border-image: none !important; }
+html body .ath-modo-menu .ath-btn-modo-trab:hover { background: var(--pen-orange-1) !important; }
+html body .ath-modo-menu .ath-btn-modo-trab.on { background: var(--pen-blue-2) !important; }
+
+/* ── Celular: barras laterais como gavetas, uma de cada vez ─────────────────────────────────────────────
+   Sobra uma faixa à vista para tocar fora e fechar; só o botão da alça recebe toque (arrastar a largura não
+   faz sentido no celular); a faixa de blocos do rodapé sai da frente enquanto uma gaveta está aberta. */
+@media (max-width: 640px) {
+  .rm-ed-grade.ath-redim > :is(.rm-col-esq, .rm-col-dir) { width: min(330px, calc(100vw - 64px)) !important; max-width: none !important; }
+  .rm-ed-grade.ath-redim > .ath-redim-alca { pointer-events: none; }
+  .rm-ed-grade.ath-redim > .ath-redim-alca .ath-redim-bt { pointer-events: auto; }
+  .rm-ed-grade.ath-redim .ath-redim-scrim { background: rgba(38, 50, 74, .28) !important; }
+  #athAppEditor:has(.rm-ed-grade.ath-redim:is(:not(.ath-redim-fechada-esq), :not(.ath-redim-fechada-dir))) :is(#rmBarraBlocos > .ath-barra-rolagem, .ath-zoom-flutuante, .ath-contador-flutuante) { display: none !important; }
+}
