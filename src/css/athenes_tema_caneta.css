@@ -541,49 +541,49 @@ hr { border: 0; border-top: var(--pen-dash); }
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 /* Títulos e rótulos (muitos com estilo inline no JS): letra de mão, fora da folha */
-#athAppEditor [style*="text-transform:uppercase"]:not(.ath-folha-a4 *),
-#athAppEditor .rm-rot,
-#athAppEditor .rm-linha-cab,
-#athAppEditor .rm-contagem,
-#athAppEditor .rm-mestra-titulo,
-#athAppEditor .rm-props h3,
-#athAppEditor .rm-props h4,
-#athAppEditor .rm-bl strong,
-#athAppEditor .rm-pre small {
+:is(#athAppEditor, .ath-estudio-full-shell) [style*="text-transform:uppercase"]:not(.ath-folha-a4 *),
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-rot,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-linha-cab,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-contagem,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-mestra-titulo,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-props h3,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-props h4,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-bl strong,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-pre small {
   font-family: var(--pen-font) !important;
   letter-spacing: .02em !important;
 }
-#athAppEditor .rm-card-meio-a-meio-topo strong {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo strong {
   font-size: 14px !important;
   color: var(--pen-ink) !important;
   padding-bottom: 3px;
   background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
 }
-#athAppEditor .rm-props h3 {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-props h3 {
   font-size: 17px;
   width: fit-content;
   padding-bottom: 3px;
   background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
 }
-#athAppEditor .rm-rot { color: var(--pen-ink-soft); font-size: 12.5px; }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-rot { color: var(--pen-ink-soft); font-size: 12.5px; }
 /* Caixa "Adicionar mestra à sequência": recorte de papel tracejado */
-#athAppEditor .rm-card-meio-a-meio-topo > div[style*="border:1px"] {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > div[style*="border:1px"] {
   background: var(--pen-sheet-2) !important;
   border: 1.5px dashed var(--pen-ink-soft) !important;
   border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
 }
-#athAppEditor .rm-card-meio-a-meio-topo > div[style*="border:1px"] > span {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > div[style*="border:1px"] > span {
   color: var(--pen-ink) !important;
 }
 /* Página mestra selecionada pintada a marca-texto */
-#athAppEditor .rm-mestra-card.sel { background: var(--pen-marca-azul); border-color: transparent; }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-mestra-card.sel { background: var(--pen-marca-azul); border-color: transparent; }
 
 /* Botões de ícone da barra de ferramentas e do painel */
-#athAppEditor .rm-ic-bt,
-#athAppEditor .rm-ln,
-#athAppEditor .ath-zoom-indicador,
-#athAppEditor .ath-presenca-avatares,
-#athAppEditor .ath-redim-bt {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln,
+:is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-indicador,
+:is(#athAppEditor, .ath-estudio-full-shell) .ath-presenca-avatares,
+:is(#athAppEditor, .ath-estudio-full-shell) .ath-redim-bt {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
   color: var(--pen-ink);
@@ -592,26 +592,26 @@ hr { border: 0; border-top: var(--pen-dash); }
   border-radius: 6px;
   box-shadow: none;
 }
-#athAppEditor .rm-ic-bt:hover,
-#athAppEditor .rm-ln:hover { background-color: var(--pen-orange-1); }
-#athAppEditor .rm-ic-bt:active,
-#athAppEditor .rm-ln:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
-#athAppEditor .rm-ic-bt.rm-ic-primario,
-#athAppEditor .rm-ic-bt.on,
-#athAppEditor .rm-ln.on {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt:hover,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln:hover { background-color: var(--pen-orange-1); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt:active,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt.rm-ic-primario,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt.on,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln.on {
   background-color: var(--ath-primary);
   color: #fff;
 }
-#athAppEditor .rm-ln.rm-ln-nova {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln.rm-ln-nova {
   border-image: none;
   border: 1.5px dashed var(--pen-ink-soft);
   background: transparent;
 }
-#athAppEditor .ath-zoom-indicador { font-family: var(--pen-font); font-weight: 700; }
+:is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-indicador { font-family: var(--pen-font); font-weight: 700; }
 
 /* Selos e numeração como adesivos */
-#athAppEditor .rm-selo,
-#athAppEditor .rm-linha-num {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-selo,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-linha-num {
   font-family: var(--pen-font);
   font-weight: 700;
   background: var(--pen-orange-2);
@@ -619,16 +619,16 @@ hr { border: 0; border-top: var(--pen-dash); }
   border: 1.2px solid var(--pen-ink);
   border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px;
 }
-#athAppEditor .rm-selo { transform: rotate(-3deg); box-shadow: 1px 1px 0 var(--pen-ink); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-selo { transform: rotate(-3deg); box-shadow: 1px 1px 0 var(--pen-ink); }
 
 /* Pré-definições de largura (Largura toda, Metade...) */
-#athAppEditor .rm-pre-bar { background: var(--pen-sheet-2); border: 1px dashed var(--pen-ink-faint); }
-#athAppEditor .rm-pre.on,
-#athAppEditor .rm-pre[aria-pressed="true"] { background: var(--pen-marca-laranja); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-pre-bar { background: var(--pen-sheet-2); border: 1px dashed var(--pen-ink-faint); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-pre.on,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-pre[aria-pressed="true"] { background: var(--pen-marca-laranja); }
 
 /* Divisórias do painel de propriedades em traço de caneta */
-#athAppEditor .rm-props .rm-sec + .rm-sec,
-#athAppEditor .rm-props hr { border-top: var(--pen-dash); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-props .rm-sec + .rm-sec,
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-props hr { border-top: var(--pen-dash); }
 
 /* ── Fichários, livros e capas de caderno como desenho ───────────────────────
    Cor chapada (a escolhida pelo usuário), hachura de caneta no lugar do degradê,
@@ -2008,7 +2008,7 @@ html body .ath-modo-menu .ath-btn-modo-trab.on { background: var(--pen-blue-2) !
 
 /* ── Campos do editor (inspetor, Documento, Colaboração…) ───────────────────
    athenes_editor.css usa ".rm-main select.glx-select" e o atalho "border:", que zeram a moldura de caneta. */
-html body #athAppEditor :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])):not(.ath-folha-a4 *):not(.ath-traducao-controle *):not(.ath-doc-titulo-topo) {
+html body :is(#athAppEditor, .ath-estudio-full-shell) :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])):not(.ath-folha-a4 *):not(.ath-traducao-controle *):not(.ath-doc-titulo-topo) {
   background-color: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
@@ -2017,7 +2017,7 @@ html body #athAppEditor :is(select, textarea, input:not([type="checkbox"]):not([
   border-radius: 5px;
   box-shadow: none;
 }
-html body #athAppEditor select:not(.ath-folha-a4 *):not(.ath-traducao-controle *) {
+html body :is(#athAppEditor, .ath-estudio-full-shell) select:not(.ath-folha-a4 *):not(.ath-traducao-controle *) {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 28px;
@@ -2027,24 +2027,24 @@ html body #athAppEditor select:not(.ath-folha-a4 *):not(.ath-traducao-controle *
   background-size: 11px 8px;
   cursor: pointer;
 }
-html body #athAppEditor :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])):not(.ath-folha-a4 *):not(.ath-traducao-controle *):not(.ath-doc-titulo-topo):focus {
+html body :is(#athAppEditor, .ath-estudio-full-shell) :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])):not(.ath-folha-a4 *):not(.ath-traducao-controle *):not(.ath-doc-titulo-topo):focus {
   outline: none;
   background-color: #FFFDF6;
   box-shadow: 0 0 0 3px var(--pen-orange-2);
 }
-html body #athAppEditor :is(select, input, textarea):disabled:not(.ath-folha-a4 *) { opacity: .55; cursor: not-allowed; }
+html body :is(#athAppEditor, .ath-estudio-full-shell) :is(select, input, textarea):disabled:not(.ath-folha-a4 *) { opacity: .55; cursor: not-allowed; }
 /* caixinhas de marcar: contorno a caneta, marcadas em azul */
-html body #athAppEditor .rm-main input[type="checkbox"]:not(.ath-folha-a4 *) {
+html body :is(#athAppEditor, .ath-estudio-full-shell) .rm-main input[type="checkbox"]:not(.ath-folha-a4 *) {
   border: 1.6px solid var(--pen-ink-soft);
   border-radius: 5px;
   background: #FFFFFF;
 }
-html body #athAppEditor .rm-main input[type="checkbox"]:not(.ath-folha-a4 *):hover { border-color: var(--pen-ink); }
-html body #athAppEditor .rm-main input[type="checkbox"]:checked:not(.ath-folha-a4 *) {
+html body :is(#athAppEditor, .ath-estudio-full-shell) .rm-main input[type="checkbox"]:not(.ath-folha-a4 *):hover { border-color: var(--pen-ink); }
+html body :is(#athAppEditor, .ath-estudio-full-shell) .rm-main input[type="checkbox"]:checked:not(.ath-folha-a4 *) {
   background: var(--pen-blue-2);
   border-color: var(--pen-ink);
 }
-html body #athAppEditor .rm-main input[type="checkbox"]:checked:not(.ath-folha-a4 *)::after { border-color: var(--pen-ink); }
+html body :is(#athAppEditor, .ath-estudio-full-shell) .rm-main input[type="checkbox"]:checked:not(.ath-folha-a4 *)::after { border-color: var(--pen-ink); }
 
 /* Inspetor: caixas internas (Numeração e sumário, etc.) e paleta de símbolos da fórmula */
 html body #athInspectorContainer [style*="background:#F8FAFC"],
@@ -2263,7 +2263,7 @@ html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-
 }
 
 /* Seletores de cor do editor (Cor do fio, cores da figura…): amostra quadrada com moldura de caneta */
-html body #athAppEditor input[type="color"]:not(.ath-folha-a4 *):not([style*="opacity:0"]) {
+html body :is(#athAppEditor, .ath-estudio-full-shell) input[type="color"]:not(.ath-folha-a4 *):not([style*="opacity:0"]) {
   -webkit-appearance: none;
   appearance: none;
   width: 64px;
@@ -2277,10 +2277,10 @@ html body #athAppEditor input[type="color"]:not(.ath-folha-a4 *):not([style*="op
   border-radius: 6px;
   cursor: pointer;
 }
-html body #athAppEditor input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-html body #athAppEditor input[type="color"]::-webkit-color-swatch { border: 1px solid var(--pen-ink-faint); border-radius: 3px; }
-html body #athAppEditor input[type="color"]::-moz-color-swatch { border: 1px solid var(--pen-ink-faint); border-radius: 3px; }
-html body #athAppEditor input[type="color"]:not(.ath-folha-a4 *):hover { background-color: var(--pen-orange-1); }
+html body :is(#athAppEditor, .ath-estudio-full-shell) input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+html body :is(#athAppEditor, .ath-estudio-full-shell) input[type="color"]::-webkit-color-swatch { border: 1px solid var(--pen-ink-faint); border-radius: 3px; }
+html body :is(#athAppEditor, .ath-estudio-full-shell) input[type="color"]::-moz-color-swatch { border: 1px solid var(--pen-ink-faint); border-radius: 3px; }
+html body :is(#athAppEditor, .ath-estudio-full-shell) input[type="color"]:not(.ath-folha-a4 *):hover { background-color: var(--pen-orange-1); }
 /* dicas pequenas ao lado dos rótulos (ex.: "0,5 = fio fino de revista") */
 html body #athInspectorContainer .rm-props label > small { color: var(--pen-ink-soft); font-style: italic; }
 
@@ -2464,3 +2464,130 @@ html body .ath-modal-perfil #athBtnModalLoginGoogle {
   font-family: var(--pen-font);
 }
 html body .ath-modal-perfil #athBtnModalLoginGoogle:hover { background-color: var(--pen-orange-1) !important; }
+
+/* ── Avisos: títulos na letra de caneta e etiquetas como adesivos ───────────── */
+.ath-aviso-card > div > div:first-child[style*="font-weight:800"] { font-family: var(--pen-font); font-size: 15px !important; color: var(--pen-ink) !important; }
+.ath-aviso-card .ath-aviso-chip {
+  background: var(--pen-sheet-2) !important;
+  color: var(--pen-ink) !important;
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px !important;
+  font-family: var(--pen-font);
+  font-size: 12.5px !important;
+}
+.ath-aviso-card .ath-aviso-chip.destaque { background: var(--pen-orange-2) !important; rotate: -1.5deg; }
+
+/* ── Estúdio de PDF (leitura de artigos) ─────────────────────────────────────
+   Usa as mesmas peças do editor de escrita (rm-*), mas fora de #athAppEditor; aqui vai o que é só dele. */
+html body .ath-estudio-full-shell .rm-card-meio-a-meio { background-color: var(--pen-sheet) !important; border-radius: 10px !important; }
+html body .ath-estudio-full-shell .rm-mestra-card { background: var(--pen-sheet) !important; border: 1.5px dashed var(--pen-ink-faint) !important; border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important; box-shadow: none !important; }
+html body .ath-estudio-full-shell .rm-mestra-card.sel { background: var(--pen-marca-azul) !important; border: 1.5px solid var(--pen-ink) !important; }
+html body .ath-estudio-full-shell .rm-barra-sep { background: var(--pen-ink-faint) !important; }
+
+/* Ferramentas ligadas (caneta, marca-texto, modo caneta…) como o botão ligado do editor */
+html body .ath-estudio-full-shell .rm-ic-bt:is(.ativo, [aria-pressed="true"]) {
+  background-color: var(--ath-primary) !important;
+  color: #fff !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  box-shadow: none !important;
+}
+html body .ath-estudio-full-shell .ath-cor-dot { border: 1.5px solid var(--pen-ink) !important; box-shadow: none !important; }
+html body .ath-estudio-full-shell .ath-cor-dot.on { box-shadow: 0 0 0 2px var(--pen-sheet), 0 0 0 3.5px var(--pen-ink) !important; }
+
+/* Zoom e indicador de página da barra */
+html body .ath-estudio-full-shell .ath-zoom-controles-barra {
+  background: var(--pen-sheet-2) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}
+html body .ath-estudio-full-shell .ath-zoom-controles-barra .rm-ic-bt { border-image: none !important; border: 0 !important; background: transparent !important; }
+html body .ath-estudio-full-shell .ath-zoom-controles-barra .rm-ic-bt:hover { background: var(--pen-orange-1) !important; }
+html body .ath-estudio-full-shell #athBtnZoomIndicadorBarra,
+html body .ath-estudio-full-shell #athIndicadorPagBarra { font-family: var(--pen-font) !important; font-size: 13px !important; color: var(--pen-ink) !important; }
+html body .ath-estudio-full-shell #athIndicadorPagBarra {
+  background: var(--pen-orange-1) !important;
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px !important;
+}
+html body .ath-estudio-full-shell .ath-traducao-controle { border: 1.5px solid transparent !important; border-image: var(--pen-frame-btn) !important; border-radius: 6px !important; box-shadow: none !important; }
+
+/* Mesa das folhas: papel pardo como a do editor, com as folhas desenhadas a caneta */
+html body .ath-estudio-full-shell .rm-prev-palco {
+  background: #EFE8D6 !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 0 0 1.5px rgba(38, 50, 74, .12) !important;
+}
+html body .ath-estudio-full-shell .ath-pdf-folha-container {
+  border: 1.5px solid var(--pen-ink) !important;
+  border-radius: 2px !important;
+  box-shadow: 4px 5px 0 rgba(38, 50, 74, .18) !important;
+}
+html body .ath-estudio-full-shell .ath-pdf-etiqueta-pagina {
+  background: var(--pen-sheet) !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html body .ath-estudio-full-shell .ath-pdf-etiqueta-pagina.ativa { background: var(--pen-orange-1) !important; }
+html body .ath-estudio-full-shell .ath-pdf-etiqueta-pagina :is(.ath-pdf-etiqueta-num, .ath-pdf-etiqueta-stats) { font-family: var(--pen-font); color: var(--pen-ink) !important; }
+html body .ath-estudio-full-shell .ath-pdf-etiqueta-num { font-size: 14px !important; font-weight: 700 !important; }
+
+/* Abas e caixas do painel de fichamento */
+html body .ath-estudio-full-shell .ath-estudio-abas { background: var(--pen-sheet-2) !important; border-bottom: var(--pen-dash) !important; }
+html body .ath-estudio-full-shell .ath-estudio-aba { font-family: var(--pen-font); font-size: 14px; color: var(--pen-ink-soft) !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+html body .ath-estudio-full-shell .ath-estudio-aba.on { color: var(--pen-ink) !important; background: var(--pen-marca-azul) !important; font-weight: 700; }
+html body .ath-estudio-full-shell .ath-fichamento-rotulo { font-family: var(--pen-font); font-size: 14px !important; letter-spacing: .02em; color: var(--pen-ink) !important; }
+html body .ath-estudio-full-shell :is(.ath-fichamento-resumo-orig, .ath-zd-status-card, .ath-zd-arquivo-card, .ath-lista-citacoes-pdf > div[style*="dashed"], .ath-zd-colab-sec li) {
+  background: var(--pen-sheet-2) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
+  color: var(--pen-ink-soft) !important;
+}
+html body .ath-estudio-full-shell .ath-estudo-vars-bloco {
+  background: var(--pen-blue-1) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}
+html body .ath-estudio-full-shell .ath-zd-sec {
+  background: var(--pen-sheet) !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-panel) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+html body .ath-estudio-full-shell .ath-zd-sec :is(h4, summary, strong:first-child) { font-family: var(--pen-font); color: var(--pen-ink); }
+html body .ath-estudio-full-shell .ath-zd-arquivo-icone { background: var(--pen-orange-1) !important; border: 1.2px solid var(--pen-ink); }
+html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="background:#F0FDF4"],
+html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F0FDF4"] { background: var(--pen-blue-1) !important; border: 1.5px dashed var(--pen-ink-faint) !important; color: var(--pen-ink) !important; }
+html body .ath-estudio-full-shell .ath-zd-btn-sub {
+  background: var(--pen-sheet) !important;
+  background-clip: padding-box !important;
+  color: var(--pen-ink) !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 6px !important;
+}
+html body .ath-estudio-full-shell .ath-zd-btn-sub:hover { background: var(--pen-orange-1) !important; }
+html body .ath-estudio-full-shell .ath-zd-btn-sub.desvincular { color: #9B3B3B !important; }
+html body .ath-estudio-full-shell .ath-citacao-pdf-card { background: var(--pen-sheet) !important; border-top: 1.5px dashed var(--pen-ink-faint) !important; border-right: 1.5px dashed var(--pen-ink-faint) !important; border-bottom: 1.5px dashed var(--pen-ink-faint) !important; border-radius: 4px 8px 8px 4px !important; box-shadow: none !important; }
+
+/* Abas laterais (abrir/fechar as colunas) */
+html body .ath-estudio-full-shell .ath-redim-bt {
+  background-color: var(--pen-sheet) !important;
+  background-clip: padding-box !important;
+  color: var(--pen-ink) !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 6px !important;
+  box-shadow: 2px 3px 0 rgba(38, 50, 74, .16) !important;
+}
+html body .ath-estudio-full-shell .ath-redim-bt:hover { background-color: var(--pen-orange-1) !important; }
+html body .ath-estudio-full-shell .ath-estudio-aba { white-space: nowrap; font-size: 13px; padding-inline: 6px; }
+html body .ath-estudio-full-shell .ath-zd-sec .ath-btn:not(.ath-btn-primary) { border: 1.5px solid transparent !important; border-image: var(--pen-frame-btn) !important; }
+html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { background: var(--pen-sheet-2) !important; border: 1.5px dashed var(--pen-ink-faint) !important; }
+.ath-aviso-card.ath-aviso-sucesso > span[aria-hidden="true"] { background: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }

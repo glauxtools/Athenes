@@ -32,7 +32,7 @@ export function mostrarAviso(msg, { tipo = 'erro', ms = 9000, titulo = '', chips
   if (!host) {
     host = document.createElement('div');
     host.className = 'ath-avisos'; host.setAttribute('role', 'status'); host.setAttribute('aria-live', 'polite');
-    host.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100005;display:flex;flex-direction:column;gap:10px;align-items:center;max-width:min(520px,94vw);pointer-events:none';
+    host.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100005;display:flex;flex-direction:column;gap:10px;align-items:center;width:min(520px,calc(100vw - 24px));pointer-events:none';
     document.body.appendChild(host);
   }
   const tema = TEMAS_AVISO[tipo] || TEMAS_AVISO.info;
@@ -60,7 +60,7 @@ export function mostrarAviso(msg, { tipo = 'erro', ms = 9000, titulo = '', chips
     ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${chips.map(c => {
       const texto = typeof c === 'string' ? c : (c?.texto || '');
       const destaque = typeof c === 'object' && c?.destaque;
-      return `<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:${destaque ? tema.iconeBg : '#F1F5F9'};color:${destaque ? tema.acento : '#334155'};">${escapeHtml(texto)}</span>`;
+      return `<span class="ath-aviso-chip${destaque ? ' destaque' : ''}" style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:${destaque ? tema.iconeBg : '#F1F5F9'};color:${destaque ? tema.acento : '#334155'};">${escapeHtml(texto)}</span>`;
     }).join('')}</div>`
     : '';
 
