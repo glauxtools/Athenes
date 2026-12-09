@@ -2311,6 +2311,44 @@ html body #athInspectorContainer .rm-props label > small { color: var(--pen-ink-
   margin: 0 0 6px !important;
 }
 
+/* Aviso da estante vazia da bibliografia: o mesmo bilhete da estante de documentos */
+html body .ath-estante-vazia-card {
+  width: auto;
+  max-width: 380px;
+  margin: 8px auto 24px;
+  padding: 22px 20px;
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 8px;
+  box-shadow: 3px 4px 0 rgba(38, 50, 74, .16);
+  rotate: -1deg;
+  color: var(--pen-ink-soft);
+}
+html body .ath-estante-vazia-card p:first-child {
+  font-family: var(--pen-font);
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  line-height: 1.3;
+  color: var(--pen-ink) !important;
+}
+html body .ath-estante-vazia-card p + p { color: var(--pen-ink-soft) !important; font-size: 13px !important; }
+html body .ath-estante-vazia-card .ath-btn {
+  background-color: var(--ath-primary);
+  background-clip: padding-box;
+  color: #fff;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: var(--pen-font);
+  font-size: 15px;
+  transition: transform .08s ease, background-color .12s ease;
+}
+html body .ath-estante-vazia-card .ath-btn:hover { background-color: var(--ath-primary-hover); }
+html body .ath-estante-vazia-card .ath-btn:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+
 /* ── Janela de perfil (Identificação do Usuário & Contas Conectadas) ─────── */
 html body .ath-modal-perfil .ath-google-user-badge,
 html body .ath-modal-perfil #athBoxNuvemSegura {
