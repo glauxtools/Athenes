@@ -20,7 +20,7 @@ test('mesclarLista preserva variaveisPersonalizadas mesmo quando o servidor venc
   const artServidor = {
     id: 'zot_1',
     titulo: 'Artigo HBIM (título Zotero)',
-    atualizadoEm: '2026-12-06T23:59:59Z',
+    atualizadoEm: '2999-01-01T00:00:00Z', // data futura: o servidor vence o título não importa o dia em que o teste roda
     variaveisPersonalizadas: {}
   };
 
