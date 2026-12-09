@@ -886,13 +886,11 @@ hr { border: 0; border-top: var(--pen-dash); }
   left: 0;
   right: 0;
   bottom: 14px;
-  height: 14px;
-  background:
-    repeating-linear-gradient(90deg, rgba(38, 50, 74, .08) 0 1px, transparent 1px 34px),
-    #C9B48F;
-  background-clip: padding-box;
-  border: 1.5px solid transparent;
-  border-image: var(--pen-frame-btn);
+  height: 12px;
+  background: linear-gradient(to bottom, var(--pen-madeira-topo) 0 4px, var(--pen-ink) 4px 5.5px, var(--pen-madeira-frente) 5.5px);
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 4px 5px 4px 5px;
+  box-shadow: 0 4px 0 rgba(38, 50, 74, .14);
   pointer-events: none;
   z-index: 0;
 }
@@ -1063,4 +1061,79 @@ hr { border: 0; border-top: var(--pen-dash); }
 @media (max-width: 768px) {
   .ath-bib-pastas-faixa { gap: 5px; }
   .ath-bib-folder-card { min-width: 42px; flex: 0 0 42px; }
+}
+
+/* ── Prateleiras em cartoon (madeira chapada com contorno de caneta) ─────── */
+:root {
+  --pen-madeira-topo: #EDCB97;
+  --pen-madeira-frente: #C98A4B;
+  --pen-madeira-escura: #A86A33;
+}
+
+/* Estante dos livros: montantes, tábua e pinos */
+.ath-estante-3d::before,
+.ath-estante-3d::after {
+  width: 26px;
+  border-radius: 5px 6px 4px 5px;
+  background-image:
+    radial-gradient(circle 3.5px at 13px 20px, var(--pen-ink) 0 2.6px, #FFF6E6 3.2px, transparent 3.6px),
+    linear-gradient(90deg, rgba(255, 255, 255, .25) 0 4px, transparent 4px calc(100% - 5px), rgba(0, 0, 0, .12) calc(100% - 5px)),
+    linear-gradient(var(--pen-madeira-frente), var(--pen-madeira-frente));
+  background-size: 26px 40px, 100% 100%, 100% 100%;
+  background-repeat: repeat-y, no-repeat, no-repeat;
+  border: 1.5px solid var(--pen-ink);
+  box-shadow: 3px 3px 0 rgba(38, 50, 74, .16);
+}
+.ath-prateleira-superficie {
+  height: 8px;
+  background: var(--pen-madeira-topo);
+  border: 1.5px solid var(--pen-ink);
+  border-bottom: 0;
+  border-radius: 4px 5px 0 0;
+  box-shadow: none;
+}
+.ath-prateleira-chanfro {
+  height: 14px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(38, 50, 74, .14) 46px 47.5px, transparent 47.5px 120px),
+    var(--pen-madeira-frente);
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 0 0 4px 5px;
+  box-shadow: 0 4px 0 rgba(38, 50, 74, .16);
+}
+.ath-prateleira-base::before,
+.ath-prateleira-base::after {
+  width: 12px;
+  height: 9px;
+  background: var(--pen-madeira-escura);
+  border: 1.5px solid var(--pen-ink);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  box-shadow: none;
+}
+.ath-prateleira-sombra,
+.ath-prateleira-sombra-inferior { display: none; }
+
+/* Cadernos também numa estante: uma tábua embaixo de cada fileira.
+   As fileiras têm altura fixa (o caderno tem proporção 164/226), então as tábuas saem de um fundo repetido,
+   sem mexer nos cadernos nem na animação de abrir. */
+.ath-docs-grid {
+  --cad-h: calc(184px * 226 / 164);
+  --cad-gap: 38px;
+  --cad-y: calc(var(--cad-h) - 3px); /* o caderno fica apoiado na tábua */
+  background-image: linear-gradient(to bottom,
+    transparent 0 var(--cad-y),
+    var(--pen-ink) var(--cad-y) calc(var(--cad-y) + 1.5px),
+    var(--pen-madeira-topo) calc(var(--cad-y) + 1.5px) calc(var(--cad-y) + 7px),
+    var(--pen-ink) calc(var(--cad-y) + 7px) calc(var(--cad-y) + 8.5px),
+    var(--pen-madeira-frente) calc(var(--cad-y) + 8.5px) calc(var(--cad-y) + 19px),
+    var(--pen-ink) calc(var(--cad-y) + 19px) calc(var(--cad-y) + 20.5px),
+    rgba(38, 50, 74, .14) calc(var(--cad-y) + 20.5px) calc(var(--cad-y) + 24.5px),
+    transparent calc(var(--cad-y) + 24.5px));
+  background-size: 100% calc(var(--cad-h) + var(--cad-gap));
+  background-position: 0 10px;
+  background-repeat: repeat-y;
+}
+@media (max-width: 620px) {
+  .ath-docs-grid { --cad-h: calc(150px * 226 / 164); --cad-gap: 28px; background-position: 0 8px; }
 }
