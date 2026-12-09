@@ -2508,11 +2508,6 @@ html body .ath-estudio-full-shell .ath-zoom-controles-barra .rm-ic-bt { border-i
 html body .ath-estudio-full-shell .ath-zoom-controles-barra .rm-ic-bt:hover { background: var(--pen-orange-1) !important; }
 html body .ath-estudio-full-shell #athBtnZoomIndicadorBarra,
 html body .ath-estudio-full-shell #athIndicadorPagBarra { font-family: var(--pen-font) !important; font-size: 13px !important; color: var(--pen-ink) !important; }
-html body .ath-estudio-full-shell #athIndicadorPagBarra {
-  background: var(--pen-orange-1) !important;
-  border: 1.2px solid var(--pen-ink);
-  border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px !important;
-}
 html body .ath-estudio-full-shell .ath-traducao-controle { border: 1.5px solid transparent !important; border-image: var(--pen-frame-btn) !important; border-radius: 6px !important; box-shadow: none !important; }
 
 /* Mesa das folhas: papel pardo como a do editor, com as folhas desenhadas a caneta */
@@ -2662,4 +2657,30 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-capa-tras {
 }
 html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
   transition: transform .65s cubic-bezier(.25, 1, .5, 1), left .32s cubic-bezier(.4, 0, .2, 1) .5s, height .32s cubic-bezier(.4, 0, .2, 1) .5s !important;
+}
+
+/* ── Estúdio de PDF: página atual na própria página (canto de baixo à esquerda) ── */
+.ath-pagina-flutuante {
+  position: absolute;
+  left: 22px;
+  bottom: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  max-width: calc(100% - 210px);
+  padding: 0 12px;
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  color: var(--pen-ink);
+  font: 700 14px/1 var(--pen-font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .ath-pagina-flutuante { left: 12px; bottom: 12px; height: 40px; max-width: calc(100% - 170px); font-size: 13px; }
 }

@@ -263,9 +263,6 @@ export const metodosEstudoTela = {
                 <button type="button" id="athBtnTraduzirPagina" aria-pressed="false" title="Traduzir a página atual sem alterar o PDF">${svgIcone('globo', 15)}<span>Traduzir página</span></button>
                 <select id="athIdiomaTraducao" aria-label="Idioma de destino da tradução"><option value="pt">PT</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="it">IT</option></select>
               </div>
-              <span id="athIndicadorPagBarra" style="font:800 11.5px var(--glx-font); color:#314F79; background:#EEF4FA; padding:4px 10px; border-radius:999px;">
-                ${semPdf ? 'Sem PDF' : (paginaEditorialDoPdf(art, this.paginaAtual, pdfInfo?.n) ? `Pág. ${paginaEditorialDoPdf(art, this.paginaAtual, pdfInfo.n)} · PDF ${this.paginaAtual}/${pdfInfo.n}` : `Pág. ${this.paginaAtual} de ${totalPags}`)}
-              </span>
               <button type="button" class="rm-ic-bt" id="athPdfNovaPag" data-tip="Folha Extra" title="Adicionar folha extra de esquemas/notas ao final do PDF" style="width:32px; height:32px;">
                 ${svgIcone('mais', 14)}
               </button>
@@ -306,6 +303,10 @@ export const metodosEstudoTela = {
 
             <div class="ath-pdf-todas-paginas-stack" id="athPdfTodasPaginasStack"></div>
           </div>
+          <!-- Página atual na própria página (canto de baixo à esquerda, como o contador do editor) -->
+          <span class="ath-pagina-flutuante" id="athIndicadorPagBarra" role="status" aria-live="polite">
+            ${semPdf ? 'Sem PDF' : (paginaEditorialDoPdf(art, this.paginaAtual, pdfInfo?.n) ? `Pág. ${paginaEditorialDoPdf(art, this.paginaAtual, pdfInfo.n)} · PDF ${this.paginaAtual}/${pdfInfo.n}` : `Pág. ${this.paginaAtual} de ${totalPags}`)}
+          </span>
           <!-- Zoom na própria página (como no editor de relatórios): − / porcentagem / + no canto de baixo -->
           <div class="ath-zoom-flutuante" role="group" aria-label="Zoom das folhas">
             <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenos" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
