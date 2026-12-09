@@ -2637,6 +2637,9 @@ export class EditorView {
         const est = (this.doc.estilos || []).find(e => e.id === b.estiloId) || this.doc.estilos?.[0];
         if (est) {
           this.selecionarBloco(b, pag);
+          // abre o mesmo painel de estilo do inspetor (topo fixo, ícones, prévia); a janela antiga só quando o painel não está na tela
+          const inspetor = this.container.querySelector('#athInspectorContainer');
+          if (inspetor && inspetor.offsetWidth > 0 && inspetor.getClientRects().length) { this.onEditarEstilo(est); return; }
           new ModalEditorEstilo(this.doc, est, {
             onSalvar: () => {
               this.notificarMudanca();
