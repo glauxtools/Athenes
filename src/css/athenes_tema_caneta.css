@@ -1726,3 +1726,53 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
   html body .ath-at-busca button[data-fechar] { margin-left: auto; }
   html body .ath-at-busca [data-linha-sub] button { flex: 1 1 0; }
 }
+
+/* ── Celular: faixa de inserir blocos acima do teclado enquanto se escreve (como no Google Docs) ────────
+   athenes_teclado_celular.js põe .ath-barra-no-teclado no editor e a altura do teclado em --ath-teclado. */
+.ath-teclado-ok { display: none !important; }
+@media (max-width: 640px) {
+  .ath-barra-no-teclado #rmBarraBlocos > .ath-barra-rolagem {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--ath-teclado, 0px);
+    z-index: 1200;
+    order: 0;
+    flex: none;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 10px;
+    gap: 8px;
+    background: var(--pen-sheet);
+    border-top: 1.5px solid var(--pen-ink);
+    box-shadow: 0 -3px 0 rgba(38, 50, 74, .10);
+  }
+  .ath-barra-no-teclado #rmBarraBlocos > .ath-barra-rolagem .rm-ic-bt { width: 40px; height: 40px; }
+  .ath-barra-no-teclado .ath-teclado-ok {
+    display: inline-grid !important;
+    place-items: center;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 52px !important;
+    border-radius: 20px !important;
+    background-color: var(--pen-blue-2) !important;
+    box-shadow: 8px 0 0 var(--pen-sheet), 9.5px 0 0 var(--pen-ink-faint);
+  }
+  .ath-barra-no-teclado .ath-teclado-ok svg { stroke-width: 2.6; }
+  /* enquanto se escreve, a página fica livre: sem contador e zoom por cima, e o texto não some atrás da faixa */
+  .ath-barra-no-teclado :is(.ath-zoom-flutuante, .ath-contador-flutuante, .ath-contador-painel) { display: none !important; }
+  .ath-barra-no-teclado #rmPrevPalco { scroll-padding-bottom: 84px; padding-bottom: 76px; }
+}
+/* menus de Figura / Tabela da faixa de inserir blocos */
+html body .rm-menu-bloco {
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 10px;
+  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+}
+html body .rm-menu-bloco .rm-menu-item:hover { background: var(--pen-orange-1); }
+html body .rm-menu-bloco .rm-menu-texto strong { font-family: var(--pen-font); color: var(--pen-ink); }
+html body .rm-menu-bloco .rm-menu-icone { color: var(--pen-ink); }

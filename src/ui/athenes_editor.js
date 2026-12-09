@@ -69,6 +69,7 @@ import { ModalLayoutBloco } from './athenes_editor_layout_bloco.js';
 import { abrirPopoverEstiloTabela } from './athenes_tabela_ui.js';
 import { instalarZoomCanvas } from './athenes_zoom_canvas.js';
 import { ContadorEditor } from './athenes_contador_ui.js';
+import { ligarBarraDoTeclado } from './athenes_teclado_celular.js';
 import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
 import { faixasDoFluxo, fluxoColunasAtivo, intervaloDoBloco } from '../core/athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from '../core/athenes_fluxo_continuo.js';
@@ -375,6 +376,8 @@ export class EditorView {
     this.atalhos = null;
     this.contador?.destruir();
     this.contador = null;
+    this._desligarBarraTeclado?.();
+    this._desligarBarraTeclado = null;
     this._conexaoSequencia = null;
     this.limparFluxoDeBlocos();
   }
@@ -629,6 +632,7 @@ export class EditorView {
 
             <!-- Botões de Inserção de Blocos: faixa única com rolagem horizontal (arrastar), sem barra visível -->
             <div class="ath-barra-rolagem" id="athBarraRolagem">
+            <button type="button" class="rm-ic-bt ath-teclado-ok" title="Concluir (fecha o teclado)" aria-label="Concluir edição">${svgIcone('check', 16)}</button>
             <button type="button" class="rm-ic-bt" id="rmAddTitulo" data-tip="Título" title="Inserir Título">${svgIcone('titulo', 16)}</button>
             <button type="button" class="rm-ic-bt" id="rmAddTexto" data-tip="Texto" title="Inserir Parágrafo">${svgIcone('paragrafo', 16)}</button>
             <div class="rm-grupo-bt" data-grupo="figura">
@@ -736,6 +740,8 @@ export class EditorView {
     const palcoNovo = root.querySelector('#rmPrevPalco');
     if (!this.contador) this.contador = new ContadorEditor(this);
     this.contador.montar(root);
+    this._desligarBarraTeclado?.();
+    this._desligarBarraTeclado = ligarBarraDoTeclado(root);
     this._reguasDoc?.destruir?.();
     this._reguasDoc = ligarReguasDoDocumento(root.querySelector('#athPalcoReguas'), palcoNovo);
     root.querySelector('#rmRegua')?.addEventListener('click', (e) => {
@@ -978,9 +984,20 @@ export class EditorView {
         adicionarBlocoNaSecao(this.doc, sec.id, b);
       }
       this.blocoSelecionado = b;
+      const estavaEscrevendo = !!this.container?.querySelector('.rm-editor.ath-barra-no-teclado');
       this.notificarMudanca();
       this.renderizar();
       this.onSelecionarBloco(b, null);
+      if (estavaEscrevendo) {
+        // celular escrevendo: o cursor vai para o bloco novo, com o texto de exemplo selecionado (digitar já substitui),
+        // ainda dentro do toque, para o teclado continuar aberto e a faixa continuar acima dele
+        const editavel = this.container?.querySelector(`.ath-bloco-folha[data-bloco-id="${b.id}"] [contenteditable="true"]`);
+        if (editavel) {
+          editavel.focus({ preventScroll: true });
+          const sel = window.getSelection?.();
+          if (sel) { const r = document.createRange(); r.selectNodeContents(editavel); sel.removeAllRanges(); sel.addRange(r); }
+        }
+      }
       requestAnimationFrame(() => {
         const elFolha = this.container?.querySelector(`.ath-bloco-folha[data-bloco-id="${b.id}"]`);
         if (elFolha) {
@@ -1394,7 +1411,11 @@ export class EditorView {
           const larg = Math.max(menu.offsetWidth, 270);
           menu.style.position = 'fixed';
           menu.style.transform = 'none';
-          menu.style.top = `${Math.round(r.bottom + 10)}px`;
+          // embaixo não cabe (faixa presa acima do teclado no celular): abre para cima
+          const altVisivel = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
+          const alt = menu.offsetHeight || 0;
+          const topo = r.bottom + 10 + alt > altVisivel - 8 && r.top - 10 - alt > 8 ? r.top - 10 - alt : r.bottom + 10;
+          menu.style.top = `${Math.round(topo)}px`;
           menu.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - larg - 8, r.left + r.width / 2 - larg / 2)))}px`;
         }
       });
