@@ -26,6 +26,7 @@ import { geometriaCorpoMm, resolverAreasPagina } from './athenes_paginacao.js';
 import { obterConfigNotas, aplicarRotulosNotasHtml, sanitizarHtmlNota, cssMarcadoresNota } from './athenes_notas_rodape.js';
 import { descreverFigura, cssObjParaString, PLACEHOLDER_IMG } from './athenes_figura_layout.js';
 import { cssColunasTexto } from './athenes_colunas_texto.js';
+import { recuoInternoDoFragmento } from './athenes_fragmentos.js';
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
@@ -173,7 +174,11 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
         return `<div class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}" style="${estiloCss}${cssColunasTexto(bloco)}" data-id="${bloco.id}">${partes}</div>`;
       }
       const mk = marcadorDoBlocoPdf(bloco, opcoes);
-      return `<p class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}" data-id="${bloco.id}">${mk.html}${texto}</p>`;
+      // parágrafos internos (Enter = <div>) não podem ficar dentro de <p>: o navegador fecha o <p> no 1º <div> e eles saíam sem a fonte, o recuo e a entrelinha do estilo
+      const tagP = /<(?:div|p)\b/i.test(texto) ? 'div' : 'p';
+      const rec = recuoInternoDoFragmento(bloco);
+      const gapInt = bloco.espaco_paragrafos_pt ?? est.espaco_paragrafos_pt ?? 6;
+      return `<${tagP} class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}${rec ? ' ' + rec.classes : ''}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}--ath-paragrafo-gap:${gapInt}pt;${rec ? `--ath-recuo-paragrafos:${rec.mm}mm;` : ''}" data-id="${bloco.id}">${mk.html}${texto}</${tagP}>`;
     }
 
     case 'citacao': {
@@ -574,6 +579,10 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-sumario-num { flex-shrink: 0; }
     /* sem isso, estilo com espaço 0 recebia a margem padrão de <p>/<h1> (1em) e os parágrafos ficavam muito afastados */
     .ath-bloco { margin-top: 0; margin-bottom: 0; }
+    .ath-paragrafo > :is(div, p) { margin: 0 0 var(--ath-paragrafo-gap, 6pt) 0; }
+    .ath-paragrafo > :is(div, p):last-child { margin-bottom: 0; }
+    .ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
+    .ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
     blockquote.ath-bloco { margin-left: 0; margin-right: 0; } /* o recuo vem do estilo; sem a margem padrão do navegador (40px) o texto fica na mesma largura do editor */
     .ath-num-secao { margin-right: .4em; }
     .ath-toc-item { break-inside: avoid; }

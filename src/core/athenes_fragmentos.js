@@ -261,6 +261,12 @@ function dividirTexto(b, livrePt, ctx, topoDePagina) {
   return { a, resto, fecha, abre };
 }
 
+/** O corte caiu bem no começo de um parágrafo interno (o 1º pedaço termina num <div>/<p> aberto e vazio)? Então o seguinte começa um parágrafo novo. */
+function corteEntreParagrafos(a, fecha) {
+  const semFecho = fecha && a.endsWith(fecha) ? a.slice(0, a.length - fecha.length) : a;
+  return /<(?:div|p)\b[^>]*>(?:\s|<[^>]*>)*$/i.test(semFecho);
+}
+
 function dividirTabela(b, livrePt, ctx, topoDePagina) {
   const linhas = b.linhas || [];
   const f = b._frag || {};
@@ -295,8 +301,11 @@ export function dividirParaPagina(b, livrePt, ctx, topoDePagina = false) {
   if (b.tipo === 'paragrafo' || b.tipo === 'citacao') {
     const d = dividirTexto(b, livrePt, ctx, topoDePagina);
     if (!d) return null;
-    primeiro = criarFragmentoTexto(origem, irmaos, d.a, { espaco_depois_pt: 0, ...(b._frag ? { recuo_primeira_linha_mm: b.recuo_primeira_linha_mm, espaco_antes_pt: b.espaco_antes_pt } : {}) });
-    resto = criarFragmentoTexto(origem, irmaos, d.resto, { espaco_antes_pt: 0, recuo_primeira_linha_mm: 0, espaco_depois_pt: b.espaco_depois_pt });
+    // o pedaço seguinte começa no meio de um parágrafo (sem recuo), mas os parágrafos internos que vêm depois (Enter) mantêm o recuo do estilo
+    const estB = ctx.estilos[b.estiloId] || ctx.estilos.corpo || {};
+    const recuoParagrafos = b._frag ? b._recuo_paragrafos_mm : (origem.recuo_primeira_linha_mm ?? estB.recuo_primeira_linha_mm ?? 0);
+    primeiro = criarFragmentoTexto(origem, irmaos, d.a, { espaco_depois_pt: 0, ...(b._frag ? { recuo_primeira_linha_mm: b.recuo_primeira_linha_mm, espaco_antes_pt: b.espaco_antes_pt, _recuo_paragrafos_mm: b._recuo_paragrafos_mm, _comeca_paragrafo: b._comeca_paragrafo } : {}) });
+    resto = criarFragmentoTexto(origem, irmaos, d.resto, { espaco_antes_pt: 0, recuo_primeira_linha_mm: 0, espaco_depois_pt: b.espaco_depois_pt, _recuo_paragrafos_mm: recuoParagrafos, _comeca_paragrafo: corteEntreParagrafos(d.a, d.fecha) });
     const cortesDeB = CORTES.get(b) || {};
     CORTES.set(primeiro, { abre: cortesDeB.abre || '', fecha: d.fecha || '' });
     CORTES.set(resto, { abre: d.abre || '', fecha: cortesDeB.fecha || '' });
@@ -317,4 +326,12 @@ export function dividirParaPagina(b, livrePt, ctx, topoDePagina = false) {
 }
 
 /** Marca (para os desenhos) quais fragmentos de uma página abrem/fecham uma continuação. */
+/** Classes e variável CSS do recuo dos parágrafos internos de um fragmento que continua da página anterior (editor e PDF). */
+export function recuoInternoDoFragmento(b) {
+  const mm = Number(b?._recuo_paragrafos_mm);
+  if (!b?._frag?.continuaDaAnterior || !mm) return null;
+  const comecaNoParagrafo = !b._comeca_paragrafo && /^\s*<(?:div|p)\b/i.test(String(b.texto || '')); // o corte caiu dentro de um parágrafo interno: ele é o 1º filho (sem recuo)
+  return { classes: `ath-frag-recuo-interno${comecaNoParagrafo ? ' ath-frag-1o-continua' : ''}`, mm };
+}
+
 export const rotuloContinuacao = (b) => (!b?._frag ? '' : (b._frag.continuaDaAnterior && b._frag.continuaNaProxima ? 'continuação' : b._frag.continuaDaAnterior ? 'conclusão' : 'continua'));

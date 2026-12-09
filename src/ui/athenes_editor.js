@@ -3124,7 +3124,7 @@ export class EditorView {
       if (!n) return;
       let delta = 0;
       if (transbordo > 1) delta = -Math.ceil(transbordo / lh);
-      else if (sobra > lh * 2.5) delta = Math.floor(sobra / lh) - 1;
+      else if (sobra > lh * 2.05) delta = Math.max(1, Math.floor(sobra / lh) - 1); // cabem 2 linhas ou mais: o parágrafo seguinte deve começar aqui (não deixar a página com sobra)
       if (!delta) return;
       const id = b._frag.origemId;
       const atual = calibracaoDoTexto(id);

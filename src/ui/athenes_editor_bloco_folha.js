@@ -20,6 +20,7 @@ import { construirGradeFiguraDom } from './athenes_figura_ui.js';
 import { descreverFigura, ehFonteCodigo, fonteDoItem } from '../core/athenes_figura_layout.js';
 import { sanearHtmlTexto, ehBlocoDeTexto, ajusteDeFragmento } from '../core/athenes_estilo_exclusivo.js';
 import { cssColunasTexto } from '../core/athenes_colunas_texto.js';
+import { recuoInternoDoFragmento } from '../core/athenes_fragmentos.js';
 import { tagDoNivel, nivelDe, estiloIdDoTitulo } from '../core/athenes_sumario.js';
 import { MODOS_TRABALHO } from '../core/athenes_colaboracao.js';
 
@@ -154,6 +155,8 @@ export const metodosBlocoNaFolha = {
       p.setAttribute('lang', 'pt-BR');
       const hifAtivoP = Boolean(estiloMesclado.hifenizacao);
       p.style.cssText = `${cssEstilo}; ${b.tipo === 'paragrafo' ? cssColunasTexto(b) : ''} outline:none;`;
+      const recInt = recuoInternoDoFragmento(b);
+      if (recInt) { p.className += ` ${recInt.classes}`; p.style.setProperty('--ath-recuo-paragrafos', `${recInt.mm}mm`); }
 
       let conteudoHtml = this.comEstilosDeTrecho(b.texto || 'Escreva diretamente neste bloco...');
       const marcP = this.mapaMarc?.get(chaveMarcador(b));

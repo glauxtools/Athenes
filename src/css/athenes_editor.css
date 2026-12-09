@@ -1131,6 +1131,10 @@ html, body, button, input, select, textarea, option, summary, label, table,
 .rm-conteudo, .rm-conteudo *, .glx-btn, .glx-select, .ath-folha-a4, .ath-folha-a4 * {
   font-family: var(--glx-font, 'Nunito', system-ui, sans-serif);
 }
+.ath-folha-a4 :is(.ath-texto-editable, .ath-titulo-editable) * { font-family: inherit; } /* parágrafos internos (Enter) seguem a fonte do estilo */
+/* texto que continua da página anterior: só o parágrafo cortado começa sem recuo; os seguintes mantêm o do estilo */
+.ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
+.ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
 .ath-formula-corpo, .rm-var code, .rm-hex { font-family: var(--glx-font, 'Nunito', sans-serif); }
 
 /* Botões e selects do padrão Glaux (glx-btn / glx-select) ausentes no Athenes */
