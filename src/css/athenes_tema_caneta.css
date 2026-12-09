@@ -2191,3 +2191,73 @@ html body #athInspectorContainer .ath-slot-item {
   border: 1.5px dashed var(--pen-ink-faint) !important;
   border-radius: 8px !important;
 }
+
+/* Listas de opções do painel de figura (moldura, cantos, sombra, proporção…) e botões de ícone */
+html body .ath-ic-lista { gap: 4px; }
+html body .ath-ic-item {
+  background: transparent;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+}
+html body .ath-ic-item:not(:has(> .ic[style*="font-family"])) .tx {
+  font-family: var(--pen-font);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+html body .ath-ic-item .ic { color: var(--pen-ink-soft); }
+html body .ath-ic-item:hover { background: var(--pen-orange-1); }
+html body .ath-ic-item[aria-pressed="true"] {
+  background: var(--pen-blue-2);
+  background-clip: padding-box;
+  border-image: var(--pen-frame-btn);
+  color: var(--pen-ink);
+}
+html body .ath-ic-item[aria-pressed="true"] .ic { color: var(--pen-ink); }
+html body .ath-ic-item[aria-pressed="true"]::after { color: var(--pen-ink); font-family: var(--pen-font); font-size: 15px; }
+html body .ath-ic-bt {
+  background: #FFFFFF;
+  background-clip: padding-box;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  font-family: var(--pen-font);
+}
+html body .ath-ic-bt:hover { background-color: var(--pen-orange-1); color: var(--pen-ink); }
+html body .ath-ic-bt[aria-pressed="true"] { background-color: var(--pen-blue-2); color: var(--pen-ink); }
+html body .ath-fig-barra-item .ath-ic-bt:not([aria-pressed="true"]):not(:hover) { border-image: none; border-color: transparent; }
+html body .ath-fig-barra-item,
+html body .ath-pop-layout {
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 8px;
+  box-shadow: 3px 4px 0 rgba(38, 50, 74, .16);
+}
+html body .ath-fig-barra-item .sep { background: var(--pen-ink-faint); }
+html body #athInspectorContainer .ath-fig-painel .sub { font-family: var(--pen-font); color: var(--pen-ink-soft); font-size: 12px; }
+html body #athInspectorContainer .ath-fig-painel :is(.campo, .foco-linha) { color: var(--pen-ink); }
+html body #athInspectorContainer .ath-fig-painel .campo input[type=color] { border: 1.5px solid transparent; border-image: var(--pen-frame-field); }
+/* prefixo fixo ocupa a altura toda do campo, mesma altura dos selects */
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) {
+  height: 36px !important;
+  box-sizing: border-box !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+}
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > span {
+  display: flex !important;
+  align-items: center !important;
+  padding: 0 10px !important;
+  font-family: var(--pen-font) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > input {
+  height: auto !important;
+  padding: 0 10px !important;
+  font-size: 13px !important;
+  border-radius: 0 !important;
+}
