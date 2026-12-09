@@ -117,7 +117,23 @@ export function alturaMedidaDoBloco(bloco) {
   const m = bloco?.id ? ALTURA_MEDIDA.get(bloco.id) : null;
   return m && m.assin === assinaturaAltura(bloco) ? m.pt : null;
 }
-export const limparAlturasMedidas = () => ALTURA_MEDIDA.clear();
+export const limparAlturasMedidas = () => { ALTURA_MEDIDA.clear(); ALTURA_FRAGMENTO.clear(); };
+/**
+ * Altura REAL dos pedaços de um texto dividido entre páginas: a estimativa por caracteres de um pedaço longo errava em várias
+ * linhas, e um título que cabia no fim da página ia para a seguinte. Vale só para o mesmo pedaço com o mesmo texto.
+ */
+const ALTURA_FRAGMENTO = new Map();
+const chaveFragmento = (b) => `${b._frag.origemId}#${b._frag.indice}#${textoPlano(b.texto).length}`;
+export function definirAlturaFragmento(b, pt) {
+  if (!b?._frag || !Number.isFinite(pt) || pt <= 0) return false;
+  const k = chaveFragmento(b);
+  const atual = ALTURA_FRAGMENTO.get(k);
+  if (atual && Math.abs(atual - pt) < 1.5) return false;
+  if (ALTURA_FRAGMENTO.size > 400) ALTURA_FRAGMENTO.clear();
+  ALTURA_FRAGMENTO.set(k, pt);
+  return true;
+}
+export const alturaMedidaDoFragmento = (b) => (b?._frag ? ALTURA_FRAGMENTO.get(chaveFragmento(b)) || null : null);
 /**
  * Correção do ponto de corte medida na tela: a estimativa por caracteres às vezes passava um pouco do fim da linha e a página
  * terminava com uma linha quase vazia ("ção"). O editor mede a última linha e recua o corte desse número de caracteres.

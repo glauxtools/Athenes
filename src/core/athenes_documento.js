@@ -7,7 +7,7 @@
 import { normalizarDivisor } from './athenes_divisor.js';
 import { extrairItensSumario, nivelDe } from './athenes_sumario.js';
 import { TIPOS_BLOCO_TEXTO, sanearHtmlTexto, ajusteDeFragmento } from './athenes_estilo_exclusivo.js';
-import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, larguraDoBlocoPt } from './athenes_fragmentos.js';
+import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, alturaMedidaDoFragmento, larguraDoBlocoPt } from './athenes_fragmentos.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, larguraDaColunaPt, atravessaColunas, simularColunas, alturaEquilibradaPt, quebraEntreColunas, RESERVA_MANTER_COM_PROXIMO_PT } from './athenes_fluxo_continuo.js';
 import { normalizarColunasTexto } from './athenes_colunas_texto.js';
 import { criarFluxoDeColunas, fluxoColunasAtivo, intervaloDoBloco } from './athenes_fluxo_colunas.js';
@@ -541,7 +541,7 @@ function alturaTextoPorEstilo(bloco, ctx) {
 
 export function estimarAlturaBlocoPt(bloco, ctx = null) {
   if (!bloco) return 20;
-  const medida = alturaMedidaDoBloco(bloco); // a altura medida na folha vale mais que a estimativa
+  const medida = alturaMedidaDoBloco(bloco) || alturaMedidaDoFragmento(bloco); // a altura medida na folha vale mais que a estimativa
   if (medida) return medida;
   if (ctx?.larguraPt && (bloco.tipo === 'tabela' || bloco.tipo === 'quadro')) {
     const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(bloco, ctx) : ctx.larguraPt;
@@ -897,9 +897,9 @@ export function repaginarDocumento(doc) {
         }
       }
 
-      // manterComProximo: título não fica no fim da folha sem espaço para o próximo bloco
+      // manterComProximo: título não fica no fim da folha sem espaço para o próximo bloco (o último bloco da seção não tem próximo)
       const exigeNovaPagina = blocosPag.length > 0
-        && ((b.manterComProximo && (previsto ? previsto.fimDoBloco + alturaNotasPag() + alturaNovasPt : totalPt) + 60 > alturaUtilPt)
+        && ((b.manterComProximo && bIdx < fila.length - 1 && (previsto ? previsto.fimDoBloco + alturaNotasPag() + alturaNovasPt : totalPt) + 60 > alturaUtilPt)
           || totalPt > alturaUtilPt);
 
       if (exigeNovaPagina) {
