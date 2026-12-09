@@ -2743,3 +2743,14 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 
 /* Celular: os fichários das pastas encolhem junto com os livros (mesma altura que eles na prateleira) */
 #athBibFoldersTrackContainer { zoom: min(1, calc(var(--ath-livro-k, 1) * 1.07)); }
+
+/* Menus suspensos que rolam (ex.: Filtrar referências): barra visível, com trilho claro e afastada da borda */
+@supports selector(::-webkit-scrollbar) {
+  :is(.ath-menu-popover, .ath-menu-ordenar-popover)::-webkit-scrollbar { width: 12px; }
+  :is(.ath-menu-popover, .ath-menu-ordenar-popover)::-webkit-scrollbar-track { background: #E8EEF6; background-clip: padding-box; border: 3px solid transparent; border-radius: 10px; margin: 10px 0; }
+  :is(.ath-menu-popover, .ath-menu-ordenar-popover)::-webkit-scrollbar-thumb { background-color: #7F93B0; border-width: 3px; min-height: 36px; }
+  :is(.ath-menu-popover, .ath-menu-ordenar-popover)::-webkit-scrollbar-thumb:hover { background-color: #4E6789; }
+}
+@supports not selector(::-webkit-scrollbar) {
+  :is(.ath-menu-popover, .ath-menu-ordenar-popover) { scrollbar-color: #7F93B0 #E8EEF6; }
+}
