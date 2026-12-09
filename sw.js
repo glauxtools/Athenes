@@ -4,7 +4,7 @@
  * Permite instalar a interface no navegador, tablet e celular, funcionando com suporte offline.
  */
 
-const CACHE_NAME = 'athenes-pwa-v152';
+const CACHE_NAME = 'athenes-pwa-v153';
 
 const ASSETS_CANONICOS = [
   './',
@@ -124,8 +124,16 @@ self.addEventListener('fetch', (event) => {
 
   // Estratégia Network-First com Fallback no Cache para arquivos locais
   // cache: 'no-cache' confere com o servidor a cada vez (o Cloudflare manda guardar .js por horas, e o app ficava com código velho)
+  // Código (.js/.css) é pedido com a versão do app na URL: o Cloudflare guarda cada arquivo por horas e, logo depois de publicar,
+  // ainda entregava a cópia antiga (o PDF saía sem as correções). Com a versão na URL, cada publicação busca o arquivo novo.
+  let alvo = req;
+  if (/\.(?:m?js|css)$/i.test(url.pathname)) {
+    const u = new URL(url.href);
+    u.searchParams.set('__v', CACHE_NAME);
+    alvo = u.href;
+  }
   event.respondWith(
-    fetch(req, { cache: 'no-cache' })
+    fetch(alvo, { cache: 'no-cache', credentials: 'same-origin' })
       .then((networkRes) => {
         if (networkRes && networkRes.status === 200) {
           const resClone = networkRes.clone();
