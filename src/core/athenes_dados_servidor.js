@@ -72,7 +72,7 @@ export async function gravarDado(chave, valor, versaoLinha, fetchImpl = globalTh
   const corpo = { titulo: `Dados: ${chave}`, autor: '', norma: '', conteudo_json: { valor, atualizadoEm: agora }, sugestoes_json: [], atualizado_em: agora, atualizado_por: 'Athenes' };
   const cab = await cabecalhosSupabase(cfg, { fetchImpl });
   if (!versaoLinha) {
-    const resp = await fetchImpl(tabela(cfg, ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal', ...cab }, body: JSON.stringify({ id, ...corpo }) });
+    const resp = await fetchImpl(tabela(cfg, ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal', ...cab }, body: JSON.stringify({ id, user_id: lerSessaoSupabase()?.user_id || null, ...corpo }) }); // a linha nasce com o dono (só ele lê)
     if (resp.status === 409) return false;
     if (!resp.ok) throw new Error(`Não foi possível criar "${chave}" no servidor (${resp.status}).`);
     return true;
