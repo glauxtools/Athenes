@@ -19,6 +19,9 @@ import {podeEditarRelacoes as podeEditarRelacoesDestino} from '../core/athenes_r
  */
 
 import * as bib from '../core/athenes_biblioteca_artigos.js';
+
+// "pasta_bib_<id>" é o código das pastas compartilhadas recebidas; as pastas próprias da raiz usam o mesmo começo
+const ehPastaBibPropria = (id) => id === 'pasta_bib_raiz' || id === 'pasta_bib_so_athenes';
 import { gravarConfigZotero, lerConfigZotero } from '../core/athenes_zotero_config.js';
 import { lerConta, gravarConta, obterContaAtiva } from '../core/athenes_conta.js';
 import { obterTokenOuConectar, obterTokenDrive, driveConectado, sincronizarZoteroComDrive, obterOuCriarPastaDoArtigoNoDrive, moverArquivosDoArtigoNoDrive, reconciliarArtigosComDrive, moverArquivoNoDrive, removerPastaExcluida, registrarPastasExcluidas } from '../core/athenes_drive_sync.js';
@@ -2024,7 +2027,7 @@ export class EstudoArtigosView {
           const pIdArt = String(art.pastaCompartilhadaId || '');
           if (pIdArt && pastasRecebidasIds.has(pIdArt)) return false;
           if (Array.isArray(art.pastasCompartilhadasIds) && art.pastasCompartilhadasIds.some(id => pastasRecebidasIds.has(String(id)))) return false;
-        } else if (pid === 'zotero_grupos_macro' || pid.startsWith('zot_grp_') || this.buscarPastaCompartilhadaRecebida(pid) || pid.startsWith('pasta_bib_')) {
+        } else if (pid === 'zotero_grupos_macro' || pid.startsWith('zot_grp_') || this.buscarPastaCompartilhadaRecebida(pid) || (pid.startsWith('pasta_bib_') && !ehPastaBibPropria(pid))) {
           if (!this.artigoPertenceAPastaCompartilhada(art, pid)
             && !idsSubBusca.some(id => this.artigoPertenceAPastaCompartilhada(art, id))) return false;
         } else {
