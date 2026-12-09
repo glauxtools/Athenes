@@ -19,7 +19,7 @@ const MAPA_TOOLTIPS = [
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const CSS = `
+const CSS_ATALHOS = `
 .ath-at-pop{position:fixed;z-index:100001;background:#fff;border:1px solid #C8D7E6;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.22);font:600 12px var(--glx-font,system-ui);color:#1F2733}
 .ath-at-pop input[type=text],.ath-at-pop input[type=number]{height:30px;padding:0 9px;border:1px solid #D5DEE9;border-radius:8px;font:600 12.5px var(--glx-font,inherit);min-width:0}
 .ath-at-pop button{height:28px;padding:0 10px;border:1px solid #D5DEE9;border-radius:8px;background:#fff;color:#314F79;font:700 11.5px var(--glx-font,inherit);cursor:pointer}
@@ -95,7 +95,7 @@ export class AtalhosDoEditor {
 
   injetarCss() {
     if (document.getElementById('ath-atalhos-css')) return;
-    const st = document.createElement('style'); st.id = 'ath-atalhos-css'; st.textContent = CSS; document.head.appendChild(st);
+    const st = document.createElement('style'); st.id = 'ath-atalhos-css'; st.textContent = CSS_ATALHOS; document.head.appendChild(st);
   }
 
   // ───────────── utilitários ─────────────
@@ -544,6 +544,12 @@ export class AtalhosDoEditor {
         </div>
       </div>`, false, canvasHost);
     pop.classList.add('ath-at-busca');
+    // logo abaixo da barra de ferramentas (que pode ter uma ou duas linhas), sem cobrir nenhum botão
+    const barra = this.ed.container?.querySelector?.('#rmBarraBlocos');
+    if (barra && canvasHost?.getBoundingClientRect) {
+      const topo = Math.round(barra.getBoundingClientRect().bottom - canvasHost.getBoundingClientRect().top + 8);
+      if (topo > 0) pop.style.setProperty('top', `${topo}px`, 'important');
+    }
     this.pop = pop; this.popBusca = pop;
     const q = pop.querySelector('[data-q]'); const sub = pop.querySelector('[data-sub]');
     const refazer = () => { B.termo = q.value; B.subst = sub.value; B.maiusculas = pop.querySelector('[data-mai]').checked; B.palavra = pop.querySelector('[data-pal]').checked; this.recalcularBusca(); };

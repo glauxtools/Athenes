@@ -68,6 +68,7 @@ import { ModalEditorMestra } from './athenes_editor_mestra.js';
 import { ModalLayoutBloco } from './athenes_editor_layout_bloco.js';
 import { abrirPopoverEstiloTabela } from './athenes_tabela_ui.js';
 import { instalarZoomCanvas } from './athenes_zoom_canvas.js';
+import { ContadorEditor } from './athenes_contador_ui.js';
 import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
 import { faixasDoFluxo, fluxoColunasAtivo, intervaloDoBloco } from '../core/athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from '../core/athenes_fluxo_continuo.js';
@@ -372,6 +373,8 @@ export class EditorView {
   desmontarAtalhos() {
     this.atalhos?.destruir();
     this.atalhos = null;
+    this.contador?.destruir();
+    this.contador = null;
     this._conexaoSequencia = null;
     this.limparFluxoDeBlocos();
   }
@@ -693,6 +696,8 @@ export class EditorView {
             <div class="rm-prev rm-prev-palco" id="rmPrevPalco"></div>
           <div id="athIndicadorPincelAtivo" class="ath-indicador-pincel" style="display:none;"></div>
           </div>
+          <!-- Contador de palavras e caracteres na própria página (canto de baixo à esquerda) -->
+          <button type="button" class="ath-contador-flutuante" id="athContadorFlutuante" aria-haspopup="dialog" aria-expanded="false">…</button>
           <!-- Zoom na própria página (todas as telas): − / porcentagem / + no canto de baixo -->
           <div class="ath-zoom-flutuante" role="group" aria-label="Zoom das folhas">
             <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenosEditor" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
@@ -729,6 +734,8 @@ export class EditorView {
     this.pintarCursoresRemotosNaFolha();
 
     const palcoNovo = root.querySelector('#rmPrevPalco');
+    if (!this.contador) this.contador = new ContadorEditor(this);
+    this.contador.montar(root);
     this._reguasDoc?.destruir?.();
     this._reguasDoc = ligarReguasDoDocumento(root.querySelector('#athPalcoReguas'), palcoNovo);
     root.querySelector('#rmRegua')?.addEventListener('click', (e) => {
@@ -2899,11 +2906,13 @@ export class EditorView {
 
   notificarMudanca() {
     this.salvarSnapshot();
+    this.contador?.agendar();
     this.onAlterado(this.doc);
   }
 
   notificarMudancaRapida() {
     this.agendarSnapshot();
+    this.contador?.agendar();
     this.atualizarSumariosAoVivo();
     this.onAlterado(this.doc);
   }
