@@ -1174,14 +1174,17 @@ hr { border: 0; border-top: var(--pen-dash); }
    O caderno e o livro continuam com o tamanho e o desenho de sempre (184px e 164px de largura) e só são
    reduzidos com `scale`, sem esconder nada nem espremer. O JS calcula a escala que enche a prateleira
    (--cad-k em ajustarEstanteCadernos, --ath-livro-k em athenes_estudo_artigos.js). As margens negativas
-   devolvem à fileira o espaço que a escala deixou sobrando. Aberto, a escala do caderno/livro aberto assume. */
+   devolvem à fileira o espaço que a escala deixou sobrando. Aberto, a escala do caderno/livro aberto assume.
+   Ao fechar, a escala da prateleira já vale: o livro encolhe direto para o tamanho dela (antes voltava ao tamanho
+   cheio e só depois de fechado diminuía). */
 @media (max-width: 620px) {
   .ath-docs-grid .ath-caderno-3d {
     width: 184px;
     flex-basis: 184px;
   }
-  .ath-docs-grid .ath-caderno-3d:not(.aberto) { transform-origin: 0 0; }
-  .ath-docs-grid .ath-caderno-3d:not(.aberto):not(.ath-livro-fechando) { scale: var(--cad-k, 1); }
+  /* mesmo ponto de apoio aberto, fechando e na prateleira: trocar de ponto com escala fazia o caderno pular */
+  .ath-docs-grid .ath-caderno-3d.ath-caderno-3d { transform-origin: 0 0; }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) { scale: var(--cad-k, 1); }
   .ath-docs-grid .ath-caderno-3d {
     margin-right: calc(184px * (var(--cad-k, 1) - 1));
     margin-bottom: calc(184px * 226 / 164 * (var(--cad-k, 1) - 1));
@@ -1189,14 +1192,14 @@ hr { border: 0; border-top: var(--pen-dash); }
 
   .ath-estante-3d .ath-prateleira-livros { min-height: 0; padding: 0 6px 0 22px; }
   .ath-estante-3d { min-height: 0; gap: 30px; }
-  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto) { transform-origin: 0 100%; }
+  .ath-estante-3d .ath-livro-3d-wrap.ath-livro-3d-wrap { transform-origin: 0 100%; }
   .ath-estante-3d .ath-livro-3d-wrap {
     width: 164px;
     flex: 0 0 164px;
     margin-right: calc(164px * (var(--ath-livro-k, 1) - 1));
     margin-top: calc(226px * (var(--ath-livro-k, 1) - 1));
   }
-  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto):not(.ath-livro-fechando) { scale: var(--ath-livro-k, 1); }
+  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto) { scale: var(--ath-livro-k, 1); }
   .ath-estante-3d::before { left: 12%; }
   .ath-estante-3d::after { right: 12%; }
   .ath-prateleira-base::before { left: calc(12% + 7px); }
