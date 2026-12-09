@@ -11,6 +11,7 @@
 
 import { COR_LINKS_SUGERIDAS, normalizarCorLinks } from '../core/athenes_cor_links.js';
 import { contarUsoDoEstilo, excluirEstilo } from '../core/athenes_estilos.js';
+import { marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 import { secaoAvancadaHtml, ligarCamposAvancados, gravarRascunhoNoEstilo } from './athenes_editor_estilo_modal.js';
 import { ptParaMm, mmParaPt, FONTES_SISTEMA, PESOS_FONTE, estiloParaCss, alinhamentoCss, ALINHAMENTOS } from '../core/athenes_estilos.js';
 import {
@@ -1440,18 +1441,21 @@ export class PainelPropriedades {
     box.style.gap = '10px';
 
     box.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; padding-bottom:8px; border-bottom:1px solid var(--ath-primary-line, #C8D7E6);">
-        <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnVoltarPropsBloco" style="display:inline-flex; align-items:center; gap:4px; font-weight:700; height:24px; padding:0 8px;">
-          ${svgIcone('voltar', 12)} Voltar
-        </button>
-        <strong style="font:800 12px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.05em;">Estilo Tipográfico</strong>
-      </div>
-
-      <!-- Preview do Estilo -->
-      <div id="athEstiloPreviaPainel" style="background:#fff; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); min-height:48px; max-height:84px; overflow:hidden;">
-        Aa — Texto de exemplo do estilo
-      </div>
-
+      <!-- topo fixo: voltar, ações (ícones) e o essencial do estilo — continua à vista ao rolar o painel -->
+      <div class="ath-estilo-topo">
+        <div class="ath-estilo-topo-barra">
+          <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnVoltarPropsBloco" style="display:inline-flex; align-items:center; gap:4px; font-weight:700; height:28px; padding:0 8px;">
+            ${svgIcone('voltar', 12)} Voltar
+          </button>
+          <strong class="ath-estilo-topo-titulo">Estilo</strong>
+          <div class="ath-estilo-topo-acoes">
+            <button type="button" class="ath-estilo-acao primaria" id="athBtnSalvarEstilo" title="Salvar estilo" aria-label="Salvar estilo">${svgIcone('salvar', 15)}</button>
+            <button type="button" class="ath-estilo-acao" id="athBtnDuplicarEstilo" title="Salvar como novo estilo" aria-label="Salvar como novo estilo">${svgIcone('copiar', 15)}</button>
+            ${est.id !== 'corpo'
+              ? `<button type="button" class="ath-estilo-acao perigo" id="athBtnExcluirEstilo" title="Excluir estilo" aria-label="Excluir estilo">${svgIcone('lixeira', 15)}</button>`
+              : `<button type="button" class="ath-estilo-acao" disabled title="O Corpo do Texto é o estilo-base do documento e não pode ser excluído" aria-label="Excluir estilo (indisponível para o Corpo do Texto)">${svgIcone('lixeira', 15)}</button>`}
+          </div>
+        </div>
       <label style="font:700 12px var(--glx-font); width:100%; display:block;">Nome do estilo
         <input type="text" id="athEstiloNome" class="glx-input" style="width:100%; height:34px; margin-top:4px; box-sizing:border-box;" value="${rasc.nome || ''}">
       </label>
@@ -1470,6 +1474,13 @@ export class PainelPropriedades {
           </select>
         </label>
       </div>
+      </div>
+
+      <!-- Preview do Estilo -->
+      <div class="ath-estilo-previa-moldura" style="background:#fff; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.04); min-height:48px; max-height:96px; overflow:hidden; display:flex; align-items:center;">
+        <div id="athEstiloPreviaPainel" style="width:100%;">Aa — Texto de exemplo do estilo</div>
+      </div>
+
 
       <div>
         <span style="display:block; font:800 11px var(--glx-font); text-transform:uppercase; letter-spacing:.05em; color:var(--glx-muted, #6B7585); margin-bottom:6px;">Formato</span>
@@ -1523,21 +1534,6 @@ export class PainelPropriedades {
 
       ${secaoAvancadaHtml()}
 
-      <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px; padding-top:10px; border-top:1px solid var(--ath-primary-line, #C8D7E6);">
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" id="athBtnSalvarEstilo" style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px;">
-            ${svgIcone('salvar', 14)} Salvar Estilo
-          </button>
-          <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnDuplicarEstilo" style="flex:1;">
-            Salvar como Novo
-          </button>
-        </div>
-        ${est.id !== 'corpo' ? `
-          <button type="button" class="glx-btn glx-btn-perigo glx-btn-sm" id="athBtnExcluirEstilo" style="width:100%; color:#DC2626; border-color:#FECACA; background:#FEF2F2;">
-            Excluir estilo
-          </button>
-        ` : '<p style="margin:0; font-size:11px; color:var(--glx-muted);">O Corpo do Texto é o estilo-base do documento e não pode ser excluído.</p>'}
-      </div>
     `;
 
     const previaEl = box.querySelector('#athEstiloPreviaPainel');
@@ -1546,7 +1542,11 @@ export class PainelPropriedades {
     const inputCor = box.querySelector('#athEstiloCorInput');
 
     const atualizarPrevia = () => {
-      previaEl.style.cssText = `${estiloParaCss(rasc)} min-height:48px; max-height:84px; overflow:hidden; text-align:${alinhamentoCss(rasc.alinhamento, 'left')}; text-align-last:auto;`;
+      // a moldura fica fixa; o texto leva o estilo sem os espaços de fora (antes/depois, recuos) nem o preenchimento, que o empurravam para fora da caixa
+      const lh = Math.min(2.2, Number(/line-height:\s*([\d.]+)/.exec(estiloParaCss(rasc))?.[1]) || 1.4);
+      previaEl.style.cssText = `${estiloParaCss(rasc)} width:100%; margin:0 !important; padding:0 !important; box-sizing:border-box; display:block; min-height:0; max-height:none; line-height:${lh}; text-align:${alinhamentoCss(rasc.alinhamento, 'left')}; text-align-last:auto;`;
+      const mk = marcadorEfetivo(null, rasc);
+      previaEl.textContent = `${mk ? rotuloMarcador(mk, 1) + '\u2002' : ''}Aa — Texto de exemplo do estilo`;
       swatchEl.style.background = rasc.cor || '#1F2733';
       hexEl.textContent = rasc.cor || '#1F2733';
     };

@@ -12,8 +12,11 @@ const nomeSep = (id) => ({ ponto: 'com ponto', parentese: 'com parêntese', entr
 /** Seção "Marcadores e numeração" do estilo de texto (ligada por ligarMarcadoresEstilo). */
 export function htmlMarcadoresEstilo() {
   const campoNum = (mk, rot, extra) => `<label class="ath-mk-campo">${rot}<input type="number" class="ath-input" data-mk="${mk}" ${extra}></label>`;
-  const abasCat = [`<button type="button" class="ath-mk-cat on" data-mk-cat-filtro="todos">Todos (${SIMBOLOS_MARCADOR.length})</button>`, ...CATEGORIAS_SIMBOLOS_MARCADOR.map(c => `<button type="button" class="ath-mk-cat" data-mk-cat-filtro="${c.id}">${c.rotulo}</button>`)].join('');
-  const simbolos = CATEGORIAS_SIMBOLOS_MARCADOR.flatMap(c => c.simbolos.map(s => `<button type="button" class="ath-mk-cel" data-mk-cat="${c.id}" data-mk-simbolo="${s}" title="${c.rotulo} · Marcador ${s}" aria-label="Marcador ${s}">${s}</button>`)).join('');
+  // categorias em lista expansiva: cada uma abre a sua grade de símbolos (a do símbolo escolhido já vem aberta)
+  const categorias = CATEGORIAS_SIMBOLOS_MARCADOR.map(c => `<details class="ath-mk-grupo" data-mk-grupo="${c.id}">
+      <summary><span>${c.rotulo}</span><small>${c.simbolos.slice(0, 4).join(' ')} · ${c.simbolos.length}</small></summary>
+      <div class="ath-mk-grade" role="listbox" aria-label="${c.rotulo}">${c.simbolos.map(s => `<button type="button" class="ath-mk-cel" data-mk-cat="${c.id}" data-mk-simbolo="${s}" title="${c.rotulo} · Marcador ${s}" aria-label="Marcador ${s}">${s}</button>`).join('')}</div>
+    </details>`).join('');
   const formatos = FORMATOS_SEQUENCIA.map(f => `<button type="button" class="ath-mk-cel ath-mk-cel-seq" data-mk-estilo="${f.estilo}" data-mk-sep="${f.sep}" title="${nomeEstilo(f.estilo)}, ${nomeSep(f.sep)}">${rotuloMarcador({ tipo: 'numero', estiloNum: f.estilo, separador: f.sep }, 1)}</button>`).join('');
   return `<div id="athMarcadoresEstilo" class="ath-mk">
     <span class="ath-mk-titulo">Marcadores e numeração</span>
@@ -23,8 +26,7 @@ export function htmlMarcadoresEstilo() {
       <button type="button" role="tab" data-mk-modo="sequencia">Sequência</button>
     </div>
     <div class="ath-mk-painel" data-mk-painel="marcadores">
-      <div class="ath-mk-cats" role="tablist" aria-label="Categorias de símbolos">${abasCat}</div>
-      <div class="ath-mk-grade" role="listbox" aria-label="Símbolos de marcador">${simbolos}</div>
+      <div class="ath-mk-grupos" aria-label="Categorias de símbolos (${SIMBOLOS_MARCADOR.length})">${categorias}</div>
       <label class="ath-mk-campo ath-mk-custom-row"><span>Símbolo personalizado (até 2 caracteres)</span><input type="text" class="ath-input" data-mk="simbolo_custom" maxlength="2" placeholder="Ex.: ★"></label>
     </div>
     <div class="ath-mk-painel" data-mk-painel="sequencia">
@@ -75,13 +77,11 @@ export function ligarMarcadoresEstilo(raiz, r, aoMudar) {
   };
   const concluir = () => { desenhar(); aoMudar?.(); };
 
-  caixa.querySelectorAll('[data-mk-cat-filtro]').forEach(b => b.addEventListener('click', () => {
-    const cat = b.dataset.mkCatFiltro;
-    caixa.querySelectorAll('[data-mk-cat-filtro]').forEach(x => x.classList.toggle('on', x === b));
-    caixa.querySelectorAll('[data-mk-simbolo]').forEach(cel => {
-      cel.hidden = cat !== 'todos' && cel.dataset.mkCat !== cat;
-    });
-  }));
+  // abre a categoria do símbolo atual (ou a primeira); as outras ficam fechadas até o usuário abrir
+  const grupos = [...caixa.querySelectorAll('[data-mk-grupo]')];
+  const celAtual = caixa.querySelector(`[data-mk-simbolo="${CSS.escape(simboloAtual() || '')}"]`);
+  const grupoAberto = celAtual?.closest('[data-mk-grupo]') || grupos[0];
+  if (grupoAberto) grupoAberto.open = true;
 
   caixa.querySelectorAll('[data-mk-modo]').forEach(b => b.addEventListener('click', () => {
     const modo = b.dataset.mkModo;
