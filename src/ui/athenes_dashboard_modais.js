@@ -125,6 +125,18 @@ export const metodosDashboardModais = {
             </button>
           </div>
 
+          <!-- Baixar o app Android (some dentro do próprio app) -->
+          <div class="ath-perfil-app">
+            <span class="ath-perfil-app-icone" aria-hidden="true">${svgIcone('android', 18)}</span>
+            <div class="ath-perfil-app-texto">
+              <strong>App do Athenes para Android</strong>
+              <small id="athPerfilAppInfo">O Athenes completo no celular e no tablet, sempre atualizado.</small>
+            </div>
+            <a class="glx-btn glx-btn-primary glx-btn-sm ath-perfil-app-bt" id="athBtnBaixarApp" href="/athenes.apk" download="athenes.apk">
+              ${svgIcone('download', 14)} Baixar app
+            </a>
+          </div>
+
         </div>
         <div class="ath-modal-foot ath-modal-foot-perfil">
           <button type="button" class="ath-btn-rodape ath-btn-rodape-sair" id="athBtnModalSairConta" title="Encerrar a sessão e trocar de conta">
@@ -150,6 +162,11 @@ export const metodosDashboardModais = {
     });
 
     // Eventos Google no Modal
+    // versão e tamanho do app ao lado do botão de baixar
+    fetch('/version.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(v => {
+      const info = modal.querySelector('#athPerfilAppInfo');
+      if (info && v?.versao) info.textContent = `Versão ${v.versao}${v.tamanhoFormatado ? ` · ${v.tamanhoFormatado}` : ''} · o Athenes completo no celular e no tablet.`;
+    }).catch(() => {});
     modal.querySelector('#athBtnModalLoginGoogle')?.addEventListener('click', async () => {
       try {
         const cfg = obterConfigGoogleDrive();

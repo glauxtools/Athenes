@@ -1471,7 +1471,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   border: 1.5px solid transparent;
   border-image: var(--pen-frame-btn);
 }
-#athAppEditor .ath-zoom-flutuante .ath-zoom-indicador {
+:is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador {
   position: static;
   min-width: 48px;
   padding: 4px 6px;
@@ -1495,7 +1495,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   cursor: pointer;
 }
 .ath-zoom-flutuante-bt:hover,
-#athAppEditor .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
+:is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
 .rm-editor.ath-modo-revisao .ath-zoom-flutuante { display: none !important; }
 @media (max-width: 640px) {
   .ath-zoom-flutuante { right: 12px; bottom: 12px; }
@@ -2594,3 +2594,36 @@ html body .ath-estudio-full-shell .ath-estudio-aba { white-space: nowrap; font-s
 html body .ath-estudio-full-shell .ath-zd-sec .ath-btn:not(.ath-btn-primary) { border: 1.5px solid transparent !important; border-image: var(--pen-frame-btn) !important; }
 html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { background: var(--pen-sheet-2) !important; border: 1.5px dashed var(--pen-ink-faint) !important; }
 .ath-aviso-card.ath-aviso-sucesso > span[aria-hidden="true"] { background: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }
+
+/* ── Perfil: baixar o app Android ─────────────────────────────────────────── */
+.ath-perfil-app {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--pen-orange-1);
+  border: 1.5px dashed var(--pen-ink-faint);
+  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px;
+}
+.ath-perfil-app-icone {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--pen-sheet);
+  color: var(--pen-ink);
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px;
+}
+.ath-perfil-app-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ath-perfil-app-texto strong { font-family: var(--pen-font); font-size: 15px; color: var(--pen-ink); }
+.ath-perfil-app-texto small { font-size: 11.5px; color: var(--pen-ink-soft); line-height: 1.35; }
+.ath-perfil-app-bt { flex: none; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+.ath-app-android .ath-perfil-app { display: none; }
+@media (max-width: 400px) {
+  .ath-perfil-app { flex-wrap: wrap; }
+  .ath-perfil-app-texto { flex-basis: calc(100% - 46px); }
+  .ath-perfil-app-bt { width: 100%; justify-content: center; }
+}

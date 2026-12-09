@@ -257,13 +257,6 @@ export const metodosEstudoTela = {
               ${[0, 1, 2, 3].map(() => `<button type="button" class="ath-esp-btn" data-esp="0"><span></span></button>`).join('')}
             </div>
 
-            <!-- Controles de Zoom para Tablet e Desktop -->
-            <div class="ath-zoom-controles-barra" style="display:flex; align-items:center; gap:2px; background:#F1F5F9; border:1px solid #CBD5E1; border-radius:999px; padding:2px 4px;" title="Zoom das folhas">
-              <button type="button" class="rm-ic-bt" id="athBtnZoomMenos" title="Diminuir Zoom" aria-label="Diminuir Zoom" style="width:26px; height:26px; font-weight:800; font-size:14px; display:inline-flex; align-items:center; justify-content:center; border:none; background:transparent; cursor:pointer;">−</button>
-              <button type="button" id="athBtnZoomIndicadorBarra" title="Clique para alternar escala (100% · 125% · 150% · 75%)" style="border:none; background:transparent; font:800 11.5px var(--glx-font, inherit); color:#314F79; padding:0 5px; cursor:pointer; min-width:40px; text-align:center;">${this.zoomPct}%</button>
-              <button type="button" class="rm-ic-bt" id="athBtnZoomMais" title="Aumentar Zoom" aria-label="Aumentar Zoom" style="width:26px; height:26px; font-weight:800; font-size:14px; display:inline-flex; align-items:center; justify-content:center; border:none; background:transparent; cursor:pointer;">+</button>
-            </div>
-
             <!-- Botão de Adicionar Folha Extra e Indicador de Página à Direita -->
             <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
               <div class="ath-traducao-controle" aria-label="Tradução da página de referência">
@@ -312,6 +305,12 @@ export const metodosEstudoTela = {
             </div>
 
             <div class="ath-pdf-todas-paginas-stack" id="athPdfTodasPaginasStack"></div>
+          </div>
+          <!-- Zoom na própria página (como no editor de relatórios): − / porcentagem / + no canto de baixo -->
+          <div class="ath-zoom-flutuante" role="group" aria-label="Zoom das folhas">
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenos" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+            <button type="button" class="ath-zoom-indicador" id="athBtnZoomIndicadorBarra" title="Clique para alternar a escala (100% · 125% · 150% · 75%)">${Math.round(this.zoomPct || 100)}%</button>
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMais" title="Aumentar zoom" aria-label="Aumentar zoom">+</button>
           </div>
         </section>
 
