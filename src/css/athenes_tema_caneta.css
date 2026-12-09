@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Athenes — Tema "Caneta": interface com cara de desenho feito à mão.
+/* Athenes — Tema de contornos marcados em azul e laranja (antes "caneta", com cara de desenho; o desenho saiu:
+   letra normal, contornos retos de 1.5px, sem inclinações, marca-texto ou papel pontilhado). Notas antigas abaixo.
    - Contornos tortinhos de caneta (border-image com SVGs em src/assets/tema_caneta/,
      gerados por tools/gerar_tema_caneta.py), com repasse mais grosso embaixo e à direita.
    - Letra manuscrita (Kalam) em títulos, abas, botões e pastas; texto corrido continua em Nunito.
@@ -23,16 +24,16 @@
 }
 
 :root {
-  /* Tinta e papel */
-  --pen-ink: #26324A;
-  --pen-ink-soft: #4A5672;
-  --pen-ink-faint: #8A93A8;
-  --pen-paper: #FBF7EE;
-  --pen-paper-dot: #E4DBC6;
-  --pen-sheet: #FFFDF8;
-  --pen-sheet-2: #F6F1E4;
-  --pen-kraft: #E2DACA;       /* lateral: papel kraft neutro */
-  --pen-kraft-hover: #EDE6D8;
+  /* Tinta (contornos e texto) e fundos */
+  --pen-ink: #22344F;
+  --pen-ink-soft: #4A5A74;
+  --pen-ink-faint: #8C99AE;
+  --pen-paper: #F4F7FB;
+  --pen-paper-dot: transparent;
+  --pen-sheet: #FFFFFF;
+  --pen-sheet-2: #F1F5FA;
+  --pen-kraft: #E8EEF6;       /* lateral */
+  --pen-kraft-hover: #DCE6F2;
 
   /* Só azuis e laranjas */
   --pen-blue-1: #E6EFFA;
@@ -41,30 +42,30 @@
   --pen-orange-2: #FFD3AD;
   --pen-orange-3: #F5A15F;
 
-  /* Letra de mão */
-  --pen-font: 'Kalam', 'Nunito', system-ui, sans-serif;
+  /* Letra da interface (a mesma do resto do app) */
+  --pen-font: var(--glx-font, 'Nunito'), 'Nunito', system-ui, sans-serif;
 
-  /* Molduras desenhadas (fatia / largura do desenho). A borda real tem 1.5px só para o layout. */
-  --pen-frame-panel: url(../assets/tema_caneta/moldura_painel.svg) 30 / 15px stretch;
-  --pen-frame-btn: url(../assets/tema_caneta/moldura_botao.svg) 20 / 10px stretch;
-  --pen-frame-field: url(../assets/tema_caneta/moldura_campo.svg) 20 / 10px stretch;
-  --pen-marca-azul: url(../assets/tema_caneta/marca_azul.svg) center / 100% 100% no-repeat;
-  --pen-marca-laranja: url(../assets/tema_caneta/marca_laranja.svg) center / 100% 100% no-repeat;
-  --pen-dash: 1.5px dashed var(--pen-ink-faint);
+  /* Contornos marcados e retos: a borda real (1.5px) leva a cor; sem moldura desenhada */
+  --pen-frame-panel: none;
+  --pen-frame-btn: none;
+  --pen-frame-field: none;
+  --pen-marca-azul: var(--pen-blue-2);
+  --pen-marca-laranja: var(--pen-orange-2);
+  --pen-dash: 1.5px solid #D5DEEA;
 
   /* Tokens existentes reaproveitados pelo CSS antigo */
   --ath-bg: var(--pen-paper);
-  --ath-bg-translucent: rgba(251, 247, 238, 0.94);
+  --ath-bg-translucent: rgba(244, 247, 251, 0.94);
   --ath-surface: var(--pen-sheet);
   --ath-surface-elevated: var(--pen-sheet-2);
-  --ath-surface-hover: #F3ECDA;
+  --ath-surface-hover: #EAF1F9;
   --ath-input: #FFFFFF;
   --ath-input-border: var(--pen-ink);
-  --ath-line: #D9CFB8;
-  --ath-line-soft: #EEE6D3;
+  --ath-line: #C9D5E4;
+  --ath-line-soft: #E3EAF3;
   --ath-text: var(--pen-ink);
   --ath-text-secondary: var(--pen-ink-soft);
-  --ath-muted: #6E7790;
+  --ath-muted: #64748B;
   --ath-primary-soft: var(--pen-blue-2);
   --ath-shadow-sm: none;
   --ath-shadow: none;
@@ -76,8 +77,6 @@
 /* ── Papel pontilhado de fundo ───────────────────────────────────────────── */
 html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   background-color: var(--pen-paper);
-  background-image: radial-gradient(var(--pen-paper-dot) 1.1px, transparent 1.3px);
-  background-size: 22px 22px;
   color: var(--pen-ink);
 }
 
@@ -96,7 +95,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-prev {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 10px;
   box-shadow: none;
@@ -108,7 +107,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 
 /* Topo do editor: faixa de papel com uma linha desenhada embaixo */
 .ath-topo-shell {
-  background: var(--pen-sheet) url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 6px no-repeat;
+  background: var(--pen-sheet) linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
   border-bottom: 0;
   box-shadow: none;
 }
@@ -153,7 +152,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .ath-modal-head h2, .ath-modal-head h3 {
   width: fit-content;
   padding-bottom: 3px;
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
 }
 
 /* ── Botões ──────────────────────────────────────────────────────────────── */
@@ -168,7 +167,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -192,7 +191,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .ath-caixa-estilo-btn:active,
 .ath-modo-atual:active,
 .ath-dash-aba-btn:active {
-  transform: translate(1px, 1.5px) rotate(-.4deg);
+  transform: translateY(1px);
 }
 .ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled,
 .glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled { transform: none; }
@@ -228,7 +227,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .ath-modal .on[role="tab"] {
   color: var(--pen-ink);
   border-bottom-color: transparent;
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
 }
 
 /* ── Campos ──────────────────────────────────────────────────────────────── */
@@ -249,7 +248,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   background-color: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   border-radius: 5px;
   box-shadow: none;
@@ -276,8 +275,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 /* ── Barra lateral em papel kraft ────────────────────────────────────────── */
 .ath-dash-sidebar {
   background-color: var(--pen-kraft);
-  background-image: radial-gradient(rgba(38, 50, 74, .09) 1px, transparent 1.2px);
-  background-size: 18px 18px;
   border-right: 1.5px solid var(--pen-ink);
 }
 .ath-dash-sidebar-acoes { border-top: var(--pen-dash); }
@@ -286,7 +283,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 #athDriveStatus {
   background-color: var(--pen-sheet);
   border-image: none;
-  border: 1.5px dashed var(--pen-ink-soft);
+  border: 1.5px solid var(--ath-line);
 }
 
 /* ── Diretório (árvore de pastas) ────────────────────────────────────────── */
@@ -301,7 +298,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 .ath-pasta-item.active {
   background: #E8803A;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   color: var(--pen-ink);
   box-shadow: none;
@@ -314,8 +311,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 
 /* Linha vertical ondulada no lugar da linha reta */
 .ath-pasta-filhos {
-  border-left: 0;
-  background: url(../assets/tema_caneta/galho_vertical.svg) -5px 0 / 10px 40px repeat-y;
+  border-left: 1.5px solid var(--ath-line);
 }
 .ath-pasta-filhos-compactos { background: none; }
 /* Gancho desenhado ligando a linha a cada subpasta */
@@ -325,14 +321,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
   height: 13px;
   bottom: calc(50% - 1px);
   border: 0;
-  border-radius: 0;
-  background: url(../assets/tema_caneta/galho_curva.svg) 0 0 / 12px 13px no-repeat;
+  border-left: 1.5px solid var(--ath-line);
+  border-bottom: 1.5px solid var(--ath-line);
+  border-bottom-left-radius: 6px;
+  background: none;
 }
 /* Ícone da pasta raiz: quadradinho na cor escolhida, contornado a caneta */
 .ath-pasta-item-raiz .ath-pasta-icone {
   border: 1.5px solid var(--pen-ink);
-  border-radius: 6px 8px 5px 7px / 7px 5px 8px 6px;
-  box-shadow: 1.5px 1.5px 0 var(--pen-ink);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-pasta-icone { color: var(--pen-ink-soft); }
 .ath-pasta-seta, .ath-pasta-acao { color: var(--pen-ink-soft); }
@@ -355,7 +353,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 .rm-bl {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -368,7 +366,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 .ath-bloco-barra-rapida {
   background-color: var(--pen-orange-1);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -388,23 +386,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 .ath-menu-popover-lista li:hover { background: var(--pen-marca-laranja); }
 
 /* ── Divisórias ──────────────────────────────────────────────────────────── */
-.ath-dash-head { border-bottom-style: dashed; }
+.ath-dash-head { border-bottom-style: solid; }
 hr { border: 0; border-top: var(--pen-dash); }
-:focus-visible { outline: 2px dashed var(--pen-ink); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--pen-orange-3); outline-offset: 2px; }
 
 /* ── Avisos flutuantes (estilos inline no JS, por isso !important) ───────── */
 .ath-aviso-card {
   background-color: var(--pen-sheet) !important;
   background-clip: padding-box !important;
   color: var(--pen-ink) !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-panel) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
 .ath-aviso-card > span[aria-hidden="true"] {
   border: 1.5px solid var(--pen-ink);
-  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
+  border-radius: 8px !important;
 }
 .ath-aviso-card.ath-aviso-info > span[aria-hidden="true"]  { background: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }
 .ath-aviso-card.ath-aviso-aviso > span[aria-hidden="true"] { background: var(--pen-orange-2) !important; color: var(--pen-ink) !important; }
@@ -420,12 +418,12 @@ hr { border: 0; border-top: var(--pen-dash); }
   box-shadow:
     inset 5px 0 10px rgba(0, 0, 0, 0.26),
     inset -1px 0 2px rgba(255, 255, 255, 0.2),
-    2px 2px 0 var(--pen-ink);
+    0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-livro-capa-tras {
   outline: 1.5px solid var(--pen-ink);
   outline-offset: -1.5px;
-  box-shadow: 2px 2px 0 var(--pen-ink);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-livro-paginas-dir,
 .ath-livro-paginas,
@@ -437,7 +435,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 
 /* Etiqueta de papel colada na capa do caderno */
 .ath-caderno-etiqueta {
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   background-clip: padding-box;
   border-radius: 5px;
@@ -452,13 +450,13 @@ hr { border: 0; border-top: var(--pen-dash); }
 /* Fichários da bibliografia (a cor vem de --ath-folder-accent) */
 .ath-bib-folder-body {
   border: 1.5px solid var(--pen-ink);
-  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 2px 2px 0 var(--pen-ink);
+  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-bib-folder-card:hover .ath-bib-folder-body {
-  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 3px 3px 0 var(--pen-ink);
+  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-bib-folder-card--active .ath-bib-folder-body {
-  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 0 0 0 2px var(--pen-sheet), 0 0 0 3.5px var(--pen-ink), 3px 3px 0 3.5px var(--pen-ink);
+  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 0 0 0 2px var(--pen-sheet), 0 0 0 3.5px var(--pen-ink), 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-bib-folder-tab { border: 1.5px solid var(--pen-ink); }
 
@@ -475,30 +473,30 @@ hr { border: 0; border-top: var(--pen-dash); }
 }
 .ath-modal .ath-ntpl-aba.on {
   color: var(--pen-ink);
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
 }
 .ath-modal .ath-ntpl-grade { gap: 14px; padding: 4px 6px 8px 4px; }
 .ath-modal .ath-ntpl-card {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 9px;
   box-shadow: none;
   transition: transform .12s ease;
 }
-.ath-modal .ath-ntpl-card:nth-child(3n+1) { transform: rotate(-.6deg); }
-.ath-modal .ath-ntpl-card:nth-child(3n+2) { transform: rotate(.5deg); }
-.ath-modal .ath-ntpl-card:nth-child(3n)   { transform: rotate(-.3deg); }
+.ath-modal .ath-ntpl-card:nth-child(3n+1) { transform: none; }
+.ath-modal .ath-ntpl-card:nth-child(3n+2) { transform: none; }
+.ath-modal .ath-ntpl-card:nth-child(3n)   { transform: none; }
 .ath-modal .ath-ntpl-card:hover { transform: rotate(0) translateY(-2px); }
 .ath-modal .ath-ntpl-card.on { background-color: var(--pen-blue-2); box-shadow: none; transform: rotate(0); }
 /* Miniatura: folhinha sobre a mesa */
 .ath-modal .ath-ntpl-mini {
   background: #EFE8D6;
-  border: 1.2px dashed var(--pen-ink-faint);
+  border: 1.2px solid var(--ath-line);
   border-radius: 6px;
 }
-.ath-modal .ath-ntpl-mini svg { filter: drop-shadow(1.5px 1.5px 0 rgba(38, 50, 74, .55)); }
+.ath-modal .ath-ntpl-mini svg { filter: drop-shadow(0 1px 4px rgba(34, 52, 79, .14)); }
 .ath-modal .ath-ntpl-card b {
   font-family: var(--pen-font);
   font-size: 14px;
@@ -513,10 +511,10 @@ hr { border: 0; border-top: var(--pen-dash); }
   background: var(--pen-orange-2);
   color: var(--pen-ink);
   border: 1.2px solid var(--pen-ink);
-  border-radius: 4px 6px 3px 5px;
+  border-radius: 5px;
   padding: 0 6px;
-  transform: rotate(-4deg);
-  box-shadow: 1px 1px 0 var(--pen-ink);
+  transform: none;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-modal .ath-ntpl-del {
   background: var(--pen-sheet);
@@ -524,7 +522,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   border-radius: 5px;
 }
 .ath-modal .ath-ntpl-vazio {
-  border: 1.5px dashed var(--pen-ink-faint);
+  border: 1.5px solid var(--ath-line);
   color: var(--pen-ink-soft);
   background: var(--pen-sheet-2);
 }
@@ -533,7 +531,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background-color: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   border-radius: 5px;
   box-shadow: none;
@@ -557,20 +555,20 @@ hr { border: 0; border-top: var(--pen-dash); }
   font-size: 14px !important;
   color: var(--pen-ink) !important;
   padding-bottom: 3px;
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-props h3 {
   font-size: 17px;
   width: fit-content;
   padding-bottom: 3px;
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-rot { color: var(--pen-ink-soft); font-size: 12.5px; }
 /* Caixa "Adicionar mestra à sequência": recorte de papel tracejado */
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > div[style*="border:1px"] {
   background: var(--pen-sheet-2) !important;
-  border: 1.5px dashed var(--pen-ink-soft) !important;
-  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
+  border: 1.5px solid var(--ath-line) !important;
+  border-radius: 8px !important;
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > div[style*="border:1px"] > span {
   color: var(--pen-ink) !important;
@@ -587,7 +585,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background-color: var(--pen-sheet);
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -595,7 +593,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt:hover,
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ln:hover { background-color: var(--pen-orange-1); }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt:active,
-:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-ln:active { transform: translateY(1px); }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt.rm-ic-primario,
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ic-bt.on,
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ln.on {
@@ -604,7 +602,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-ln.rm-ln-nova {
   border-image: none;
-  border: 1.5px dashed var(--pen-ink-soft);
+  border: 1.5px solid var(--ath-line);
   background: transparent;
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-indicador { font-family: var(--pen-font); font-weight: 700; }
@@ -617,12 +615,12 @@ hr { border: 0; border-top: var(--pen-dash); }
   background: var(--pen-orange-2);
   color: var(--pen-ink);
   border: 1.2px solid var(--pen-ink);
-  border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px;
+  border-radius: 8px;
 }
-:is(#athAppEditor, .ath-estudio-full-shell) .rm-selo { transform: rotate(-3deg); box-shadow: 1px 1px 0 var(--pen-ink); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-selo { transform: none; box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
 
 /* Pré-definições de largura (Largura toda, Metade...) */
-:is(#athAppEditor, .ath-estudio-full-shell) .rm-pre-bar { background: var(--pen-sheet-2); border: 1px dashed var(--pen-ink-faint); }
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-pre-bar { background: var(--pen-sheet-2); border: 1px solid var(--ath-line); }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-pre.on,
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-pre[aria-pressed="true"] { background: var(--pen-marca-laranja); }
 
@@ -635,7 +633,7 @@ hr { border: 0; border-top: var(--pen-dash); }
    sombra dura na lombada e contorno torto desenhado. Nada de transform ou tamanho:
    as animações de abrir, virar e puxar da estante continuam iguais. */
 :root {
-  --pen-hachura: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .09) 0 1.4px, transparent 1.4px 6px);
+  --pen-hachura: linear-gradient(transparent, transparent);
   --pen-sombra-lombada: linear-gradient(90deg, rgba(0, 0, 0, .22) 0 9px, rgba(0, 0, 0, .0) 9px);
 }
 
@@ -647,7 +645,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     var(--pen-hachura),
     var(--ath-livro-cor, #314F79);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   outline: 0;
   box-shadow: none;
@@ -655,7 +653,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-livro-capa-tras {
   background: var(--pen-hachura), color-mix(in srgb, var(--ath-livro-cor, #314F79) 80%, #0F172A);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   outline: 0;
   box-shadow: none;
@@ -673,7 +671,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background: var(--pen-sheet);
   color: var(--pen-ink);
   border: 1.2px solid var(--pen-ink);
-  border-radius: 4px 6px 3px 5px;
+  border-radius: 5px;
 }
 .ath-livro-status-pill[data-status="lendo"] { background: var(--pen-blue-2); color: var(--pen-ink); }
 .ath-livro-status-pill[data-status="fichado"] { background: var(--pen-orange-2); color: var(--pen-ink); }
@@ -691,14 +689,14 @@ hr { border: 0; border-top: var(--pen-dash); }
     var(--pen-hachura),
     var(--ath-folder-accent, #314F79);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   box-shadow: none;
 }
 .ath-bib-folder-card:hover .ath-bib-folder-body { box-shadow: none; }
 .ath-bib-folder-card--active .ath-bib-folder-body {
   box-shadow: none;
-  outline: 2px dashed var(--pen-ink);
+  outline: 2px solid var(--pen-orange-3);
   outline-offset: 4px;
 }
 .ath-bib-folder-tab {
@@ -709,11 +707,11 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-bib-folder-info {
   background: #FFFDF6;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   border-radius: 4px;
   box-shadow: none;
-  transform: rotate(-1.2deg);
+  transform: none;
 }
 .ath-bib-folder-title,
 .ath-bib-folder-name {
@@ -731,7 +729,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background: var(--pen-sheet);
   color: var(--pen-ink);
   border: 1.5px solid var(--pen-ink);
-  border-radius: 6px 8px 5px 7px / 7px 5px 8px 6px;
+  border-radius: 8px;
 }
 .ath-bib-folder-count,
 .ath-bib-folder-badge {
@@ -746,7 +744,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-bib-folder-footer::before {
   border: 2px solid var(--pen-ink);
   background: radial-gradient(circle, var(--pen-ink) 0 34%, var(--pen-sheet) 38% 100%);
-  box-shadow: 1.5px 1.5px 0 var(--pen-ink);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 
 /* ── Livro aberto: contracapa e ficha ─────────────────────────────────────── */
@@ -757,7 +755,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     var(--pen-hachura),
     color-mix(in srgb, var(--ath-livro-cor, #314F79) 92%, #0F172A);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   box-shadow: none;
 }
@@ -766,14 +764,14 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-livro-3d .ath-livro-verso-resumo-rotulo,
 .ath-livro-3d .ath-livro-verso-fonte { font-family: var(--pen-font); letter-spacing: .03em; }
 .ath-livro-3d .ath-livro-verso-resumo-rotulo,
-.ath-livro-3d .ath-livro-verso-fonte { border-top-color: rgba(255, 255, 255, .45); border-top-style: dashed; }
+.ath-livro-3d .ath-livro-verso-fonte { border-top-color: rgba(255, 255, 255, .35); border-top-style: solid; }
 
 /* Ficha: folha pautada de caderno */
 .ath-livro-3d .ath-livro-folha-interna {
   background-color: #FFFDF6;
   background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(83, 125, 174, .16) 25px 26px);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   box-shadow: none;
 }
@@ -795,13 +793,13 @@ hr { border: 0; border-top: var(--pen-dash); }
   background: var(--pen-orange-2);
   color: var(--pen-ink);
   border: 1.2px solid var(--pen-ink);
-  border-radius: 4px 6px 3px 5px;
-  transform: rotate(-3deg);
+  border-radius: 5px;
+  transform: none;
 }
 /* Seletor de status (Não lido / Lendo / Fichado) */
 .ath-livro-3d .ath-folha-status-selector {
   background: transparent;
-  border: 1.2px dashed var(--pen-ink-soft);
+  border: 1.2px solid var(--ath-line);
   border-radius: 8px;
 }
 .ath-livro-3d .ath-status-opt { font-family: var(--pen-font); color: var(--pen-ink-soft); }
@@ -809,12 +807,12 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-livro-3d .ath-status-opt.ativo,
 .ath-livro-3d .ath-status-opt[aria-pressed="true"] { background: var(--pen-marca-laranja); color: var(--pen-ink); box-shadow: none; }
 /* Amostras de cor da capa: bolinhas contornadas a caneta */
-.ath-livro-3d .ath-folha-cor-amostra { border: 1.5px solid var(--pen-ink); box-shadow: 1px 1px 0 var(--pen-ink); }
+.ath-livro-3d .ath-folha-cor-amostra { border: 1.5px solid var(--pen-ink); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
 /* Caixas e botões da ficha */
 .ath-livro-3d .ath-folha-citation-tracker {
   background: var(--pen-sheet);
-  border: 1.5px dashed var(--pen-ink-soft);
-  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px;
+  border: 1.5px solid var(--ath-line);
+  border-radius: 8px;
 }
 .ath-livro-3d .ath-citation-metric-num { font-family: var(--pen-font); color: var(--pen-ink); }
 .ath-livro-3d .ath-folha-grifos-badge {
@@ -826,7 +824,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-livro-3d .ath-folha-textarea {
   background-color: #FFFFFF;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   border-radius: 5px;
   box-shadow: none;
@@ -837,7 +835,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background-color: var(--pen-sheet);
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -860,12 +858,11 @@ hr { border: 0; border-top: var(--pen-dash); }
 
 
 /* ── Contracapa de livro e caderno: texto branco sobre a cor da capa ──────── */
-/* A hachura fica bem discreta aqui para não brigar com a leitura. */
+/* Cor lisa da capa, sem textura. */
 .ath-livro-3d .ath-livro-capa-verso,
 .ath-livro-3d .ath-livro-capa-interna {
   background:
     linear-gradient(270deg, rgba(0, 0, 0, .2) 0 8px, rgba(0, 0, 0, 0) 8px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .035) 0 1.4px, transparent 1.4px 6px),
     color-mix(in srgb, var(--ath-livro-cor, #314F79) 72%, #0B1220);
   background-clip: padding-box;
   color: #FFFFFF;
@@ -890,7 +887,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background: linear-gradient(to bottom, var(--pen-madeira-topo) 0 4px, var(--pen-ink) 4px 5.5px, var(--pen-madeira-frente) 5.5px);
   border: 1.5px solid var(--pen-ink);
   border-radius: 4px 5px 4px 5px;
-  box-shadow: 0 4px 0 rgba(38, 50, 74, .14);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   pointer-events: none;
   z-index: 0;
 }
@@ -928,13 +925,13 @@ hr { border: 0; border-top: var(--pen-dash); }
     var(--pen-hachura),
     var(--ath-folder-accent, #314F79);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   box-sizing: border-box;
 }
-.ath-bib-folder-card:nth-child(3n+2) .ath-bib-folder-lombada { transform: rotate(-.6deg); }
-.ath-bib-folder-card:nth-child(4n+3) .ath-bib-folder-lombada { transform: rotate(.5deg); }
-.ath-bib-folder-lombada-count.ath-bib-folder-count { padding: 1px 5px; font-size: 11px; transform: rotate(-4deg); }
+.ath-bib-folder-card:nth-child(3n+2) .ath-bib-folder-lombada { transform: none; }
+.ath-bib-folder-card:nth-child(4n+3) .ath-bib-folder-lombada { transform: none; }
+.ath-bib-folder-lombada-count.ath-bib-folder-count { padding: 1px 5px; font-size: 11px; transform: none; }
 .ath-bib-folder-lombada-etiqueta {
   flex: 1 1 auto;
   min-height: 0;
@@ -953,7 +950,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   color: var(--pen-ink);
   background: #FFFDF6;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   box-sizing: border-box;
 }
@@ -1013,7 +1010,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     radial-gradient(circle at 14px 70%, var(--pen-ink) 0 3px, transparent 3.5px),
     repeating-linear-gradient(to bottom, transparent 0 15px, rgba(83, 125, 174, .25) 15px 16px);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   box-sizing: border-box;
   z-index: 0;
@@ -1082,7 +1079,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   background-size: 26px 40px, 100% 100%, 100% 100%;
   background-repeat: repeat-y, no-repeat, no-repeat;
   border: 1.5px solid var(--pen-ink);
-  box-shadow: 3px 3px 0 rgba(38, 50, 74, .16);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-prateleira-superficie {
   height: 8px;
@@ -1099,7 +1096,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     var(--pen-madeira-frente);
   border: 1.5px solid var(--pen-ink);
   border-radius: 0 0 4px 5px;
-  box-shadow: 0 4px 0 rgba(38, 50, 74, .16);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 .ath-prateleira-base::before,
 .ath-prateleira-base::after {
@@ -1217,7 +1214,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     height: 34px;
     background: var(--pen-sheet);
     background-clip: padding-box;
-    border: 1.5px solid transparent;
+    border: 1.5px solid var(--pen-ink);
     border-image: var(--pen-frame-btn);
     border-radius: 8px;
     box-shadow: none;
@@ -1284,7 +1281,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     white-space: normal;
     background: var(--pen-sheet);
     background-clip: padding-box;
-    border: 1.5px solid transparent;
+    border: 1.5px solid var(--pen-ink);
     border-image: var(--pen-frame-panel);
   }
   .ath-banner-mais-aberto .ath-dash-head-acoes > *,
@@ -1332,8 +1329,8 @@ hr { border: 0; border-top: var(--pen-dash); }
   }
   .ath-dash-nav-paginas .ath-dash-aba-btn > :not(.ath-aba-ic-celular) { display: none; }
   .ath-dash-nav-paginas .ath-dash-aba-btn .ath-aba-ic-celular { display: inline-flex; font-style: normal; }
-  #athTabDashEscrita.on { background: var(--pen-blue-2); box-shadow: 2px 2px 0 var(--pen-ink); }
-  #athTabDashArtigosZotero.on { background: var(--pen-orange-2); box-shadow: 2px 2px 0 var(--pen-ink); }
+  #athTabDashEscrita.on { background: var(--pen-blue-2); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
+  #athTabDashArtigosZotero.on { background: var(--pen-orange-2); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
   .ath-dash-user-box { flex: 0 0 auto; margin-left: 0 !important; }
   .ath-dash-user-pill .ath-dash-user-info,
   .ath-dash-user-pill .ath-dash-user-edit { display: none; }
@@ -1377,7 +1374,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   color: var(--pen-ink);
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 10px;
   box-shadow: none;
@@ -1408,10 +1405,10 @@ hr { border: 0; border-top: var(--pen-dash); }
   color: var(--pen-ink);
   background: var(--pen-sheet);
   border: 1.5px solid var(--pen-ink);
-  border-radius: 12px 14px 11px 13px / 13px 11px 14px 12px;
-  box-shadow: 2px 2px 0 var(--pen-ink);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
-.ath-dash-btn-topo:hover { background: var(--pen-orange-1); border-color: var(--pen-ink); box-shadow: 2px 2px 0 var(--pen-ink); }
+.ath-dash-btn-topo:hover { background: var(--pen-orange-1); border-color: var(--pen-ink); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
 .ath-dash-btn-zotero:not(.ath-dash-btn-zotero--ok) { color: var(--pen-ink-soft); }
 .ath-dash-btn-zotero-ponto { background: #F5A15F; box-shadow: 0 0 0 1.5px var(--pen-ink); }
 .ath-dash-btn-zotero--ok .ath-dash-btn-zotero-ponto { background: #3FA34D; }
@@ -1468,7 +1465,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   padding: 3px;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador {
@@ -1516,7 +1513,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   padding: 0 12px;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   color: var(--pen-ink-soft);
   font: 400 13px/1 var(--pen-font);
@@ -1549,14 +1546,14 @@ hr { border: 0; border-top: var(--pen-dash); }
   padding: 12px 14px 10px;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   color: var(--pen-ink);
   font: 500 12.5px/1.35 'Nunito', system-ui, sans-serif;
   overflow: hidden;
 }
 .ath-contador-painel header { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.ath-contador-painel h3 { flex: 1; margin: 0; font: 700 17px/1 var(--pen-font); background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 70px 5px no-repeat; padding-bottom: 5px; }
+.ath-contador-painel h3 { flex: 1; margin: 0; font: 700 17px/1 var(--pen-font); background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 70px 2px no-repeat; padding-bottom: 5px; }
 .ath-contador-painel h4 { margin: 12px 0 6px; font: 700 12px/1 var(--pen-font); letter-spacing: .04em; text-transform: uppercase; color: var(--pen-ink-soft); }
 .ath-contador-painel h4 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .ath-contador-bt {
@@ -1564,7 +1561,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   padding: 0 10px;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   color: var(--pen-ink);
   font: 700 12.5px/1 var(--pen-font);
@@ -1587,7 +1584,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-contador-meta:not([data-situacao="ok"]) .ath-contador-meta-barra > i { background: var(--pen-orange-3); }
 .ath-contador-meta:not([data-situacao="ok"]) .ath-contador-meta-txt b { color: #A4521B; }
 .ath-contador-secoes { overflow: auto; min-height: 0; flex: 1 1 auto; margin: 0 -4px; padding: 0 4px; }
-.ath-contador-painel .ath-contador-secao { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important; gap: 8px; margin: 0; padding: 5px 2px; border-bottom: 1px dashed var(--ath-line); font: 500 12.5px/1.3 'Nunito', system-ui, sans-serif; color: var(--pen-ink); cursor: pointer; }
+.ath-contador-painel .ath-contador-secao { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important; gap: 8px; margin: 0; padding: 5px 2px; border-bottom: 1px solid var(--ath-line-soft); font: 500 12.5px/1.3 'Nunito', system-ui, sans-serif; color: var(--pen-ink); cursor: pointer; }
 .ath-contador-secao .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ath-contador-secao .qt { color: var(--pen-ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ath-contador-secao.fora .nome, .ath-contador-secao.fora .qt { color: var(--pen-ink-faint); text-decoration: line-through; }
@@ -1608,7 +1605,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-contador-modal-corpo section:last-child { border-bottom: 0; }
 .ath-contador-modal-corpo h4 { margin: 0 0 8px; font: 700 15px/1 var(--pen-font); color: var(--pen-ink); }
 .ath-contador-pres { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-.ath-contador-pre { display: flex; gap: 8px; align-items: flex-start; padding: 8px 9px; background: var(--pen-sheet); background-clip: padding-box; border: 1.5px solid transparent; border-image: var(--pen-frame-btn); cursor: pointer; }
+.ath-contador-pre { display: flex; gap: 8px; align-items: flex-start; padding: 8px 9px; background: var(--pen-sheet); background-clip: padding-box; border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-btn); cursor: pointer; }
 .ath-contador-pre:has(input:checked) { background-color: var(--pen-blue-2); }
 .ath-contador-pre:hover { background-color: var(--pen-orange-1); }
 .ath-contador-pre span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -1628,7 +1625,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   padding: 0 8px;
   background: #fff;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   color: var(--pen-ink);
   font: 600 13px 'Nunito', system-ui, sans-serif;
@@ -1662,17 +1659,17 @@ html body .ath-at-pop,
 html body .ath-at-contexto {
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 10px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink);
 }
 html body .ath-at-busca {
   background: var(--pen-sheet);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   padding: 7px 10px;
 }
 html body .ath-at-busca-campo,
@@ -1681,7 +1678,7 @@ html body .ath-at-pop input[type="text"],
 html body .ath-at-pop input[type="number"] {
   background: #fff;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   border-radius: 0;
   box-shadow: none;
@@ -1696,7 +1693,7 @@ html body .ath-at-busca button,
 html body .ath-at-pop button {
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 0;
   color: var(--pen-ink);
@@ -1715,7 +1712,7 @@ html body .ath-at-cmd button.sel { background-color: var(--pen-blue-2); }
 html body .ath-at-contexto button { border: 0; border-image: none; background: transparent; font: 500 13px 'Nunito', system-ui, sans-serif; }
 html body .ath-at-contexto button:hover { background: var(--pen-orange-1); }
 html body .ath-at-contexto hr { border-top: var(--pen-dash); }
-html body .ath-at-modal { background: var(--pen-sheet); border: 1.5px solid transparent; border-image: var(--pen-frame-panel); border-radius: 10px; color: var(--pen-ink); }
+html body .ath-at-modal { background: var(--pen-sheet); border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-panel); border-radius: 10px; color: var(--pen-ink); }
 html body .ath-at-modal header { background: var(--pen-blue-2); border-bottom: 1.5px solid var(--pen-ink); }
 html body .ath-at-modal header h3, html body .ath-at-modal h4 { font-family: var(--pen-font); color: var(--pen-ink); }
 html body .ath-at-modal kbd { background: var(--pen-sheet-2); border-color: var(--pen-ink-faint); color: var(--pen-ink); }
@@ -1749,7 +1746,7 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
     gap: 8px;
     background: var(--pen-sheet);
     border-top: 1.5px solid var(--pen-ink);
-    box-shadow: 0 -3px 0 rgba(38, 50, 74, .10);
+    box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   }
   #athAppEditor #rmBarraBlocos > .ath-barra-rolagem .rm-ic-bt { width: 40px; height: 40px; }
   /* contador e zoom ficam logo acima da faixa; a página ganha espaço no fim */
@@ -1775,10 +1772,10 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
 html body .rm-menu-bloco {
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 10px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 html body .rm-menu-bloco .rm-menu-item:hover { background: var(--pen-orange-1); }
 html body .rm-menu-bloco .rm-menu-texto strong { font-family: var(--pen-font); color: var(--pen-ink); }
@@ -1789,12 +1786,12 @@ html body .ath-pill-cursor-acoes,
 html body .ath-barra-contextual {
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 12px;
-  box-shadow: 2px 3px 0 rgba(38, 50, 74, .16);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
-html body .ath-pill-cursor-acoes:hover { box-shadow: 2px 3px 0 rgba(38, 50, 74, .22); }
+html body .ath-pill-cursor-acoes:hover { box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo {
   background: var(--pen-blue-1);
   border: 1.5px solid var(--pen-ink);
@@ -1805,7 +1802,7 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt { colo
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt:hover { background: var(--pen-orange-1); }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-drag-handle { color: var(--pen-ink-faint); }
 html body .ath-barra-contextual .ath-ctx-dropdown-btn { font-family: var(--pen-font); color: var(--pen-ink); background: var(--pen-orange-1); border: 1.5px solid var(--pen-ink); }
-html body .ath-barra-contextual .ath-ctx-dropdown-menu { background: var(--pen-sheet); border: 1.5px solid transparent; border-image: var(--pen-frame-panel); box-shadow: 3px 4px 0 rgba(38, 50, 74, .18); }
+html body .ath-barra-contextual .ath-ctx-dropdown-menu { background: var(--pen-sheet); border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-panel); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { background: var(--pen-ink-faint); }
 
 /* Citar / Dividir na faixa acima do teclado (só aparecem enquanto se escreve no celular) */
@@ -1837,9 +1834,9 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { bac
     padding: 8px;
     background: var(--pen-sheet);
     background-clip: padding-box;
-    border: 1.5px solid transparent;
+    border: 1.5px solid var(--pen-ink);
     border-image: var(--pen-frame-panel);
-    box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+    box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   }
   .ath-grupo-exibir-lista > .rm-ic-bt:not([hidden]) {
     display: flex !important;
@@ -1894,9 +1891,9 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { bac
     padding: 8px;
     background: var(--pen-sheet);
     background-clip: padding-box;
-    border: 1.5px solid transparent;
+    border: 1.5px solid var(--pen-ink);
     border-image: var(--pen-frame-panel);
-    box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+    box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   }
   .rm-prev-menus-topo.aberto > .rm-menu-topo-item { position: static; display: block; }
   .rm-prev-menus-topo.aberto .rm-btn-menu-topo {
@@ -1933,10 +1930,10 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { bac
 html body .rm-topo-popover {
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 10px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink);
 }
 html body .rm-topo-popover .rm-popover-topo-head { border-bottom: var(--pen-dash); }
@@ -1945,7 +1942,7 @@ html body .rm-topo-popover .rm-contagem { color: var(--pen-ink-soft); }
 html body .rm-estilo-item {
   background: #fff !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -1960,7 +1957,7 @@ html body .rm-estilo-item.on .rm-estilo-amostra { background: #fff !important; }
 html body .rm-estilo-item .rm-ic[data-acao="editar-estilo"] {
   background: var(--pen-sheet) !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 0 !important;
   color: var(--pen-ink) !important;
@@ -1989,10 +1986,10 @@ html body .rm-estilo-previa { border: var(--pen-dash) !important; border-radius:
 html body .ath-modo-menu {
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 10px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 html body .ath-modo-menu .ath-btn-modo-trab { font: 700 14px/1 var(--pen-font) !important; color: var(--pen-ink) !important; border: 0 !important; border-image: none !important; }
 html body .ath-modo-menu .ath-btn-modo-trab:hover { background: var(--pen-orange-1) !important; }
@@ -2015,7 +2012,7 @@ html body :is(#athAppEditor, .ath-estudio-full-shell) :is(select, textarea, inpu
   background-color: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-field);
   border-radius: 5px;
   box-shadow: none;
@@ -2054,12 +2051,12 @@ html body #athInspectorContainer [style*="background:#F8FAFC"],
 html body #athInspectorContainer [style*="background: #F8FAFC"],
 html body #athInspectorContainer [style*="background: rgb(248, 250, 252)"] {
   background: var(--pen-sheet-2) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 html body #athInspectorContainer .ath-seletor-simbolos-mat {
   background: var(--pen-sheet) !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-field) !important;
   border-radius: 6px !important;
 }
@@ -2082,10 +2079,10 @@ html body .ath-cod-ov { background: rgba(38, 50, 74, .35); }
 html body :is(.ath-ins-md, .ath-cod-md) {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 10px;
-  box-shadow: 4px 6px 0 rgba(38, 50, 74, .18);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink);
 }
 html body .ath-ins-md h3,
@@ -2096,21 +2093,21 @@ html body .ath-cod-cab h3 {
   color: var(--pen-ink);
   width: fit-content;
   padding-bottom: 3px;
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
 }
 html body .ath-ins-md h3 { margin: 16px 20px 6px; padding: 0 0 3px; }
 html body .ath-ins-md .sub { color: var(--pen-ink-soft); }
 html body .ath-ins-sec { font-family: var(--pen-font); font-size: 13px; letter-spacing: .02em; color: var(--pen-ink); }
 html body .ath-ins-card {
   background: #FFFFFF;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   transition: transform .08s ease, background-color .12s ease;
 }
 html body .ath-ins-card:hover { background: var(--pen-orange-1); }
 html body .ath-ins-card[aria-pressed="true"] { background: var(--pen-blue-2); box-shadow: none; }
-html body .ath-ins-card:active { transform: translate(1px, 1.5px) rotate(-.3deg); }
+html body .ath-ins-card:active { transform: translateY(1px); }
 html body .ath-ins-card .ic { background: var(--pen-blue-1); color: var(--pen-ink); border: 1.3px solid var(--pen-ink-soft); border-radius: 8px 6px 9px 6px; }
 html body .ath-ins-card[aria-pressed="true"] .ic { background: #FFFFFF; }
 html body .ath-ins-card strong { color: var(--pen-ink); }
@@ -2124,7 +2121,7 @@ html body .ath-cod-rod .dica { color: var(--pen-ink-soft); }
 html body :is(.ath-cod-bt, .ath-cod-barra button, .ath-cod-barra select) {
   background-color: #FFFFFF;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   font-family: var(--pen-font);
@@ -2134,13 +2131,13 @@ html body .ath-cod-barra select { font-family: var(--glx-font, inherit); border-
 html body :is(.ath-cod-bt, .ath-cod-barra button):hover { background-color: var(--pen-orange-1); color: var(--pen-ink); }
 html body .ath-cod-bt.pri { background-color: var(--ath-primary); color: #FFFFFF; }
 html body .ath-cod-bt.pri:hover { background-color: var(--ath-primary-hover); color: #FFFFFF; }
-html body :is(.ath-cod-bt, .ath-cod-barra button):active { transform: translate(1px, 1.5px); }
+html body :is(.ath-cod-bt, .ath-cod-barra button):active { transform: translateY(1px); }
 html body .ath-cod-cab h3 { flex: 0 1 auto; margin-right: auto; }
 
 /* Inspetor: grupos com borda fina azul (Apresentação, Diagramação, Legenda e fonte, Tipografia…) */
 html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:not(:has(> input)) {
   background: var(--pen-sheet-2) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 html body #athInspectorContainer div[style*="font:800 11.5px var(--glx-font)"][style*="text-transform:upperca"],
@@ -2153,14 +2150,14 @@ html body #athInspectorContainer div[style*="font:800 11.5px var(--glx-font)"][s
 html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) {
   background: #FFFFFF !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-field) !important;
   border-radius: 5px !important;
 }
 html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > span {
   background: var(--pen-blue-1) !important;
   color: var(--pen-ink) !important;
-  border-right: 1.5px dashed var(--pen-ink-faint) !important;
+  border-right: 1.5px solid var(--ath-line) !important;
 }
 html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > input {
   border: 0 !important;
@@ -2171,7 +2168,7 @@ html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-
 /* Acordeões do painel de figura */
 html body #athInspectorContainer .ath-fig-painel details {
   background: #FFFFFF;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
 }
@@ -2191,7 +2188,7 @@ html body #athInspectorContainer .ath-fig-painel details[open] > summary {
 /* Campos de imagem (slots) */
 html body #athInspectorContainer .ath-slot-item {
   background: var(--pen-sheet) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 
@@ -2200,7 +2197,7 @@ html body .ath-ic-lista { gap: 4px; }
 html body .ath-ic-item {
   background: transparent;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-radius: 6px;
 }
 html body .ath-ic-item:not(:has(> .ic[style*="font-family"])) .tx {
@@ -2222,7 +2219,7 @@ html body .ath-ic-bt {
   background: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   font-family: var(--pen-font);
@@ -2234,15 +2231,15 @@ html body .ath-fig-barra-item,
 html body .ath-pop-layout {
   background-color: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 8px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .16);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
 }
 html body .ath-fig-barra-item .sep { background: var(--pen-ink-faint); }
 html body #athInspectorContainer .ath-fig-painel .sub { font-family: var(--pen-font); color: var(--pen-ink-soft); font-size: 12px; }
 html body #athInspectorContainer .ath-fig-painel :is(.campo, .foco-linha) { color: var(--pen-ink); }
-html body #athInspectorContainer .ath-fig-painel .campo input[type=color] { border: 1.5px solid transparent; border-image: var(--pen-frame-field); }
+html body #athInspectorContainer .ath-fig-painel .campo input[type=color] { border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-field); }
 /* prefixo fixo ocupa a altura toda do campo, mesma altura dos selects */
 html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) {
   height: 36px !important;
@@ -2275,7 +2272,7 @@ html body :is(#athAppEditor, .ath-estudio-full-shell) input[type="color"]:not(.a
   box-sizing: border-box;
   background: #FFFFFF;
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   cursor: pointer;
@@ -2300,11 +2297,10 @@ html body #athInspectorContainer .rm-props label > small { color: var(--pen-ink-
   padding: 18px 20px !important;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 8px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .16);
-  rotate: -1deg;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink-soft) !important;
 }
 .ath-docs-grid > div[style*="grid-column"] p:first-child {
@@ -2322,11 +2318,10 @@ html body .ath-estante-vazia-card {
   padding: 22px 20px;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 8px;
-  box-shadow: 3px 4px 0 rgba(38, 50, 74, .16);
-  rotate: -1deg;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink-soft);
 }
 html body .ath-estante-vazia-card p:first-child {
@@ -2341,7 +2336,7 @@ html body .ath-estante-vazia-card .ath-btn {
   background-color: var(--ath-primary);
   background-clip: padding-box;
   color: #fff;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -2350,13 +2345,13 @@ html body .ath-estante-vazia-card .ath-btn {
   transition: transform .08s ease, background-color .12s ease;
 }
 html body .ath-estante-vazia-card .ath-btn:hover { background-color: var(--ath-primary-hover); }
-html body .ath-estante-vazia-card .ath-btn:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+html body .ath-estante-vazia-card .ath-btn:active { transform: translateY(1px); }
 
 /* ── Janela de perfil (Identificação do Usuário & Contas Conectadas) ─────── */
 html body .ath-modal-perfil .ath-google-user-badge,
 html body .ath-modal-perfil #athBoxNuvemSegura {
   background: var(--pen-blue-1) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 html body .ath-modal-perfil .ath-google-user-badge strong { color: var(--pen-ink) !important; font-family: var(--pen-font); font-size: 14px !important; }
@@ -2365,7 +2360,7 @@ html body .ath-modal-perfil .ath-google-user-badge img { border: 1.5px solid var
 html body .ath-modal-perfil #athBoxNuvemSegura span { color: var(--pen-ink) !important; }
 html body .ath-modal-perfil .ath-perfil-vinculos {
   background: var(--pen-sheet-2) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 html body .ath-modal-perfil .ath-perfil-vinculos-tit {
@@ -2381,14 +2376,14 @@ html body .ath-modal-perfil .ath-perfil-link {
   font-family: var(--pen-font);
   font-size: 13px !important;
   text-decoration: none !important;
-  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 4px no-repeat;
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
   padding-bottom: 2px;
 }
 html body .ath-modal-perfil input[readonly] { background-color: var(--pen-sheet-2) !important; color: var(--pen-ink-soft) !important; }
 html body .ath-modal-perfil #athBtnModalSincronizarHub {
   background: #FFFFFF !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 6px !important;
   color: var(--pen-ink) !important;
@@ -2400,15 +2395,15 @@ html body .ath-modal .ath-cor-dot {
   box-shadow: 0 0 0 1.5px var(--pen-ink-faint);
 }
 html body .ath-modal .ath-cor-dot.on {
-  transform: scale(1.12) rotate(-6deg);
-  box-shadow: 0 0 0 2px var(--pen-ink), 2px 2px 0 2px rgba(38, 50, 74, .25);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--pen-ink), 0 1px 4px rgba(34, 52, 79, .14);
 }
 /* botões do rodapé (Sair da conta, Cancelar, Salvar) */
 html body .ath-btn-rodape {
   background: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   border-radius: 6px;
   box-shadow: none;
@@ -2417,7 +2412,7 @@ html body .ath-btn-rodape {
   transition: transform .08s ease, background-color .12s ease;
 }
 html body .ath-btn-rodape:hover { background-color: var(--pen-orange-1); border-color: transparent; }
-html body .ath-btn-rodape:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+html body .ath-btn-rodape:active { transform: translateY(1px); }
 html body .ath-btn-rodape-primario { background-color: var(--ath-primary); color: #FFFFFF; }
 html body .ath-btn-rodape-primario:hover { background-color: var(--ath-primary-hover); color: #FFFFFF; }
 html body .ath-btn-rodape-sair { color: #A5402A; }
@@ -2429,14 +2424,14 @@ html body .ath-modal-backup .ath-modal-head span { color: var(--pen-ink) !import
 html body .ath-modal-backup .ath-modal-foot { border-top: var(--pen-dash) !important; background: var(--pen-sheet-2) !important; }
 html body .ath-modal-backup .ath-backup-dica {
   background: var(--pen-blue-1) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
   color: var(--pen-ink) !important;
 }
 html body .ath-modal-backup .ath-backup-passo {
   background: #FFFFFF !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-field) !important;
   border-radius: 6px !important;
 }
@@ -2461,7 +2456,7 @@ html body .ath-modal-perfil #athBtnModalLoginGoogle {
   background: #FFFFFF !important;
   background-clip: padding-box !important;
   color: var(--pen-ink) !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 6px !important;
   font-family: var(--pen-font);
@@ -2474,16 +2469,16 @@ html body .ath-modal-perfil #athBtnModalLoginGoogle:hover { background-color: va
   background: var(--pen-sheet-2) !important;
   color: var(--pen-ink) !important;
   border: 1.2px solid var(--pen-ink);
-  border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px !important;
+  border-radius: 8px !important;
   font-family: var(--pen-font);
   font-size: 12.5px !important;
 }
-.ath-aviso-card .ath-aviso-chip.destaque { background: var(--pen-orange-2) !important; rotate: -1.5deg; }
+.ath-aviso-card .ath-aviso-chip.destaque { background: var(--pen-orange-2) !important; }
 
 /* ── Estúdio de PDF (leitura de artigos) ─────────────────────────────────────
    Usa as mesmas peças do editor de escrita (rm-*), mas fora de #athAppEditor; aqui vai o que é só dele. */
 html body .ath-estudio-full-shell .rm-card-meio-a-meio { background-color: var(--pen-sheet) !important; border-radius: 10px !important; }
-html body .ath-estudio-full-shell .rm-mestra-card { background: var(--pen-sheet) !important; border: 1.5px dashed var(--pen-ink-faint) !important; border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important; box-shadow: none !important; }
+html body .ath-estudio-full-shell .rm-mestra-card { background: var(--pen-sheet) !important; border: 1.5px solid var(--ath-line) !important; border-radius: 8px !important; box-shadow: none !important; }
 html body .ath-estudio-full-shell .rm-mestra-card.sel { background: var(--pen-marca-azul) !important; border: 1.5px solid var(--pen-ink) !important; }
 html body .ath-estudio-full-shell .rm-barra-sep { background: var(--pen-ink-faint) !important; }
 
@@ -2491,7 +2486,7 @@ html body .ath-estudio-full-shell .rm-barra-sep { background: var(--pen-ink-fain
 html body .ath-estudio-full-shell .rm-ic-bt:is(.ativo, [aria-pressed="true"]) {
   background-color: var(--ath-primary) !important;
   color: #fff !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   box-shadow: none !important;
 }
@@ -2501,14 +2496,14 @@ html body .ath-estudio-full-shell .ath-cor-dot.on { box-shadow: 0 0 0 2px var(--
 /* Zoom e indicador de página da barra */
 html body .ath-estudio-full-shell .ath-zoom-controles-barra {
   background: var(--pen-sheet-2) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 html body .ath-estudio-full-shell .ath-zoom-controles-barra .rm-ic-bt { border-image: none !important; border: 0 !important; background: transparent !important; }
 html body .ath-estudio-full-shell .ath-zoom-controles-barra .rm-ic-bt:hover { background: var(--pen-orange-1) !important; }
 html body .ath-estudio-full-shell #athBtnZoomIndicadorBarra,
 html body .ath-estudio-full-shell #athIndicadorPagBarra { font-family: var(--pen-font) !important; font-size: 13px !important; color: var(--pen-ink) !important; }
-html body .ath-estudio-full-shell .ath-traducao-controle { border: 1.5px solid transparent !important; border-image: var(--pen-frame-btn) !important; border-radius: 6px !important; box-shadow: none !important; }
+html body .ath-estudio-full-shell .ath-traducao-controle { border: 1.5px solid var(--pen-ink) !important; border-image: var(--pen-frame-btn) !important; border-radius: 6px !important; box-shadow: none !important; }
 
 /* Mesa das folhas: papel pardo como a do editor, com as folhas desenhadas a caneta */
 html body .ath-estudio-full-shell .rm-prev-palco {
@@ -2519,12 +2514,12 @@ html body .ath-estudio-full-shell .rm-prev-palco {
 html body .ath-estudio-full-shell .ath-pdf-folha-container {
   border: 1.5px solid var(--pen-ink) !important;
   border-radius: 2px !important;
-  box-shadow: 4px 5px 0 rgba(38, 50, 74, .18) !important;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14) !important;
 }
 html body .ath-estudio-full-shell .ath-pdf-etiqueta-pagina {
   background: var(--pen-sheet) !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 6px !important;
   box-shadow: none !important;
@@ -2541,19 +2536,19 @@ html body .ath-estudio-full-shell .ath-estudio-aba.on { color: var(--pen-ink) !i
 html body .ath-estudio-full-shell .ath-fichamento-rotulo { font-family: var(--pen-font); font-size: 14px !important; letter-spacing: .02em; color: var(--pen-ink) !important; }
 html body .ath-estudio-full-shell :is(.ath-fichamento-resumo-orig, .ath-zd-status-card, .ath-zd-arquivo-card, .ath-lista-citacoes-pdf > div[style*="dashed"], .ath-zd-colab-sec li) {
   background: var(--pen-sheet-2) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
-  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
+  border: 1.5px solid var(--ath-line) !important;
+  border-radius: 8px !important;
   color: var(--pen-ink-soft) !important;
 }
 html body .ath-estudio-full-shell .ath-estudo-vars-bloco {
   background: var(--pen-blue-1) !important;
-  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
 html body .ath-estudio-full-shell .ath-zd-sec {
   background: var(--pen-sheet) !important;
   background-clip: padding-box !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-panel) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
@@ -2561,33 +2556,33 @@ html body .ath-estudio-full-shell .ath-zd-sec {
 html body .ath-estudio-full-shell .ath-zd-sec :is(h4, summary, strong:first-child) { font-family: var(--pen-font); color: var(--pen-ink); }
 html body .ath-estudio-full-shell .ath-zd-arquivo-icone { background: var(--pen-orange-1) !important; border: 1.2px solid var(--pen-ink); }
 html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="background:#F0FDF4"],
-html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F0FDF4"] { background: var(--pen-blue-1) !important; border: 1.5px dashed var(--pen-ink-faint) !important; color: var(--pen-ink) !important; }
+html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F0FDF4"] { background: var(--pen-blue-1) !important; border: 1.5px solid var(--ath-line) !important; color: var(--pen-ink) !important; }
 html body .ath-estudio-full-shell .ath-zd-btn-sub {
   background: var(--pen-sheet) !important;
   background-clip: padding-box !important;
   color: var(--pen-ink) !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 6px !important;
 }
 html body .ath-estudio-full-shell .ath-zd-btn-sub:hover { background: var(--pen-orange-1) !important; }
 html body .ath-estudio-full-shell .ath-zd-btn-sub.desvincular { color: #9B3B3B !important; }
-html body .ath-estudio-full-shell .ath-citacao-pdf-card { background: var(--pen-sheet) !important; border-top: 1.5px dashed var(--pen-ink-faint) !important; border-right: 1.5px dashed var(--pen-ink-faint) !important; border-bottom: 1.5px dashed var(--pen-ink-faint) !important; border-radius: 4px 8px 8px 4px !important; box-shadow: none !important; }
+html body .ath-estudio-full-shell .ath-citacao-pdf-card { background: var(--pen-sheet) !important; border-top: 1.5px solid var(--ath-line) !important; border-right: 1.5px solid var(--ath-line) !important; border-bottom: 1.5px solid var(--ath-line) !important; border-radius: 4px 8px 8px 4px !important; box-shadow: none !important; }
 
 /* Abas laterais (abrir/fechar as colunas) */
 html body .ath-estudio-full-shell .ath-redim-bt {
   background-color: var(--pen-sheet) !important;
   background-clip: padding-box !important;
   color: var(--pen-ink) !important;
-  border: 1.5px solid transparent !important;
+  border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-btn) !important;
   border-radius: 6px !important;
-  box-shadow: 2px 3px 0 rgba(38, 50, 74, .16) !important;
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14) !important;
 }
 html body .ath-estudio-full-shell .ath-redim-bt:hover { background-color: var(--pen-orange-1) !important; }
 html body .ath-estudio-full-shell .ath-estudio-aba { white-space: nowrap; font-size: 13px; padding-inline: 6px; }
-html body .ath-estudio-full-shell .ath-zd-sec .ath-btn:not(.ath-btn-primary) { border: 1.5px solid transparent !important; border-image: var(--pen-frame-btn) !important; }
-html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { background: var(--pen-sheet-2) !important; border: 1.5px dashed var(--pen-ink-faint) !important; }
+html body .ath-estudio-full-shell .ath-zd-sec .ath-btn:not(.ath-btn-primary) { border: 1.5px solid var(--pen-ink) !important; border-image: var(--pen-frame-btn) !important; }
+html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { background: var(--pen-sheet-2) !important; border: 1.5px solid var(--ath-line) !important; }
 .ath-aviso-card.ath-aviso-sucesso > span[aria-hidden="true"] { background: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }
 
 /* ── Perfil: baixar o app Android ─────────────────────────────────────────── */
@@ -2598,8 +2593,8 @@ html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { backg
   margin-top: 10px;
   padding: 10px 12px;
   background: var(--pen-orange-1);
-  border: 1.5px dashed var(--pen-ink-faint);
-  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px;
+  border: 1.5px solid var(--ath-line);
+  border-radius: 8px;
 }
 .ath-perfil-app-icone {
   flex: none;
@@ -2610,7 +2605,7 @@ html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { backg
   background: var(--pen-sheet);
   color: var(--pen-ink);
   border: 1.5px solid var(--pen-ink);
-  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px;
+  border-radius: 8px;
 }
 .ath-perfil-app-texto { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ath-perfil-app-texto strong { font-family: var(--pen-font); font-size: 15px; color: var(--pen-ink); }
@@ -2672,7 +2667,7 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
   padding: 0 12px;
   background: var(--pen-sheet);
   background-clip: padding-box;
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   color: var(--pen-ink);
   font: 700 14px/1 var(--pen-font);
