@@ -2283,3 +2283,146 @@ html body #athAppEditor input[type="color"]::-moz-color-swatch { border: 1px sol
 html body #athAppEditor input[type="color"]:not(.ath-folha-a4 *):hover { background-color: var(--pen-orange-1); }
 /* dicas pequenas ao lado dos rótulos (ex.: "0,5 = fio fino de revista") */
 html body #athInspectorContainer .rm-props label > small { color: var(--pen-ink-soft); font-style: italic; }
+
+/* ── Estante de documentos sempre inteira ─────────────────────────────────────
+   A grade ocupa toda a altura do painel, mesmo vazia ou com poucos cadernos: os suportes descem até embaixo
+   e as tábuas continuam, como uma estante vazia esperando os cadernos. */
+#athSecaoDashEscrita > .ath-docs-grid { flex: 1 0 auto; }
+.ath-docs-grid::before,
+.ath-docs-grid::after { bottom: 0; }
+/* aviso de "nenhum documento": um bilhete preso na primeira prateleira, na frente dos suportes */
+.ath-docs-grid > div[style*="grid-column"] {
+  flex: 0 1 380px;
+  margin: 28px auto 0;
+  padding: 18px 20px !important;
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 8px;
+  box-shadow: 3px 4px 0 rgba(38, 50, 74, .16);
+  rotate: -1deg;
+  color: var(--pen-ink-soft) !important;
+}
+.ath-docs-grid > div[style*="grid-column"] p:first-child {
+  font-family: var(--pen-font);
+  font-size: 19px !important;
+  color: var(--pen-ink);
+  margin: 0 0 6px !important;
+}
+
+/* ── Janela de perfil (Identificação do Usuário & Contas Conectadas) ─────── */
+html body .ath-modal-perfil .ath-google-user-badge,
+html body .ath-modal-perfil #athBoxNuvemSegura {
+  background: var(--pen-blue-1) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}
+html body .ath-modal-perfil .ath-google-user-badge strong { color: var(--pen-ink) !important; font-family: var(--pen-font); font-size: 14px !important; }
+html body .ath-modal-perfil .ath-google-user-badge span { color: var(--pen-ink-soft) !important; }
+html body .ath-modal-perfil .ath-google-user-badge img { border: 1.5px solid var(--pen-ink) !important; }
+html body .ath-modal-perfil #athBoxNuvemSegura span { color: var(--pen-ink) !important; }
+html body .ath-modal-perfil .ath-perfil-vinculos {
+  background: var(--pen-sheet-2) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}
+html body .ath-modal-perfil .ath-perfil-vinculos-tit {
+  font-family: var(--pen-font);
+  font-size: 13px !important;
+  letter-spacing: .02em;
+  color: var(--pen-ink) !important;
+}
+html body .ath-modal-perfil .ath-perfil-vinculos label { color: var(--pen-ink) !important; }
+html body .ath-modal-perfil .ath-perfil-vinculos small { color: var(--pen-ink-soft) !important; font-style: italic; }
+html body .ath-modal-perfil .ath-perfil-link {
+  color: var(--ath-primary) !important;
+  font-family: var(--pen-font);
+  font-size: 13px !important;
+  text-decoration: none !important;
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 4px no-repeat;
+  padding-bottom: 2px;
+}
+html body .ath-modal-perfil input[readonly] { background-color: var(--pen-sheet-2) !important; color: var(--pen-ink-soft) !important; }
+html body .ath-modal-perfil #athBtnModalSincronizarHub {
+  background: #FFFFFF !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 6px !important;
+  color: var(--pen-ink) !important;
+  height: 34px !important;
+}
+html body .ath-modal-perfil #athBtnModalSincronizarHub:hover { background-color: var(--pen-orange-1) !important; }
+html body .ath-modal .ath-cor-dot {
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 0 0 1.5px var(--pen-ink-faint);
+}
+html body .ath-modal .ath-cor-dot.on {
+  transform: scale(1.12) rotate(-6deg);
+  box-shadow: 0 0 0 2px var(--pen-ink), 2px 2px 0 2px rgba(38, 50, 74, .25);
+}
+/* botões do rodapé (Sair da conta, Cancelar, Salvar) */
+html body .ath-btn-rodape {
+  background: #FFFFFF;
+  background-clip: padding-box;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
+  font-family: var(--pen-font);
+  font-weight: 700;
+  transition: transform .08s ease, background-color .12s ease;
+}
+html body .ath-btn-rodape:hover { background-color: var(--pen-orange-1); border-color: transparent; }
+html body .ath-btn-rodape:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+html body .ath-btn-rodape-primario { background-color: var(--ath-primary); color: #FFFFFF; }
+html body .ath-btn-rodape-primario:hover { background-color: var(--ath-primary-hover); color: #FFFFFF; }
+html body .ath-btn-rodape-sair { color: #A5402A; }
+html body .ath-btn-rodape-sair:hover { background-color: #FBE3DA; }
+
+/* ── Janela Sincronização & Backup ───────────────────────────────────────── */
+html body .ath-modal-backup .ath-modal-head { padding: 14px 20px !important; border-bottom: 1.5px solid var(--pen-ink) !important; }
+html body .ath-modal-backup .ath-modal-head span { color: var(--pen-ink) !important; }
+html body .ath-modal-backup .ath-modal-foot { border-top: var(--pen-dash) !important; background: var(--pen-sheet-2) !important; }
+html body .ath-modal-backup .ath-backup-dica {
+  background: var(--pen-blue-1) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+  color: var(--pen-ink) !important;
+}
+html body .ath-modal-backup .ath-backup-passo {
+  background: #FFFFFF !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-field) !important;
+  border-radius: 6px !important;
+}
+html body .ath-modal-backup .ath-backup-passo > strong {
+  font-family: var(--pen-font);
+  font-size: 16px !important;
+  color: var(--pen-ink) !important;
+}
+html body .ath-modal-backup .ath-backup-passo > p { color: var(--pen-ink-soft) !important; }
+html body .ath-modal-backup code { background: var(--pen-sheet-2); border-radius: 4px; padding: 0 4px; color: var(--pen-ink); }
+/* botões compridos quebram linha em tela estreita em vez de vazar */
+html body .ath-modal-backup .ath-backup-passo .ath-btn {
+  height: auto !important;
+  min-height: 34px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+html body .ath-modal-perfil #athBtnModalLoginGoogle {
+  background: #FFFFFF !important;
+  background-clip: padding-box !important;
+  color: var(--pen-ink) !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 6px !important;
+  font-family: var(--pen-font);
+}
+html body .ath-modal-perfil #athBtnModalLoginGoogle:hover { background-color: var(--pen-orange-1) !important; }

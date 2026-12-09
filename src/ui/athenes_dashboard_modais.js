@@ -30,7 +30,7 @@ export const metodosDashboardModais = {
       document.querySelectorAll('.ath-modal-backdrop').forEach(m => m.remove());
     };
     modal.innerHTML = `
-      <div class="ath-modal" style="max-width:460px;">
+      <div class="ath-modal ath-modal-perfil" style="max-width:460px;">
         <div class="ath-modal-head">
           <h2>Identificação do Usuário & Contas Conectadas</h2>
           <button type="button" class="ath-btn ath-btn-icon" id="athModalLoginFechar">${svgIcone('fechar', 16)}</button>
@@ -96,8 +96,8 @@ export const metodosDashboardModais = {
             </div>
           </div>
 
-          <div style="padding:10px 12px; border-radius:10px; background:#F8FAFC; border:1px solid #CBD5E1; margin-top:6px;">
-            <strong style="display:block; font-size:11.5px; color:#314F79; text-transform:uppercase; margin-bottom:6px;">
+          <div class="ath-perfil-vinculos" style="padding:10px 12px; border-radius:10px; background:#F8FAFC; border:1px solid #CBD5E1; margin-top:6px;">
+            <strong class="ath-perfil-vinculos-tit" style="display:block; font-size:11.5px; color:#314F79; text-transform:uppercase; margin-bottom:6px;">
               Vínculos Rápidos (Zotero API & Google Drive)
             </strong>
             <div class="ath-linha2" style="margin-bottom:8px;">
@@ -115,7 +115,7 @@ export const metodosDashboardModais = {
                 <label style="font-size:11px; font-weight:700; color:#314F79; margin:0;">
                   Pasta do Athenes no Google Drive (fixa)
                 </label>
-                ${driveCfg.pastaUrl ? `<a href="${driveCfg.pastaUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; color:#2563EB; font-weight:700; text-decoration:underline;">Abrir Pasta ↗</a>` : ''}
+                ${driveCfg.pastaUrl ? `<a class="ath-perfil-link" href="${driveCfg.pastaUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; color:#2563EB; font-weight:700; text-decoration:underline;">Abrir Pasta ↗</a>` : ''}
               </div>
               <input type="text" class="ath-input" id="athLoginDrivePastaUrl" value="${driveCfg.pastaUrl || ''}" placeholder="Aparece depois de conectar o Google Drive" readonly title="Pasta fixa da sua conta: a mesma em todos os computadores" style="height:30px; font-size:11.5px; background:#F1F5F9; color:#475569; cursor:default;">
               <small style="font-size:10.5px; color:#64748B; margin-top:2px; display:block;">É a pasta "Athenes" do Drive desta conta: a mesma em todos os computadores e não pode ser trocada.</small>
@@ -434,7 +434,7 @@ export const metodosDashboardModais = {
     modal.className = 'ath-modal-backdrop';
 
     modal.innerHTML = `
-      <div class="ath-modal" style="max-width:580px; width:92%; max-height:88vh; box-shadow:0 20px 45px rgba(15,23,42,0.25);">
+      <div class="ath-modal ath-modal-backup" style="max-width:580px; width:92%; max-height:88vh; box-shadow:0 20px 45px rgba(15,23,42,0.25);">
         <div class="ath-modal-head" style="padding:16px 20px; border-bottom:1px solid var(--ath-line, #E2E8F0); flex-shrink:0;">
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="color:var(--ath-primary, #314F79); display:flex;">${svgIcone('nuvem_ok', 20)}</span>
@@ -443,7 +443,7 @@ export const metodosDashboardModais = {
           <button type="button" class="ath-btn ath-btn-icon" id="athModalBackupFechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px; min-height:0; overflow-y:auto; flex:1 1 auto;">
-          <div style="padding:12px 14px; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:10px; font-size:12.5px; line-height:1.55; color:#1E293B;">
+          <div class="ath-backup-dica" style="padding:12px 14px; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:10px; font-size:12.5px; line-height:1.55; color:#1E293B;">
             <strong>Como acessar seus documentos e PDFs em outro computador:</strong>
             <ul style="margin:8px 0 0 18px; padding:0;">
               <li><strong>Nuvem Supabase:</strong> Seus documentos de texto salvos na nuvem aparecem automaticamente ao clicar em <em>Sincronizar Nuvem</em>.</li>
@@ -451,7 +451,7 @@ export const metodosDashboardModais = {
             </ul>
           </div>
 
-          <div style="border:1px solid #E2E8F0; border-radius:10px; padding:14px; background:#FFFFFF; display:flex; flex-direction:column; gap:8px;">
+          <div class="ath-backup-passo" style="border:1px solid #E2E8F0; border-radius:10px; padding:14px; background:#FFFFFF; display:flex; flex-direction:column; gap:8px;">
             <strong style="font-size:13px; color:#0F172A;">1. Baixar Backup Completo do Espaço</strong>
             <p style="font-size:12px; color:#64748B; margin:0;">Exporta todos os seus documentos de texto, fichamentos Zotero, citações e configurações para um arquivo <code>.athenes-workspace</code>.</p>
             <div style="margin-top:4px;">
@@ -461,11 +461,11 @@ export const metodosDashboardModais = {
             </div>
           </div>
 
-          <div style="border:1px solid #E2E8F0; border-radius:10px; padding:14px; background:#FFFFFF; display:flex; flex-direction:column; gap:8px;">
+          <div class="ath-backup-passo" style="border:1px solid #E2E8F0; border-radius:10px; padding:14px; background:#FFFFFF; display:flex; flex-direction:column; gap:8px;">
             <strong style="font-size:13px; color:#0F172A;">2. Restaurar Backup do Google Drive / Arquivo</strong>
             <p style="font-size:12px; color:#64748B; margin:0;">Carrega o arquivo de backup para restaurar todos os documentos e fichamentos instantaneamente neste computador.</p>
             <div style="margin-top:4px;">
-              <label class="ath-btn" style="cursor:pointer; font-size:12.5px; height:34px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; font-weight:700; background:#F1F5F9; border:1px solid #CBD5E1;">
+              <label class="ath-btn" style="cursor:pointer; font-size:12.5px; height:34px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; font-weight:700;">
                 ${svgIcone('mais', 14)} Escolher Arquivo .athenes-workspace...
                 <input type="file" accept=".athenes-workspace,.json" id="athInputRestaurarBackup" style="display:none;">
               </label>
