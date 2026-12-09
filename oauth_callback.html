@@ -39,6 +39,15 @@
     }
     var enviou = false;
     try { if (window.opener) { window.opener.postMessage({ athenesOAuth: dados }, location.origin); enviou = true; } } catch (e) {}
+    if (!enviou && /Android/i.test(navigator.userAgent)) {
+      // login aberto pelo app Android numa aba do Chrome (que conhece as contas do aparelho): devolve o resultado ao app
+      var app = 'intent://oauth?' + dados + '#Intent;scheme=athenesapp;package=online.glauxtools.athenes;end';
+      document.getElementById('d').textContent = 'Voltando para o app do Athenes…';
+      var a = document.createElement('button'); a.textContent = 'Voltar ao app'; a.onclick = function () { location.href = app; };
+      document.getElementById('c').appendChild(a);
+      location.href = app;
+      return;
+    }
     if (!enviou) {
       if (!erro) document.getElementById('t').textContent = 'Quase lá';
       document.getElementById('d').textContent = 'Não foi possível voltar automaticamente. Feche esta janela e tente de novo no Athenes.';

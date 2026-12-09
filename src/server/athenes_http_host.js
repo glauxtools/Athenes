@@ -19,7 +19,7 @@ export function createAppHost({ root, route, isPublicPath, publicOrigin, maxBody
       if (publicOrigin && req.headers.host !== new URL(origin).host) return res.status(421).json({error:'Endereço inválido.'});
       const url = new URL(req.url, origin);
       const path = decodeURIComponent(url.pathname);
-      if (path.includes('\0') || path.includes('\\') || path.includes('//') || path.split('/').some(part => part.startsWith('.'))) return res.status(404).end();
+      if (path.includes('\0') || path.includes('\\') || path.includes('//') || (path !== '/.well-known/assetlinks.json' && path.split('/').some(part => part.startsWith('.')))) return res.status(404).end(); // só o arquivo que verifica o app Android
       const handler = route(url);
       if (path.startsWith('/api/')) {
         res.setHeader('Cache-Control','no-store');

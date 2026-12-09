@@ -19,8 +19,8 @@ android {
         applicationId = "online.glauxtools.athenes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.1.0"
         buildConfigField("String", "URL_SITE", "\"https://athenes.glauxtools.online/\"")
     }
 
@@ -54,4 +54,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.browser:browser:1.8.0")
 }

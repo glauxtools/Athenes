@@ -41,6 +41,8 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
@@ -67,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var progresso: ProgressBar
     private var janela: FrameLayout? = null      // janela aberta pelo site (login Google, PDF para imprimir…)
     private var webJanela: WebView? = null
+    private var aguardandoLogin = false          // login do Google aberto numa aba do Chrome, à espera da volta
 
     private var escolhaArquivos: ValueCallback<Array<Uri>>? = null
     private val escolherArquivos = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -112,16 +115,59 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl(urlDoIntent(intent) ?: site.toString())
+        if (savedInstanceState == null && retornoDoLogin(intent) != null) aviso("O login do Google demorou demais. Tente de novo.")
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        retornoDoLogin(intent)?.let { concluirLogin(it); return }
         urlDoIntent(intent)?.let { fecharJanela(); web.loadUrl(it) }
     }
 
     private fun urlDoIntent(i: Intent?): String? {
         val u = i?.data ?: return null
-        return if (u.scheme == "https" && u.host == site.host) u.toString() else null
+        return if (ehDoSite(u) && u.path != CAMINHO_RETORNO) u.toString() else null
+    }
+
+    // ───────────── login do Google numa aba do Chrome (vê as contas do aparelho) ─────────────
+    // O WebView tem cookies próprios e não conhece as contas do Google já conectadas no aparelho (e o Google
+    // não gosta de login dentro de WebView). Por isso a página de login abre numa aba do Chrome; a janela do site
+    // que a pediu fica escondida, à espera. Quando o Google devolve para /oauth_callback.html, a volta chega aqui
+    // (link do app verificado, ou athenesapp://oauth vindo da própria página) e é entregue na janela escondida,
+    // que avisa o site como no navegador (window.opener) e se fecha.
+
+    private fun ehLoginDoGoogle(u: Uri) = u.host == "accounts.google.com" && (u.path ?: "").startsWith("/o/oauth2")
+
+    private fun abrirLoginNoChrome(view: WebView, u: Uri) {
+        val cores = CustomTabColorSchemeParams.Builder().setToolbarColor(COR_PAPEL).setNavigationBarColor(COR_PAPEL).build()
+        val aba = CustomTabsIntent.Builder().setDefaultColorSchemeParams(cores).setShowTitle(true)
+            .setUrlBarHidingEnabled(true).build()
+        try {
+            janela?.visibility = View.GONE
+            aguardandoLogin = true
+            aba.launchUrl(this, u)
+        } catch (_: ActivityNotFoundException) {
+            // sem navegador no aparelho: o login segue dentro da janela, como antes
+            aguardandoLogin = false
+            janela?.visibility = View.VISIBLE
+            view.loadUrl(u.toString())
+        }
+    }
+
+    private fun retornoDoLogin(i: Intent?): String? {
+        val u = i?.data ?: return null
+        return when {
+            u.scheme == "athenesapp" && u.host == "oauth" -> u.encodedQuery ?: ""
+            ehDoSite(u) && u.path == CAMINHO_RETORNO -> u.encodedFragment ?: u.encodedQuery ?: ""
+            else -> null
+        }
+    }
+
+    private fun concluirLogin(dados: String) {
+        aguardandoLogin = false
+        val w = webJanela
+        if (w == null) { aviso("O login do Google demorou demais. Tente de novo."); return }
+        w.loadUrl("$origemSite$CAMINHO_RETORNO#$dados")
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -138,6 +184,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
+        // voltou da aba do Chrome sem concluir o login (fechou a aba): fecha a janela escondida e o site cancela
+        if (aguardandoLogin) principal.postDelayed({ if (aguardandoLogin) { aguardandoLogin = false; fecharJanela() } }, 1500)
     }
 
     override fun onDestroy() {
@@ -209,6 +257,7 @@ class MainActivity : ComponentActivity() {
             val u = request.url
             if (u.scheme == "about" || u.scheme == "javascript" || u.scheme == "data" || u.scheme == "blob") return false
             if (ehDoSite(u)) return false
+            if (!principal && ehLoginDoGoogle(u)) { abrirLoginNoChrome(view, u); return true }
             if (!principal && ehDoGoogle(u)) return false      // login do Google segue dentro da janela
             if (request.isForMainFrame) {
                 abrirFora(u)
@@ -331,7 +380,7 @@ class MainActivity : ComponentActivity() {
     private fun fecharJanela() {
         val c = janela ?: return
         val w = webJanela
-        janela = null; webJanela = null
+        janela = null; webJanela = null; aguardandoLogin = false
         raiz.removeView(c)
         w?.let { (it.parent as? ViewGroup)?.removeView(it); it.stopLoading(); it.destroy() }
     }
@@ -464,5 +513,6 @@ class MainActivity : ComponentActivity() {
         private val COR_PAPEL = Color.parseColor("#FBF7EE")
         private val COR_TINTA = Color.parseColor("#26324A")
         private val COR_LARANJA = Color.parseColor("#F5A15F")
+        private const val CAMINHO_RETORNO = "/oauth_callback.html"
     }
 }

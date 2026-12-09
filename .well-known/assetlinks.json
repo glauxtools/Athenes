@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "online.glauxtools.athenes",
+    "sha256_cert_fingerprints": ["5B:EA:98:98:75:A3:0D:F5:12:B6:9B:6A:68:04:14:53:90:4B:86:25:78:8E:0A:8F:19:87:33:C0:DC:A0:08:FF"]
+  }
+}]
