@@ -248,7 +248,7 @@ export function renderizarBreadcrumb(container, pastaAtiva = 'todas', { pastas =
  * @param {object} opcoes
  * @returns {HTMLElement}
  */
-export function renderizarPastasCronos(pastas = [], pastaAtivaId = 'todas', mapaAgrupado = null, { onSelecionarPasta = null, onOpcoesPasta = null, onMoverLivro = null, todasPastas = pastas } = {}) {
+export function renderizarPastasCronos(pastas = [], pastaAtivaId = 'todas', mapaAgrupado = null, { onSelecionarPasta = null, onOpcoesPasta = null, onMoverLivro = null, todasPastas = pastas, animarPastaId = null, guardarPastaId = null } = {}) {
   const container = document.createElement('div');
   container.className = 'ath-bib-folders-grid ath-bib-pastas-faixa';
 
@@ -270,6 +270,10 @@ export function renderizarPastasCronos(pastas = [], pastaAtivaId = 'todas', mapa
     } else {
       card.setAttribute('aria-selected', 'false');
     }
+
+    // Animação de troca: o fichário escolhido sai da estante e o anterior volta para ela.
+    if (ativo && animarPastaId === p.id) card.classList.add('ath-bib-folder-card--saindo');
+    if (!ativo && guardarPastaId === p.id) card.classList.add('ath-bib-folder-card--guardando');
 
     const cores = calcularCoresPasta(p.cor || '#314F79');
     const corFundo = cores.bg;
@@ -298,6 +302,30 @@ export function renderizarPastasCronos(pastas = [], pastaAtivaId = 'todas', mapa
     const badgeCount = document.createElement('span');
     badgeCount.className = 'ath-bib-folder-count';
     badgeCount.textContent = count > 999 ? '999+' : String(count);
+
+    // Lombada: como o fichário aparece de lado na estante (fechado).
+    const lombada = document.createElement('span');
+    lombada.className = 'ath-bib-folder-lombada';
+    lombada.setAttribute('aria-hidden', 'true');
+    const lombadaCount = document.createElement('span');
+    lombadaCount.className = 'ath-bib-folder-lombada-count ath-bib-folder-count';
+    lombadaCount.textContent = badgeCount.textContent;
+    const lombadaEtiqueta = document.createElement('span');
+    lombadaEtiqueta.className = 'ath-bib-folder-lombada-etiqueta';
+    lombadaEtiqueta.textContent = nomePasta;
+    const lombadaFuro = document.createElement('span');
+    lombadaFuro.className = 'ath-bib-folder-lombada-furo';
+    lombada.appendChild(lombadaCount);
+    lombada.appendChild(lombadaEtiqueta);
+    lombada.appendChild(lombadaFuro);
+    card.appendChild(lombada);
+    card.setAttribute('aria-label', `Pasta ${nomePasta}, ${badgeCount.textContent} obras`);
+
+    // Miolo: folhas que aparecem quando a capa do fichário escolhido se abre.
+    const miolo = document.createElement('span');
+    miolo.className = 'ath-bib-folder-miolo';
+    miolo.setAttribute('aria-hidden', 'true');
+    card.appendChild(miolo);
 
     // 3. Corpo da pasta
     const body = document.createElement('div');
@@ -705,8 +733,15 @@ export const metodosEstudoPastas = {
     }
     trackContainer.innerHTML = '';
 
+    // Só anima quando a pasta muda (não a cada redesenho da faixa).
+    const anterior = this._pastaFaixaAnterior;
+    const mudou = anterior !== undefined && anterior !== pastaAtiva;
+    this._pastaFaixaAnterior = pastaAtiva;
+
     const faixaCards = renderizarPastasCronos(pastasDoNivel(pastas,pastaAtiva), pastaAtiva, mapaAgrupado, {
       todasPastas:pastas,
+      animarPastaId: mudou ? pastaAtiva : null,
+      guardarPastaId: mudou ? anterior : null,
       onSelecionarPasta: (pId) => this.selecionarPastaBib(pId),
       onOpcoesPasta: (pId, anchor, pos) => this.abrirMenuOpcoesPasta(pId, anchor, pos),
       onMoverLivro: (livroId, pId) => this.moverArtigoParaPasta(livroId, pId)
@@ -775,10 +810,9 @@ export const metodosEstudoPastas = {
     const mapaAgrupado = this.obterAgrupamentoPastas();
     container.querySelectorAll('.ath-bib-folder-card').forEach(card => {
       const pId = card.getAttribute('data-pasta-id');
-      const badge = card.querySelector('.ath-bib-folder-count');
-      if (badge && pId) {
+      if (pId) {
         const count = mapaAgrupado.get(pId)?.total ?? 0;
-        badge.textContent = count > 999 ? '999+' : String(count);
+        card.querySelectorAll('.ath-bib-folder-count').forEach(badge => { badge.textContent = count > 999 ? '999+' : String(count); });
       }
     });
 
