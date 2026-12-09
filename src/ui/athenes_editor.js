@@ -3063,6 +3063,13 @@ export class EditorView {
 
   agendarCalibracao() {
     clearTimeout(this._tCalib);
+    // Com as fontes já carregadas, mede e corrige ANTES de a tela ser pintada (microtarefa): os ajustes da quebra de página
+    // acontecem todos de uma vez e o texto não fica "piscando" (subindo e descendo) depois de digitar.
+    if (typeof document !== 'undefined' && document.fonts?.status === 'loaded') {
+      const geracao = (this._calibGeracao = (this._calibGeracao || 0) + 1);
+      queueMicrotask(() => { if (geracao === this._calibGeracao) this.calibrarTextoPelaTela(); });
+      return;
+    }
     this._tCalib = setTimeout(async () => {
       try { await document.fonts?.ready; } catch (_) {}
       this.calibrarTextoPelaTela();
