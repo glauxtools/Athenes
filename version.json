@@ -1,11 +1,11 @@
 {
   "disponivel": true,
-  "versao": "1.0.2",
+  "versao": "2.0.0",
   "nome": "athenes.apk",
-  "tamanhoBytes": 17803929,
-  "tamanhoFormatado": "17.0 MB",
-  "atualizadoEm": "2026-11-05T20:12:00Z",
+  "tamanhoBytes": 1918200,
+  "tamanhoFormatado": "1.8 MB",
+  "atualizadoEm": "2026-12-09T09:39:19Z",
   "downloadUrl": "/athenes.apk",
-  "downloadUrlFallback": "https://raw.githubusercontent.com/jeffersonfreireribeiro-hash/Athenes/main/athenes.apk",
-  "notas": "Ajustes de renderização contínua de PDF, popup contextual de citação, desenho fluido com stylus S-Pen e suporte aprimorado a anotações em tela cheia no tablet."
+  "downloadUrlFallback": "https://raw.githubusercontent.com/glauxtools/Athenes/main/athenes.apk",
+  "notas": "Novo app: abre o Athenes completo do site, sempre atualizado, com o visual caneta. Downloads vão para Downloads/Athenes e o PDF sai pelo Salvar como PDF do Android. Se tiver o app antigo instalado, pode desinstalá-lo."
 }
