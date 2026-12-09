@@ -796,23 +796,33 @@ export class DashboardView {
     try { const t = driveConectado() ? await obterTokenDrive() : null; if (t) await this.sincronizarComDrive({ aviso: false }); if (t) await processarPastasExcluidas(t); } catch (e) { console.warn('[Athenes] Pasta no Drive:', e.message); }
   }
 
-  /** Indicador na barra lateral: conectado (com a última sincronização), conexão vencida ou desconectado; clicar conecta/renova. */
+  /**
+   * Indicador na barra lateral: some quando o Drive está funcionando (o servidor renova o acesso sozinho).
+   * Só aparece quando é preciso um toque da pessoa: Drive nunca conectado ou autorização revogada no Google.
+   */
   atualizarStatusDrive() {
     const el = this.container.querySelector('#athDriveStatus');
     if (!el) return;
     const cfg = obterConfigGoogleDrive();
-    let cor = '#64748B', fundo = '#F1F5F9', texto;
-    if (cfg.accessToken && tokenDriveValido(cfg)) {
-      const quando = cfg.ultimaSincronizacao ? new Date(cfg.ultimaSincronizacao).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ainda não sincronizado';
-      cor = '#166534'; fundo = '#DCFCE7'; texto = `● Drive conectado · ${quando}`;
-    } else if (cfg.accessToken || cfg.accessTokenExpiraEm) {
-      cor = '#92400E'; fundo = '#FEF3C7'; texto = '● Sincronização pausada · Reconectar Drive';
-    } else {
-      texto = '○ Drive desconectado — clique para conectar';
+    const mostrar = (texto, cor, fundo) => { el.hidden = false; el.textContent = texto; el.style.color = cor; el.style.background = fundo; };
+    if (cfg.accessToken && tokenDriveValido(cfg)) { el.hidden = true; return; }
+    if (cfg.accessToken || cfg.accessTokenExpiraEm) {
+      if (cfg.renovacaoServidor && !this._renovandoStatusDrive) {
+        // acesso vencido: tenta renovar pelo servidor sem incomodar; só pede para reconectar se não der
+        el.hidden = true;
+        this._renovandoStatusDrive = true;
+        obterTokenDrive().catch(() => null).then((token) => {
+          this._renovandoStatusDrive = false;
+          if (token) { el.hidden = true; return; }
+          mostrar('● Drive desconectado · toque para reconectar', '#92400E', '#FEF3C7');
+        });
+        return;
+      }
+      if (this._renovandoStatusDrive) return;
+      mostrar('● Drive desconectado · toque para reconectar', '#92400E', '#FEF3C7');
+      return;
     }
-    el.textContent = texto;
-    el.style.color = cor;
-    el.style.background = fundo;
+    mostrar('○ Drive desconectado — clique para conectar', '#64748B', '#F1F5F9');
   }
 
   /** Conecta (ou renova) o Drive com um clique e já sincroniza pastas e documentos. */

@@ -2679,3 +2679,6 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 @media (max-width: 640px) {
   .ath-pagina-flutuante { left: 12px; bottom: 12px; height: 40px; max-width: calc(100% - 170px); font-size: 13px; }
 }
+
+/* Indicador do Drive some quando está tudo funcionando */
+#athDriveStatus[hidden] { display: none !important; }
