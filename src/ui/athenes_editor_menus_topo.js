@@ -424,9 +424,6 @@ export const metodosMenusTopo = {
               ${svgIcone('drive', 13)} Abrir do Drive
             </button>
           </div>
-          <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnSincronizarHubDrive" style="height:28px; display:flex; align-items:center; justify-content:center; gap:5px; font-weight:700; background:#fff;" title="Garante a estrutura sincronizada da pasta Athenes no Drive (Documentos, Zotero e Relatórios)">
-            ${svgIcone('pasta', 13)} Sincronizar Pasta Hub (Athenes)
-          </button>
           <div id="athListaArquivosDrive" hidden style="max-height:120px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;"></div>
         </div>
 
@@ -561,16 +558,6 @@ export const metodosMenusTopo = {
         this.onLogout();
       });
 
-      popNuvem.querySelector('#athBtnSincronizarHubDrive')?.addEventListener('click', async () => {
-        try {
-          const cfg = obterConfigGoogleDrive();
-          const token = await obterTokenOuConectar(cfg);
-          const est = await obterOuCriarEstruturaPastasAthenes(token);
-          alert('Pasta Hub Athenes pronta no Google Drive!\n- Documentos: ' + est.pastaDocumentosId + '\n- Zotero: ' + est.pastaZoteroId + '\n- Relatórios: ' + est.pastaRelatoriosId);
-        } catch (err) {
-          alert('Erro ao sincronizar pasta Hub: ' + err.message);
-        }
-      });
 
       popNuvem.querySelector('#athBtnSalvarDrive')?.addEventListener('click', async () => {
         const cfg = obterConfigGoogleDrive();

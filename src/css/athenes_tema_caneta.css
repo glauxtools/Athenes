@@ -2646,3 +2646,20 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 }
 /* dentro da folha do livro, os botões e etiquetas continuam sem seleção */
 .ath-livro-folha-interna :is(button, .ath-status-btn, [role="button"], label) { -webkit-user-select: none; user-select: none; }
+
+/* ── Fechar livro/caderno em três tempos ──────────────────────────────────────
+   1) a capa gira e fecha (0–0,5 s); 2) o livro encolhe para o tamanho da prateleira ali mesmo (0,5–0,82 s);
+   3) só então, já pequeno, desliza para o lugar (0,82–1,2 s). Antes o encolher e o deslizar eram juntos e ele
+   chegava ao lugar ainda grande. */
+html body .ath-livro-3d.ath-livro-fechando:not(.aberto) {
+  transition: scale .32s cubic-bezier(.4, 0, .2, 1) .5s, translate .38s cubic-bezier(.4, 0, .2, 1) .82s !important;
+}
+html body .ath-livro-3d.ath-livro-fechando:not(.aberto) :is(.ath-livro-capa, .ath-livro-capa-frente) {
+  transition: transform .5s cubic-bezier(.4, 0, .2, 1), width .32s cubic-bezier(.4, 0, .2, 1) .5s, height .32s cubic-bezier(.4, 0, .2, 1) .5s, box-shadow .6s ease !important;
+}
+html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-capa-tras {
+  transition: transform .65s cubic-bezier(.25, 1, .5, 1), width .32s cubic-bezier(.4, 0, .2, 1) .5s, height .32s cubic-bezier(.4, 0, .2, 1) .5s !important;
+}
+html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
+  transition: transform .65s cubic-bezier(.25, 1, .5, 1), left .32s cubic-bezier(.4, 0, .2, 1) .5s, height .32s cubic-bezier(.4, 0, .2, 1) .5s !important;
+}

@@ -120,9 +120,6 @@ export const metodosDashboardModais = {
               <input type="text" class="ath-input" id="athLoginDrivePastaUrl" value="${driveCfg.pastaUrl || ''}" placeholder="Aparece depois de conectar o Google Drive" readonly title="Pasta fixa da sua conta: a mesma em todos os computadores" style="height:30px; font-size:11.5px; background:#F1F5F9; color:#475569; cursor:default;">
               <small style="font-size:10.5px; color:#64748B; margin-top:2px; display:block;">É a pasta "Athenes" do Drive desta conta: a mesma em todos os computadores e não pode ser trocada.</small>
             </div>
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnModalSincronizarHub" style="width:100%; height:30px; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700; background:#FFFFFF; border:1px solid #CBD5E1; margin-top:6px;" title="Cria ou localiza automaticamente a pasta Hub 'Athenes' no Google Drive">
-              ${svgIcone('pasta', 13)} Sincronizar / Criar Pasta Hub Athenes no Drive
-            </button>
           </div>
 
           <!-- Baixar o app Android (some dentro do próprio app) -->
@@ -226,21 +223,6 @@ export const metodosDashboardModais = {
     });
 
 
-    modal.querySelector('#athBtnModalSincronizarHub')?.addEventListener('click', async () => {
-      try {
-        const cfg = obterConfigGoogleDrive();
-        const token = await obterTokenOuConectar(cfg);
-        const est = await obterOuCriarEstruturaPastasAthenes(token);
-        if (est?.pastaRaizId) {
-          const urlHub = `https://drive.google.com/drive/folders/${est.pastaRaizId}?usp=drive_link`;
-          const inpPasta = modal.querySelector('#athLoginDrivePastaUrl');
-          if (inpPasta) inpPasta.value = urlHub;
-          alert('Pasta Hub Athenes pronta e vinculada com sucesso no Google Drive!');
-        }
-      } catch (err) {
-        alert('Erro ao sincronizar pasta Hub: ' + err.message);
-      }
-    });
 
     // fechar já definido no topo do modal
     modal.querySelector('#athModalLoginFechar').addEventListener('click', fechar);

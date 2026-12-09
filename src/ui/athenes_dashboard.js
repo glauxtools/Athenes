@@ -300,9 +300,6 @@ export class DashboardView {
               <strong style="font-size:12px; color:#314F79; letter-spacing:0.03em; text-transform:uppercase;">Pastas do Drive</strong>
             </div>
             <div style="display:flex; align-items:center; gap:4px;">
-              <button type="button" class="ath-btn ath-btn-xs" id="athBtnRecarregarPastasDrive" title="Sincronizar agora: cria as pastas e envia os documentos pendentes ao Drive" style="padding:2px 7px; height:24px; font-size:11px;">
-                ↻
-              </button>
               <button type="button" class="ath-btn ath-btn-xs ath-dash-sidebar-fechar-btn" id="athBtnFecharPastasDrawer" title="Fechar painel de pastas" aria-label="Fechar pastas">
                 ✕
               </button>
@@ -343,9 +340,6 @@ export class DashboardView {
               <div class="ath-dash-head-acoes">
                 <button type="button" class="ath-btn ath-btn-icone ${driveConectado() ? 'ath-btn-zotero-ok' : ''}" id="athBtnBackupEspaco" title="${driveConectado() ? 'Google Drive conectado: backup, nuvem e sincronização ativos' : 'Google Drive: conectar para backup e sincronização'}" aria-label="Google Drive">
                   ${svgGoogleDrive(20)}
-                </button>
-                <button type="button" class="ath-btn ath-btn-icone" id="athBtnSincronizarNuvem" title="Sincronizar: traz do servidor e do Drive o que mudou em outros computadores e envia o que mudou aqui" aria-label="Sincronizar">
-                  ${svgIcone('sincronizar', 17)}
                 </button>
                 <div class="ath-menu-importar" id="athMenuImportar">
                   <button type="button" class="ath-btn ath-btn-icone ath-btn-importar-coluna" id="athBtnImportar" aria-haspopup="menu" aria-expanded="false" title="Importar documento (.json, .athenes) ou template do Word (.docx)" aria-label="Importar documento ou template">
@@ -591,9 +585,6 @@ export class DashboardView {
     document.addEventListener('click', (ev) => { if (!ev.target.closest?.('#athMenuImportar')) fecharMenuImportar(); });
     root.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !listaImportar.hidden) { fecharMenuImportar(); btnImportar.focus(); } });
 
-    root.querySelector('#athBtnSincronizarNuvem')?.addEventListener('click', () => {
-      this.sincronizarComSupabase(false);
-    });
 
     root.querySelector('#athBtnBackupEspaco')?.addEventListener('click', () => {
       this.abrirModalBackupEspaco();
@@ -669,17 +660,6 @@ export class DashboardView {
 
     root.querySelector('#athDriveStatus')?.addEventListener('click', () => this.conectarDrive());
     this.atualizarStatusDrive();
-    root.querySelector('#athBtnRecarregarPastasDrive')?.addEventListener('click', async () => {
-      const btn = root.querySelector('#athBtnRecarregarPastasDrive');
-      if (btn) btn.textContent = '...';
-      await this.sincronizarComDrive({ aviso: true });
-      this.pastasDrive = obterPastasDriveLocais();
-      if (btn) btn.textContent = '✓';
-      setTimeout(() => { if (btn) btn.textContent = '↻'; }, 900);
-      this.renderizarPastasLateral();
-      this.renderizarBannerPasta();
-      this.atualizarGrid();
-    });
 
     if (this.abaAtiva === 'escrita' && !estudioFullInicial) {
       this.estudoView?.destruir?.();

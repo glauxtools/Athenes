@@ -414,7 +414,8 @@ test('Estúdio de Artigos preserva folhas extras no PDF real e rolarParaPagina u
 test('DashboardView possui sincronização com Supabase e backup de espaço para multi-PC', () => {
   const codigoDash = lerCodigoDashboard();
 
-  assert.equal(codigoDash.includes('athBtnSincronizarNuvem'), true);
+  // a sincronização com o Drive é automática (o servidor renova o acesso): sem botão de sincronizar manual
+  assert.equal(codigoDash.includes('id="athBtnSincronizarNuvem"'), false);
   assert.equal(codigoDash.includes('athBtnBackupEspaco'), true);
   assert.equal(codigoDash.includes('sincronizarComSupabase'), true);
   assert.equal(codigoDash.includes('exportarBackupEspaco'), true);
