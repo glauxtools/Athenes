@@ -2710,3 +2710,33 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 .ath-palco-reguas > .rm-prev-palco { width: auto !important; max-width: calc(100% - 20px); box-sizing: border-box; }
 .ath-palco-reguas.sem-reguas > .rm-prev-palco,
 .rm-editor.ath-modo-revisao .ath-palco-reguas > .rm-prev-palco { max-width: 100%; }
+
+/* Etiqueta com o nome da pasta em cada prateleira (estante dividida por subpasta): contorno de caneta, sem latão */
+.ath-prateleira-etiqueta {
+  height: 22px;
+  padding: 0 4px 0 10px;
+  gap: 7px;
+  border-radius: 6px;
+  background: var(--pen-sheet);
+  border: 1.5px solid var(--pen-ink);
+  box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
+  color: var(--pen-ink);
+  font: 800 10.5px/1 var(--pen-font);
+  letter-spacing: .05em;
+  text-shadow: none;
+  top: 3px;
+}
+.ath-prateleira-etiqueta::before,
+.ath-prateleira-etiqueta::after { display: none; }
+.ath-prateleira-etiqueta--principal { height: 24px; font-size: 11px; background: var(--pen-blue-1); }
+.ath-prateleira-etiqueta-caminho { color: var(--pen-ink-soft); opacity: 1; font-size: 9px; }
+.ath-prateleira-etiqueta-qtd {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--pen-orange-2);
+  border: 1px solid var(--pen-ink);
+  color: var(--pen-ink);
+  font-size: 9.5px;
+}
+.ath-prateleira-etiqueta:not(:has(.ath-prateleira-etiqueta-qtd)) { padding-right: 10px; }
+.ath-estante-prateleira.ath-prateleira-inicio-secao { margin-top: 30px; }

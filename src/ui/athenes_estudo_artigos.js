@@ -1494,9 +1494,12 @@ export class EstudoArtigosView {
     return lista;
   }
 
-  /** "Mostrar sempre as obras das subpastas" (como a opção de subcoleções do Zotero), lembrado neste aparelho. */
+  /**
+   * "Mostrar sempre as obras das subpastas" (como a opção de subcoleções do Zotero), lembrado neste aparelho.
+   * Vem ligado: a pasta pai mostra as obras das filhas, com uma prateleira para cada uma; só desliga se a pessoa desmarcar.
+   */
   get mostrarSubpastasSempre() {
-    try { return localStorage.getItem('athenes_bib_subpastas_sempre') === '1'; } catch (_) { return false; }
+    try { return localStorage.getItem('athenes_bib_subpastas_sempre') !== '0'; } catch (_) { return true; }
   }
   set mostrarSubpastasSempre(v) {
     try { localStorage.setItem('athenes_bib_subpastas_sempre', v ? '1' : '0'); } catch (_) {}
