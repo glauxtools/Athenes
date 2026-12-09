@@ -10,7 +10,7 @@ import {
 } from '../core/athenes_atalhos.js';
 import { criarNovoBloco, dividirBlocoTexto, duplicarBlocoNaSecao, removerBlocoDaSecao, moverBlocoPorLinha, buscarSecaoDoBloco } from '../core/athenes_documento.js';
 import { modoSomenteLeitura } from '../core/athenes_colaboracao.js';
-import { PainelFlutuanteIa, GhostTextEngine } from './athenes_assistente_ia_ui.js';
+import { PainelFlutuanteIa } from './athenes_assistente_ia_ui.js';
 
 const MAPA_TOOLTIPS = [
   ['#rmDesfazer', 'desfazer'], ['#rmRefazer', 'refazer'], ['#rmSalvar', 'salvar'], ['#rmAddNota', 'nota_rodape'],
@@ -72,7 +72,8 @@ export class AtalhosDoEditor {
     this.registrar();
     this.ligarColagem();
     this.ligarMenuContexto();
-    this.ghostEngine = new GhostTextEngine(this.ed);
+    // Autocompletar da IA (texto fantasma) desligado por completo: atrapalhava mais do que ajudava.
+    this.ghostEngine = null;
     this.aoInput = (e) => {
       if (e.target?.dataset?.alteracaoSemanticaPendente === '1') return;
       if (e.target?.isContentEditable && this.ed.container.contains(e.target)) this.ed._edicaoNativa = true;
@@ -239,7 +240,6 @@ export class AtalhosDoEditor {
       const range = selecao?.rangeCount && editavel && editavel.contains(selecao.anchorNode) ? selecao.getRangeAt(0).cloneRange() : null;
       const temTrecho = Boolean(range && !range.collapsed);
       const leitura = this.somenteLeitura();
-      const ghostAtivo = this.ghostEngine?.estaAtivo?.() !== false;
       const menu = document.createElement('div');
       menu.className = 'ath-at-contexto'; menu.setAttribute('role', 'menu');
       menu.innerHTML = `
@@ -248,7 +248,6 @@ export class AtalhosDoEditor {
         <button type="button" role="menuitem" data-cm="colar" ${leitura ? 'disabled' : ''}>Colar texto <span>Ctrl+V</span></button>
         <hr>
         <button type="button" role="menuitem" data-cm="ia_assistente">✨ Assistente de IA… <span>${this.mac ? '⌘J' : 'Ctrl+J'}</span></button>
-        <button type="button" role="menuitem" data-cm="ia_completar_toggle">${ghostAtivo ? '✓' : '○'} Autocompletar da IA (Smart Compose)</button>
         <hr>
         <button type="button" role="menuitem" data-cm="link" ${leitura ? 'disabled' : ''}>Inserir link <span>Ctrl+K</span></button>
         <button type="button" role="menuitem" data-cm="limpar" ${!temTrecho || leitura ? 'disabled' : ''}>Limpar formatação</button>
