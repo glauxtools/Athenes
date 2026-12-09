@@ -2627,3 +2627,22 @@ html body .ath-estudio-full-shell .ath-zd-colab-sec div[style*="F8FAFC"] { backg
   .ath-perfil-app-texto { flex-basis: calc(100% - 46px); }
   .ath-perfil-app-bt { width: 100%; justify-content: center; }
 }
+
+/* ── Sem "quadradinho" de seleção nas opções ─────────────────────────────────
+   1. o realce azul/cinza do toque no Android e o menu de toque longo do iPhone;
+   2. o contorno de foco só aparece para quem navega pelo teclado (classe ath-teclado, posta no index.html);
+   3. a interface (botões, livros, cadernos, cartões, menus) não seleciona texto: só o que é texto de verdade —
+      campos, o que se escreve nas folhas, o PDF e o fichamento/referências dentro do livro aberto. */
+html { -webkit-tap-highlight-color: transparent; }
+html:not(.ath-teclado) :focus,
+html:not(.ath-teclado) :focus-visible { outline: none !important; }
+html:not(.ath-teclado) :is(button, a, [role="button"], [tabindex], .ath-livro-3d, .ath-caderno-3d, summary, label):focus { box-shadow: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(input, textarea, [contenteditable]:not([contenteditable="false"]), .ath-folha-a4, .ath-pdf-folha-container, .ath-livro-folha-interna, .ath-fichamento-resumo-orig, .ath-citacao-pdf-texto, .ath-citacao-pdf-card, .ath-pdf-local, code, pre, .ath-texto-copiavel),
+:is([contenteditable]:not([contenteditable="false"]), .ath-folha-a4, .ath-pdf-folha-container, .ath-livro-folha-interna, .ath-fichamento-resumo-orig, .ath-citacao-pdf-card, .ath-pdf-local, .ath-texto-copiavel) * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+/* dentro da folha do livro, os botões e etiquetas continuam sem seleção */
+.ath-livro-folha-interna :is(button, .ath-status-btn, [role="button"], label) { -webkit-user-select: none; user-select: none; }

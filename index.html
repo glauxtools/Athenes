@@ -63,7 +63,7 @@
   <link rel="stylesheet" href="src/css/athenes_traducao.css?v=9">
   <link rel="stylesheet" href="src/css/athenes_busca_artigo.css?v=1">
   <link rel="stylesheet" href="src/css/athenes_panorama.css?v=1">
-  <link rel="stylesheet" href="src/css/athenes_tema_caneta.css?v=25">
+  <link rel="stylesheet" href="src/css/athenes_tema_caneta.css?v=26">
 </head>
 <body>
   <div id="athenesAppRoot" aria-busy="true"></div>
@@ -74,6 +74,11 @@
   <noscript><style>#athenesInicializacao { display: none; }</style><div class="ath-inicializacao">Ative o JavaScript para abrir o Athenes.</div></noscript>
 
   <script type="module">
+    // Contorno de foco só para quem navega pelo teclado (Tab/setas): com toque ou mouse ele nunca aparece
+    const raizDoc = document.documentElement;
+    addEventListener('keydown', (e) => { if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && !e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) raizDoc.classList.add('ath-teclado'); }, true);
+    addEventListener('pointerdown', () => raizDoc.classList.remove('ath-teclado'), true);
+
     // Suporte PWA — Instalação e Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
