@@ -2005,3 +2005,189 @@ html body .ath-modo-menu .ath-btn-modo-trab.on { background: var(--pen-blue-2) !
   .rm-ed-grade.ath-redim .ath-redim-scrim { background: rgba(38, 50, 74, .28) !important; }
   #athAppEditor:has(.rm-ed-grade.ath-redim:is(:not(.ath-redim-fechada-esq), :not(.ath-redim-fechada-dir))) :is(#rmBarraBlocos > .ath-barra-rolagem, .ath-zoom-flutuante, .ath-contador-flutuante) { display: none !important; }
 }
+
+/* ── Campos do editor (inspetor, Documento, Colaboração…) ───────────────────
+   athenes_editor.css usa ".rm-main select.glx-select" e o atalho "border:", que zeram a moldura de caneta. */
+html body #athAppEditor :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])):not(.ath-folha-a4 *):not(.ath-traducao-controle *):not(.ath-doc-titulo-topo) {
+  background-color: #FFFFFF;
+  background-clip: padding-box;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-field);
+  border-radius: 5px;
+  box-shadow: none;
+}
+html body #athAppEditor select:not(.ath-folha-a4 *):not(.ath-traducao-controle *) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.2 1.6c1.6 1.4 3.1 3 4.7 4.6 1.5-1.7 3.2-3.2 4.9-4.7' fill='none' stroke='%2326324A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 11px 8px;
+  cursor: pointer;
+}
+html body #athAppEditor :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])):not(.ath-folha-a4 *):not(.ath-traducao-controle *):not(.ath-doc-titulo-topo):focus {
+  outline: none;
+  background-color: #FFFDF6;
+  box-shadow: 0 0 0 3px var(--pen-orange-2);
+}
+html body #athAppEditor :is(select, input, textarea):disabled:not(.ath-folha-a4 *) { opacity: .55; cursor: not-allowed; }
+/* caixinhas de marcar: contorno a caneta, marcadas em azul */
+html body #athAppEditor .rm-main input[type="checkbox"]:not(.ath-folha-a4 *) {
+  border: 1.6px solid var(--pen-ink-soft);
+  border-radius: 5px;
+  background: #FFFFFF;
+}
+html body #athAppEditor .rm-main input[type="checkbox"]:not(.ath-folha-a4 *):hover { border-color: var(--pen-ink); }
+html body #athAppEditor .rm-main input[type="checkbox"]:checked:not(.ath-folha-a4 *) {
+  background: var(--pen-blue-2);
+  border-color: var(--pen-ink);
+}
+html body #athAppEditor .rm-main input[type="checkbox"]:checked:not(.ath-folha-a4 *)::after { border-color: var(--pen-ink); }
+
+/* Inspetor: caixas internas (Numeração e sumário, etc.) e paleta de símbolos da fórmula */
+html body #athInspectorContainer [style*="background:#F8FAFC"],
+html body #athInspectorContainer [style*="background: #F8FAFC"],
+html body #athInspectorContainer [style*="background: rgb(248, 250, 252)"] {
+  background: var(--pen-sheet-2) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}
+html body #athInspectorContainer .ath-seletor-simbolos-mat {
+  background: var(--pen-sheet) !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-field) !important;
+  border-radius: 6px !important;
+}
+html body #athInspectorContainer .ath-btn-simbolo-mat {
+  background: #FFFFFF !important;
+  color: var(--pen-ink) !important;
+  border: 1.3px solid var(--pen-ink-soft) !important;
+  border-radius: 6px 5px 7px 5px !important;
+  box-shadow: 1px 1.5px 0 var(--pen-ink-faint) !important;
+  font-family: var(--glx-font) !important;
+}
+html body #athInspectorContainer .ath-btn-simbolo-mat:hover {
+  background: var(--pen-orange-1) !important;
+  border-color: var(--pen-ink) !important;
+}
+html body #athInspectorContainer .ath-btn-simbolo-mat:active { transform: translate(1px, 1px); box-shadow: none !important; }
+
+/* ── Inserir figura ("Para que vai servir?") e editor de código da figura ── */
+html body .ath-cod-ov { background: rgba(38, 50, 74, .35); }
+html body :is(.ath-ins-md, .ath-cod-md) {
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 10px;
+  box-shadow: 4px 6px 0 rgba(38, 50, 74, .18);
+  color: var(--pen-ink);
+}
+html body .ath-ins-md h3,
+html body .ath-cod-cab h3 {
+  font-family: var(--pen-font);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--pen-ink);
+  width: fit-content;
+  padding-bottom: 3px;
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+}
+html body .ath-ins-md h3 { margin: 16px 20px 6px; padding: 0 0 3px; }
+html body .ath-ins-md .sub { color: var(--pen-ink-soft); }
+html body .ath-ins-sec { font-family: var(--pen-font); font-size: 13px; letter-spacing: .02em; color: var(--pen-ink); }
+html body .ath-ins-card {
+  background: #FFFFFF;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  transition: transform .08s ease, background-color .12s ease;
+}
+html body .ath-ins-card:hover { background: var(--pen-orange-1); }
+html body .ath-ins-card[aria-pressed="true"] { background: var(--pen-blue-2); box-shadow: none; }
+html body .ath-ins-card:active { transform: translate(1px, 1.5px) rotate(-.3deg); }
+html body .ath-ins-card .ic { background: var(--pen-blue-1); color: var(--pen-ink); border: 1.3px solid var(--pen-ink-soft); border-radius: 8px 6px 9px 6px; }
+html body .ath-ins-card[aria-pressed="true"] .ic { background: #FFFFFF; }
+html body .ath-ins-card strong { color: var(--pen-ink); }
+html body .ath-ins-card small { color: var(--pen-ink-soft); }
+html body :is(.ath-ins-rod, .ath-cod-rod) { border-top: var(--pen-dash); background: var(--pen-sheet-2); }
+html body .ath-cod-cab { border-bottom: 1.5px solid var(--pen-ink); background: var(--pen-blue-2); }
+html body .ath-cod-col + .ath-cod-col { border-left: var(--pen-dash); background: var(--pen-sheet-2); }
+html body .ath-cod-barra { border-bottom: var(--pen-dash); background: var(--pen-sheet); }
+html body .ath-cod-stat { border-top: var(--pen-dash); background: var(--pen-sheet); color: var(--pen-ink-soft); }
+html body .ath-cod-rod .dica { color: var(--pen-ink-soft); }
+html body :is(.ath-cod-bt, .ath-cod-barra button, .ath-cod-barra select) {
+  background-color: #FFFFFF;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  font-family: var(--pen-font);
+  font-weight: 700;
+}
+html body .ath-cod-barra select { font-family: var(--glx-font, inherit); border-image: var(--pen-frame-field); }
+html body :is(.ath-cod-bt, .ath-cod-barra button):hover { background-color: var(--pen-orange-1); color: var(--pen-ink); }
+html body .ath-cod-bt.pri { background-color: var(--ath-primary); color: #FFFFFF; }
+html body .ath-cod-bt.pri:hover { background-color: var(--ath-primary-hover); color: #FFFFFF; }
+html body :is(.ath-cod-bt, .ath-cod-barra button):active { transform: translate(1px, 1.5px); }
+html body .ath-cod-cab h3 { flex: 0 1 auto; margin-right: auto; }
+
+/* Inspetor: grupos com borda fina azul (Apresentação, Diagramação, Legenda e fonte, Tipografia…) */
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:not(:has(> input)) {
+  background: var(--pen-sheet-2) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}
+html body #athInspectorContainer div[style*="font:800 11.5px var(--glx-font)"][style*="text-transform:upperca"],
+html body #athInspectorContainer div[style*="font:800 11.5px var(--glx-font)"][style*="text-transform:upperca"] * {
+  font-family: var(--pen-font) !important;
+  color: var(--pen-ink) !important;
+  letter-spacing: .02em !important;
+}
+/* "Tabela 1 — | título": prefixo fixo + campo, numa só moldura de caneta */
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) {
+  background: #FFFFFF !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-field) !important;
+  border-radius: 5px !important;
+}
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > span {
+  background: var(--pen-blue-1) !important;
+  color: var(--pen-ink) !important;
+  border-right: 1.5px dashed var(--pen-ink-faint) !important;
+}
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > input {
+  border: 0 !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+/* Acordeões do painel de figura */
+html body #athInspectorContainer .ath-fig-painel details {
+  background: #FFFFFF;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+}
+html body #athInspectorContainer .ath-fig-painel details[open] { background: var(--pen-sheet); }
+html body #athInspectorContainer .ath-fig-painel summary {
+  font-family: var(--pen-font);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pen-ink);
+  letter-spacing: .02em;
+}
+html body #athInspectorContainer .ath-fig-painel summary:hover { color: var(--ath-primary); }
+html body #athInspectorContainer .ath-fig-painel details[open] > summary {
+  border-bottom: var(--pen-dash);
+  margin-bottom: 8px;
+}
+/* Campos de imagem (slots) */
+html body #athInspectorContainer .ath-slot-item {
+  background: var(--pen-sheet) !important;
+  border: 1.5px dashed var(--pen-ink-faint) !important;
+  border-radius: 8px !important;
+}

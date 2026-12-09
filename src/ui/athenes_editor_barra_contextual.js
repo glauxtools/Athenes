@@ -58,7 +58,17 @@ export const metodosBarraContextual = {
     if (barraEl) barraEl.style.display = 'none';
   },
   inicializarBarraContextualTexto() {
-    if (document.getElementById('athBarraContextualTexto')) return;
+    // A barra e as pílulas ficam no <body> e sobrevivem ao editor que as criou. Ao abrir outro documento, o editor novo
+    // desliga os ouvintes do anterior e recria tudo ligado a si — senão "Dividir", "Citar" e "Unir" agiriam no documento velho.
+    const anterior = document.getElementById('athBarraContextualTexto');
+    if (anterior && anterior._dono === this) return;
+    anterior?._desligar?.();
+    anterior?.remove();
+    document.getElementById('athPillAcoesCursor')?.remove();
+    document.getElementById('athPillUnirBlocos')?.remove();
+    const ctrl = new AbortController();
+    const sinal = { signal: ctrl.signal };
+    const sinalCaptura = { capture: true, signal: ctrl.signal };
 
     this._pillOffsetPorBloco = this._pillOffsetPorBloco || {};
     this._ultimoBlocoPillId = this._ultimoBlocoPillId || null;
@@ -158,6 +168,7 @@ export const metodosBarraContextual = {
     }
 
     document.body.appendChild(barra);
+    barra._dono = this;
 
     // Blocos de parágrafo atingidos pela seleção (ids dos blocos de origem, na ordem do documento)
     const blocosDaSelecao = (range) => {
@@ -669,7 +680,7 @@ export const metodosBarraContextual = {
       }
     };
 
-    document.addEventListener('selectionchange', atualizarPosicaoBarra);
+    document.addEventListener('selectionchange', atualizarPosicaoBarra, sinal);
 
     // Selecionar texto de VÁRIOS blocos arrastando o mouse: cada bloco é um campo editável à parte e o navegador não deixa a seleção
     // sair do campo onde o arrasto começou. Quando o ponteiro passa para outro bloco, os campos deixam de ser editáveis até soltar o
@@ -678,14 +689,14 @@ export const metodosBarraContextual = {
     document.addEventListener('mousedown', (e) => {
       const campo = e.button === 0 && this.container?.contains(e.target) ? e.target.closest?.('.ath-texto-editable') : null;
       arrasto = campo && !modoSomenteLeitura(this.modoTrabalho) ? { bloco: campo.closest('[data-bloco-id]'), liberado: false } : null;
-    }, true);
+    }, sinalCaptura);
     document.addEventListener('mousemove', (e) => {
       if (!arrasto || arrasto.liberado || !(e.buttons & 1)) return;
       const outro = e.target.closest?.('[data-bloco-id]');
       if (!outro || outro === arrasto.bloco) return;
       arrasto.liberado = true;
       this.container.querySelectorAll('.ath-texto-editable[contenteditable="true"]').forEach(x => { x.contentEditable = 'false'; x.dataset.arrastoRestaurar = '1'; });
-    }, true);
+    }, sinalCaptura);
     const fimDoArrasto = () => {
       if (arrasto?.liberado) {
         this.container?.querySelectorAll('[data-arrasto-restaurar]').forEach(x => { x.contentEditable = 'true'; delete x.dataset.arrastoRestaurar; });
@@ -693,21 +704,23 @@ export const metodosBarraContextual = {
       }
       arrasto = null;
     };
-    document.addEventListener('mouseup', fimDoArrasto, true);
-    window.addEventListener('blur', fimDoArrasto);
+    document.addEventListener('mouseup', fimDoArrasto, sinalCaptura);
+    window.addEventListener('blur', fimDoArrasto, sinal);
     document.addEventListener('click', (e) => {
       if (barra && !barra.contains(e.target)) {
         fecharDropdownsCtx();
       }
       setTimeout(atualizarPosicaoBarra, 50);
-    });
-    document.addEventListener('keyup', () => setTimeout(atualizarPosicaoBarra, 50));
-    window.addEventListener('scroll', atualizarPosicaoBarra, true);
-    window.addEventListener('resize', atualizarPosicaoBarra);
+    }, sinal);
+    document.addEventListener('keyup', () => setTimeout(atualizarPosicaoBarra, 50), sinal);
+    window.addEventListener('scroll', atualizarPosicaoBarra, sinalCaptura);
+    window.addEventListener('resize', atualizarPosicaoBarra, sinal);
     // a folha é redesenhada (marcadores, estilos, repaginação, zoom): a barra reencontra a seleção e segue o texto
     let quadro = 0;
     const seguirTexto = () => { cancelAnimationFrame(quadro); quadro = requestAnimationFrame(atualizarPosicaoBarra); };
-    if (typeof MutationObserver !== 'undefined' && this.container) new MutationObserver(seguirTexto).observe(this.container, { childList: true, subtree: true });
+    const observador = typeof MutationObserver !== 'undefined' && this.container ? new MutationObserver(seguirTexto) : null;
+    observador?.observe(this.container, { childList: true, subtree: true });
+    barra._desligar = () => { ctrl.abort(); observador?.disconnect(); cancelAnimationFrame(quadro); };
   },
 
   aplicarEstiloNoTextoSelecionado(estiloId, barraEl = null) {

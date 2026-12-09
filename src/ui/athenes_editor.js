@@ -378,6 +378,13 @@ export class EditorView {
     this.contador = null;
     this._desligarBarraTeclado?.();
     this._desligarBarraTeclado = null;
+    const barraCtx = document.getElementById('athBarraContextualTexto');
+    if (barraCtx?._dono === this) {
+      barraCtx._desligar?.();
+      barraCtx.remove();
+      document.getElementById('athPillAcoesCursor')?.remove();
+      document.getElementById('athPillUnirBlocos')?.remove();
+    }
     this._conexaoSequencia = null;
     this.limparFluxoDeBlocos();
   }
