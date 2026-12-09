@@ -234,6 +234,9 @@ export class AtalhosDoEditor {
       const editavel = alvo?.closest?.('[contenteditable="true"]') || alvo?.querySelector?.('[contenteditable="true"]');
       const blocoEl = alvo?.closest?.('.ath-bloco-folha, [data-bloco-id]');
       if (!this.ed.container.contains(alvo) && !editavel && !blocoEl) return;
+      // Shift + botão direito: menu do próprio navegador, com as sugestões de correção ortográfica da palavra sublinhada
+      // (a página não tem acesso a essas sugestões, só o navegador)
+      if (e.shiftKey) { fechar(); return; }
       e.preventDefault();
       fechar();
       const selecao = getSelection();
@@ -257,7 +260,8 @@ export class AtalhosDoEditor {
         <hr>
         <button type="button" role="menuitem" data-cm="duplicar" ${leitura ? 'disabled' : ''}>Duplicar bloco</button>
         <button type="button" role="menuitem" data-cm="excluir" ${leitura ? 'disabled' : ''}>Excluir bloco <span>Ctrl+Shift+X</span></button>
-        <button type="button" role="menuitem" data-cm="atalhos">Ver atalhos de teclado</button>`;
+        <button type="button" role="menuitem" data-cm="atalhos">Ver atalhos de teclado</button>
+        ${editavel ? '<hr><div class="ath-at-contexto-dica" role="note">Correção ortográfica: <b>Shift</b> + botão direito na palavra</div>' : ''}`;
       document.body.appendChild(menu);
       const rect = menu.getBoundingClientRect();
       menu.style.left = `${Math.max(8, Math.min(e.clientX, innerWidth - rect.width - 8))}px`;
