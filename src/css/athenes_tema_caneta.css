@@ -455,3 +455,399 @@ hr { border: 0; border-top: var(--pen-dash); }
   box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 0 0 0 2px var(--pen-sheet), 0 0 0 3.5px var(--pen-ink), 3px 3px 0 3.5px var(--pen-ink);
 }
 .ath-bib-folder-tab { border: 1.5px solid var(--pen-ink); }
+
+/* ── Novo documento: cartões de modelo ───────────────────────────────────────
+   Os estilos base são injetados pelo JS (athenes_novo_documento_modal.js) depois desta folha,
+   por isso os seletores começam em .ath-modal para ganhar na especificidade. */
+.ath-modal-head h2 { flex: 0 1 auto; margin-right: auto; }
+.ath-modal .ath-ntpl-abas { border-bottom: var(--pen-dash); }
+.ath-modal .ath-ntpl-aba {
+  font-family: var(--pen-font);
+  font-size: 14px;
+  color: var(--pen-ink-soft);
+  border-bottom: 0;
+}
+.ath-modal .ath-ntpl-aba.on {
+  color: var(--pen-ink);
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+}
+.ath-modal .ath-ntpl-grade { gap: 14px; padding: 4px 6px 8px 4px; }
+.ath-modal .ath-ntpl-card {
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 9px;
+  box-shadow: none;
+  transition: transform .12s ease;
+}
+.ath-modal .ath-ntpl-card:nth-child(3n+1) { transform: rotate(-.6deg); }
+.ath-modal .ath-ntpl-card:nth-child(3n+2) { transform: rotate(.5deg); }
+.ath-modal .ath-ntpl-card:nth-child(3n)   { transform: rotate(-.3deg); }
+.ath-modal .ath-ntpl-card:hover { transform: rotate(0) translateY(-2px); }
+.ath-modal .ath-ntpl-card.on { background-color: var(--pen-blue-2); box-shadow: none; transform: rotate(0); }
+/* Miniatura: folhinha sobre a mesa */
+.ath-modal .ath-ntpl-mini {
+  background: #EFE8D6;
+  border: 1.2px dashed var(--pen-ink-faint);
+  border-radius: 6px;
+}
+.ath-modal .ath-ntpl-mini svg { filter: drop-shadow(1.5px 1.5px 0 rgba(38, 50, 74, .55)); }
+.ath-modal .ath-ntpl-card b {
+  font-family: var(--pen-font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pen-ink);
+  line-height: 1.2;
+}
+.ath-modal .ath-ntpl-card small { color: var(--pen-ink-soft); }
+/* Categoria como adesivo colado meio torto */
+.ath-modal .ath-ntpl-tag {
+  font: 700 11px var(--pen-font);
+  background: var(--pen-orange-2);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 4px 6px 3px 5px;
+  padding: 0 6px;
+  transform: rotate(-4deg);
+  box-shadow: 1px 1px 0 var(--pen-ink);
+}
+.ath-modal .ath-ntpl-del {
+  background: var(--pen-sheet);
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 5px;
+}
+.ath-modal .ath-ntpl-vazio {
+  border: 1.5px dashed var(--pen-ink-faint);
+  color: var(--pen-ink-soft);
+  background: var(--pen-sheet-2);
+}
+.ath-modal .ath-ntpl-modo label { color: var(--pen-ink); }
+.ath-select:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
+  background-color: #FFFFFF;
+  background-clip: padding-box;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-field);
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+/* ── Editor ──────────────────────────────────────────────────────────────── */
+/* Títulos e rótulos (muitos com estilo inline no JS): letra de mão, fora da folha */
+#athAppEditor [style*="text-transform:uppercase"]:not(.ath-folha-a4 *),
+#athAppEditor .rm-rot,
+#athAppEditor .rm-linha-cab,
+#athAppEditor .rm-contagem,
+#athAppEditor .rm-mestra-titulo,
+#athAppEditor .rm-props h3,
+#athAppEditor .rm-props h4,
+#athAppEditor .rm-bl strong,
+#athAppEditor .rm-pre small {
+  font-family: var(--pen-font) !important;
+  letter-spacing: .02em !important;
+}
+#athAppEditor .rm-card-meio-a-meio-topo strong {
+  font-size: 14px !important;
+  color: var(--pen-ink) !important;
+  padding-bottom: 3px;
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+}
+#athAppEditor .rm-props h3 {
+  font-size: 17px;
+  width: fit-content;
+  padding-bottom: 3px;
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+}
+#athAppEditor .rm-rot { color: var(--pen-ink-soft); font-size: 12.5px; }
+/* Caixa "Adicionar mestra à sequência": recorte de papel tracejado */
+#athAppEditor .rm-card-meio-a-meio-topo > div[style*="border:1px"] {
+  background: var(--pen-sheet-2) !important;
+  border: 1.5px dashed var(--pen-ink-soft) !important;
+  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
+}
+#athAppEditor .rm-card-meio-a-meio-topo > div[style*="border:1px"] > span {
+  color: var(--pen-ink) !important;
+}
+/* Página mestra selecionada pintada a marca-texto */
+#athAppEditor .rm-mestra-card.sel { background: var(--pen-marca-azul); border-color: transparent; }
+
+/* Botões de ícone da barra de ferramentas e do painel */
+#athAppEditor .rm-ic-bt,
+#athAppEditor .rm-ln,
+#athAppEditor .ath-zoom-indicador,
+#athAppEditor .ath-presenca-avatares,
+#athAppEditor .ath-redim-bt {
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
+}
+#athAppEditor .rm-ic-bt:hover,
+#athAppEditor .rm-ln:hover { background-color: var(--pen-orange-1); }
+#athAppEditor .rm-ic-bt:active,
+#athAppEditor .rm-ln:active { transform: translate(1px, 1.5px) rotate(-.4deg); }
+#athAppEditor .rm-ic-bt.rm-ic-primario,
+#athAppEditor .rm-ic-bt.on,
+#athAppEditor .rm-ln.on {
+  background-color: var(--ath-primary);
+  color: #fff;
+}
+#athAppEditor .rm-ln.rm-ln-nova {
+  border-image: none;
+  border: 1.5px dashed var(--pen-ink-soft);
+  background: transparent;
+}
+#athAppEditor .ath-zoom-indicador { font-family: var(--pen-font); font-weight: 700; }
+
+/* Selos e numeração como adesivos */
+#athAppEditor .rm-selo,
+#athAppEditor .rm-linha-num {
+  font-family: var(--pen-font);
+  font-weight: 700;
+  background: var(--pen-orange-2);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 5px 7px 4px 6px / 6px 4px 7px 5px;
+}
+#athAppEditor .rm-selo { transform: rotate(-3deg); box-shadow: 1px 1px 0 var(--pen-ink); }
+
+/* Pré-definições de largura (Largura toda, Metade...) */
+#athAppEditor .rm-pre-bar { background: var(--pen-sheet-2); border: 1px dashed var(--pen-ink-faint); }
+#athAppEditor .rm-pre.on,
+#athAppEditor .rm-pre[aria-pressed="true"] { background: var(--pen-marca-laranja); }
+
+/* Divisórias do painel de propriedades em traço de caneta */
+#athAppEditor .rm-props .rm-sec + .rm-sec,
+#athAppEditor .rm-props hr { border-top: var(--pen-dash); }
+
+/* ── Fichários, livros e capas de caderno como desenho ───────────────────────
+   Cor chapada (a escolhida pelo usuário), hachura de caneta no lugar do degradê,
+   sombra dura na lombada e contorno torto desenhado. Nada de transform ou tamanho:
+   as animações de abrir, virar e puxar da estante continuam iguais. */
+:root {
+  --pen-hachura: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .09) 0 1.4px, transparent 1.4px 6px);
+  --pen-sombra-lombada: linear-gradient(90deg, rgba(0, 0, 0, .22) 0 9px, rgba(0, 0, 0, .0) 9px);
+}
+
+/* Livros (estante) e capas de caderno (painel de documentos) */
+.ath-livro-capa,
+.ath-livro-capa-frente {
+  background:
+    var(--pen-sombra-lombada),
+    var(--pen-hachura),
+    var(--ath-livro-cor, #314F79);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  outline: 0;
+  box-shadow: none;
+}
+.ath-livro-capa-tras {
+  background: var(--pen-hachura), color-mix(in srgb, var(--ath-livro-cor, #314F79) 80%, #0F172A);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  outline: 0;
+  box-shadow: none;
+}
+.ath-livro-titulo {
+  font-family: var(--pen-font);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.ath-livro-autores { font-family: var(--pen-font); }
+.ath-livro-badge-tipo,
+.ath-livro-status-pill {
+  font-family: var(--pen-font);
+  background: var(--pen-sheet);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 4px 6px 3px 5px;
+}
+.ath-livro-status-pill[data-status="lendo"] { background: var(--pen-blue-2); color: var(--pen-ink); }
+.ath-livro-status-pill[data-status="fichado"] { background: var(--pen-orange-2); color: var(--pen-ink); }
+.ath-livro-badge-citacoes {
+  font-family: var(--pen-font);
+  background: var(--pen-orange-2);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+}
+
+/* Fichário da bibliografia */
+.ath-bib-folder-body {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .22) 0 12px, rgba(0, 0, 0, 0) 12px),
+    var(--pen-hachura),
+    var(--ath-folder-accent, #314F79);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  box-shadow: none;
+}
+.ath-bib-folder-card:hover .ath-bib-folder-body { box-shadow: none; }
+.ath-bib-folder-card--active .ath-bib-folder-body {
+  box-shadow: none;
+  outline: 2px dashed var(--pen-ink);
+  outline-offset: 4px;
+}
+.ath-bib-folder-tab {
+  background: color-mix(in srgb, var(--ath-folder-accent, #314F79) 70%, #0F172A);
+  border: 1.5px solid var(--pen-ink);
+}
+/* Etiqueta de papel colada meio torta */
+.ath-bib-folder-info {
+  background: #FFFDF6;
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-field);
+  border-radius: 4px;
+  box-shadow: none;
+  transform: rotate(-1.2deg);
+}
+.ath-bib-folder-title,
+.ath-bib-folder-name {
+  font-family: var(--pen-font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pen-ink);
+  line-height: 1.15;
+}
+.ath-bib-folder-sub,
+.ath-bib-folder-desc { font-family: var(--pen-font); font-size: 11.5px; color: var(--pen-ink-soft); }
+/* Ícone e contador como adesivos */
+.ath-bib-folder-icon-wrap,
+.ath-bib-folder-icon {
+  background: var(--pen-sheet);
+  color: var(--pen-ink);
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 6px 8px 5px 7px / 7px 5px 8px 6px;
+}
+.ath-bib-folder-count,
+.ath-bib-folder-badge {
+  font-family: var(--pen-font);
+  font-size: 12px;
+  background: var(--pen-orange-2);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+}
+.ath-bib-folder-opt-btn { color: #fff; opacity: .9; }
+/* Argola desenhada */
+.ath-bib-folder-footer::before {
+  border: 2px solid var(--pen-ink);
+  background: radial-gradient(circle, var(--pen-ink) 0 34%, var(--pen-sheet) 38% 100%);
+  box-shadow: 1.5px 1.5px 0 var(--pen-ink);
+}
+
+/* ── Livro aberto: contracapa e ficha ─────────────────────────────────────── */
+.ath-livro-3d .ath-livro-capa-verso,
+.ath-livro-3d .ath-livro-capa-interna {
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, .2) 0 8px, rgba(0, 0, 0, 0) 8px),
+    var(--pen-hachura),
+    color-mix(in srgb, var(--ath-livro-cor, #314F79) 92%, #0F172A);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  box-shadow: none;
+}
+.ath-livro-3d .ath-livro-verso-titulo { font-family: var(--pen-font); font-weight: 700; font-size: 1.15em; letter-spacing: 0; }
+.ath-livro-3d .ath-livro-verso-rotulo,
+.ath-livro-3d .ath-livro-verso-resumo-rotulo,
+.ath-livro-3d .ath-livro-verso-fonte { font-family: var(--pen-font); letter-spacing: .03em; }
+.ath-livro-3d .ath-livro-verso-resumo-rotulo,
+.ath-livro-3d .ath-livro-verso-fonte { border-top-color: rgba(255, 255, 255, .45); border-top-style: dashed; }
+
+/* Ficha: folha pautada de caderno */
+.ath-livro-3d .ath-livro-folha-interna {
+  background-color: #FFFDF6;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(83, 125, 174, .16) 25px 26px);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  box-shadow: none;
+}
+.ath-livro-3d .ath-folha-titulo {
+  font-family: var(--pen-font);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--pen-ink);
+  letter-spacing: 0;
+}
+.ath-livro-3d .ath-folha-meta,
+.ath-livro-3d .ath-folha-cores-rotulo,
+.ath-livro-3d .ath-folha-pag-ind,
+.ath-livro-3d .ath-folha-acoes ~ * span,
+.ath-livro-3d .ath-livro-folha-interna span:not([class]) { font-family: var(--pen-font); color: var(--pen-ink-soft); }
+.ath-livro-3d .ath-livro-folha-interna span:not([class]) { color: var(--pen-ink); font-weight: 700; }
+.ath-livro-3d .ath-folha-tipo-badge {
+  font-family: var(--pen-font);
+  background: var(--pen-orange-2);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+  border-radius: 4px 6px 3px 5px;
+  transform: rotate(-3deg);
+}
+/* Seletor de status (Não lido / Lendo / Fichado) */
+.ath-livro-3d .ath-folha-status-selector {
+  background: transparent;
+  border: 1.2px dashed var(--pen-ink-soft);
+  border-radius: 8px;
+}
+.ath-livro-3d .ath-status-opt { font-family: var(--pen-font); color: var(--pen-ink-soft); }
+.ath-livro-3d .ath-status-opt.on,
+.ath-livro-3d .ath-status-opt.ativo,
+.ath-livro-3d .ath-status-opt[aria-pressed="true"] { background: var(--pen-marca-laranja); color: var(--pen-ink); box-shadow: none; }
+/* Amostras de cor da capa: bolinhas contornadas a caneta */
+.ath-livro-3d .ath-folha-cor-amostra { border: 1.5px solid var(--pen-ink); box-shadow: 1px 1px 0 var(--pen-ink); }
+/* Caixas e botões da ficha */
+.ath-livro-3d .ath-folha-citation-tracker {
+  background: var(--pen-sheet);
+  border: 1.5px dashed var(--pen-ink-soft);
+  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px;
+}
+.ath-livro-3d .ath-citation-metric-num { font-family: var(--pen-font); color: var(--pen-ink); }
+.ath-livro-3d .ath-folha-grifos-badge {
+  font-family: var(--pen-font);
+  background: var(--pen-blue-2);
+  color: var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
+}
+.ath-livro-3d .ath-folha-textarea {
+  background-color: #FFFFFF;
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-field);
+  border-radius: 5px;
+  box-shadow: none;
+}
+.ath-livro-3d .ath-livro-folha-interna .ath-btn,
+.ath-livro-3d .ath-folha-pag-btn {
+  font-family: var(--pen-font);
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  color: var(--pen-ink);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.ath-livro-3d .ath-livro-folha-interna .ath-btn:hover,
+.ath-livro-3d .ath-folha-pag-btn:hover { background-color: var(--pen-orange-1); }
+.ath-livro-3d .ath-livro-folha-interna .ath-btn-primary,
+.ath-livro-3d .ath-livro-folha-interna .ath-btn-salvar-anotacao,
+.ath-livro-3d .ath-folha-pag-btn-ant {
+  background-color: var(--ath-primary);
+  color: #fff;
+}
+.ath-livro-3d .ath-livro-folha-interna .ath-btn-soft { background: var(--pen-marca-azul); }
+.ath-livro-3d .ath-folha-acoes { border-top: var(--pen-dash); }
+.ath-livro-3d .ath-folha-paginacao {
+  background: transparent;
+  border: 0;
+  border-top: var(--pen-dash);
+}
