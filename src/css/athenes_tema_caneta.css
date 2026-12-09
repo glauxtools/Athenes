@@ -2681,3 +2681,9 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 
 /* Indicador do Drive some quando está tudo funcionando */
 #athDriveStatus[hidden] { display: none !important; }
+
+/* ── Barras de rolagem (PC) ───────────────────────────────────────────────
+   Finas, sem trilho cinza por cima das bordas, e com respiro entre o painel e a barra. */
+html, html * { scrollbar-width: thin; scrollbar-color: #B6C3D4 transparent; }
+html *:hover { scrollbar-color: #8C99AE transparent; }
+.rm-col-esq, .rm-col-dir { scrollbar-gutter: stable; padding-right: 6px !important; }
