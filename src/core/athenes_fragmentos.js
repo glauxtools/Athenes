@@ -117,7 +117,7 @@ export function alturaMedidaDoBloco(bloco) {
   const m = bloco?.id ? ALTURA_MEDIDA.get(bloco.id) : null;
   return m && m.assin === assinaturaAltura(bloco) ? m.pt : null;
 }
-export const limparAlturasMedidas = () => { ALTURA_MEDIDA.clear(); ALTURA_FRAGMENTO.clear(); };
+export const limparAlturasMedidas = () => { ALTURA_MEDIDA.clear(); ALTURA_FRAGMENTO.clear(); ESCALA_TABELA.clear(); };
 /**
  * Altura REAL dos pedaços de um texto dividido entre páginas: a estimativa por caracteres de um pedaço longo errava em várias
  * linhas, e um título que cabia no fim da página ia para a seguinte. Vale só para o mesmo pedaço com o mesmo texto.
@@ -215,12 +215,39 @@ export function alturaLinhaTabelaPt(linha, bloco, larguraPt) {
 
 const ALT_TITULO = 28; const ALT_CONTINUACAO = 16; const ALT_FONTE = 22; const ALT_CONTINUA = 14;
 
-/** Altura de uma tabela/quadro (ou de um fragmento): título só no 1º, fonte só no último, cabeçalho em todos. */
-export function alturaTabelaPt(bloco, larguraPt) {
+/**
+ * Escala real das linhas de cada tabela (medida na folha do editor): a estimativa por caracteres errava a altura das linhas e
+ * um pedaço de tabela dividida passava da margem inferior. Guardada pelo bloco de origem, vale para todos os pedaços.
+ */
+const ESCALA_TABELA = new Map();
+const idTabela = (b) => b?._frag?.origemId || b?.id;
+const escalaTabela = (b) => ESCALA_TABELA.get(idTabela(b)) || 1;
+/** Partes da altura estimada: fixa (título/continua/fonte) e das linhas (cabeçalho + corpo, sem escala). */
+function partesTabelaPt(bloco, larguraPt) {
   const f = bloco._frag || {};
   const cab = bloco.com_cabecalho !== false ? alturaLinhaTabelaPt(bloco.colunas || [], bloco, larguraPt) : 0;
   const corpo = (bloco.linhas || []).reduce((t, l) => t + alturaLinhaTabelaPt(l, bloco, larguraPt), 0);
-  return (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) + cab + corpo + (f.continuaNaProxima ? ALT_CONTINUA : ALT_FONTE);
+  return { fixa: (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) + (f.continuaNaProxima ? ALT_CONTINUA : ALT_FONTE), linhas: cab + corpo };
+}
+/** O editor informa a altura real (pt) de uma tabela/pedaço; devolve true se a escala mudou o bastante para repaginar. */
+export function definirAlturaTabela(bloco, pt) {
+  const id = idTabela(bloco);
+  const est = bloco?._partesAltura;
+  if (!id || !est || !(est.linhas > 0) || !Number.isFinite(pt) || pt <= 0) return false;
+  const nova = Math.min(1.6, Math.max(0.6, (pt - est.fixa) / est.linhas));
+  const atual = escalaTabela(bloco);
+  if (Math.abs(nova - atual) * est.linhas < 2) return false;
+  if (ESCALA_TABELA.size > 200) ESCALA_TABELA.clear();
+  ESCALA_TABELA.set(id, nova);
+  return true;
+}
+
+/** Altura de uma tabela/quadro (ou de um fragmento): título só no 1º, fonte só no último, cabeçalho em todos. */
+export function alturaTabelaPt(bloco, larguraPt) {
+  const partes = partesTabelaPt(bloco, larguraPt);
+  // fica no objeto (fora do JSON salvo: só pedaços/cópias da paginação passam por aqui) para o editor comparar com a medida
+  Object.defineProperty(bloco, '_partesAltura', { value: partes, configurable: true, writable: true, enumerable: false });
+  return partes.fixa + partes.linhas * escalaTabela(bloco);
 }
 
 // ───────────────────────────── Fragmentos ─────────────────────────────
@@ -312,12 +339,13 @@ function dividirTabela(b, livrePt, ctx, topoDePagina) {
   const linhas = b.linhas || [];
   const f = b._frag || {};
   const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : ctx.larguraPt;
-  const cab = b.com_cabecalho !== false ? alturaLinhaTabelaPt(b.colunas || [], b, largura) : 0;
+  const esc = escalaTabela(b);
+  const cab = b.com_cabecalho !== false ? alturaLinhaTabelaPt(b.colunas || [], b, largura) * esc : 0;
   // folga de 10 pt: a estimativa das linhas de tabela nunca pode passar da margem inferior
   let restante = livrePt - 10 - (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) - cab - ALT_CONTINUA;
   let k = 0;
   for (const l of linhas) {
-    const h = alturaLinhaTabelaPt(l, b, largura);
+    const h = alturaLinhaTabelaPt(l, b, largura) * esc;
     if (restante - h < 0) break;
     restante -= h; k++;
   }

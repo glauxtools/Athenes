@@ -61,7 +61,7 @@ import { montarCitacao, indiceNaLista, formatarCitacaoTexto } from '../core/athe
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
-import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
+import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
 import { ModalEditorMestra } from './athenes_editor_mestra.js';
@@ -3131,6 +3131,7 @@ export class EditorView {
         const b = achar(el);
         if (!b || el.classList.contains('sel')) continue; // o selecionado tem a barra rápida no fluxo
         if (b._frag && ['paragrafo', 'citacao'].includes(b.tipo)) { if (definirAlturaFragmento(b, pt)) mudou = true; continue; } // pedaço de texto dividido: altura real
+        if (b.tipo === 'tabela' || b.tipo === 'quadro') { if (definirAlturaTabela(b, pt)) mudou = true; } // escala real das linhas (vale também para os pedaços)
         if (b._frag || !TIPOS_COM_ALTURA_MEDIDA.has(b.tipo)) continue;
         if (definirAlturaMedida(b, pt)) mudou = true;
       }
