@@ -1050,11 +1050,10 @@ hr { border: 0; border-top: var(--pen-dash); }
   0% { min-width: 178px; max-width: 178px; flex-basis: 178px; transform: translateY(-10px); }
   100% { min-width: 46px; max-width: 46px; flex-basis: 46px; transform: translateY(0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ath-bib-folder-card--saindo,
-  .ath-bib-folder-card--saindo :is(.ath-bib-folder-body, .ath-bib-folder-miolo),
-  .ath-bib-folder-card--guardando { animation: none; }
-}
+/* Como os livros e cadernos: a animação da pasta só sai se o próprio app pedir menos movimento
+   (o "remover animações" do Android não a desliga). */
+:root.ath-reduzir-movimento :is(.ath-bib-folder-card--saindo, .ath-bib-folder-card--guardando),
+:root.ath-reduzir-movimento .ath-bib-folder-card--saindo :is(.ath-bib-folder-body, .ath-bib-folder-miolo) { animation: none; }
 @media (max-width: 768px) {
   .ath-bib-pastas-faixa { gap: 5px; }
   .ath-bib-folder-card { min-width: 42px; flex: 0 0 42px; }
