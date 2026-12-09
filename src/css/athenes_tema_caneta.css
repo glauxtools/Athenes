@@ -1731,7 +1731,8 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
    athenes_teclado_celular.js põe .ath-barra-no-teclado no editor e a altura do teclado em --ath-teclado. */
 .ath-teclado-ok { display: none !important; }
 @media (max-width: 640px) {
-  .ath-barra-no-teclado #rmBarraBlocos > .ath-barra-rolagem {
+  /* no celular a faixa de inserir blocos mora sempre no rodapé; com o teclado aberto, sobe junto com ele */
+  #athAppEditor #rmBarraBlocos > .ath-barra-rolagem {
     position: fixed;
     left: 0;
     right: 0;
@@ -1747,7 +1748,11 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
     border-top: 1.5px solid var(--pen-ink);
     box-shadow: 0 -3px 0 rgba(38, 50, 74, .10);
   }
-  .ath-barra-no-teclado #rmBarraBlocos > .ath-barra-rolagem .rm-ic-bt { width: 40px; height: 40px; }
+  #athAppEditor #rmBarraBlocos > .ath-barra-rolagem .rm-ic-bt { width: 40px; height: 40px; }
+  /* contador e zoom ficam logo acima da faixa; a página ganha espaço no fim */
+  #athAppEditor .ath-zoom-flutuante, #athAppEditor .ath-contador-flutuante { bottom: 72px; }
+  #athAppEditor .ath-contador-painel { bottom: 118px; }
+  #athAppEditor #rmPrevPalco { scroll-padding-bottom: 84px; padding-bottom: 76px; }
   .ath-barra-no-teclado .ath-teclado-ok {
     display: inline-grid !important;
     place-items: center;
@@ -1762,7 +1767,6 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
   .ath-barra-no-teclado .ath-teclado-ok svg { stroke-width: 2.6; }
   /* enquanto se escreve, a página fica livre: sem contador e zoom por cima, e o texto não some atrás da faixa */
   .ath-barra-no-teclado :is(.ath-zoom-flutuante, .ath-contador-flutuante, .ath-contador-painel) { display: none !important; }
-  .ath-barra-no-teclado #rmPrevPalco { scroll-padding-bottom: 84px; padding-bottom: 76px; }
 }
 /* menus de Figura / Tabela da faixa de inserir blocos */
 html body .rm-menu-bloco {
@@ -1776,3 +1780,196 @@ html body .rm-menu-bloco {
 html body .rm-menu-bloco .rm-menu-item:hover { background: var(--pen-orange-1); }
 html body .rm-menu-bloco .rm-menu-texto strong { font-family: var(--pen-font); color: var(--pen-ink); }
 html body .rm-menu-bloco .rm-menu-icone { color: var(--pen-ink); }
+
+/* ── Pílula de ações no cursor (Citar / Dividir) e barra de seleção no estilo caneta ───────────────────── */
+html body .ath-pill-cursor-acoes,
+html body .ath-barra-contextual {
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 12px;
+  box-shadow: 2px 3px 0 rgba(38, 50, 74, .16);
+}
+html body .ath-pill-cursor-acoes:hover { box-shadow: 2px 3px 0 rgba(38, 50, 74, .22); }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo {
+  background: var(--pen-blue-1);
+  border: 1.5px solid var(--pen-ink);
+  color: var(--pen-ink);
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover { background: var(--pen-orange-1); }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt { color: var(--pen-ink); font-family: var(--pen-font); font-size: 12.5px; }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt:hover { background: var(--pen-orange-1); }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-drag-handle { color: var(--pen-ink-faint); }
+html body .ath-barra-contextual .ath-ctx-dropdown-btn { font-family: var(--pen-font); color: var(--pen-ink); background: var(--pen-orange-1); border: 1.5px solid var(--pen-ink); }
+html body .ath-barra-contextual .ath-ctx-dropdown-menu { background: var(--pen-sheet); border: 1.5px solid transparent; border-image: var(--pen-frame-panel); box-shadow: 3px 4px 0 rgba(38, 50, 74, .18); }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { background: var(--pen-ink-faint); }
+
+/* Citar / Dividir na faixa acima do teclado (só aparecem enquanto se escreve no celular) */
+.ath-teclado-acao, .ath-teclado-sep { display: none !important; }
+@media (max-width: 640px) {
+  .ath-barra-no-teclado .ath-teclado-acao { display: inline-grid !important; place-items: center; background-color: var(--pen-orange-1) !important; }
+  .ath-barra-no-teclado .ath-teclado-sep { display: block !important; flex: 0 0 1.5px; align-self: stretch; margin: 4px 2px; background: var(--pen-ink-faint); }
+  /* a pílula flutuante sai da frente: as ações dela estão na faixa */
+  body:has(.ath-barra-no-teclado) #athPillAcoesCursor { display: none !important; }
+}
+
+/* ── Exibição (réguas, grade, ordem e encaixe): soltos no computador, num menu no celular ──────────────── */
+.ath-grupo-exibir, .ath-grupo-exibir-lista { display: contents; }
+.ath-exibir-toggle, .ath-menus-celular-bt { display: none !important; }
+@media (max-width: 640px) {
+  #rmBarraBlocos > .ath-grupo-exibir { display: block; position: relative; order: 6; }
+  .ath-exibir-toggle { display: inline-grid !important; place-items: center; }
+  .ath-grupo-exibir.aberto .ath-exibir-toggle { background-color: var(--pen-orange-2) !important; }
+  .ath-grupo-exibir-lista { display: none; }
+  .ath-grupo-exibir.aberto .ath-grupo-exibir-lista {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 70;
+    min-width: 230px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--pen-sheet);
+    background-clip: padding-box;
+    border: 1.5px solid transparent;
+    border-image: var(--pen-frame-panel);
+    box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  }
+  .ath-grupo-exibir-lista > .rm-ic-bt:not([hidden]) {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100% !important;
+    height: 40px !important;
+    padding: 0 10px !important;
+    font: 700 14px/1 var(--pen-font);
+    color: var(--pen-ink);
+  }
+  .ath-grupo-exibir-lista > .rm-ic-bt > svg { flex: none; }
+  .ath-grupo-exibir-lista > .rm-ic-bt::after {
+    content: attr(data-rotulo);
+    position: static !important;
+    display: block !important;
+    transform: none !important;
+    opacity: 1 !important;
+    background: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: inherit !important;
+    font: inherit !important;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .ath-grupo-exibir-lista > .rm-ic-bt::before {
+    content: 'desligado';
+    order: 2;
+    margin-left: auto;
+    font: 400 11.5px/1 'Nunito', system-ui, sans-serif;
+    color: var(--pen-ink-faint);
+  }
+  .ath-grupo-exibir-lista > .rm-ic-bt[aria-pressed="true"]::before { content: 'ligado'; color: var(--pen-ink); font-weight: 700; }
+
+  /* Topo: logo · Zotero · Exportar · ⋯ (o ⋯ abre os menus do documento com nome) */
+  .ath-menus-celular-bt { display: inline-grid !important; place-items: center; order: 10; width: 36px; min-width: 36px; padding: 0 !important; }
+  .ath-menus-celular-bt[aria-expanded="true"] { background-color: var(--pen-orange-2) !important; }
+  .ath-topo-shell { position: relative; }
+  .ath-topo-shell .rm-prev-menus-topo { display: none !important; }
+  .ath-topo-shell .rm-prev-menus-topo.aberto {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    position: fixed;
+    top: 54px;
+    right: 8px;
+    z-index: 1060;
+    width: min(270px, calc(100vw - 16px));
+    padding: 8px;
+    background: var(--pen-sheet);
+    background-clip: padding-box;
+    border: 1.5px solid transparent;
+    border-image: var(--pen-frame-panel);
+    box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  }
+  .rm-prev-menus-topo.aberto > .rm-menu-topo-item { position: static; display: block; }
+  .rm-prev-menus-topo.aberto .rm-btn-menu-topo {
+    width: 100%;
+    height: 42px;
+    justify-content: flex-start !important;
+    gap: 10px;
+    padding: 0 12px !important;
+  }
+  .rm-prev-menus-topo.aberto .rm-btn-menu-topo > span { display: inline !important; font: 700 14px/1 var(--pen-font); }
+  .rm-prev-menus-topo.aberto #athBtnMenuConfig::after { content: 'Configurações'; font: 700 14px/1 var(--pen-font); }
+  .rm-prev-menus-topo.aberto .rm-btn-menu-topo .rm-seta-dropdown-icone { display: none !important; }
+  /* o popover de cada menu abre do tamanho da tela, logo abaixo do topo, por cima da lista */
+  .rm-prev-menus-topo.aberto .rm-topo-popover:not([hidden]) {
+    position: fixed !important;
+    top: 54px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 70px);
+    overflow: auto;
+    z-index: 1070;
+  }
+  .rm-prev-menus-topo.aberto:has(.rm-topo-popover:not([hidden])) { visibility: hidden; }
+  .rm-prev-menus-topo.aberto .rm-topo-popover:not([hidden]) { visibility: visible; }
+}
+@media (max-width: 640px) {
+  .ath-grupo-exibir-lista > .rm-ic-bt:is([aria-pressed="true"], .on) { background-color: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }
+  .ath-grupo-exibir-lista > .rm-ic-bt:is([aria-pressed="true"], .on) > svg { color: var(--pen-ink); stroke: currentColor; }
+}
+
+/* ── Popovers do topo do editor (Arquivo, Estilos, Estrutura, Configurações) no estilo caneta ───────────── */
+html body .rm-topo-popover {
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 10px;
+  box-shadow: 3px 4px 0 rgba(38, 50, 74, .18);
+  color: var(--pen-ink);
+}
+html body .rm-topo-popover .rm-popover-topo-head { border-bottom: var(--pen-dash); }
+html body .rm-topo-popover .rm-popover-topo-head strong { font: 700 16px/1.1 var(--pen-font); color: var(--pen-ink); letter-spacing: 0; text-transform: none; }
+html body .rm-topo-popover .rm-contagem { color: var(--pen-ink-soft); }
+html body .rm-estilo-item {
+  background: #fff !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--pen-ink);
+}
+html body .rm-estilo-item:hover { background-color: var(--pen-orange-1) !important; }
+html body .rm-estilo-item.on { background-color: var(--pen-blue-2) !important; }
+html body .rm-estilo-item .rm-estilo-nome strong { font: 700 14px/1.2 var(--pen-font); color: var(--pen-ink); }
+html body .rm-estilo-item .rm-estilo-nome small { color: var(--pen-ink-soft) !important; }
+html body .rm-estilo-amostra { background: var(--pen-sheet-2) !important; border: 1.5px solid var(--pen-ink); border-radius: 9px; font-family: var(--pen-font); }
+html body .rm-estilo-item.on .rm-estilo-amostra { background: #fff !important; }
+html body .rm-estilo-item .rm-ic[data-acao="editar-estilo"] {
+  background: var(--pen-sheet) !important;
+  background-clip: padding-box !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-btn) !important;
+  border-radius: 0 !important;
+  color: var(--pen-ink) !important;
+  font: 700 12.5px/1 var(--pen-font) !important;
+}
+html body .rm-estilo-item .rm-ic[data-acao="editar-estilo"]:hover { background-color: var(--pen-orange-1) !important; }
+html body .rm-estilo-item .rm-ic[data-acao="excluir-estilo"] { color: #B5532A !important; }
+html body .rm-estilo-tag { background: var(--pen-orange-2); color: var(--pen-ink); font-family: var(--pen-font); }
+html body .rm-estilo-previa { border: var(--pen-dash) !important; border-radius: 8px !important; background: #fff !important; }
+@media (max-width: 640px) {
+  /* a prévia não pode ocupar meia tela; e o popover fica acima das alças das colunas laterais */
+  html body .rm-estilo-previa { max-height: 56px !important; font-size: 15px !important; }
+  .rm-prev-menus-topo.aberto .rm-topo-popover:not([hidden]) { z-index: 1300 !important; }
+  .ath-topo-shell:has(.rm-topo-popover:not([hidden])) { z-index: 1300; }
+}

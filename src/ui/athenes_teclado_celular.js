@@ -41,6 +41,14 @@ export function ligarBarraDoTeclado(root) {
   // tocar na faixa não tira o foco do texto (o teclado continua aberto); arrastar para rolar continua funcionando
   const naoRoubarFoco = (e) => { if (ativo && e.target.closest('button')) e.preventDefault(); };
   const concluir = (e) => {
+    // Citar / Dividir: as mesmas ações da pílula que flutua sobre o cursor (no celular ela some e vem para cá)
+    const acao = e.target.closest('.ath-teclado-acao');
+    if (acao) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.querySelector(acao.dataset.pill)?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      return;
+    }
     if (!e.target.closest('.ath-teclado-ok')) return;
     e.preventDefault();
     e.stopPropagation();

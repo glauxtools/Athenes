@@ -589,6 +589,7 @@ export class EditorView {
         <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" id="athBtnExportarModal">
           ${svgIcone('exportar', 14)} <span>Exportar</span>
         </button>
+        <button type="button" class="rm-btn-menu-topo ath-menus-celular-bt" id="athBtnMenusCelular" aria-haspopup="true" aria-expanded="false" aria-label="Menus do documento" title="Arquivo, página, estilos, estrutura e configurações">${svgIcone('mais_opcoes', 16)}</button>
         <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnGuiaAtalhos" title="Ver atalhos de teclado (Ctrl+/)" aria-label="Ver atalhos de teclado">?</button>
       </div>
     `;
@@ -633,6 +634,9 @@ export class EditorView {
             <!-- Botões de Inserção de Blocos: faixa única com rolagem horizontal (arrastar), sem barra visível -->
             <div class="ath-barra-rolagem" id="athBarraRolagem">
             <button type="button" class="rm-ic-bt ath-teclado-ok" title="Concluir (fecha o teclado)" aria-label="Concluir edição">${svgIcone('check', 16)}</button>
+            <button type="button" class="rm-ic-bt ath-teclado-acao" data-pill="#athBtnPillCitar" title="Citar obra do Zotero" aria-label="Citar obra do Zotero"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="none" aria-hidden="true"><path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 01-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179zm10 0C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 01-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179z"/></svg></button>
+            <button type="button" class="rm-ic-bt ath-teclado-acao" data-pill="#athBtnPillDividir" title="Dividir o bloco no cursor" aria-label="Dividir o bloco no cursor">${svgIcone('tesoura', 16)}</button>
+            <span class="ath-teclado-sep" aria-hidden="true"></span>
             <button type="button" class="rm-ic-bt" id="rmAddTitulo" data-tip="Título" title="Inserir Título">${svgIcone('titulo', 16)}</button>
             <button type="button" class="rm-ic-bt" id="rmAddTexto" data-tip="Texto" title="Inserir Parágrafo">${svgIcone('paragrafo', 16)}</button>
             <div class="rm-grupo-bt" data-grupo="figura">
@@ -673,20 +677,26 @@ export class EditorView {
               </div>
             </div>
 
-            <button type="button" class="rm-ic-bt ${reguasVisiveis() ? 'on' : ''}" id="rmRegua" aria-pressed="${reguasVisiveis()}" title="Mostrar ou ocultar as réguas (milímetros, com as margens da página)">
+            <!-- Exibição (réguas, grade, fluxo, encaixe): no computador ficam soltos na barra; no celular, num menu -->
+            <div class="ath-grupo-exibir" id="athGrupoExibir">
+            <button type="button" class="rm-ic-bt ath-exibir-toggle" id="athBtnExibir" aria-haspopup="true" aria-expanded="false" aria-label="Opções de exibição" title="Exibir: réguas, grade, ordem e encaixe dos blocos">${svgIcone('olho', 17)}</button>
+            <div class="ath-grupo-exibir-lista" role="group" aria-label="Opções de exibição">
+            <button type="button" class="rm-ic-bt ${reguasVisiveis() ? 'on' : ''}" id="rmRegua" data-rotulo="Réguas" aria-pressed="${reguasVisiveis()}" title="Mostrar ou ocultar as réguas (milímetros, com as margens da página)">
               ${svgIcone('reguas', 18)}
             </button>
 
             <!-- Botão de Grade à Direita -->
-            <button type="button" class="rm-ic-bt rm-ic-guia ${this.guiasVisiveis ? 'on' : ''}" id="rmGuia" aria-pressed="${this.guiasVisiveis}" title="Alternar visualização da grade de 12 colunas">
+            <button type="button" class="rm-ic-bt rm-ic-guia ${this.guiasVisiveis ? 'on' : ''}" id="rmGuia" data-rotulo="Grade de 12 colunas" aria-pressed="${this.guiasVisiveis}" title="Alternar visualização da grade de 12 colunas">
               ${svgIcone('guia_grade', 18)}
             </button>
-            <button type="button" class="rm-ic-bt" id="rmFluxoBlocos" aria-pressed="${this.fluxoVisivel}" aria-label="Fluxo dos blocos" title="Mostrar ou ocultar a ordem dos blocos" ${modoSomenteLeitura(this.modoTrabalho) ? 'hidden' : ''}>
+            <button type="button" class="rm-ic-bt" id="rmFluxoBlocos" data-rotulo="Ordem dos blocos" aria-pressed="${this.fluxoVisivel}" aria-label="Fluxo dos blocos" title="Mostrar ou ocultar a ordem dos blocos" ${modoSomenteLeitura(this.modoTrabalho) ? 'hidden' : ''}>
               ${svgIcone('fluxograma', 16)}
             </button>
-            <button type="button" class="rm-ic-bt" id="rmEncaixeColunas" aria-pressed="${this.doc.fluxo_colunas === true}" aria-label="Encaixe de blocos em colunas" title="Encaixe de blocos em colunas com alturas independentes" ${modoSomenteLeitura(this.modoTrabalho) ? 'hidden' : ''}>
+            <button type="button" class="rm-ic-bt" id="rmEncaixeColunas" data-rotulo="Encaixe em colunas" aria-pressed="${this.doc.fluxo_colunas === true}" aria-label="Encaixe de blocos em colunas" title="Encaixe de blocos em colunas com alturas independentes" ${modoSomenteLeitura(this.modoTrabalho) ? 'hidden' : ''}>
               ${svgIcone('fluxo_colunas', 16)}
             </button>
+            </div>
+            </div>
           </div>
 
           <div class="ath-sequencia-direta" id="athSequenciaDireta" hidden>
@@ -742,6 +752,7 @@ export class EditorView {
     this.contador.montar(root);
     this._desligarBarraTeclado?.();
     this._desligarBarraTeclado = ligarBarraDoTeclado(root);
+    this.ligarMenusCelular(root);
     this._reguasDoc?.destruir?.();
     this._reguasDoc = ligarReguasDoDocumento(root.querySelector('#athPalcoReguas'), palcoNovo);
     root.querySelector('#rmRegua')?.addEventListener('click', (e) => {
@@ -1373,6 +1384,31 @@ export class EditorView {
     faixa.addEventListener('click', ev => {
       if (moveu) { ev.stopPropagation(); ev.preventDefault(); moveu = false; }
     }, true);
+  }
+
+  /** Celular: "⋯" do topo agrupa os menus do documento e o olho da barra agrupa as opções de exibição. */
+  ligarMenusCelular(root) {
+    const menus = root.querySelector('#rmPrevMenusTopo');
+    const btMenus = root.querySelector('#athBtnMenusCelular');
+    const grupo = root.querySelector('#athGrupoExibir');
+    const btExibir = root.querySelector('#athBtnExibir');
+    const abrir = (alvo, botao, sim) => { alvo?.classList.toggle('aberto', sim); botao?.setAttribute('aria-expanded', String(sim)); };
+    btMenus?.addEventListener('click', (e) => { e.stopPropagation(); abrir(menus, btMenus, !menus.classList.contains('aberto')); abrir(grupo, btExibir, false); });
+    btExibir?.addEventListener('click', (e) => { e.stopPropagation(); abrir(grupo, btExibir, !grupo.classList.contains('aberto')); abrir(menus, btMenus, false); });
+    // Configuração de Página abre um modal: a lista sai da frente
+    root.querySelector('#athBtnMenuCabRod')?.addEventListener('click', () => abrir(menus, btMenus, false));
+    this._fecharMenusCelular = (e) => {
+      const aqui = this.container;
+      if (!aqui) return;
+      const m = aqui.querySelector('#rmPrevMenusTopo.aberto');
+      if (m && !m.contains(e.target) && !e.target.closest?.('#athBtnMenusCelular, .ath-modal-backdrop')) abrir(m, aqui.querySelector('#athBtnMenusCelular'), false);
+      const g = aqui.querySelector('#athGrupoExibir.aberto');
+      if (g && !g.contains(e.target)) abrir(g, aqui.querySelector('#athBtnExibir'), false);
+    };
+    if (!this._menusCelularRegistrados) {
+      this._menusCelularRegistrados = true;
+      document.addEventListener('click', (e) => this._fecharMenusCelular?.(e));
+    }
   }
 
   ligarMenusDeBlocos(root, adicionar) {
