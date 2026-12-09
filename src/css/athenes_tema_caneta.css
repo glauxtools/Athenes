@@ -2684,6 +2684,20 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 
 /* ── Barras de rolagem (PC) ───────────────────────────────────────────────
    Finas, sem trilho cinza por cima das bordas, e com respiro entre o painel e a barra. */
-html, html * { scrollbar-width: thin; scrollbar-color: #B6C3D4 transparent; }
-html *:hover { scrollbar-color: #8C99AE transparent; }
+/* Chrome/Edge/Safari: barra "flutuando" dentro da moldura, com folga da borda e longe dos cantos arredondados.
+   (scrollbar-width/color desligariam estes estilos no Chrome, por isso voltam a auto aqui.) */
+@supports selector(::-webkit-scrollbar) {
+  html, html * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+  ::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; margin: 16px; }
+  ::-webkit-scrollbar-thumb { background: #B6C3D4; background-clip: padding-box; border: 4px solid transparent; border-radius: 10px; min-height: 40px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: #8C99AE; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  /* faixas que rolam sem barra continuam sem barra */
+  :is(.ath-barra-rolagem, #athEstudioBarraFlutuante, .ath-dash-topbar, [style*="scrollbar-width: none"])::-webkit-scrollbar { display: none; }
+}
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  html, html * { scrollbar-width: thin; scrollbar-color: #B6C3D4 transparent; }
+}
 .rm-col-esq, .rm-col-dir { scrollbar-gutter: stable; padding-right: 6px !important; }
