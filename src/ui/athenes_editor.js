@@ -61,7 +61,7 @@ import { montarCitacao, indiceNaLista, formatarCitacaoTexto } from '../core/athe
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
-import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, TIPOS_COM_ALTURA_MEDIDA } from '../core/athenes_fragmentos.js';
+import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
 import { ModalEditorMestra } from './athenes_editor_mestra.js';
@@ -3040,6 +3040,31 @@ export class EditorView {
     return linhas;
   }
 
+  /** Nº de caracteres da última linha desenhada, se ela for bem mais curta que as outras (senão 0). Ignora hífens condicionais. */
+  caracteresDaLinhaCurtaFinal(el) {
+    const linhas = [];
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const r = document.createRange();
+    let n;
+    while ((n = w.nextNode())) {
+      for (let i = 0; i < n.data.length; i++) {
+        const c = n.data[i];
+        if (c === '\u00AD' || c === '\n') continue;
+        r.setStart(n, i); r.setEnd(n, i + 1);
+        const q = r.getClientRects()[0];
+        if (!q || q.height <= 0) continue;
+        const ult = linhas[linhas.length - 1];
+        if (ult && Math.abs(q.top - ult.top) < q.height * 0.6) ult.n++;
+        else linhas.push({ top: q.top, n: 1 });
+      }
+    }
+    if (linhas.length < 3) return 0;
+    const meio = linhas.slice(1, -1).map(l => l.n);
+    const media = meio.reduce((a, x) => a + x, 0) / meio.length;
+    const ultima = linhas[linhas.length - 1].n;
+    return ultima < media * 0.6 ? ultima : 0;
+  }
+
   agendarCalibracao() {
     clearTimeout(this._tCalib);
     this._tCalib = setTimeout(async () => {
@@ -3125,7 +3150,16 @@ export class EditorView {
       let delta = 0;
       if (transbordo > 1) delta = -Math.ceil(transbordo / lh);
       else if (sobra > lh * 2.05) delta = Math.max(1, Math.floor(sobra / lh) - 1); // cabem 2 linhas ou mais: o parágrafo seguinte deve começar aqui (não deixar a página com sobra)
-      if (!delta) return;
+      if (!delta) {
+        // a página não sobra nem transborda, mas a última linha antes da quebra está quase vazia ("ção"): o corte passou do fim da
+        // linha. Recua o corte desses caracteres (eles vão para a página seguinte), como o Word, que quebra numa linha cheia.
+        const curta = this.caracteresDaLinhaCurtaFinal(el);
+        if (curta && !/<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''))) {
+          const origem = origemDoFragmento(b);
+          if (origem) { recuarCorteTexto(origem.id, b._frag.indice, curta, textoPlano(origem.texto).length); mudou = true; }
+        }
+        return;
+      }
       const id = b._frag.origemId;
       const atual = calibracaoDoTexto(id);
       definirCalibracaoTexto(id, atual * n / Math.max(2, n + delta));

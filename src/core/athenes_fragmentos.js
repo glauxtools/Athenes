@@ -118,6 +118,20 @@ export function alturaMedidaDoBloco(bloco) {
   return m && m.assin === assinaturaAltura(bloco) ? m.pt : null;
 }
 export const limparAlturasMedidas = () => ALTURA_MEDIDA.clear();
+/**
+ * Correção do ponto de corte medida na tela: a estimativa por caracteres às vezes passava um pouco do fim da linha e a página
+ * terminava com uma linha quase vazia ("ção"). O editor mede a última linha e recua o corte desse número de caracteres.
+ * Chave: bloco de origem + índice do pedaço; vale enquanto o tamanho do texto não muda.
+ */
+const AJUSTE_CORTE = new Map();
+export function recuarCorteTexto(origemId, indice, chars, totalPlano) {
+  const k = `${origemId}#${indice}`;
+  const a = AJUSTE_CORTE.get(k);
+  const base = a && a.total === totalPlano ? a.chars : 0;
+  AJUSTE_CORTE.set(k, { chars: Math.max(0, Math.min(600, base + chars)), total: totalPlano });
+}
+const recuoDoCorte = (origemId, indice, totalPlano) => { const a = AJUSTE_CORTE.get(`${origemId}#${indice}`); return a && a.total === totalPlano ? a.chars : 0; };
+export const limparAjustesDeCorte = () => AJUSTE_CORTE.clear();
 const POR_LINHA_USADO = new Map(); // caracteres por linha usados na última paginação de cada bloco (base da medição)
 export const porLinhaUsadoNoTexto = (id) => POR_LINHA_USADO.get(id) || 0;
 
@@ -226,7 +240,7 @@ export function podeDividir(b, fluxoColunas = false) {
   return false;
 }
 
-function dividirTexto(b, livrePt, ctx, topoDePagina) {
+function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
   const P = parametrosTextoPt(b, ctx);
   if (!P) return null;
   const plano = textoPlano(b.texto);
@@ -254,6 +268,7 @@ function dividirTexto(b, livrePt, ctx, topoDePagina) {
   if (!achou || linhas < 2) return null;
   if (total - linhas < 2) { corte = Math.max(0, corte - (2 - (total - linhas)) * P.porLinha); }
   corte = Math.min(plano.length - 1, corte);
+  if (recuo > 0) corte = Math.max(P.porLinha * 2, corte - recuo); // a tela mostrou que o corte passava do fim da linha
   const espaco = plano.lastIndexOf(' ', corte);
   if (espaco > Math.max(ini, corte - P.porLinha * 0.5)) corte = espaco + 1; // quebra em palavra inteira; o espaço fica na 1ª parte
   const [a, resto, fecha, abre] = dividirHtmlNoTexto(b.texto, corte);
@@ -299,7 +314,8 @@ export function dividirParaPagina(b, livrePt, ctx, topoDePagina = false) {
 
   let primeiro; let resto;
   if (b.tipo === 'paragrafo' || b.tipo === 'citacao') {
-    const d = dividirTexto(b, livrePt, ctx, topoDePagina);
+    const posB = Math.max(0, irmaos.indexOf(b));
+    const d = dividirTexto(b, livrePt, ctx, topoDePagina, recuoDoCorte(origem.id, posB, textoPlano(origem.texto).length));
     if (!d) return null;
     // o pedaço seguinte começa no meio de um parágrafo (sem recuo), mas os parágrafos internos que vêm depois (Enter) mantêm o recuo do estilo
     const estB = ctx.estilos[b.estiloId] || ctx.estilos.corpo || {};

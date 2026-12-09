@@ -1135,6 +1135,8 @@ html, body, button, input, select, textarea, option, summary, label, table,
 /* texto que continua da página anterior: só o parágrafo cortado começa sem recuo; os seguintes mantêm o do estilo */
 .ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
 .ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
+/* texto justificado que continua na página seguinte: a última linha (a da quebra) também sai justificada */
+.ath-frag-justifica-fim:not(:has(> div, > p)), .ath-frag-justifica-fim > :is(div, p):last-child { text-align-last: justify; }
 .ath-formula-corpo, .rm-var code, .rm-hex { font-family: var(--glx-font, 'Nunito', sans-serif); }
 
 /* Botões e selects do padrão Glaux (glx-btn / glx-select) ausentes no Athenes */
