@@ -1,8 +1,26 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Athenes — Tema "Caneta": traço fino de caneta, papel creme e cores pastel.
-   Camada carregada por último: só sobrepõe a interface (painéis, botões, campos, abas, modais).
-   Não toca no conteúdo da folha (.ath-folha-a4), nos cadernos, na estante, nos fichários
-   nem nas animações de livro e caderno. Para desligar o tema, remova o <link> do index.html. */
+/* Athenes — Tema "Caneta": interface com cara de desenho feito à mão.
+   - Contornos tortinhos de caneta (border-image com SVGs em src/assets/tema_caneta/,
+     gerados por tools/gerar_tema_caneta.py), com repasse mais grosso embaixo e à direita.
+   - Letra manuscrita (Kalam) em títulos, abas, botões e pastas; texto corrido continua em Nunito.
+   - Itens ativos pintados como marca-texto; papel creme pontilhado; só azul, laranja e neutros.
+   Camada carregada por último. Não toca no conteúdo da folha (.ath-folha-a4), nos cadernos,
+   na estante, nos fichários nem nas animações de livro e caderno. Para desligar, remova o <link>. */
+
+@font-face {
+  font-family: 'Kalam';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../assets/fonts/kalam-400-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Kalam';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(../assets/fonts/kalam-700-latin.woff2) format('woff2');
+}
 
 :root {
   /* Tinta e papel */
@@ -10,31 +28,29 @@
   --pen-ink-soft: #4A5672;
   --pen-ink-faint: #8A93A8;
   --pen-paper: #FBF7EE;
-  --pen-paper-dot: #E7DFCC;
+  --pen-paper-dot: #E4DBC6;
   --pen-sheet: #FFFDF8;
   --pen-sheet-2: #F6F1E4;
+  --pen-kraft: #E2DACA;       /* lateral: papel kraft neutro */
+  --pen-kraft-hover: #EDE6D8;
 
-  /* Marca-texto: só azuis e laranjas */
-  --pen-blue-1: #E6EFFA;   /* azul bem claro */
-  --pen-blue-2: #CFE0F5;   /* azul claro */
-  --pen-blue-3: #9FC0E8;   /* azul médio */
-  --pen-orange-1: #FFEBD9; /* laranja bem claro */
-  --pen-orange-2: #FFD3AD; /* laranja claro */
-  --pen-orange-3: #F5A15F; /* laranja médio */
+  /* Só azuis e laranjas */
+  --pen-blue-1: #E6EFFA;
+  --pen-blue-2: #CFE0F5;
+  --pen-orange-1: #FFEBD9;
+  --pen-orange-2: #FFD3AD;
+  --pen-orange-3: #F5A15F;
 
-  /* Traço */
-  --pen-w: 1.5px;
-  --pen-line: var(--pen-w) solid var(--pen-ink);
-  --pen-dash: var(--pen-w) dashed var(--pen-ink-faint);
+  /* Letra de mão */
+  --pen-font: 'Kalam', 'Nunito', system-ui, sans-serif;
 
-  /* Cantos levemente irregulares, como desenhados à mão */
-  --pen-rad: 16px 19px 15px 18px / 18px 15px 19px 16px;
-  --pen-rad-md: 11px 13px 10px 12px / 12px 10px 13px 11px;
-  --pen-rad-sm: 8px 10px 7px 9px / 9px 7px 10px 8px;
-
-  /* Sombra de recorte (sem desfoque) */
-  --pen-shadow: 2px 2px 0 var(--pen-ink);
-  --pen-shadow-sm: 1.5px 1.5px 0 var(--pen-ink);
+  /* Molduras desenhadas (fatia / largura do desenho). A borda real tem 1.5px só para o layout. */
+  --pen-frame-panel: url(../assets/tema_caneta/moldura_painel.svg) 30 / 15px stretch;
+  --pen-frame-btn: url(../assets/tema_caneta/moldura_botao.svg) 20 / 10px stretch;
+  --pen-frame-field: url(../assets/tema_caneta/moldura_campo.svg) 20 / 10px stretch;
+  --pen-marca-azul: url(../assets/tema_caneta/marca_azul.svg) center / 100% 100% no-repeat;
+  --pen-marca-laranja: url(../assets/tema_caneta/marca_laranja.svg) center / 100% 100% no-repeat;
+  --pen-dash: 1.5px dashed var(--pen-ink-faint);
 
   /* Tokens existentes reaproveitados pelo CSS antigo */
   --ath-bg: var(--pen-paper);
@@ -50,16 +66,11 @@
   --ath-text-secondary: var(--pen-ink-soft);
   --ath-muted: #6E7790;
   --ath-primary-soft: var(--pen-blue-2);
-  --ath-primary-line: var(--pen-ink);
-  --ath-radius-sm: 8px;
-  --ath-radius: 14px;
-  --ath-radius-lg: 18px;
   --ath-shadow-sm: none;
-  --ath-shadow: var(--pen-shadow-sm);
-  --ath-shadow-lg: 3px 3px 0 var(--pen-ink);
+  --ath-shadow: none;
+  --ath-shadow-lg: none;
   --glx-text: var(--pen-ink);
   --glx-field: #FFFFFF;
-  --glx-line: var(--pen-ink);
 }
 
 /* ── Papel pontilhado de fundo ───────────────────────────────────────────── */
@@ -70,7 +81,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   color: var(--pen-ink);
 }
 
-/* ── Painéis e cartões de interface ──────────────────────────────────────── */
+/* ── Painéis: folha com contorno desenhado ───────────────────────────────── */
 .ath-dash-topbar,
 .ath-dash-layout,
 .ath-dash-pasta-banner,
@@ -83,42 +94,66 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-barra-blocos,
 .rm-props,
 .rm-prev {
-  background: var(--pen-sheet);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad);
-  box-shadow: var(--pen-shadow);
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-panel);
+  border-radius: 10px;
+  box-shadow: none;
 }
 
-.ath-dash-layout { background: var(--pen-sheet-2); }
-.ath-dash-sidebar {
-  background: var(--pen-sheet-2);
-  border-right: var(--pen-dash);
-}
-.ath-dash-sidebar-acoes { border-top: var(--pen-dash); }
-.ath-dash-sidebar-head { border-bottom: var(--pen-dash); }
+.ath-dash-layout { background-color: var(--pen-sheet-2); overflow: hidden; }
+.ath-dash-pasta-banner { background-color: var(--pen-orange-2); }
+.rm-prev { background-color: #EFE8D6; }
 
-/* Faixa de cor no topo dos painéis principais, como fita adesiva */
-.ath-dash-pasta-banner,
-.ath-login-card,
-.ath-modal-head {
-  position: relative;
+/* Topo do editor: faixa de papel com uma linha desenhada embaixo */
+.ath-topo-shell {
+  background: var(--pen-sheet) url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 6px no-repeat;
+  border-bottom: 0;
+  box-shadow: none;
 }
-.ath-dash-pasta-banner { background: var(--pen-orange-2); }
+
+/* Modais */
 .ath-modal-head {
   background: var(--pen-blue-2);
-  border-bottom: var(--pen-line);
+  border-bottom: 1.5px solid var(--pen-ink);
 }
 .ath-modal-foot { border-top: var(--pen-dash); background: var(--pen-sheet-2); }
 .ath-modal-backdrop { background: rgba(38, 50, 74, 0.35); }
 
-/* Palco do editor: mesa de papel atrás da folha (a folha em si não muda) */
-.rm-prev { background: #EFE8D6; }
-
-/* Topo do editor */
-.ath-topo-shell {
-  background: var(--pen-sheet);
-  border-bottom: var(--pen-line);
-  box-shadow: none;
+/* ── Letra de mão ────────────────────────────────────────────────────────── */
+.ath-dash-aba-btn,
+.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.ath-dash-user-pill,
+.ath-caixa-estilo-btn,
+.ath-modo-atual,
+.ath-pasta-nome,
+.ath-dash-grupo-titulo,
+.ath-dash-sidebar-head strong,
+.ath-dash-pasta-banner strong,
+.ath-dash-titulo,
+.ath-modal-head h1, .ath-modal-head h2, .ath-modal-head h3,
+.ath-login-card h1, .ath-login-card h2,
+.rm-card-meio-a-meio h2, .rm-card-meio-a-meio h3, .rm-card-meio-a-meio h4,
+.rm-props h2, .rm-props h3, .rm-props h4,
+.ath-doc-titulo-topo {
+  font-family: var(--pen-font);
+  letter-spacing: 0;
+}
+.ath-dash-grupo-titulo { font-size: 12.5px; font-weight: 700; }
+.ath-dash-sidebar-head strong,
+.ath-modal-head h2, .ath-modal-head h3,
+.ath-dash-pasta-banner strong {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+/* Sublinhado ondulado de caneta laranja nos títulos de seção */
+.ath-dash-sidebar-head strong,
+.ath-modal-head h2, .ath-modal-head h3 {
+  width: fit-content;
+  padding-bottom: 3px;
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
 }
 
 /* ── Botões ──────────────────────────────────────────────────────────────── */
@@ -128,13 +163,16 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-pre,
 .ath-dash-user-pill,
 .ath-caixa-estilo-btn,
-.ath-modo-atual {
-  background: var(--pen-sheet);
+.ath-modo-atual,
+.ath-dash-aba-btn {
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
   color: var(--pen-ink);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad-sm);
-  box-shadow: var(--pen-shadow-sm);
-  transition: transform .08s ease, box-shadow .08s ease, background-color .12s ease;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
+  transition: transform .08s ease, background-color .12s ease;
 }
 .ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
 .glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
@@ -142,9 +180,9 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-pre:hover,
 .ath-dash-user-pill:hover,
 .ath-caixa-estilo-btn:hover,
-.ath-modo-atual:hover {
-  background: var(--pen-orange-1);
-  border-color: var(--pen-ink);
+.ath-modo-atual:hover,
+.ath-dash-aba-btn:hover {
+  background-color: var(--pen-orange-1);
 }
 .ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):active,
 .glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):active,
@@ -152,31 +190,46 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-pre:active,
 .ath-dash-user-pill:active,
 .ath-caixa-estilo-btn:active,
-.ath-modo-atual:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--pen-ink);
+.ath-modo-atual:active,
+.ath-dash-aba-btn:active {
+  transform: translate(1px, 1.5px) rotate(-.4deg);
 }
 .ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled,
-.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled { box-shadow: none; transform: none; }
+.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled { transform: none; }
 
-.glx-btn-soft:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) { background: var(--pen-blue-2); }
+.glx-btn-soft:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
 .rm-btn-menu-topo.on,
-.ath-btn-semantica-topo.on { background: var(--pen-blue-1); }
+.ath-btn-semantica-topo.on { background: var(--pen-marca-azul); }
 
 .ath-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
 .glx-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
-  background: var(--ath-primary);
+  background-color: var(--ath-primary);
   color: #fff;
-  border-color: var(--pen-ink);
 }
 .ath-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
 .glx-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover {
-  background: var(--ath-primary-hover);
+  background-color: var(--ath-primary-hover);
   color: #fff;
 }
 
-/* Botões que só têm ícone ficam quadradinhos */
-.ath-btn-icone:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) { border-radius: var(--pen-rad-sm); }
+/* ── Abas principais (Escrita / Leitura): pintadas com marca-texto ────────── */
+.ath-dash-nav-paginas {
+  background: transparent;
+  border: 0;
+  gap: 8px;
+  padding: 0;
+}
+.ath-dash-aba-btn { height: 36px; font-size: 14px; font-weight: 700; }
+#athTabDashEscrita.on { background: var(--pen-marca-azul); color: var(--pen-ink); }
+#athTabDashArtigosZotero.on { background: var(--pen-marca-laranja); color: var(--pen-ink); }
+.ath-dash-aba-btn.on svg { color: var(--pen-ink); stroke: currentColor; }
+
+.ath-modal [role="tab"][aria-selected="true"],
+.ath-modal .on[role="tab"] {
+  color: var(--pen-ink);
+  border-bottom-color: transparent;
+  background: url(../assets/tema_caneta/sublinhado.svg) left bottom / 100% 5px no-repeat;
+}
 
 /* ── Campos ──────────────────────────────────────────────────────────────── */
 .ath-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
@@ -193,10 +246,12 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-props textarea,
 .rm-props select,
 .rm-props input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
-  background: #FFFFFF;
+  background-color: #FFFFFF;
+  background-clip: padding-box;
   color: var(--pen-ink);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad-sm);
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-field);
+  border-radius: 5px;
   box-shadow: none;
 }
 .ath-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
@@ -212,109 +267,191 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .rm-props input:focus,
 .rm-props select:focus {
   outline: none;
-  border-color: var(--pen-ink);
+  background-color: #FFFDF6;
   box-shadow: 0 0 0 3px var(--pen-orange-2);
 }
 ::placeholder { color: var(--pen-ink-faint); }
-
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); }
 
-/* ── Abas principais (Escrita / Leitura) como abas de fichário ───────────── */
-.ath-dash-nav-paginas {
-  background: transparent;
-  border: 0;
-  gap: 8px;
-  padding: 0;
+/* ── Barra lateral em papel kraft ────────────────────────────────────────── */
+.ath-dash-sidebar {
+  background-color: var(--pen-kraft);
+  background-image: radial-gradient(rgba(38, 50, 74, .09) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  border-right: 1.5px solid var(--pen-ink);
 }
-.ath-dash-aba-btn {
-  background: var(--pen-sheet);
-  color: var(--pen-ink);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad-md);
-  box-shadow: var(--pen-shadow-sm);
-  height: 36px;
-}
-.ath-dash-aba-btn:hover { background: var(--pen-orange-1); }
-#athTabDashEscrita.on { background: var(--pen-blue-2); color: var(--pen-ink); }
-#athTabDashArtigosZotero.on { background: var(--pen-orange-2); color: var(--pen-ink); }
-.ath-dash-aba-btn.on svg { color: var(--pen-ink); stroke: currentColor; }
-
-/* Abas internas de modal (Em branco, Galeria, ...) */
-.ath-modal [role="tab"][aria-selected="true"],
-.ath-modal .on[role="tab"] {
-  color: var(--pen-ink);
-  border-bottom-color: var(--pen-ink);
+.ath-dash-sidebar-acoes { border-top: var(--pen-dash); }
+.ath-dash-sidebar-head { border-bottom: var(--pen-dash); }
+.ath-dash-grupo-titulo { color: var(--pen-ink-soft); }
+#athDriveStatus {
+  background-color: var(--pen-sheet);
+  border-image: none;
+  border: 1.5px dashed var(--pen-ink-soft);
 }
 
-/* ── Barra lateral: pastas ───────────────────────────────────────────────── */
+/* ── Diretório (árvore de pastas) ────────────────────────────────────────── */
 .ath-pasta-item {
-  border: var(--pen-w) solid transparent;
-  border-radius: var(--pen-rad-sm);
+  color: var(--pen-ink);
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
 }
-.ath-pasta-item:hover { background: var(--pen-sheet); border-color: var(--pen-ink-faint); }
+.ath-pasta-item:hover { background: var(--pen-kraft-hover); }
 .ath-pasta-item.active {
-  background: var(--pen-blue-2);
-  border-color: var(--pen-ink);
-  box-shadow: var(--pen-shadow-sm);
+  background: var(--pen-marca-laranja);
+  color: var(--pen-ink);
+  box-shadow: none;
 }
 .ath-pasta-item.active::before { display: none; }
-#athDriveStatus {
-  background: var(--pen-orange-1);
-  box-shadow: none;
-  border-style: dashed;
-}
+.ath-pasta-nome { font-size: 13.5px; }
+.ath-pasta-item-raiz .ath-pasta-nome { font-weight: 700; }
 
-/* Contadores e etiquetas como adesivos */
-.ath-pasta-item .ath-pasta-contagem,
-.ath-pasta-count,
+/* Linha vertical ondulada no lugar da linha reta */
+.ath-pasta-filhos {
+  border-left: 0;
+  background: url(../assets/tema_caneta/galho_vertical.svg) -5px 0 / 10px 40px repeat-y;
+}
+.ath-pasta-filhos-compactos { background: none; }
+/* Gancho desenhado ligando a linha a cada subpasta */
+.ath-pasta-filhos:not(.ath-pasta-filhos-compactos) > .ath-pasta-no > .ath-pasta-item::before {
+  left: -9.5px;
+  width: 12px;
+  height: 13px;
+  bottom: calc(50% - 1px);
+  border: 0;
+  border-radius: 0;
+  background: url(../assets/tema_caneta/galho_curva.svg) 0 0 / 12px 13px no-repeat;
+}
+/* Ícone da pasta raiz: quadradinho na cor escolhida, contornado a caneta */
+.ath-pasta-item-raiz .ath-pasta-icone {
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 6px 8px 5px 7px / 7px 5px 8px 6px;
+  box-shadow: 1.5px 1.5px 0 var(--pen-ink);
+}
+.ath-pasta-icone { color: var(--pen-ink-soft); }
+.ath-pasta-seta, .ath-pasta-acao { color: var(--pen-ink-soft); }
+.ath-pasta-seta:hover, .ath-pasta-acao:hover { background: var(--pen-sheet); color: var(--pen-ink); }
+
+/* Contadores como adesivos redondos */
+.ath-pasta-badge,
 .ath-badge:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
 .ath-tag:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
-  border: 1px solid var(--pen-ink);
+  border: 1.2px solid var(--pen-ink);
   border-radius: 999px;
   background: var(--pen-sheet);
   color: var(--pen-ink);
+  font-family: var(--pen-font);
+  font-weight: 700;
 }
 
 /* ── Listas do editor (mestras e blocos) ─────────────────────────────────── */
 .rm-mestra-card,
 .rm-bl {
-  background: var(--pen-sheet);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad-md);
+  background-color: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
 }
 .rm-mestra-card.sel,
-.rm-bl.sel {
-  background: var(--pen-blue-2);
-  box-shadow: var(--pen-shadow-sm);
-}
+.rm-bl.sel { background: var(--pen-marca-azul); }
 .rm-card-meio-a-meio-rodape { border-top: var(--pen-dash); }
 
-/* Chrome de seleção do bloco na folha (a tipografia do bloco não muda) */
+/* Barra rápida do bloco selecionado na folha (o bloco em si não muda) */
 .ath-bloco-barra-rapida {
-  background: var(--pen-orange-2);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad-sm);
-  box-shadow: var(--pen-shadow-sm);
+  background-color: var(--pen-orange-1);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 /* ── Login ───────────────────────────────────────────────────────────────── */
-.ath-login-card { background: var(--pen-sheet); }
 .ath-login-divisor::before,
 .ath-login-divisor::after { border-top: var(--pen-dash); background: none; }
 .ath-login-lembrar-box {
-  background: var(--pen-blue-2);
-  border: var(--pen-line);
-  border-radius: var(--pen-rad-sm);
+  background: var(--pen-marca-azul);
+  border: 0;
 }
 
 /* ── Menus suspensos ─────────────────────────────────────────────────────── */
 .ath-menu-popover-header { border-bottom: var(--pen-dash); }
 .ath-menu-popover-lista button:hover,
-.ath-menu-popover-lista li:hover { background: var(--pen-orange-1); }
+.ath-menu-popover-lista li:hover { background: var(--pen-marca-laranja); }
 
-/* ── Divisórias tracejadas ───────────────────────────────────────────────── */
+/* ── Divisórias ──────────────────────────────────────────────────────────── */
 .ath-dash-head { border-bottom-style: dashed; }
 hr { border: 0; border-top: var(--pen-dash); }
-
-/* Foco de teclado visível e coerente com o traço */
 :focus-visible { outline: 2px dashed var(--pen-ink); outline-offset: 2px; }
+
+/* ── Avisos flutuantes (estilos inline no JS, por isso !important) ───────── */
+.ath-aviso-card {
+  background-color: var(--pen-sheet) !important;
+  background-clip: padding-box !important;
+  color: var(--pen-ink) !important;
+  border: 1.5px solid transparent !important;
+  border-image: var(--pen-frame-panel) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+.ath-aviso-card > span[aria-hidden="true"] {
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 8px 10px 7px 9px / 9px 7px 10px 8px !important;
+}
+.ath-aviso-card.ath-aviso-info > span[aria-hidden="true"]  { background: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }
+.ath-aviso-card.ath-aviso-aviso > span[aria-hidden="true"] { background: var(--pen-orange-2) !important; color: var(--pen-ink) !important; }
+.ath-aviso-card button[aria-label="Fechar aviso"] { color: var(--pen-ink-soft) !important; }
+
+/* ── Livros e cadernos no traço de caneta ────────────────────────────────────
+   Só contorno (outline) e sombra: nada de transform, tamanho ou cor. A cor continua
+   sendo a escolhida para cada livro, pasta ou caderno, e as animações não mudam. */
+.ath-livro-capa,
+.ath-livro-capa-frente {
+  outline: 1.5px solid var(--pen-ink);
+  outline-offset: -1.5px;
+  box-shadow:
+    inset 5px 0 10px rgba(0, 0, 0, 0.26),
+    inset -1px 0 2px rgba(255, 255, 255, 0.2),
+    2px 2px 0 var(--pen-ink);
+}
+.ath-livro-capa-tras {
+  outline: 1.5px solid var(--pen-ink);
+  outline-offset: -1.5px;
+  box-shadow: 2px 2px 0 var(--pen-ink);
+}
+.ath-livro-paginas-dir,
+.ath-livro-paginas,
+.ath-livro-paginas-baixo,
+.ath-livro-lombada {
+  outline: 1px solid var(--pen-ink);
+  outline-offset: -1px;
+}
+
+/* Etiqueta de papel colada na capa do caderno */
+.ath-caderno-etiqueta {
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-field);
+  background-clip: padding-box;
+  border-radius: 5px;
+  box-shadow: none;
+}
+.ath-caderno-etiqueta-titulo { font-family: var(--pen-font); font-weight: 700; letter-spacing: 0; }
+.ath-caderno-3d .ath-doc-card-header .ath-badge {
+  border: 1px solid var(--pen-ink);
+  font-family: var(--pen-font);
+}
+
+/* Fichários da bibliografia (a cor vem de --ath-folder-accent) */
+.ath-bib-folder-body {
+  border: 1.5px solid var(--pen-ink);
+  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 2px 2px 0 var(--pen-ink);
+}
+.ath-bib-folder-card:hover .ath-bib-folder-body {
+  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 3px 3px 0 var(--pen-ink);
+}
+.ath-bib-folder-card--active .ath-bib-folder-body {
+  box-shadow: inset 3px 0 4px rgba(255, 255, 255, .16), inset -3px 0 5px rgba(0, 0, 0, .12), 0 0 0 2px var(--pen-sheet), 0 0 0 3.5px var(--pen-ink), 3px 3px 0 3.5px var(--pen-ink);
+}
+.ath-bib-folder-tab { border: 1.5px solid var(--pen-ink); }
