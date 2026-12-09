@@ -83,6 +83,8 @@ export function calcularLivrosPorPrateleira(larguraDisponivel, espaco = 24) {
   if (!Number.isFinite(largura) || largura <= 0) return 6;
   const larguraLivro = 190;
   const recuo = 8;
+  // Celular: três livros pequenos por prateleira (versão mini da capa, ver athenes_tema_caneta.css).
+  if (largura < 650) return Math.max(1, Math.min(3, Math.floor((Math.max(0, largura - recuo) + espaco) / (72 + espaco))));
   return Math.max(1, Math.floor((Math.max(0, largura - recuo) + espaco) / (larguraLivro + espaco)));
 }
 

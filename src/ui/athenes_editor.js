@@ -781,6 +781,16 @@ export class EditorView {
         aplicarNovoZoom(prox);
       });
       instalarZoomCanvas(palcoNovo, { obter: () => this.zoomCanvas, definir });
+      // Celular/tablet: na primeira abertura a folha já vem do tamanho da tela (antes ficava cortada à direita a 100%).
+      if (!this._zoomAjustadoNaTela && (this.zoomCanvas || 1) === 1) {
+        this._zoomAjustadoNaTela = true;
+        const folha = palcoNovo.querySelector('.ath-folha-a4');
+        const larguraFolha = folha?.offsetWidth || 0;
+        const larguraPalco = palcoNovo.clientWidth || 0;
+        if (larguraFolha > 0 && larguraPalco > 0 && larguraFolha + 48 > larguraPalco) {
+          aplicarNovoZoom(Math.floor(((larguraPalco - 48) / larguraFolha) * 100) / 100);
+        }
+      }
       ind?.addEventListener('click', () => {
         const escalas = [1, 1.25, 1.5, 0.8];
         const zAtual = this.zoomCanvas || 1;

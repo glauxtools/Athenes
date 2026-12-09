@@ -1114,13 +1114,44 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-prateleira-sombra,
 .ath-prateleira-sombra-inferior { display: none; }
 
-/* Cadernos também numa estante: uma tábua embaixo de cada fileira.
-   As fileiras têm altura fixa (o caderno tem proporção 164/226), então as tábuas saem de um fundo repetido,
-   sem mexer nos cadernos nem na animação de abrir. */
+/* Cadernos também numa estante, distribuídos como os livros: o JS (ajustarEstanteCadernos) calcula quantos cabem
+   por fileira e estica todos para encher a prateleira; --cad-w e --cad-h chegam por estilo inline.
+   As tábuas saem de um fundo repetido (todas as fileiras têm a mesma altura) e os suportes ficam atrás, como na
+   estante dos livros. Nada disso mexe na animação de abrir. */
 .ath-docs-grid {
-  --cad-h: calc(184px * 226 / 164);
+  --cad-min: 184px;
   --cad-gap: 38px;
-  --cad-y: calc(var(--cad-h) - 3px); /* o caderno fica apoiado na tábua */
+  position: relative; /* sem isolation: o caderno aberto (z-index 100) precisa ficar acima do véu, fora da grade */
+}
+.ath-docs-grid .ath-caderno-3d { width: var(--cad-w, 184px); flex-basis: var(--cad-w, 184px); }
+.ath-docs-grid > *:not(.aberto) { position: relative; z-index: 2; }
+/* Suportes de madeira no fundo */
+.ath-docs-grid::before,
+.ath-docs-grid::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 170px;
+  pointer-events: none;
+}
+.ath-docs-grid::before {
+  left: 18%;
+  right: 18%;
+  z-index: 0;
+  background:
+    radial-gradient(circle 3.5px at 13px 20px, var(--pen-ink) 0 2.6px, #FFF6E6 3.2px, transparent 3.6px) 1.5px 0 / 26px 40px repeat-y,
+    radial-gradient(circle 3.5px at 13px 20px, var(--pen-ink) 0 2.6px, #FFF6E6 3.2px, transparent 3.6px) calc(100% - 1.5px) 0 / 26px 40px repeat-y,
+    linear-gradient(90deg,
+      var(--pen-ink) 0 1.5px, var(--pen-madeira-frente) 1.5px 26px, var(--pen-ink) 26px 27.5px,
+      transparent 27.5px calc(100% - 27.5px),
+      var(--pen-ink) calc(100% - 27.5px) calc(100% - 26px), var(--pen-madeira-frente) calc(100% - 26px) calc(100% - 1.5px), var(--pen-ink) calc(100% - 1.5px));
+}
+/* Tábuas, na frente dos suportes */
+.ath-docs-grid::after {
+  --cad-y: calc(var(--cad-h, 253.55px) - 3px); /* o caderno fica apoiado na tábua */
+  left: 0;
+  right: 0;
+  z-index: 1;
   background-image: linear-gradient(to bottom,
     transparent 0 var(--cad-y),
     var(--pen-ink) var(--cad-y) calc(var(--cad-y) + 1.5px),
@@ -1130,10 +1161,311 @@ hr { border: 0; border-top: var(--pen-dash); }
     var(--pen-ink) calc(var(--cad-y) + 19px) calc(var(--cad-y) + 20.5px),
     rgba(38, 50, 74, .14) calc(var(--cad-y) + 20.5px) calc(var(--cad-y) + 24.5px),
     transparent calc(var(--cad-y) + 24.5px));
-  background-size: 100% calc(var(--cad-h) + var(--cad-gap));
-  background-position: 0 10px;
+  background-size: 100% calc(var(--cad-h, 253.55px) + var(--cad-gap));
+  background-position: 0 8px;
   background-repeat: repeat-y;
 }
 @media (max-width: 620px) {
-  .ath-docs-grid { --cad-h: calc(150px * 226 / 164); --cad-gap: 28px; background-position: 0 8px; }
+  .ath-docs-grid { --cad-min: 76px; --cad-gap: 26px; gap: 26px 16px; padding: 8px 8px 200px 18px; }
+  .ath-docs-grid::after { background-position: 0 6px; }
+}
+
+/* ── Celular: três cadernos e três livros por prateleira, só em escala ───────
+   O caderno e o livro continuam com o tamanho e o desenho de sempre (184px e 164px de largura) e só são
+   reduzidos com `scale`, sem esconder nada nem espremer. O JS calcula a escala que enche a prateleira
+   (--cad-k em ajustarEstanteCadernos, --ath-livro-k em athenes_estudo_artigos.js). As margens negativas
+   devolvem à fileira o espaço que a escala deixou sobrando. Aberto, a escala do caderno/livro aberto assume. */
+@media (max-width: 620px) {
+  .ath-docs-grid .ath-caderno-3d {
+    width: 184px;
+    flex-basis: 184px;
+  }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) { transform-origin: 0 0; }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto):not(.ath-livro-fechando) { scale: var(--cad-k, 1); }
+  .ath-docs-grid .ath-caderno-3d {
+    margin-right: calc(184px * (var(--cad-k, 1) - 1));
+    margin-bottom: calc(184px * 226 / 164 * (var(--cad-k, 1) - 1));
+  }
+
+  .ath-estante-3d .ath-prateleira-livros { min-height: 0; padding: 0 6px 0 22px; }
+  .ath-estante-3d { min-height: 0; gap: 30px; }
+  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto) { transform-origin: 0 100%; }
+  .ath-estante-3d .ath-livro-3d-wrap {
+    width: 164px;
+    flex: 0 0 164px;
+    margin-right: calc(164px * (var(--ath-livro-k, 1) - 1));
+    margin-top: calc(226px * (var(--ath-livro-k, 1) - 1));
+  }
+  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto):not(.ath-livro-fechando) { scale: var(--ath-livro-k, 1); }
+  .ath-estante-3d::before { left: 12%; }
+  .ath-estante-3d::after { right: 12%; }
+  .ath-prateleira-base::before { left: calc(12% + 7px); }
+  .ath-prateleira-base::after { right: calc(12% + 7px); }
+  .ath-docs-grid::before { left: 12%; right: 12%; }
+}
+
+/* ── Tablet e celular: cabeçalho ────────────────────────────────────────────
+   A alça das pastas vira um botão dentro do cabeçalho da pasta (antes ficava por cima do ícone e do título). */
+@media (max-width: 1024px) {
+  .ath-dash-alca-pastas {
+    top: 20px;
+    left: 22px;
+    width: 34px;
+    height: 34px;
+    background: var(--pen-sheet);
+    background-clip: padding-box;
+    border: 1.5px solid transparent;
+    border-image: var(--pen-frame-btn);
+    border-radius: 8px;
+    box-shadow: none;
+    color: var(--pen-ink);
+  }
+  .ath-dash-alca-pastas:hover { width: 34px; background: var(--pen-orange-1); }
+  .ath-dash-pasta-banner { padding-left: 54px; }
+  .ath-dash-pasta-banner { align-items: center; }
+  /* a alça já mostra o ícone de pasta */
+  .ath-dash-pasta-banner-info > div > div > svg { display: none; }
+}
+/* O "⋯" do cabeçalho e os ícones de lápis/livro das abas só existem no celular */
+.ath-banner-mais,
+.ath-aba-ic-celular { display: none; }
+
+/* ── Celular: cabeçalho compacto ────────────────────────────────────────────
+   Linha 1: nome da pasta numa linha só. Linha 2: busca, ordenar, filtrar e "⋯" (que abre as outras ações).
+   No topo, as duas páginas viram botões redondos (lápis e livro) ao lado do perfil. */
+@media (max-width: 640px) {
+  /* Sem o nome da pasta: o cabeçalho é só a linha de busca (a alça das pastas fica à esquerda dela) */
+  .ath-dash-pasta-banner { position: relative; flex-wrap: nowrap; align-items: center; padding: 8px 10px 8px 54px !important; column-gap: 6px; }
+  .ath-dash-pasta-banner-info { display: none !important; }
+  .ath-dash-pasta-banner-info small { display: none; }
+  .ath-dash-pasta-banner-info > div { flex: 1 1 auto; }
+  .ath-dash-pasta-banner-info strong {
+    font-size: 14px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ath-dash-pasta-banner > .ath-bib-busca-no-topo {
+    order: 3;
+    margin: 0;
+    padding: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+    height: 34px;
+  }
+  .ath-dash-pasta-banner :is(.ath-dash-head-acoes, .ath-bib-busca-no-topo, .ath-banner-mais).ath-btn-icone,
+  .ath-dash-pasta-banner :is(.ath-dash-head-acoes, .ath-bib-busca-no-topo) .ath-btn-icone { width: 34px; height: 34px; min-width: 34px; }
+  .ath-banner-mais { display: inline-flex; order: 4; flex: 0 0 34px; width: 34px; height: 34px; padding: 0; align-items: center; justify-content: center; }
+  .ath-banner-mais-aberto .ath-banner-mais { background: var(--pen-orange-1); }
+
+  /* Ações: fechadas por padrão; abertas viram uma lista com nome */
+  .ath-dash-pasta-banner .ath-dash-head-acoes,
+  .ath-dash-pasta-banner #athHeaderAcoesZotero { display: none; }
+  .ath-banner-mais-aberto .ath-dash-head-acoes,
+  .ath-banner-mais-aberto #athHeaderAcoesZotero {
+    display: flex;
+    position: absolute;
+    z-index: 70;
+    top: calc(100% - 4px);
+    right: 8px;
+    width: min(250px, calc(100vw - 48px));
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    white-space: normal;
+    background: var(--pen-sheet);
+    background-clip: padding-box;
+    border: 1.5px solid transparent;
+    border-image: var(--pen-frame-panel);
+  }
+  .ath-banner-mais-aberto .ath-dash-head-acoes > *,
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-icone { width: 100%; }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-icone {
+    justify-content: flex-start;
+    gap: 10px;
+    height: 38px;
+    padding: 0 10px;
+  }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-icone::after {
+    content: attr(aria-label);
+    font-family: var(--pen-font);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-menu-importar-lista { position: static; margin-top: 4px; width: auto !important; min-width: 0 !important; max-width: 100%; box-sizing: border-box; box-shadow: none; }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-menu-importar-lista * { white-space: normal; }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-importar-coluna {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 0 10px !important;
+  }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-importar-coluna > svg:nth-of-type(2) { display: none !important; }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-importar-coluna::after { content: 'Importar / Exportar'; }
+  .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-icone > svg { flex: 0 0 auto; }
+
+  /* Abas do topo: dois botões redondos à direita, ao lado do perfil */
+  .ath-dash-topbar { gap: 8px; padding: 6px 10px; }
+  .ath-dash-nav-paginas { margin-left: auto; flex: 0 0 auto; gap: 8px; }
+  .ath-dash-nav-paginas .ath-dash-aba-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1.5px solid var(--pen-ink);
+    border-image: none;
+    background: var(--pen-sheet);
+  }
+  .ath-dash-nav-paginas .ath-dash-aba-btn > :not(.ath-aba-ic-celular) { display: none; }
+  .ath-dash-nav-paginas .ath-dash-aba-btn .ath-aba-ic-celular { display: inline-flex; font-style: normal; }
+  #athTabDashEscrita.on { background: var(--pen-blue-2); box-shadow: 2px 2px 0 var(--pen-ink); }
+  #athTabDashArtigosZotero.on { background: var(--pen-orange-2); box-shadow: 2px 2px 0 var(--pen-ink); }
+  .ath-dash-user-box { flex: 0 0 auto; margin-left: 0 !important; }
+  .ath-dash-user-pill .ath-dash-user-info,
+  .ath-dash-user-pill .ath-dash-user-edit { display: none; }
+
+  /* Bibliografia: o caminho (Bibliografia / Estante Geral) já leva à estante geral, então o botão repetido sai;
+     o "+" de nova pasta fica na mesma linha do caminho. */
+  .ath-bib-nav-bar { flex-direction: row !important; flex-wrap: nowrap; align-items: center !important; justify-content: space-between; gap: 8px; }
+  .ath-bib-nav-bar .ath-bib-breadcrumb { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .ath-bib-nav-actions { margin-left: auto; flex: 0 0 auto; width: auto; }
+  .ath-bib-nav-actions .ath-btn-estante-geral { display: none; }
+  /* Zotero e Drive no topo: redondos como as abas, com o ponto de status no canto */
+  .ath-dash-user-box .ath-dash-btn-topo {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    padding: 0 !important;
+    justify-content: center;
+    border-radius: 50%;
+    gap: 0;
+  }
+  .ath-dash-user-box .ath-dash-btn-topo > span:not(.ath-dash-btn-zotero-ponto) { display: none !important; }
+  .ath-dash-user-box .ath-dash-btn-zotero-ponto {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--pen-ink);
+    box-shadow: none;
+  }
+  /* Bibliografia: "Nova Pasta" vira só o "+" */
+  .ath-btn-nova-pasta { width: 34px; height: 34px; padding: 0; justify-content: center; }
+  .ath-btn-nova-pasta > span { display: none; }
+}
+
+/* ── Botão "Estante Geral" no estilo de caneta ──────────────────────────── */
+.ath-btn-estante-geral {
+  font-family: var(--pen-font);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pen-ink);
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.ath-btn-estante-geral:hover { background: var(--pen-orange-1); color: var(--pen-ink); border-color: transparent; transform: none; }
+.ath-btn-estante-geral--on,
+.ath-btn-estante-geral--active {
+  background: var(--pen-blue-2) !important;
+  border-color: transparent !important;
+  color: var(--pen-ink) !important;
+  box-shadow: none !important;
+}
+.ath-btn-estante-geral > span:first-child { color: var(--pen-ink); }
+.ath-btn-estante-geral .ath-bib-count-pill,
+.ath-btn-estante-geral--on .ath-bib-count-pill,
+.ath-btn-estante-geral--active .ath-bib-count-pill {
+  font-family: var(--pen-font);
+  font-size: 12px;
+  background: var(--pen-orange-2) !important;
+  color: var(--pen-ink) !important;
+  border: 1.2px solid var(--pen-ink);
+}
+
+/* Botões do topo (Pasta no Drive, Zotero, Instalar): no estilo de caneta */
+.ath-dash-btn-topo {
+  font-family: var(--pen-font);
+  font-size: 14px;
+  color: var(--pen-ink);
+  background: var(--pen-sheet);
+  border: 1.5px solid var(--pen-ink);
+  border-radius: 12px 14px 11px 13px / 13px 11px 14px 12px;
+  box-shadow: 2px 2px 0 var(--pen-ink);
+}
+.ath-dash-btn-topo:hover { background: var(--pen-orange-1); border-color: var(--pen-ink); box-shadow: 2px 2px 0 var(--pen-ink); }
+.ath-dash-btn-zotero:not(.ath-dash-btn-zotero--ok) { color: var(--pen-ink-soft); }
+.ath-dash-btn-zotero-ponto { background: #F5A15F; box-shadow: 0 0 0 1.5px var(--pen-ink); }
+.ath-dash-btn-zotero--ok .ath-dash-btn-zotero-ponto { background: #3FA34D; }
+
+/* ── Celular: livro aberto (cada folha tem metade da tela) ──────────────────
+   A ficha se arruma na largura menor: status em duas linhas se preciso, cores em fileira embaixo do rótulo,
+   paginação sem o texto do meio. */
+@media (max-width: 520px) {
+  .ath-livro-3d.aberto .ath-folha-top-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .ath-livro-3d.aberto .ath-folha-status-selector { display: flex; flex-wrap: nowrap; justify-content: space-between; width: 100%; box-sizing: border-box; }
+  .ath-livro-3d.aberto .ath-status-opt { padding: 2px 3px; font-size: 11px; }
+  .ath-livro-3d.aberto .ath-citation-head { flex-direction: column; align-items: stretch; }
+  .ath-livro-3d.aberto .ath-citation-head button { width: 100%; white-space: normal; }
+  .ath-livro-3d.aberto .ath-folha-cores-capa { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .ath-livro-3d.aberto .ath-folha-cores-amostras { gap: 5px; }
+  .ath-livro-3d.aberto .ath-folha-cor-amostra { width: 20px; height: 20px; }
+  .ath-livro-3d.aberto .ath-folha-paginacao { flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
+  .ath-livro-3d.aberto .ath-folha-pag-ind { display: none; }
+  .ath-livro-3d.aberto .ath-folha-pag-btn { font-size: 11.5px; padding: 3px 5px; white-space: nowrap; min-width: 0; }
+  .ath-livro-3d.aberto .ath-folha-titulo { font-size: 16px; }
+  .ath-livro-3d:is(.aberto, .ath-livro-fechando) .ath-livro-folha-interna { padding: 10px 8px 8px 12px; }
+  /* nada pode ser mais largo que a folha: com o conteúdo centralizado, o que sobra some pela esquerda */
+  .ath-livro-3d.aberto .ath-folha-paginas-palco { align-items: stretch; justify-content: flex-start; }
+  .ath-livro-3d.aberto .ath-folha-pagina,
+  .ath-livro-3d.aberto .ath-folha-pagina > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .ath-livro-3d.aberto :is(.ath-folha-acoes, .ath-folha-acoes-secundarias, .ath-folha-cabecalho) { flex-wrap: wrap; }
+  .ath-livro-3d.aberto :is(.ath-folha-acoes, .ath-folha-acoes-secundarias) .ath-btn { white-space: normal; min-width: 0; max-width: 100%; height: auto; min-height: 30px; line-height: 1.15; }
+  .ath-livro-3d.aberto .ath-folha-paginacao { max-width: 100%; }
+  .ath-livro-3d.aberto .ath-folha-cabecalho { flex-direction: column; align-items: stretch; }
+  .ath-livro-3d.aberto .ath-folha-titulo { overflow-wrap: anywhere; }
+  .ath-livro-3d.aberto .ath-folha-status-selector { padding: 2px; gap: 0; }
+  .ath-livro-3d.aberto .ath-status-opt { padding: 2px 1px; font-size: 10px; letter-spacing: -.01em; }
+  .ath-livro-3d.aberto .ath-folha-pag-btn { font-size: 10.5px; padding: 3px 4px; }
+  .ath-livro-3d.aberto .ath-folha-pag-btn-prox { overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ── Celular: editor ────────────────────────────────────────────────────────
+   Barra de cima: logo (voltar) à esquerda e os menus compactos à direita, sem nada por cima de nada.
+   Barra de ferramentas: quebra em duas linhas; a faixa de inserir blocos fica inteira na segunda e rola de lado. */
+@media (max-width: 640px) {
+  .ath-topo-shell { padding: 0 8px; gap: 6px; }
+  .ath-topo-esq { flex: 0 0 auto; gap: 4px; }
+  .ath-topo-esq :is(.ath-doc-titulo-topo, .rm-selo),
+  .ath-topo-esq .ath-marca-link > span { display: none !important; }
+  .ath-topo-dir { flex: 1 1 auto; min-width: 0; justify-content: flex-end; gap: 4px; }
+  .ath-topo-shell .rm-prev-menus-topo { gap: 3px; margin-right: 0; }
+  .ath-topo-shell .rm-btn-menu-topo { padding: 0 6px !important; min-width: 30px; justify-content: center; }
+  .ath-topo-shell .rm-btn-menu-topo .rm-seta-dropdown-icone { display: none; }
+  .ath-topo-dir .glx-btn { padding: 0 7px !important; min-width: 30px; }
+  #athBtnGuiaAtalhos { display: none; } /* guia de atalhos de teclado não serve no celular */
+
+  #rmBarraBlocos { flex-wrap: wrap !important; height: auto; row-gap: 6px; border-radius: 16px; }
+  #rmBarraBlocos > .rm-barra-sep { display: none; }
+  #rmBarraBlocos > .ath-barra-rolagem { order: 10; flex: 1 1 100%; }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  /* tablet: a faixa de inserir blocos vai para uma segunda linha em vez de ser cortada */
+  #rmBarraBlocos { flex-wrap: wrap !important; height: auto; row-gap: 6px; border-radius: 16px; }
+  #rmBarraBlocos > .ath-barra-rolagem { order: 10; flex: 1 1 100%; }
 }

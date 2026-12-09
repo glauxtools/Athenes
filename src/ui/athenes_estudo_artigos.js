@@ -1989,8 +1989,15 @@ export class EstudoArtigosView {
       if (window.matchMedia('(max-width: 1200px)').matches) return 38;
       return 48;
     };
-    const maxPorPrateleira = calcularLivrosPorPrateleira(grid.getBoundingClientRect?.().width || grid.clientWidth, espacamentoEstante());
+    const larguraGrade = grid.getBoundingClientRect?.().width || grid.clientWidth;
+    const maxPorPrateleira = calcularLivrosPorPrateleira(larguraGrade, espacamentoEstante());
     this._livrosPorPrateleira = maxPorPrateleira;
+    // Celular: o livro mantém o desenho de 164px e só é reduzido em escala para caberem três por prateleira.
+    if (larguraGrade > 0 && larguraGrade < 650 && grid.style?.setProperty) {
+      const recuo = 8 + 28; // padding da estante + padding da prateleira (athenes_tema_caneta.css)
+      const k = (larguraGrade - recuo - (maxPorPrateleira - 1) * espacamentoEstante()) / (maxPorPrateleira * 164);
+      grid.style.setProperty('--ath-livro-k', String(Math.max(0.3, Math.min(1, Math.round(k * 10000) / 10000))));
+    } else grid.style?.removeProperty?.('--ath-livro-k');
     if (typeof ResizeObserver !== 'undefined' && !this._observadorEstante) {
       this._observadorEstante = new ResizeObserver(entradas => {
         const largura = entradas[0]?.contentRect?.width;

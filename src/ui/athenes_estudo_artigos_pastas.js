@@ -709,7 +709,7 @@ export const metodosEstudoPastas = {
           <span>Estante Geral</span>
           <span class="ath-bib-count-pill" id="athBibTotalObrasPill">${totalGeral}</span>
         </button>
-        <button type="button" class="ath-btn ath-btn-nova-pasta" id="athBtnNovaPastaBib" title="Criar nova pasta de bibliografia">
+        <button type="button" class="ath-btn ath-btn-nova-pasta" id="athBtnNovaPastaBib" title="Criar nova pasta de bibliografia" aria-label="Nova pasta">
           ${svgIcone('mais', 13)}
           <span>Nova Pasta</span>
         </button>

@@ -242,13 +242,15 @@ export class DashboardView {
 
         <!-- Seletor das Duas Páginas Principais -->
         <nav class="ath-dash-nav-paginas" id="athDashNavPaginas" aria-label="Páginas da Área Inicial">
-          <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'escrita' ? 'on' : ''}" data-aba-dash="escrita" id="athTabDashEscrita">
+          <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'escrita' ? 'on' : ''}" data-aba-dash="escrita" id="athTabDashEscrita" aria-label="Escrita e Documentos" title="Escrita e Documentos">
             ${svgIcone('documento', 15)}
             <span>1. Escrita & Documentos</span>
+            <i class="ath-aba-ic-celular" aria-hidden="true">${svgIcone('lapis', 17)}</i>
           </button>
-          <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'artigos_zotero' ? 'on' : ''}" data-aba-dash="artigos_zotero" id="athTabDashArtigosZotero">
+          <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'artigos_zotero' ? 'on' : ''}" data-aba-dash="artigos_zotero" id="athTabDashArtigosZotero" aria-label="Leitura de Artigos, PDF e Zotero" title="Leitura de Artigos, PDF e Zotero">
             ${svgIcone('zotero', 15)}
             <span>2. Leitura de Artigos, PDF & Zotero</span>
+            <i class="ath-aba-ic-celular" aria-hidden="true">${svgIcone('livro', 17)}</i>
           </button>
         </nav>
 
@@ -327,6 +329,8 @@ export class DashboardView {
           <!-- Banner / Breadcrumbs da Pasta Selecionada -->
           <div class="ath-dash-pasta-banner" id="athDashPastaBanner">
             <div class="ath-dash-pasta-banner-info" id="athDashPastaBannerInfo"></div>
+            <!-- Celular: as ações do cabeçalho ficam num menu "⋯" ao lado da busca -->
+            <button type="button" class="ath-btn ath-btn-icone ath-banner-mais" id="athBtnMaisAcoesBanner" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false">${svgIcone('mais_opcoes', 16)}</button>
           </div>
 
           <!-- Conteúdo da Aba 1: Escrita & Documentos -->
@@ -622,6 +626,28 @@ export class DashboardView {
     }
     root.querySelectorAll('#athSecaoDashEscrita > .ath-dash-head, #athSecaoDashArtigosZotero > .ath-dash-head')
       .forEach(cabecalho => cabecalho.remove());
+
+    // Menu "⋯" do cabeçalho no celular: abre e fecha a lista de ações (no computador o botão fica escondido).
+    const bannerEl = root.querySelector('#athDashPastaBanner');
+    const btnMais = root.querySelector('#athBtnMaisAcoesBanner');
+    const fecharMaisAcoes = () => {
+      bannerEl?.classList.remove('ath-banner-mais-aberto');
+      btnMais?.setAttribute('aria-expanded', 'false');
+    };
+    btnMais?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const abrir = !bannerEl.classList.contains('ath-banner-mais-aberto');
+      bannerEl.classList.toggle('ath-banner-mais-aberto', abrir);
+      btnMais.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    });
+    bannerEl?.addEventListener('click', (ev) => {
+      const alvo = ev.target.closest?.('.ath-dash-head-acoes button, .ath-dash-head-acoes [role="menuitem"]');
+      if (!alvo || alvo.getAttribute('aria-haspopup')) return; // o botão de importar abre o próprio submenu
+      setTimeout(fecharMaisAcoes, 0);
+    });
+    document.addEventListener('click', (ev) => {
+      if (bannerEl?.classList.contains('ath-banner-mais-aberto') && !ev.target.closest?.('.ath-dash-head-acoes, #athBtnMaisAcoesBanner')) fecharMaisAcoes();
+    });
 
     // Inicialização da barra lateral de pastas do Google Drive
     if (!estudioFullInicial) {
@@ -977,6 +1003,38 @@ export class DashboardView {
       this.arquivos.decorarCard(card, doc, ordemIds);
       gridEl.appendChild(card);
     }
+    this.ajustarEstanteCadernos(gridEl);
+  }
+
+  /**
+   * Distribui os cadernos como os livros da estante: cada fileira fica cheia, sem sobrar espaço no fim.
+   * Calcula quantos cabem com a largura mínima e estica todos igualmente. A altura sai da proporção do caderno
+   * e vai para --cad-h, que desenha as tábuas (athenes_tema_caneta.css).
+   */
+  ajustarEstanteCadernos(gridEl = this.container?.querySelector('#athDocsGrid')) {
+    if (!gridEl || typeof getComputedStyle !== 'function') return;
+    if (!this._observadorEstanteCadernos && typeof ResizeObserver === 'function') {
+      this._observadorEstanteCadernos = new ResizeObserver(() => this.ajustarEstanteCadernos());
+    }
+    if (this._observadorEstanteCadernos && this._gridEstanteObservado !== gridEl) {
+      this._observadorEstanteCadernos.disconnect();
+      this._observadorEstanteCadernos.observe(gridEl);
+      this._gridEstanteObservado = gridEl;
+    }
+    const cs = getComputedStyle(gridEl);
+    const largura = gridEl.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    if (!(largura > 0)) return;
+    const espaco = parseFloat(cs.columnGap) || 0;
+    const minimo = parseFloat(cs.getPropertyValue('--cad-min')) || 184;
+    const porFileira = Math.max(1, Math.floor((largura + espaco) / (minimo + espaco)));
+    const w = Math.floor(((largura - (porFileira - 1) * espaco) / porFileira) * 100) / 100;
+    const h = w * 226 / 164;
+    if (gridEl.style.getPropertyValue('--cad-w') === `${w}px`) return;
+    gridEl.style.setProperty('--cad-w', `${w}px`);
+    gridEl.style.setProperty('--cad-h', `${h}px`);
+    // No celular o caderno mantém o tamanho normal (184px) e só é reduzido em escala, sem deformar.
+    gridEl.style.setProperty('--cad-k', String(Math.min(1, Math.round((w / 184) * 10000) / 10000)));
+    gridEl.style.setProperty('--cad-por-fileira', String(porFileira));
   }
 
   abrirModalNovoDoc(opcoes = {}) {
