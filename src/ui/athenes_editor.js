@@ -3040,8 +3040,8 @@ export class EditorView {
     return linhas;
   }
 
-  /** Nº de caracteres da última linha desenhada, se ela for bem mais curta que as outras (senão 0). Ignora hífens condicionais. */
-  caracteresDaLinhaCurtaFinal(el) {
+  /** Nº de caracteres de cada linha desenhada (na ordem), sem os hífens condicionais: mesma contagem do texto plano. */
+  caracteresPorLinha(el) {
     const linhas = [];
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const r = document.createRange();
@@ -3058,11 +3058,7 @@ export class EditorView {
         else linhas.push({ top: q.top, n: 1 });
       }
     }
-    if (linhas.length < 3) return 0;
-    const meio = linhas.slice(1, -1).map(l => l.n);
-    const media = meio.reduce((a, x) => a + x, 0) / meio.length;
-    const ultima = linhas[linhas.length - 1].n;
-    return ultima < media * 0.6 ? ultima : 0;
+    return linhas.map(l => l.n);
   }
 
   agendarCalibracao() {
@@ -3142,28 +3138,40 @@ export class EditorView {
       if (!b?._frag?.continuaNaProxima || !el) return;
       const f = folhaA4.getBoundingClientRect();
       const nominal = f.width * ((Number(folhaA4.dataset.altMm) || 297) / (Number(folhaA4.dataset.largMm) || 210));
-      const lh = parseFloat(getComputedStyle(el).lineHeight) || 16;
+      // a folha aparece com zoom: as medidas na tela (retângulos) vêm escaladas e a entrelinha do CSS não; converte para a escala da tela
+      const escala = f.width / ((Number(folhaA4.dataset.largMm) || 210) * 3.7795) || 1;
+      const lh = (parseFloat(getComputedStyle(el).lineHeight) || 16) * escala;
+      const gapTela = (parseFloat(getComputedStyle(ultimo).getPropertyValue('--ath-paragrafo-gap')) || 6) * (4 / 3) * escala;
       const transbordo = f.height - nominal;
       const sobra = transbordo > 1 ? 0 : area.getBoundingClientRect().bottom - ultimo.getBoundingClientRect().bottom;
       const n = this.contarLinhasReais(el);
       if (!n) return;
       let delta = 0;
       if (transbordo > 1) delta = -Math.ceil(transbordo / lh);
-      else if (sobra > lh * 2.05) delta = Math.max(1, Math.floor(sobra / lh) - 1); // cabem 2 linhas ou mais: o parágrafo seguinte deve começar aqui (não deixar a página com sobra)
-      if (!delta) {
-        // a página não sobra nem transborda, mas a última linha antes da quebra está quase vazia ("ção"): o corte passou do fim da
-        // linha. Recua o corte desses caracteres (eles vão para a página seguinte), como o Word, que quebra numa linha cheia.
-        const curta = this.caracteresDaLinhaCurtaFinal(el);
-        if (curta && !/<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''))) {
-          const origem = origemDoFragmento(b);
-          if (origem) { recuarCorteTexto(origem.id, b._frag.indice, curta, textoPlano(origem.texto).length); mudou = true; }
-        }
+      else if (sobra > lh * 1.1) delta = Math.floor(sobra / lh - 0.1); // cabe mais linha: o texto seguinte sobe para cá (não deixar a página com sobra)
+      // Correção EXATA pelas linhas desenhadas: o corte anda o nº de caracteres das linhas que sobram/faltam (medidas na tela)
+      const origem = origemDoFragmento(b);
+      const total = origem ? textoPlano(origem.texto).length : 0;
+      const corrigir = (chars) => { if (origem && chars) { recuarCorteTexto(origem.id, b._frag.indice, chars, total); mudou = true; } };
+      const linhasAqui = this.caracteresPorLinha(el);
+      if (delta < 0) { corrigir(linhasAqui.slice(delta).reduce((t, x) => t + x, 0)); return; }
+      if (delta > 0) {
+        const prox = this.container.querySelector(`.ath-bloco-folha[data-bloco-id="${CSS.escape(String(b._frag.origemId))}"][data-fragmento="${b._frag.indice + 1}"] .ath-texto-editable`);
+        const linhasProx = prox ? this.caracteresPorLinha(prox) : [];
+        // o 1º pedaço que sobe começa um parágrafo novo? então o espaço entre parágrafos também precisa caber
+        const novoParagrafo = /<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''));
+        const k = novoParagrafo ? Math.floor((sobra - gapTela) / lh - 0.05) : delta;
+        if (k > 0 && linhasProx.length > k + 1) { corrigir(-linhasProx.slice(0, k).reduce((t, x) => t + x, 0)); return; } // a página seguinte fica com 2+ linhas
+        if (k > 0 && !prox) { const atual = calibracaoDoTexto(b._frag.origemId); definirCalibracaoTexto(b._frag.origemId, atual * linhasAqui.length / Math.max(2, linhasAqui.length + k)); mudou = true; }
         return;
       }
-      const id = b._frag.origemId;
-      const atual = calibracaoDoTexto(id);
-      definirCalibracaoTexto(id, atual * n / Math.max(2, n + delta));
-      mudou = true;
+      // nem sobra nem transborda, mas a última linha antes da quebra está quase vazia ("ção"): o corte passou do fim da linha
+      if (linhasAqui.length >= 3 && !/<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''))) {
+        const meio = linhasAqui.slice(1, -1);
+        const media = meio.reduce((t, x) => t + x, 0) / meio.length;
+        const ultima = linhasAqui[linhasAqui.length - 1];
+        if (ultima < media * 0.6) corrigir(ultima);
+      }
     });
     if (!mudou) { this._calibN = 0; return; }
     if ((this._calibN = (this._calibN || 0) + 1) > 8) { this._calibN = 0; return; }

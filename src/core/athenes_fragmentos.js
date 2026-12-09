@@ -128,7 +128,7 @@ export function recuarCorteTexto(origemId, indice, chars, totalPlano) {
   const k = `${origemId}#${indice}`;
   const a = AJUSTE_CORTE.get(k);
   const base = a && a.total === totalPlano ? a.chars : 0;
-  AJUSTE_CORTE.set(k, { chars: Math.max(0, Math.min(600, base + chars)), total: totalPlano });
+  AJUSTE_CORTE.set(k, { chars: Math.max(-3000, Math.min(3000, base + chars)), total: totalPlano }); // negativo: o corte avança
 }
 const recuoDoCorte = (origemId, indice, totalPlano) => { const a = AJUSTE_CORTE.get(`${origemId}#${indice}`); return a && a.total === totalPlano ? a.chars : 0; };
 export const limparAjustesDeCorte = () => AJUSTE_CORTE.clear();
@@ -247,7 +247,7 @@ function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
   const total = linhasEstimadas(b.texto, P.porLinha); // conta também as quebras de linha/parágrafo internas
   const alturaLinha = P.tam * P.ent;
   const livre = livrePt - (topoDePagina ? 0 : P.antes);
-  if (total < 4 || livre < alturaLinha * 2) return null; // evita viúva/órfã: pelo menos 2 linhas de cada lado
+  if (total < 3 || livre < alturaLinha) return null; // a página aproveita até a última linha; só a página seguinte precisa receber 2+ linhas (sem viúva)
   // percorre os trechos (separados por <br>, </p>, </div>, </li>) somando linhas e o espaço entre parágrafos até esgotar o que resta
   const trechos = String(b.texto || '').split(/(<br\s*\/?>|<\/p>|<\/div>|<\/li>)/i);
   let usadoGap = 0; let linhas = 0; let ini = 0; let corte = plano.length - 1; let achou = false;
@@ -265,12 +265,22 @@ function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
     const sep = (trechos[i + 1] || '').toLowerCase();
     if (/<\/(p|div)>/.test(sep)) usadoGap += P.gapParagrafo; else if (sep === '</li>') usadoGap += P.gapParagrafo * 0.4;
   }
-  if (!achou || linhas < 2) return null;
+  if (!achou || linhas < 1) return null;
   if (total - linhas < 2) { corte = Math.max(0, corte - (2 - (total - linhas)) * P.porLinha); }
   corte = Math.min(plano.length - 1, corte);
-  if (recuo > 0) corte = Math.max(P.porLinha * 2, corte - recuo); // a tela mostrou que o corte passava do fim da linha
-  const espaco = plano.lastIndexOf(' ', corte);
-  if (espaco > Math.max(ini, corte - P.porLinha * 0.5)) corte = espaco + 1; // quebra em palavra inteira; o espaço fica na 1ª parte
+  if (recuo) {
+    // correção medida na tela (linhas reais): positiva recua o corte, negativa avança
+    corte = Math.min(plano.length - 1, Math.max(Math.min(P.porLinha, plano.length - 1), corte - recuo));
+  }
+  // começo de cada parágrafo interno no texto plano (entre parágrafos não há espaço no texto plano)
+  const limites = new Set();
+  { let acc = 0; for (let i = 0; i < trechos.length; i += 2) { limites.add(acc); acc += textoPlano(trechos[i]).length; } }
+  if (!limites.has(corte) && plano[corte - 1] !== ' ') {
+    // quebra em palavra inteira; o espaço fica na 1ª parte
+    let k = corte - 1;
+    while (k > 0 && plano[k - 1] !== ' ' && !limites.has(k)) k--;
+    if (k > corte - P.porLinha) corte = k;
+  }
   const [a, resto, fecha, abre] = dividirHtmlNoTexto(b.texto, corte);
   if (!textoPlano(a).trim() || !textoPlano(resto).trim()) return null;
   return { a, resto, fecha, abre };
