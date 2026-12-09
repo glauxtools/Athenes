@@ -1413,38 +1413,6 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-dash-btn-zotero-ponto { background: #F5A15F; box-shadow: 0 0 0 1.5px var(--pen-ink); }
 .ath-dash-btn-zotero--ok .ath-dash-btn-zotero-ponto { background: #3FA34D; }
 
-/* ── Celular: livro aberto (cada folha tem metade da tela) ──────────────────
-   A ficha se arruma na largura menor: status em duas linhas se preciso, cores em fileira embaixo do rótulo,
-   paginação sem o texto do meio. */
-@media (max-width: 520px) {
-  .ath-livro-3d.aberto .ath-folha-top-row { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .ath-livro-3d.aberto .ath-folha-status-selector { display: flex; flex-wrap: nowrap; justify-content: space-between; width: 100%; box-sizing: border-box; }
-  .ath-livro-3d.aberto .ath-status-opt { padding: 2px 3px; font-size: 11px; }
-  .ath-livro-3d.aberto .ath-citation-head { flex-direction: column; align-items: stretch; }
-  .ath-livro-3d.aberto .ath-citation-head button { width: 100%; white-space: normal; }
-  .ath-livro-3d.aberto .ath-folha-cores-capa { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .ath-livro-3d.aberto .ath-folha-cores-amostras { gap: 5px; }
-  .ath-livro-3d.aberto .ath-folha-cor-amostra { width: 20px; height: 20px; }
-  .ath-livro-3d.aberto .ath-folha-paginacao { flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
-  .ath-livro-3d.aberto .ath-folha-pag-ind { display: none; }
-  .ath-livro-3d.aberto .ath-folha-pag-btn { font-size: 11.5px; padding: 3px 5px; white-space: nowrap; min-width: 0; }
-  .ath-livro-3d.aberto .ath-folha-titulo { font-size: 16px; }
-  .ath-livro-3d:is(.aberto, .ath-livro-fechando) .ath-livro-folha-interna { padding: 10px 8px 8px 12px; }
-  /* nada pode ser mais largo que a folha: com o conteúdo centralizado, o que sobra some pela esquerda */
-  .ath-livro-3d.aberto .ath-folha-paginas-palco { align-items: stretch; justify-content: flex-start; }
-  .ath-livro-3d.aberto .ath-folha-pagina,
-  .ath-livro-3d.aberto .ath-folha-pagina > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
-  .ath-livro-3d.aberto :is(.ath-folha-acoes, .ath-folha-acoes-secundarias, .ath-folha-cabecalho) { flex-wrap: wrap; }
-  .ath-livro-3d.aberto :is(.ath-folha-acoes, .ath-folha-acoes-secundarias) .ath-btn { white-space: normal; min-width: 0; max-width: 100%; height: auto; min-height: 30px; line-height: 1.15; }
-  .ath-livro-3d.aberto .ath-folha-paginacao { max-width: 100%; }
-  .ath-livro-3d.aberto .ath-folha-cabecalho { flex-direction: column; align-items: stretch; }
-  .ath-livro-3d.aberto .ath-folha-titulo { overflow-wrap: anywhere; }
-  .ath-livro-3d.aberto .ath-folha-status-selector { padding: 2px; gap: 0; }
-  .ath-livro-3d.aberto .ath-status-opt { padding: 2px 1px; font-size: 10px; letter-spacing: -.01em; }
-  .ath-livro-3d.aberto .ath-folha-pag-btn { font-size: 10.5px; padding: 3px 4px; }
-  .ath-livro-3d.aberto .ath-folha-pag-btn-prox { overflow: hidden; text-overflow: ellipsis; }
-}
-
 /* ── Celular: editor ────────────────────────────────────────────────────────
    Barra de cima: logo (voltar) à esquerda e os menus compactos à direita, sem nada por cima de nada.
    Barra de ferramentas: quebra em duas linhas; a faixa de inserir blocos fica inteira na segunda e rola de lado. */
@@ -1460,12 +1428,66 @@ hr { border: 0; border-top: var(--pen-dash); }
   .ath-topo-dir .glx-btn { padding: 0 7px !important; min-width: 30px; }
   #athBtnGuiaAtalhos { display: none; } /* guia de atalhos de teclado não serve no celular */
 
-  #rmBarraBlocos { flex-wrap: wrap !important; height: auto; row-gap: 6px; border-radius: 16px; }
+  /* Duas linhas: (1) voltar, salvar, desfazer, refazer, estilo; (2) modo, régua, guias e a faixa de inserir
+     blocos, que rola de lado no espaço que sobra. O ::after é a quebra de linha. */
+  #rmBarraBlocos { flex-wrap: wrap !important; height: auto; row-gap: 6px; column-gap: 5px; border-radius: 16px; padding: 6px 8px; }
+  #rmBarraBlocos::after { content: ''; order: 5; flex: 0 0 100%; height: 0; }
   #rmBarraBlocos > .rm-barra-sep { display: none; }
-  #rmBarraBlocos > .ath-barra-rolagem { order: 10; flex: 1 1 100%; }
+  #rmBarraBlocos > .ath-caixa-estilo { flex: 1 1 auto; min-width: 0; }
+  #rmBarraBlocos > .ath-caixa-estilo .ath-caixa-estilo-btn { width: 100%; }
+  #rmBarraBlocos > :is(.ath-modo-wrap, #rmRegua, #rmGuia, #rmFluxoBlocos, #rmEncaixeColunas) { order: 6; }
+  #rmBarraBlocos > .ath-barra-rolagem { order: 10; flex: 1 1 0; min-width: 0; }
+  #rmBarraBlocos .ath-modo-atual > span { display: none; }
+  #rmBarraBlocos .ath-modo-atual { padding: 0 8px; }
 }
 @media (min-width: 641px) and (max-width: 1024px) {
   /* tablet: a faixa de inserir blocos vai para uma segunda linha em vez de ser cortada */
   #rmBarraBlocos { flex-wrap: wrap !important; height: auto; row-gap: 6px; border-radius: 16px; }
   #rmBarraBlocos > .ath-barra-rolagem { order: 10; flex: 1 1 100%; }
+}
+
+/* ── Zoom na própria página (todas as telas) ─────────────────────────────── */
+.ath-zoom-flutuante {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid transparent;
+  border-image: var(--pen-frame-btn);
+}
+#athAppEditor .ath-zoom-flutuante .ath-zoom-indicador {
+  position: static;
+  min-width: 48px;
+  padding: 4px 6px;
+  border: 0;
+  border-image: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  text-align: center;
+}
+.ath-zoom-flutuante-bt {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pen-ink);
+  font: 700 18px/1 var(--pen-font);
+  cursor: pointer;
+}
+.ath-zoom-flutuante-bt:hover,
+#athAppEditor .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
+.rm-editor.ath-modo-revisao .ath-zoom-flutuante { display: none !important; }
+@media (max-width: 640px) {
+  .ath-zoom-flutuante { right: 12px; bottom: 12px; }
+  .ath-zoom-flutuante-bt { width: 34px; height: 34px; }
 }

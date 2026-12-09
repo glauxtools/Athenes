@@ -699,20 +699,16 @@ export function abrirLivro3D(livroEl, ref, { callbacks = {}, scrim: scrimProprio
     const rectCont = containerRef.getBoundingClientRect();
 
     if (rectLivro && rectCont && (rectCont.width > 0 || (typeof window !== 'undefined' && window.innerWidth > 0))) {
-      const fichaCompacta = globalThis.matchMedia?.('(max-width: 520px)').matches;
-      const margemSeguranca = fichaCompacta ? 12 : 20;
-      const limiteEsq = Math.max(0, rectCont.left || 0) + margemSeguranca;
+      // O livro aberto tem sempre o mesmo formato (capa 290px + folha 295px); em telas estreitas ele só é reduzido.
+      const telaEstreita = globalThis.matchMedia?.('(max-width: 520px)').matches;
+      const margemSeguranca = telaEstreita ? 6 : 20;
       const viewportDir = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 99999;
+      const limiteEsq = Math.max(0, rectCont.left || 0) + margemSeguranca;
       const limiteDir = Math.min(viewportDir, (rectCont.right || viewportDir)) - margemSeguranca;
 
       const larguraDisponivel = limiteDir - limiteEsq;
-      const larguraFaceCompacta = Math.max(1, Math.floor(larguraDisponivel / 2));
-      const larguraAbertoEsq = fichaCompacta ? larguraFaceCompacta : 290;
-      const larguraAbertoDir = fichaCompacta ? larguraFaceCompacta : 295;
-      if (fichaCompacta) {
-        livroEl.style.setProperty('--ath-open-page-width', `${larguraAbertoDir}px`);
-        if (larguraCapaFechada > 0) livroEl.style.setProperty('--ath-capa-escala-aberta', String(larguraAbertoDir / larguraCapaFechada));
-      }
+      const larguraAbertoEsq = 290;
+      const larguraAbertoDir = 295;
       const larguraTotalLivro = larguraAbertoEsq + larguraAbertoDir; // ~575px
 
       let escala = 1;
@@ -720,7 +716,7 @@ export function abrirLivro3D(livroEl, ref, { callbacks = {}, scrim: scrimProprio
       // Em telas tipo tablet onde o espaço livre para a estante é menor que a envergadura completa (575px),
       // escala suavemente o livro aberto para manter a proporção exata entre capa e folha sem sobreposição
       if (larguraDisponivel > 0 && larguraDisponivel < larguraTotalLivro) {
-        escala = Math.max(0.65, Math.min(1, Math.floor((larguraDisponivel / larguraTotalLivro) * 100) / 100));
+        escala = Math.max(0.4, Math.min(1, Math.floor((larguraDisponivel / larguraTotalLivro) * 100) / 100));
       }
 
       if (escala < 1) {

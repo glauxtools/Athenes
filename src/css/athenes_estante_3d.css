@@ -1393,32 +1393,7 @@
   transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), height 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* No celular, cada lado ocupa metade da largura disponível e pode rolar por dentro. */
-@media (max-width: 520px) {
-  .ath-livro-3d.aberto { scale: 1; }
-  .ath-livro-3d.aberto .ath-livro-capa,
-  .ath-livro-3d:is(.aberto, .ath-livro-fechando) .ath-livro-folha-interna {
-    width: var(--ath-open-page-width, calc((100vw - 24px) / 2));
-  }
-  .ath-livro-3d.aberto .ath-livro-capa-tras { width: calc(var(--ath-open-page-width, (100vw - 24px) / 2) + 22px); }
-  .ath-livro-3d.aberto .ath-livro-paginas-dir { left: calc(var(--ath-open-page-width, (100vw - 24px) / 2) - 4px); }
-  .ath-livro-3d:is(.aberto, .ath-livro-fechando) .ath-livro-folha-interna { padding: 10px 8px 8px; }
-  .ath-livro-capa-verso {
-    padding: 14px 12px;
-    gap: 7px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .ath-livro-capa-verso > * { flex-shrink: 0; }
-  .ath-livro-verso-resumo { display: block; overflow: visible; }
-  .ath-livro-3d.aberto .ath-livro-capa-verso { pointer-events: auto; }
-  .ath-folha-interna :is(.ath-folha-top-row, .ath-folha-cores-capa, .ath-citation-head, .ath-folha-subtit, .ath-folha-acoes-secundarias, .ath-folha-paginacao) {
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  .ath-folha-interna .ath-status-btn { padding-inline: 4px; }
-  .ath-folha-interna .ath-folha-pag-btn { padding-inline: 4px; }
-}
+/* No celular o livro aberto mantém o formato normal: o script só reduz a escala (--ath-open-scale) para caber. */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    18. Estante dividida por pasta (pasta aberta + subpastas)

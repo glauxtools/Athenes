@@ -655,13 +655,6 @@ export class EditorView {
             <button type="button" class="rm-ic-bt" id="rmAddQuebra" data-tip="Quebra" title="Inserir Quebra de Página">${svgIcone('quebra_pagina', 16)}</button>
             </div>
 
-            <!-- Controles de Zoom para Tablet e Telas Touch -->
-            <div class="ath-zoom-controles-barra" style="display:flex; align-items:center; gap:2px; background:#F1F5F9; border:1px solid #CBD5E1; border-radius:999px; padding:2px 4px; margin-left:6px;" title="Zoom das folhas">
-              <button type="button" class="rm-ic-bt" id="athBtnZoomMenosEditor" title="Diminuir Zoom" aria-label="Diminuir Zoom" style="width:26px; height:26px; font-weight:800; font-size:14px; border:none; background:transparent; cursor:pointer;">−</button>
-              <button type="button" id="athBtnZoomIndicadorBarraEditor" title="Clique para alternar escala (100% · 125% · 150% · 80%)" style="border:none; background:transparent; font:800 11.5px var(--glx-font, inherit); color:#314F79; padding:0 5px; cursor:pointer; min-width:40px; text-align:center;">100%</button>
-              <button type="button" class="rm-ic-bt" id="athBtnZoomMaisEditor" title="Aumentar Zoom" aria-label="Aumentar Zoom" style="width:26px; height:26px; font-weight:800; font-size:14px; border:none; background:transparent; cursor:pointer;">+</button>
-            </div>
-
             <!-- Modo de trabalho (como no Docs): Edição / Sugestão / Comparar / Leitura -->
             <div class="ath-modo-wrap" id="athModoWrap">
               <button type="button" class="ath-modo-atual" id="athBtnModoAtual" aria-haspopup="menu" aria-expanded="false" title="Modo de trabalho">
@@ -700,7 +693,12 @@ export class EditorView {
             <div class="rm-prev rm-prev-palco" id="rmPrevPalco"></div>
           <div id="athIndicadorPincelAtivo" class="ath-indicador-pincel" style="display:none;"></div>
           </div>
-          <button type="button" class="ath-zoom-indicador" id="athZoomIndicador" title="Ctrl + roda do mouse para zoom · clique para 100%">100%</button>
+          <!-- Zoom na própria página (todas as telas): − / porcentagem / + no canto de baixo -->
+          <div class="ath-zoom-flutuante" role="group" aria-label="Zoom das folhas">
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenosEditor" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+            <button type="button" class="ath-zoom-indicador" id="athZoomIndicador" title="Clique para alternar a escala (100% · 125% · 150% · 80%) · Ctrl + roda do mouse também dá zoom">100%</button>
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMaisEditor" title="Aumentar zoom" aria-label="Aumentar zoom">+</button>
+          </div>
         </section>
 
         <!-- COLUNA DIREITA: Inspetor de Propriedades e Edição Composta -->
