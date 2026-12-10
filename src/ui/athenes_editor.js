@@ -2549,18 +2549,32 @@ export class EditorView {
           gradeBlocos.appendChild(regiao);
         }
       } else if (encaixar) {
-        for (const faixa of faixasDoFluxo(pag.blocos || [])) {
+        // o espaço entre blocos seguidos da mesma coluna se junta (vale o maior entre o "depois" e o "antes"), como sem o encaixe;
+        // antes os dois se somavam e a distância mudava ao ligar o encaixe, mesmo com uma coluna só
+        const colapsar = (anterior, b) => {
+          const antes = margensTextoPt(b, estilosPorId)?.antes || 0;
+          const colapso = anterior ? colapsoEntreBlocosPt(anterior, b, estilosPorId) : antes;
+          if (colapso) elementosDosBlocos.get(b).style.marginTop = `${Math.max(0, antes - colapso)}pt`;
+        };
+        let ultimoDaFaixaUnica = null; // faixa anterior de uma coluna só: o 1º bloco da faixa seguinte encosta nele
+        faixasDoFluxo(pag.blocos || []).forEach((faixa, iFaixa) => {
           const linha = document.createElement('div');
           linha.className = 'ath-encaixe-faixa';
           for (const { inicio, fim, blocos } of faixa) {
             const coluna = document.createElement('div');
             coluna.className = 'ath-encaixe-coluna';
             coluna.style.gridColumn = `${inicio} / ${fim}`;
-            for (const b of blocos) coluna.appendChild(elementosDosBlocos.get(b));
+            blocos.forEach((b, j) => {
+              if (j > 0) colapsar(blocos[j - 1], b);
+              else if (iFaixa === 0) colapsar(null, b);
+              else if (ultimoDaFaixaUnica) colapsar(ultimoDaFaixaUnica, b);
+              coluna.appendChild(elementosDosBlocos.get(b));
+            });
             linha.appendChild(coluna);
           }
+          ultimoDaFaixaUnica = faixa.length === 1 ? faixa[0].blocos.at(-1) : null;
           gradeBlocos.appendChild(linha);
-        }
+        });
       }
 
       areaUtil.appendChild(gradeBlocos);
