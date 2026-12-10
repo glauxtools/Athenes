@@ -6,7 +6,7 @@ import { obterTagsSemanticas } from '../core/athenes_semantica.js';
  */
 import { FONTES_SISTEMA, criarEstilosPadrao } from '../core/athenes_estilos.js';
 import { svgIcone } from './athenes_icones.js';
-import { unirBlocosTexto } from '../core/athenes_documento.js';
+import { unirBlocosTexto, removerBlocoDaSecao, duplicarBlocoNaSecao, buscarSecaoDoBloco } from '../core/athenes_documento.js';
 import { modoSomenteLeitura } from '../core/athenes_colaboracao.js';
 import { removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
 import { sanearHtmlTexto } from '../core/athenes_estilo_exclusivo.js';
@@ -163,7 +163,12 @@ export const metodosBarraContextual = {
         <span class="ath-pill-sep"></span>
         <button type="button" class="ath-pill-bt" id="athBtnUnirLinhas" title="Juntar em um só bloco, cada bloco em uma linha">
           <span>Unir em linhas</span>
-        </button>`;
+        </button>
+        <span class="ath-pill-sep" data-sep-unir></span>
+        <button type="button" class="ath-pill-bt" id="athBtnVariosDuplicar" title="Duplicar os blocos selecionados">${svgIcone('copiar', 13)} <span>Duplicar</span></button>
+        <button type="button" class="ath-pill-bt ath-pill-bt-perigo" id="athBtnVariosExcluir" title="Excluir os blocos selecionados (Delete)">${svgIcone('lixeira', 13)} <span>Excluir</span></button>
+        <span class="ath-pill-sep"></span>
+        <button type="button" class="ath-pill-bt" id="athBtnVariosLimpar" title="Desfazer a seleção (Esc)" aria-label="Desfazer a seleção">${svgIcone('fechar', 12)}</button>`;
       document.body.appendChild(pillUnir);
     }
 
@@ -195,6 +200,62 @@ export const metodosBarraContextual = {
     pillUnir.querySelector('#athBtnUnirContinuo').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); unir('continuo'); });
     pillUnir.querySelector('#athBtnUnirLinhas').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); unir('linhas'); });
 
+    // Seleção de vários blocos (Ctrl/Shift + clique): ações em todos de uma vez
+    const idsSelecionados = () => (this._idsParaUnir || []).filter(id => this.buscarBlocoPorId(id));
+    const excluirVarios = () => {
+      const ids = idsSelecionados();
+      if (ids.length < 2 || modoSomenteLeitura(this.modoTrabalho)) return;
+      if (!window.confirm(`Excluir ${ids.length} blocos?`)) return;
+      let vizinho = null;
+      for (const id of ids) {
+        const sec = buscarSecaoDoBloco(this.doc, id);
+        if (!sec) continue;
+        const idx = sec.blocos.findIndex(b => b.id === id);
+        removerBlocoDaSecao(this.doc, sec.id, id);
+        vizinho = sec.blocos[Math.min(Math.max(0, idx), sec.blocos.length - 1)] || vizinho;
+      }
+      this.limparSelecaoUniao();
+      this.aposEstrutura(vizinho);
+    };
+    const duplicarVarios = () => {
+      const ids = idsSelecionados();
+      if (ids.length < 2 || modoSomenteLeitura(this.modoTrabalho)) return;
+      const copias = [];
+      for (const id of [...ids].reverse()) { const c = duplicarBlocoNaSecao(this.doc, id); if (c) copias.unshift(c); } // de trás para frente: as cópias ficam logo depois de cada original
+      this.limparSelecaoUniao();
+      this.aposEstrutura(copias[0] || null);
+    };
+    pillUnir.querySelector('#athBtnVariosExcluir').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); excluirVarios(); });
+    pillUnir.querySelector('#athBtnVariosDuplicar').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); duplicarVarios(); });
+    pillUnir.querySelector('#athBtnVariosLimpar').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); this.limparSelecaoUniao(); });
+    if (!this._teclasVariosLigadas) {
+      this._teclasVariosLigadas = true;
+      document.addEventListener('keydown', (e) => {
+        if (!(this._idsParaUnir?.length >= 2) || !this.container?.isConnected) return;
+        if (e.key === 'Escape') { this.limparSelecaoUniao(); return; }
+        const ativo = document.activeElement;
+        const escrevendo = ativo?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ativo?.tagName || '');
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !escrevendo) { e.preventDefault(); excluirVarios(); }
+      });
+    }
+    /** Mostra a pílula com o total e só as ações que valem para os blocos escolhidos (unir: só parágrafos). */
+    this.mostrarPilulaVarios = (x, y) => {
+      const ids = idsSelecionados();
+      if (ids.length < 2) { pillUnir.style.display = 'none'; return; }
+      const soParagrafos = ids.every(id => this.buscarBlocoPorId(id)?.tipo === 'paragrafo');
+      pillUnir.querySelector('#athBtnUnirContinuo').hidden = !soParagrafos;
+      pillUnir.querySelector('#athBtnUnirLinhas').hidden = !soParagrafos;
+      pillUnir.querySelectorAll('[data-sep-unir], #athBtnUnirLinhas + .ath-pill-sep').forEach(el => { el.hidden = !soParagrafos; });
+      pillUnir.querySelector('#athRotuloUnir').textContent = soParagrafos ? `Unir ${ids.length} blocos` : '';
+      pillUnir.dataset.total = `${ids.length} blocos`;
+      pillUnir.style.display = 'flex';
+      if (x !== undefined) {
+        pillUnir.style.left = `${x}px`;
+        pillUnir.style.top = `${y}px`;
+        pillUnir.style.transform = 'translate(-50%, -100%)';
+      }
+    };
+
     this.limparSelecaoUniao = () => {
       this._idsParaUnir = [];
       this._ultimoBlocoUniaoId = null;
@@ -202,30 +263,30 @@ export const metodosBarraContextual = {
       this.container?.querySelectorAll('.ath-bloco-uniao-selecionado').forEach(el => el.classList.remove('ath-bloco-uniao-selecionado'));
     };
 
+    // Ctrl/⌘ + clique: põe ou tira o bloco da seleção; Shift + clique: seleciona do último escolhido até este (qualquer tipo de bloco)
     this.alternarBlocoParaUniao = (bloco, elemento, evento) => {
-      const secao = (this.doc.secoes || []).find(s => s.blocos?.some(b => b.id === bloco.id));
-      if (!secao || modoSomenteLeitura(this.modoTrabalho)) return false;
+      if (!this.buscarBlocoPorId(bloco.id) || modoSomenteLeitura(this.modoTrabalho)) return false;
       evento.preventDefault();
+      const ordem = (this.doc.secoes || []).flatMap(s => (s.blocos || []).map(b => b.id));
       const ids = new Set(this._idsParaUnir || []);
+      // o bloco que já estava selecionado (clique simples) entra junto no 1º Ctrl + clique
+      if (!ids.size && this.blocoSelecionado?.id && this.blocoSelecionado.id !== bloco.id && ordem.includes(this.blocoSelecionado.id)) { ids.add(this.blocoSelecionado.id); this._ultimoBlocoUniaoId = this.blocoSelecionado.id; }
       if (evento.shiftKey && this._ultimoBlocoUniaoId) {
-        const todos = secao.blocos.filter(b => b.tipo === 'paragrafo').map(b => b.id);
-        const a = todos.indexOf(this._ultimoBlocoUniaoId);
-        const b = todos.indexOf(bloco.id);
-        if (a >= 0 && b >= 0) todos.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(id => ids.add(id));
+        const a = ordem.indexOf(this._ultimoBlocoUniaoId);
+        const b = ordem.indexOf(bloco.id);
+        if (a >= 0 && b >= 0) ordem.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(id => ids.add(id));
       } else if (ids.has(bloco.id)) ids.delete(bloco.id);
       else ids.add(bloco.id);
       this._ultimoBlocoUniaoId = bloco.id;
-      this._idsParaUnir = secao.blocos.map(b => b.id).filter(id => ids.has(id));
-      this.container?.querySelectorAll('.ath-bloco-uniao-selecionado').forEach(el => el.classList.remove('ath-bloco-uniao-selecionado'));
-      this._idsParaUnir.forEach(id => this.container?.querySelectorAll(`[data-bloco-id="${id}"]`).forEach(el => el.classList.add('ath-bloco-uniao-selecionado')));
-      if (this._idsParaUnir.length >= 2) {
-        pillUnir.querySelector('#athRotuloUnir').textContent = `Unir ${this._idsParaUnir.length} blocos`;
-        pillUnir.style.display = 'flex';
-        pillUnir.style.left = `${evento.clientX}px`;
-        pillUnir.style.top = `${evento.clientY - 12}px`;
-        pillUnir.style.transform = 'translate(-50%, -100%)';
-      } else pillUnir.style.display = 'none';
+      this._idsParaUnir = ordem.filter(id => ids.has(id));
+      this.marcarBlocosSelecionados();
+      this.mostrarPilulaVarios(evento.clientX, evento.clientY - 12);
       return true;
+    };
+    /** Pinta os blocos escolhidos (também depois de redesenhar a folha). */
+    this.marcarBlocosSelecionados = () => {
+      this.container?.querySelectorAll('.ath-bloco-uniao-selecionado').forEach(el => el.classList.remove('ath-bloco-uniao-selecionado'));
+      (this._idsParaUnir || []).forEach(id => this.container?.querySelectorAll(`[data-bloco-id="${id}"], [data-origem-id="${id}"]`).forEach(el => el.classList.add('ath-bloco-uniao-selecionado')));
     };
 
     const menuEstilo = barra.querySelector('#athMenuContextEstilo');
@@ -727,6 +788,22 @@ export const metodosBarraContextual = {
     if (!estiloId) return;
     const estilo = (this.doc.estilos || []).find(x => x.id === estiloId);
     if (!estilo) return;
+
+    // vários blocos escolhidos (Ctrl/Shift + clique): o estilo vai para todos os blocos de texto da seleção
+    const varios = (this._idsParaUnir || []).map(id => this.buscarBlocoPorId(id)).filter(b => b && ['paragrafo', 'titulo', 'subtitulo', 'texto', 'citacao'].includes(b.tipo));
+    if ((this._idsParaUnir || []).length >= 2 && varios.length) {
+      for (const b of varios) {
+        b.estiloId = estilo.id;
+        if (estilo.tipo === 'titulo' || estilo.id.startsWith('titulo')) {
+          b.tipo = 'titulo';
+          b.nivel = (estilo.id === 'titulo1' || estilo.id === 'titulo_1') ? 1 : (estilo.id === 'titulo2' || estilo.id === 'titulo_2') ? 2 : 3;
+        }
+        this.sessaoRealtime?.transmitirAtualizacaoBloco(b);
+      }
+      this.notificarMudanca();
+      this.renderizar();
+      return;
+    }
 
     // Recupera a seleção ativa
     const sel = typeof window !== 'undefined' ? window.getSelection?.() : null;

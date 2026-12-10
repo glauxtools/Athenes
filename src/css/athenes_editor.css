@@ -3673,3 +3673,9 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 /* Grade ligada: o contorno de cada bloco aparece junto com as 12 colunas (outline não muda o tamanho nem a paginação) */
 .ath-folha-a4.ath-com-grade .ath-bloco-folha:not(.sel) { outline: 1px dashed rgba(49, 79, 121, 0.45); outline-offset: -1px; }
 .ath-folha-a4.ath-com-grade .ath-bloco-folha:not(.sel):hover { outline-color: rgba(49, 79, 121, 0.75); }
+
+/* Pílula da seleção de vários blocos: total, unir (só parágrafos), duplicar, excluir e limpar */
+#athPillUnirBlocos::before { content: attr(data-total); align-self: center; padding: 0 8px 0 6px; font: 800 11px var(--glx-font); color: #314F79; white-space: nowrap; }
+#athPillUnirBlocos [hidden] { display: none !important; }
+.ath-pill-bt.ath-pill-bt-perigo { color: #DC2626; }
+.ath-pill-bt.ath-pill-bt-perigo:hover { background: #FEF2F2; }

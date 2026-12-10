@@ -22,7 +22,7 @@ import { sanearHtmlTexto, ehBlocoDeTexto, ajusteDeFragmento } from '../core/athe
 import { cssColunasTexto } from '../core/athenes_colunas_texto.js';
 import { recuoInternoDoFragmento, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { tagDoNivel, nivelDe, estiloIdDoTitulo } from '../core/athenes_sumario.js';
-import { MODOS_TRABALHO } from '../core/athenes_colaboracao.js';
+import { MODOS_TRABALHO, modoSomenteLeitura } from '../core/athenes_colaboracao.js';
 
 import { TIPO_ROTULO } from './athenes_editor_comum.js';
 
@@ -46,11 +46,17 @@ export const metodosBlocoNaFolha = {
     el.appendChild(cracha);
     el.appendChild(this.construirBarraRapidaDoBloco(b, pag));
     el.setAttribute('lang', 'pt-BR');
+    if (this._idsParaUnir?.includes(b._frag?.origemId || b.id)) el.classList.add('ath-bloco-uniao-selecionado'); // continua marcado depois de redesenhar
+
+    // Ctrl/⌘/Shift + clique é para escolher blocos: não põe o cursor no texto (nem troca o bloco selecionado pelo foco)
+    el.addEventListener('mousedown', e => {
+      if ((e.ctrlKey || e.metaKey || e.shiftKey) && e.button === 0 && this.alternarBlocoParaUniao && !modoSomenteLeitura(this.modoTrabalho)) e.preventDefault();
+    });
 
     // Seleção dinâmica bidirecional ao clicar no bloco na página
     el.addEventListener('click', e => {
       e.stopPropagation();
-      if ((e.ctrlKey || e.metaKey || e.shiftKey) && b.tipo === 'paragrafo' && this.alternarBlocoParaUniao?.(b, el, e)) return;
+      if ((e.ctrlKey || e.metaKey || e.shiftKey) && this.alternarBlocoParaUniao?.(this.buscarBlocoPorId(b._frag?.origemId || b.id) || b, el, e)) return; // seleção de vários blocos
       if (this._idsParaUnir?.length) this.limparSelecaoUniao?.();
       this.selecionarBloco(b, pag);
     });
