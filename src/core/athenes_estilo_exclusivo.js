@@ -46,8 +46,8 @@ function tagSugestaoSegura(t, attrs) {
 export function sanearHtmlTexto(html) {
   if (typeof html !== 'string' || !html.includes('<')) return html;
   let h = html.replace(/<(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/<(script|style|iframe|object|embed)\b[^>]*\/?>/gi, '');
-  // listas HTML antigas (<ul>/<ol>/<li>) viram linhas; o marcador passa a ser do estilo
-  h = h.replace(/<\/li>\s*<li\b[^>]*>/gi, '<br>').replace(/<\/?(ul|ol|li)\b[^>]*>/gi, '');
+  // listas HTML (<ul>/<ol>/<li>) viram parágrafos (um <div> por item): o marcador é do estilo e sai em cada parágrafo
+  h = h.replace(/<li\b[^>]*>/gi, '<div>').replace(/<\/li>/gi, '</div>').replace(/<\/?(ul|ol)\b[^>]*>/gi, '');
   const marcasSugestao = []; // <ins>/<del> de sugestões pendentes (data-sugestao-id) são revisão, não formatação: ficam
   h = h.replace(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi, (m, fecha, tag, attrs) => {
     const t = tag.toLowerCase();

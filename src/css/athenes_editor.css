@@ -3243,6 +3243,7 @@ a.ath-citacao-link { color: inherit; text-decoration: none; cursor: pointer; }
 .rm-editor.ath-modo-revisao .ath-palco-reguas > .rm-prev-palco { margin: 0; }
 ul.ath-lista-config[data-marcador="simbolo"] > li::before { content: attr(data-simbolo); }
 ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !important; }
+:is(ul, ol).ath-lista-config > li.ath-li-continua::before { content: none !important; } /* resto de um item que começou na página anterior */
 
 /* Marcadores e numeração do estilo: modos, paleta de símbolos e formatos de sequência */
 .ath-mk { display: flex; flex-direction: column; gap: 8px; }

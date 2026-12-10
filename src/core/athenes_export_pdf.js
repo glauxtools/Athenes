@@ -16,7 +16,7 @@ import { estiloParaCss, estiloParaCssComAlinhamento, estiloParaCssTipografia, es
 import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
 import { ancoraDaReferencia, referenciaDoBlocoCitacao } from './athenes_citacao.js';
-import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista } from './athenes_marcadores.js';
+import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador } from './athenes_marcadores.js';
 import { latexParaHtml } from './athenes_formula.js';
 import { hifenizarHtml } from './athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, classesAvancadasDoBloco, aplicarPalavrasIniciais } from './athenes_estilo_avancado.js';
@@ -26,7 +26,7 @@ import { geometriaCorpoMm, resolverAreasPagina } from './athenes_paginacao.js';
 import { obterConfigNotas, aplicarRotulosNotasHtml, sanitizarHtmlNota, cssMarcadoresNota } from './athenes_notas_rodape.js';
 import { descreverFigura, cssObjParaString, PLACEHOLDER_IMG } from './athenes_figura_layout.js';
 import { cssColunasTexto } from './athenes_colunas_texto.js';
-import { recuoInternoDoFragmento } from './athenes_fragmentos.js';
+import { recuoInternoDoFragmento, origemDoFragmento } from './athenes_fragmentos.js';
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
@@ -162,13 +162,17 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
 
     case 'paragrafo': {
       const av = classesAvancadasDoBloco(est, bloco._frag);
-      const texto = av && !bloco._frag?.continuaDaAnterior ? aplicarPalavrasIniciais(textoFormatado, est) : textoFormatado;
+      let texto = av && !bloco._frag?.continuaDaAnterior ? aplicarPalavrasIniciais(textoFormatado, est) : textoFormatado;
+      const marcB = opcoes.marcadores?.get(chaveMarcador(bloco));
+      let inicio = marcB?.numero || 1, continua = false;
+      if (marcB) ({ html: texto, inicio, continua } = itensDoBlocoComMarcador(bloco, texto, marcB, origemDoFragmento(bloco)?.texto)); // estilo com marcador: um item por parágrafo
       if (/<(ul|ol)[\s>]/i.test(texto)) {
         // linhas marcadas (uma lista por linha com Enter): cada item sai com o seu marcador; o texto fora das listas segue normal
         const cfg = configListaDoBloco(bloco, est);
         const ind = (cfg.nivel - 1) * 6;
-        const inicio = opcoes.marcadores?.get(chaveMarcador(bloco))?.numero || 1;
-        const partes = segmentosDeLista(texto, cfg, inicio).map(sg => sg.tipo === 'texto'
+        const segs = segmentosDeLista(texto, cfg, inicio);
+        if (continua) { const s0 = segs.find(sg => sg.tipo === 'item'); if (s0) s0.rotulo = ''; } // resto do item da página anterior
+        const partes = segs.map(sg => sg.tipo === 'texto'
           ? `<div>${sg.html}</div>`
           : `<div style="position:relative;padding-left:${ind + cfg.tabMm}mm;text-indent:0;"><span class="ath-marc" style="position:absolute;left:${ind}mm;width:${cfg.tabMm - 1.5}mm;text-align:${cfg.alinhamento};white-space:nowrap;">${escaparHtml(sg.rotulo)}</span>${sg.html}</div>`).join('');
         return `<div class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}" style="${estiloCss}${cssColunasTexto(bloco)}" data-id="${bloco.id}">${partes}</div>`;

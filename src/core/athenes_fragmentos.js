@@ -332,7 +332,7 @@ function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
 /** O corte caiu bem no começo de um parágrafo interno (o 1º pedaço termina num <div>/<p> aberto e vazio)? Então o seguinte começa um parágrafo novo. */
 function corteEntreParagrafos(a, fecha) {
   const semFecho = fecha && a.endsWith(fecha) ? a.slice(0, a.length - fecha.length) : a;
-  return /<(?:div|p)\b[^>]*>(?:\s|<[^>]*>)*$/i.test(semFecho);
+  return /<(?:div|p|li)\b[^>]*>(?:\s|<[^>]*>)*$/i.test(semFecho); // <li>: item de marcador também começa parágrafo
 }
 
 function dividirTabela(b, livrePt, ctx, topoDePagina) {

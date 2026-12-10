@@ -3286,7 +3286,8 @@ export class EditorView {
     const align = cfg?.alinhamento ?? 'left';
     const inicio = marc?.numero ?? 1;
 
-    listas.forEach(lista => {
+    listas.forEach((lista, iLista) => {
+      if (iLista === 0 && marc?.continua) lista.querySelector(':scope > li')?.classList.add('ath-li-continua'); // resto do item da página anterior: sem marcador
       const local = false; // o marcador é sempre do estilo (nada de lista local por linha)
       lista.classList.add('ath-lista-config');
       lista.style.setProperty('--ath-list-tab', `${tabMm}mm`);

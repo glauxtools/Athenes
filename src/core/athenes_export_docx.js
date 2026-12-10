@@ -13,7 +13,8 @@ import { corLinksDoDoc } from './athenes_cor_links.js';
 import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
 import { ancoraDaReferencia, nomeMarcadorWord, referenciaDoBlocoCitacao } from './athenes_citacao.js';
-import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista } from './athenes_marcadores.js';
+import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador } from './athenes_marcadores.js';
+import { origemDoFragmento } from './athenes_fragmentos.js';
 import { latexParaTexto } from './athenes_formula.js';
 import { gerarSumarioDinamico, modeloDaPagina, obterTituloCompletoComNumeracao, recalcularNumeracaoAutomatica } from './athenes_documento.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, atravessaColunas } from './athenes_fluxo_continuo.js';
@@ -847,7 +848,10 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         const recuoEsq = esqMm !== undefined ? ` w:left="${Math.round(esqMm * 56.7)}"` : '';
         const dirMm = estAv?.recuo_direito_mm;
         const recuoDir = dirMm !== undefined ? ` w:right="${Math.round(dirMm * 56.7)}"` : '';
-        const mkP = /<(ul|ol)[\s>]/i.test(String(b.texto)) ? null : marcadorDocx(b);
+        const marcB = marcadores.get(chaveMarcador(b));
+        let inicioL = marcB?.numero || 1, continuaL = false;
+        if (marcB) ({ html: textoPar, inicio: inicioL, continua: continuaL } = itensDoBlocoComMarcador(b, textoPar, marcB, origemDoFragmento(b)?.texto)); // estilo com marcador: um item por parágrafo
+        const mkP = /<(ul|ol)[\s>]/i.test(String(textoPar)) ? null : marcadorDocx(b);
         const indXml = mkP
           ? `<w:ind w:left="${mkP.left + (esqMm !== undefined ? Math.round(esqMm * TWIP_MM) : 0)}" w:hanging="${mkP.hanging}"${recuoDir}/>`
           : `<w:ind w:firstLine="${recuo1}"${recuoEsq}${recuoDir}/>`;
@@ -867,8 +871,9 @@ export async function exportarParaDocx(documento, opcoes = {}) {
           // linhas marcadas: um parágrafo por item, com o rótulo e o recuo suspenso; o texto fora das listas segue normal
           const cfgL = configListaDoBloco(b, estAv);
           const indL = Math.round((cfgL.nivel - 1) * 6 * TWIP_MM), tabL = Math.round(cfgL.tabMm * TWIP_MM);
-          const inicioL = marcadores.get(chaveMarcador(b))?.numero || 1;
-          for (const sg of segmentosDeLista(textoPar, cfgL, inicioL)) {
+          const segsL = segmentosDeLista(textoPar, cfgL, inicioL);
+          if (continuaL) { const s0 = segsL.find(sg => sg.tipo === 'item'); if (s0) s0.rotulo = ''; } // resto do item da página anterior
+          for (const sg of segsL) {
             const runsSg = htmlParaRunsDocx(sg.html);
             const indSg = sg.tipo === 'item' ? `<w:ind w:left="${indL + tabL}" w:hanging="${tabL}"${recuoDir}/>` : indXml;
             const rotuloSg = sg.tipo === 'item' ? `<w:r><w:t xml:space="preserve">${escaparXml(sg.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` : '';

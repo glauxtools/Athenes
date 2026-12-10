@@ -70,7 +70,7 @@ test('migração: marcador antigo (override ou <ul>/<ol>) vira ESTILO derivado, 
   assert.equal(ea.marcador_tipo, 'numero');
   assert.equal(ea.marcador_estilo_num, 'lower_alpha');
   assert.equal(doc.estilos.find(e => e.id === b.estiloId).marcador_tipo, 'traco');
-  assert.equal(b.texto, 'x<br>y');
+  assert.equal(b.texto, '<div>x</div><div>y</div>'); // cada item da lista antiga vira um parágrafo, que ganha o marcador do estilo
   assert.equal(c.estiloId, 'corpo');
   assert.equal(d.estiloId, a.estiloId, 'estilo derivado reaproveitado, sem duplicar');
   repaginarDocumento(doc);

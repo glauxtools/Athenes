@@ -184,9 +184,10 @@ export function mapaMarcadores(doc) {
       }
       const i = cfg.nivel - 1;
       if (cfg.inicioExplicito) cont[i] = cfg.inicio - 1;
-      cont[i] = (cont[i] ?? (cfg.inicio - 1)) + 1;
+      const primeiro = (cont[i] ?? (cfg.inicio - 1)) + 1;
+      cont[i] = primeiro + contarItensDoMarcador(b.texto) - 1; // cada parágrafo do bloco é um item: o próximo bloco continua depois do último
       cont.length = i + 1;
-      mapa.set(chaveMarcador(b), { cfg, numero: cont[i], rotulo: rotuloMarcador(cfg, cont[i]) });
+      mapa.set(chaveMarcador(b), { cfg, numero: primeiro, rotulo: rotuloMarcador(cfg, primeiro) });
     }
   }
   return mapa;
@@ -254,4 +255,64 @@ export function segmentosDeLista(html, cfg, numeroInicial = 1) {
   }
   plano(texto.slice(ultimo));
   return segmentos;
+}
+
+/**
+ * Parágrafos do nível de cima de um HTML de bloco: o texto solto antes do 1º <div>/<p> e o conteúdo de cada <div>/<p> de fora
+ * (o Enter do navegador cria um <div> por parágrafo). Parágrafos vazios ficam como '' (a função que chama decide se os mantém).
+ */
+export function paragrafosDoTopo(html) {
+  const s = String(html ?? '');
+  const partes = [];
+  const re = /<(\/?)(div|p)\b[^>]*>/gi;
+  let prof = 0, inicio = 0, m, solto = '';
+  while ((m = re.exec(s))) {
+    if (!m[1]) {
+      if (prof === 0) { solto += s.slice(inicio, m.index); if (solto.replace(/<br\s*\/?>|&nbsp;|\s/gi, '')) partes.push(solto); solto = ''; inicio = m.index + m[0].length; }
+      prof++;
+    } else if (prof > 0) {
+      prof--;
+      if (prof === 0) { partes.push(s.slice(inicio, m.index)); inicio = m.index + m[0].length; }
+    }
+  }
+  const resto = s.slice(inicio);
+  if (resto.replace(/<br\s*\/?>|&nbsp;|\s/gi, '') || !partes.length) partes.push(resto);
+  // parágrafo com parágrafos dentro ("A<div>B</div>", comum depois de colar ou de um item de lista): cada um vale por si
+  return partes.flatMap(p => (/<(?:div|p)\b/i.test(p) ? paragrafosDoTopo(p) : [p]));
+}
+
+const vazioHtml = (t) => !String(t).replace(/<br\s*\/?>|&nbsp;|​|\s/gi, '');
+
+/**
+ * Bloco com estilo de marcador/numeração: cada parágrafo vira um item com o seu marcador. Sem lista no HTML, embrulha os
+ * parágrafos numa <ul>/<ol>; com lista, um <li> que tenha vários parágrafos é separado em vários <li>.
+ * `manterVazios`: no editor um parágrafo vazio continua (é onde o cursor está); na exportação ele some.
+ */
+export function separarItensDoMarcador(html, numerada = false, manterVazios = false) {
+  const s = String(html ?? '');
+  const itens = (conteudo) => {
+    const ps = paragrafosDoTopo(conteudo);
+    const ok = manterVazios ? ps : ps.filter(p => !vazioHtml(p));
+    return ok.length ? ok : [manterVazios ? '<br>' : ''];
+  };
+  if (!/<(ul|ol)[\s>]/i.test(s)) {
+    const tag = numerada ? 'ol' : 'ul';
+    return `<${tag}>${itens(s).map(p => `<li>${p}</li>`).join('')}</${tag}>`;
+  }
+  return s.replace(/<li(\b[^>]*)>([\s\S]*?)<\/li>/gi, (_, at, conteudo) => itens(conteudo).map(p => `<li${at}>${p}</li>`).join(''));
+}
+
+/** Quantos itens com marcador o HTML do bloco tem (para a numeração corrida continuar no bloco seguinte). */
+export const contarItensDoMarcador = (html) => Math.max(1, (separarItensDoMarcador(html).match(/<li\b/gi) || []).length);
+
+/**
+ * Para a exportação: HTML do bloco com um item por parágrafo, o número do 1º item deste pedaço e se o 1º item é o resto de um
+ * item cortado na página anterior (sai sem rótulo). `textoOrigem`: texto do bloco inteiro quando `bloco` é um pedaço.
+ */
+export function itensDoBlocoComMarcador(bloco, html, marc, textoOrigem) {
+  const numerada = marc?.cfg?.tipo === 'numero';
+  const saida = separarItensDoMarcador(html, numerada, false);
+  if (!bloco?._frag?.continuaDaAnterior) return { html: saida, inicio: marc?.numero || 1, continua: false };
+  const total = contarItensDoMarcador(textoOrigem ?? bloco.texto);
+  return { html: saida, inicio: (marc?.numero || 1) + total - contarItensDoMarcador(bloco.texto), continua: !bloco._comeca_paragrafo };
 }

@@ -10,7 +10,7 @@ import { svgIcone } from './athenes_icones.js';
 import { referenciaDoBlocoCitacao } from '../core/athenes_citacao.js';
 import { estiloDaBibliografia, ordenarReferencias } from '../core/athenes_bibliografia_estilos.js';
 import { formatarReferenciaCompleta } from '../core/athenes_bibliografia.js';
-import { chaveMarcador } from '../core/athenes_marcadores.js';
+import { chaveMarcador, separarItensDoMarcador, contarItensDoMarcador } from '../core/athenes_marcadores.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
 import { hifenizarHtml, removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { classesAvancadasDoBloco, aplicarPalavrasIniciais, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
@@ -20,7 +20,7 @@ import { construirGradeFiguraDom } from './athenes_figura_ui.js';
 import { descreverFigura, ehFonteCodigo, fonteDoItem } from '../core/athenes_figura_layout.js';
 import { sanearHtmlTexto, ehBlocoDeTexto, ajusteDeFragmento } from '../core/athenes_estilo_exclusivo.js';
 import { cssColunasTexto } from '../core/athenes_colunas_texto.js';
-import { recuoInternoDoFragmento } from '../core/athenes_fragmentos.js';
+import { recuoInternoDoFragmento, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { tagDoNivel, nivelDe, estiloIdDoTitulo } from '../core/athenes_sumario.js';
 import { MODOS_TRABALHO } from '../core/athenes_colaboracao.js';
 
@@ -160,12 +160,14 @@ export const metodosBlocoNaFolha = {
       if (b._frag?.continuaNaProxima && estiloMesclado.alinhamento === 'justificado') p.className += ' ath-frag-justifica-fim'; // a linha antes da quebra de página sai cheia (justificada), como no Word
 
       let conteudoHtml = this.comEstilosDeTrecho(b.texto || 'Escreva diretamente neste bloco...');
-      const marcP = this.mapaMarc?.get(chaveMarcador(b));
-      if (marcP && !b._frag?.continuaDaAnterior && !conteudoHtml.includes('<ul') && !conteudoHtml.includes('<ol')) {
-        if (marcP.cfg.tipo === 'numero') {
-          conteudoHtml = `<ol><li>${conteudoHtml}</li></ol>`;
-        } else {
-          conteudoHtml = `<ul><li>${conteudoHtml}</li></ul>`;
+      let marcP = this.mapaMarc?.get(chaveMarcador(b));
+      if (marcP) {
+        // estilo com marcador: cada parágrafo do bloco é um item com o seu marcador (o Enter abre o próximo item no mesmo bloco)
+        conteudoHtml = separarItensDoMarcador(conteudoHtml, marcP.cfg.tipo === 'numero', true);
+        if (b._frag?.continuaDaAnterior) {
+          // pedaço que continua da página anterior: a numeração segue de onde parou e o 1º item, se é o resto de um item cortado, fica sem marcador
+          const total = contarItensDoMarcador(origemDoFragmento(b)?.texto ?? b.texto);
+          marcP = { ...marcP, numero: marcP.numero + total - contarItensDoMarcador(b.texto), continua: !b._comeca_paragrafo };
         }
       }
 
@@ -195,7 +197,7 @@ export const metodosBlocoNaFolha = {
 
       p.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
-          if (e.ctrlKey || e.metaKey || (!e.shiftKey && marcP)) { // Ctrl+Enter divide; Enter num estilo com marcador/numeração abre o próximo item (novo bloco)
+          if (e.ctrlKey || e.metaKey) { // Ctrl+Enter divide o bloco; num estilo com marcador o Enter abre o próximo item no mesmo bloco
             e.preventDefault();
             const sel = window.getSelection();
             if (sel && sel.rangeCount > 0) {
