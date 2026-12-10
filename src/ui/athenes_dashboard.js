@@ -6,6 +6,7 @@
  * Inclui barra superior de Identificação / Login do Usuário sincronizada com Supabase e Google Drive.
  */
 
+import { baixarVersaoMaisNova } from '../core/athenes_versao_nuvem.js';
 import { iniciarAutoSincronia } from './athenes_auto_sincronia.js';
 import { lerConta, obterContaAtiva } from '../core/athenes_conta.js';
 import { TIPOS_DOCUMENTO } from '../core/athenes_documento.js';
@@ -126,17 +127,13 @@ export class DashboardView {
       if (btnAbrir) btnAbrir.textContent = 'Baixando...';
       try {
         let remoto = null;
-        if (doc.origemDrive && doc.driveFileId) {
-          const token = await obterTokenDrive();
-          if (!token) throw new Error('A sessão do Google Drive expirou. Reconecte o Drive.');
-          remoto = await baixarDocumentoDoDrive(doc, token); // conteúdo do SEU Drive, só quando você abre
-        } else if (doc.compartilhadoComigo) {
+        if (doc.compartilhadoComigo) {
           const res = await carregarDocumentoCompartilhado(doc.id); // traz o papel (leitura, comentário ou edição) para abrir no modo certo
           if (!res) throw new Error('Você não tem mais acesso a este documento.');
           remoto = res.doc; remoto.precisaCarregarConteudo = false;
         } else {
-          remoto = await carregarDocumentoDoSupabase(doc.id);
-          if (remoto) { remoto.salvoNuvem = true; remoto.precisaCarregarConteudo = false; }
+          // Drive e nuvem protegida ao mesmo tempo: abre a cópia mais nova (um lado pode ter ficado para trás noutro computador)
+          remoto = await baixarVersaoMaisNova(doc);
         }
         if (remoto) {
           docParaAbrir = remoto;

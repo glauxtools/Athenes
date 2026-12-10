@@ -29,6 +29,7 @@ import { ReguasController } from './athenes_reguas.js';
 import { carregarFontesImportadas, hidratarFontesDoDocumento, sincronizarDeclaracaoDeFontes } from './athenes_fontes_ui.js';
 
 import { mostrarAviso } from './athenes_aviso.js';
+import { baixarVersaoMaisNova } from '../core/athenes_versao_nuvem.js';
 import { driveConectado, enviarDocumentoAoDrive, marcarSessaoDriveExpirada, obterTokenDrive } from '../core/athenes_drive_sync.js';
 import { obterConfigGoogleDrive } from '../core/athenes_colaboracao.js';
 
@@ -153,7 +154,7 @@ export class AthenesApp {
     });
   }
 
-  carregarUltimoDocENavegarEditor() {
+  async carregarUltimoDocENavegarEditor() {
     // não há mais cópia no navegador: abre o painel, que traz a lista do servidor, e o documento é aberto de lá
     repositorio.carregarLegadoUmaVez();
     let docIdSalvo = null;
@@ -176,7 +177,32 @@ export class AthenesApp {
     }
     if (!this.documentoAtivo && lista.length > 0 && !lista[0].precisaCarregarConteudo) this.documentoAtivo = lista[0];
     if (!this.documentoAtivo) { this.navegarParaDashboard(); return; }
+    await this.trazerVersaoMaisNova();
     this.navegarParaEditor();
+  }
+
+  /**
+   * A cópia guardada nesta aba pode ser de antes de uma edição feita noutro computador: antes de reabrir o editor confere
+   * Drive e nuvem (até ~6 s) e, se houver versão mais nova lá, abre ela. Edição local mais nova que a da nuvem continua valendo.
+   */
+  async trazerVersaoMaisNova() {
+    const doc = this.documentoAtivo;
+    if (!doc || doc.compartilhadoComigo || doc.proprietarioExterno || (!doc.driveFileId && !nuvemAutenticada())) return;
+    try {
+      this.container.innerHTML = '<div style="display:grid;place-items:center;height:60vh;font:700 15px var(--glx-font,\'Nunito\',sans-serif);color:#4A5A74">Conferindo a versão mais nova do documento…</div>';
+    } catch (_) {}
+    try {
+      const remoto = await Promise.race([baixarVersaoMaisNova(doc), new Promise(res => setTimeout(() => res(null), 6000))]);
+      if (!remoto || this.documentoAtivo !== doc) return;
+      if (String(remoto.dataModificacao || '') <= String(doc.dataModificacao || '')) return;
+      remoto.id = doc.id;
+      remoto.precisaCarregarConteudo = false;
+      this.documentoAtivo = remoto; // mesmo tratamento de quando o painel abre o documento da nuvem
+      repositorio.gravarDocumento(this.documentoAtivo);
+      mostrarAviso('Abri a versão mais nova deste documento, salva em outro aparelho.', { tipo: 'info' });
+    } catch (e) {
+      console.warn('[Athenes] Versão mais nova na nuvem:', e.message);
+    }
   }
 
   navegarParaLogin(docIdLink = null) {

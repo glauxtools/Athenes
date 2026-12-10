@@ -173,7 +173,11 @@ export const metodosDashboardSincronia = {
         for (const { local, entrada: e } of r.atualizar) {
           const doc = this.documentos.find(x => String(x.id) === local);
           if (!doc) continue;
+          // outro computador gravou uma versão mais nova: este conteúdo ficou velho. Sem isso a data nova fazia o documento
+          // parecer "alterado aqui" e o conteúdo VELHO subia por cima do novo no Drive.
+          const conteudoVelho = !doc.precisaCarregarConteudo && (e.atualizadoEm || '') > (doc.dataModificacao || '') && (doc.driveFileId || e.driveFileId || e.salvoNuvem || doc.salvoNuvem);
           Object.assign(doc, { id: e.id, titulo: e.titulo, subtitulo: e.subtitulo || doc.subtitulo, pastaId: e.pastaId || undefined, driveFileId: e.driveFileId || doc.driveFileId, driveFolderId: e.driveFolderId || doc.driveFolderId, dataModificacao: e.atualizadoEm });
+          if (conteudoVelho) { doc.precisaCarregarConteudo = true; doc.origemDrive = Boolean(doc.driveFileId); if (e.salvoNuvem) doc.salvoNuvem = true; }
           mudou = true;
         }
         for (const id of r.recarregar) {
