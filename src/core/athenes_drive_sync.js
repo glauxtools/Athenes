@@ -9,6 +9,7 @@
  * Tudo recebe `fetchImpl` e `armazenamento` por parâmetro (testável sem rede nem navegador).
  * Falhas NUNCA são silenciosas: voltam em `erros` ou lançam, e `sessaoExpirada` indica token vencido.
  */
+import { agoraISO } from './athenes_relogio.js';
 import {
   autenticarGoogleDrive,
   obterConfigGoogleDrive, salvarConfigGoogleDrive, obterPastasDriveLocais, salvarPastasDriveLocais,
@@ -229,7 +230,7 @@ async function enviarDocumentoAoDriveInterno(doc, token, { fetchImpl = globalThi
   }
   doc.driveFileId = salvo.id;
   doc.driveFolderId = alvo;
-  doc.driveSincronizadoEm = new Date().toISOString();
+  doc.driveSincronizadoEm = agoraISO();
   return salvo;
 }
 
@@ -519,7 +520,7 @@ export function mesclarBibliotecaDrive(documentos, arquivos, mapaPastas = {}, pa
 export async function baixarDocumentoDoDrive(doc, token, { fetchImpl = globalThis.fetch } = {}) {
   const conteudo = await baixarArquivoDoGoogleDrive(doc.driveFileId, token, fetchImpl);
   if (!conteudo || typeof conteudo !== 'object') throw new ErroDrive('O arquivo do Drive não é um documento Athenes válido.');
-  const agora = new Date().toISOString();
+  const agora = agoraISO();
   return { ...conteudo, id: doc.id.startsWith('drive_') ? (conteudo.id || doc.id) : doc.id, driveFileId: doc.driveFileId, driveSincronizadoEm: agora, dataModificacao: conteudo.dataModificacao || agora, precisaCarregarConteudo: false, origemDrive: false };
 }
 

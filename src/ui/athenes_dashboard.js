@@ -114,7 +114,7 @@ export class DashboardView {
     repositorio.definir(this.documentos);
     this.agendarPerfil();
     for (const d of docs) {
-      if (d.salvoNuvem || nuvemAutenticada()) { await salvarDocumentoNoSupabase(d, this.perfilUsuario, undefined, { preservarData: true }); d.salvoNuvem = true; }
+      if ((d.salvoNuvem || nuvemAutenticada()) && !d.precisaCarregarConteudo) { const r = await salvarDocumentoNoSupabase(d, this.perfilUsuario, undefined, { preservarData: true, versionado: !d.compartilhadoComigo && !d.proprietarioExterno }); if (!r?.conflito) d.salvoNuvem = true; } // conteúdo não baixado nunca vai por cima do servidor; outro aparelho salvou depois → o índice já guarda a mudança
     }
   }
 

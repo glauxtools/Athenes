@@ -182,7 +182,7 @@ export const metodosDashboardSincronia = {
         }
         for (const id of r.recarregar) {
           const doc = this.documentos.find(x => String(x.id) === id);
-          if (doc?.driveFileId) { doc.origemDrive = true; doc.precisaCarregarConteudo = true; mudou = true; }
+          if (doc && (doc.driveFileId || doc.salvoNuvem)) { doc.origemDrive = Boolean(doc.driveFileId); doc.precisaCarregarConteudo = true; mudou = true; }
         }
         const antesDedup = this.documentos.length;
         this.documentos = deduplicarDocumentos(this.documentos);

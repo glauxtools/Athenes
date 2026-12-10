@@ -29,13 +29,16 @@ export function entradaDoDocumento(d) {
     id: String(d.id), titulo: d.titulo || 'Documento', subtitulo: d.subtitulo || '', tipoDoc: d.tipoDoc || 'artigo', perfilId: d.perfilId || d.perfil || 'abnt',
     pastaId: d.pastaId || '', driveFileId: d.driveFileId || '', driveFolderId: d.driveFolderId || '',
     atualizadoEm: d.dataModificacao || d.dataCriacao || '',
-    conteudoEm: d.driveSincronizadoEm || '',
+    conteudoEm: enviadoEm(d),
     salvoNuvem: Boolean(d.salvoNuvem)
   };
 }
 
-/** O documento tem alteração ainda não enviada ao Drive? */
-export const temAlteracaoPendente = (d) => !d.driveFileId || !d.driveSincronizadoEm || (d.dataModificacao || '') > d.driveSincronizadoEm;
+/** Quando o conteúdo deste aparelho chegou por último a um destino (servidor ou Drive). */
+export const enviadoEm = (d) => [d.driveSincronizadoEm, d.nuvemSincronizadoEm].filter(Boolean).sort().at(-1) || '';
+
+/** O documento tem alteração ainda não enviada (nem ao servidor nem ao Drive)? */
+export const temAlteracaoPendente = (d) => { const e = enviadoEm(d); return !e || (!d.driveFileId && !d.salvoNuvem) || (d.dataModificacao || '') > e; };
 
 /**
  * Uma edição local só vence uma exclusão remota (`dataExclusao`) se o documento foi realmente
@@ -202,7 +205,7 @@ export function mesclarPerfil(servidor, local) {
       }
     }
     // o conteúdo foi regravado no Drive por outro computador depois do que este tem: baixar de novo (se aqui não há edição pendente)
-    if (e.conteudoEm && l.driveSincronizadoEm && e.conteudoEm > l.driveSincronizadoEm && !temAlteracaoPendente(l)) recarregar.push(String(l.id));
+    if (e.conteudoEm && enviadoEm(l) && e.conteudoEm > enviadoEm(l) && !temAlteracaoPendente(l)) recarregar.push(String(l.id));
     if (!remover.includes(String(l.id)) && (e.atualizadoEm || '') > (l.dataModificacao || '') && !temAlteracaoPendente(l)) atualizar.push({ local: String(l.id), entrada: e });
     else if (String(l.id).startsWith('drive_') && !String(e.id).startsWith('drive_')) atualizar.push({ local: String(l.id), entrada: e });
     else if (!l.driveFileId && e.driveFileId) atualizar.push({ local: String(l.id), entrada: e });

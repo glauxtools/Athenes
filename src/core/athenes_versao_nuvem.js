@@ -2,20 +2,23 @@
 /**
  * Athenes — Qual é a versão mais nova de um documento? O conteúdo fica em dois lugares (Google Drive e nuvem protegida);
  * se um deles ficou para trás (Drive com sessão vencida num computador, por exemplo), abrir só de um lado mostrava a
- * versão velha em outro computador. Aqui os dois são consultados e vence o de `dataModificacao` mais recente.
+ * versão velha em outro computador. O servidor é a fonte da verdade (ele confere a versão a cada gravação); o Drive é a
+ * cópia reserva e só é usado quando o servidor não tem o documento (ou está fora do ar).
  */
 import { obterTokenDrive, baixarDocumentoDoDrive } from './athenes_drive_sync.js';
 import { carregarDocumentoDoSupabase, nuvemAutenticada } from './athenes_colaboracao.js';
 
 const data = (d) => String(d?.dataModificacao || '');
 
-/** Escolhe entre as cópias (já baixadas) a mais nova; empate fica com a do Drive. Função pura. */
+/** Escolhe a cópia a abrir: a do servidor sempre que existir; o Drive só na falta dela. Função pura. */
 export function escolherVersaoMaisNova({ drive = null, nuvem = null } = {}) {
-  if (drive && nuvem) return data(nuvem) > data(drive) ? { doc: nuvem, origem: 'nuvem' } : { doc: drive, origem: 'drive' };
-  if (drive) return { doc: drive, origem: 'drive' };
   if (nuvem) return { doc: nuvem, origem: 'nuvem' };
+  if (drive) return { doc: drive, origem: 'drive' };
   return null;
 }
+
+/** A cópia `a` é mais nova que `b` (data de alteração, já no relógio do servidor)? */
+export const maisNovo = (a, b) => data(a) > data(b);
 
 /**
  * Baixa do Drive e da nuvem ao mesmo tempo e devolve a cópia mais nova, já com os vínculos de Drive/pasta do índice.
@@ -42,7 +45,7 @@ export async function baixarVersaoMaisNova(doc, deps = {}) {
   if (doc.driveFileId && !r.driveFileId) r.driveFileId = doc.driveFileId;
   if (doc.driveFolderId && !r.driveFolderId) r.driveFolderId = doc.driveFolderId;
   if (doc.pastaId && !r.pastaId) r.pastaId = doc.pastaId;
-  if (escolha.origem === 'nuvem' && r.driveFileId) r.driveSincronizadoEm = ''; // o Drive ficou para trás: reenviar
+  if (escolha.origem === 'nuvem' && r.driveFileId && drive && maisNovo(r, drive)) r.driveSincronizadoEm = ''; // o Drive ficou para trás: reenviar
   if (escolha.origem === 'drive' && nuvem) r.salvoNuvem = true;
   return r;
 }

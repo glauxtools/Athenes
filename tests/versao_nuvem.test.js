@@ -3,12 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { escolherVersaoMaisNova, baixarVersaoMaisNova } from '../src/core/athenes_versao_nuvem.js';
 
-test('escolhe a cópia com data mais recente; empate fica com o Drive', () => {
-  const drive = { dataModificacao: '2026-12-01T10:00:00Z', x: 'd' };
+test('o servidor é a fonte da verdade; o Drive só quando o servidor não tem o documento', () => {
+  const drive = { dataModificacao: '2026-12-03T10:00:00Z', x: 'd' };
   const nuvem = { dataModificacao: '2026-12-02T10:00:00Z', x: 'n' };
   assert.equal(escolherVersaoMaisNova({ drive, nuvem }).origem, 'nuvem');
-  assert.equal(escolherVersaoMaisNova({ drive: nuvem, nuvem: drive }).origem, 'drive');
-  assert.equal(escolherVersaoMaisNova({ drive, nuvem: { ...drive } }).origem, 'drive');
+  assert.equal(escolherVersaoMaisNova({ drive }).origem, 'drive');
   assert.equal(escolherVersaoMaisNova({}), null);
 });
 

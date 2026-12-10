@@ -103,6 +103,7 @@ export async function carregarDocumentoCompartilhado(docId, fetchImpl = globalTh
   if (!linha) return null; // não existe ou a pessoa não tem acesso (o banco não diferencia, de propósito)
   const papel = papelNaLinha(linha) || 'leitura';
   const doc = linha.conteudo_json || {};
+  if (linha.atualizado_em) doc.versaoServidor = linha.atualizado_em;
   if (Array.isArray(linha.sugestoes_json) && (!doc.sugestoes || !doc.sugestoes.length)) doc.sugestoes = linha.sugestoes_json;
   return { doc: marcarComoCompartilhado(doc, linha, papel), papel };
 }

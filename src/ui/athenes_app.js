@@ -30,6 +30,10 @@ import { carregarFontesImportadas, hidratarFontesDoDocumento, sincronizarDeclara
 
 import { mostrarAviso } from './athenes_aviso.js';
 import { baixarVersaoMaisNova } from '../core/athenes_versao_nuvem.js';
+import { agoraISO, sincronizarRelogio } from '../core/athenes_relogio.js';
+import { mesmaVersao } from '../core/athenes_colaboracao.js';
+import { temAlteracaoPendente } from '../core/athenes_perfil_servidor.js';
+import { metodosAppSincronia } from './athenes_app_sincronia.js';
 import { driveConectado, enviarDocumentoAoDrive, marcarSessaoDriveExpirada, obterTokenDrive } from '../core/athenes_drive_sync.js';
 import { obterConfigGoogleDrive } from '../core/athenes_colaboracao.js';
 
@@ -49,7 +53,7 @@ export class AthenesApp {
     window.addEventListener('beforeunload', (ev) => {
       this.descarregarSalvamento();
       // nada fica no navegador: se ainda há alteração a caminho do Drive/servidor, o navegador pergunta antes de fechar
-      if (this._docPendente || this._tDrive || this._tNuvem || this._enviando > 0) { ev.preventDefault(); ev.returnValue = ''; }
+      if (this.temEnvioPendente()) { ev.preventDefault(); ev.returnValue = ''; }
     });
     this.documentoAtivo = null;
     this.tela = 'dashboard'; // 'dashboard' | 'editor'
@@ -68,6 +72,7 @@ export class AthenesApp {
   }
 
   iniciar() {
+    sincronizarRelogio().catch(() => {}); // datas de alteração na hora do servidor (relógios dos aparelhos diferem)
     const params = new URLSearchParams(window.location.search);
     const docIdLink = params.get('doc');
     const forcarLogin = params.get('login') === '1';
@@ -103,8 +108,28 @@ export class AthenesApp {
       return;
     }
 
+    // Link de documento sem estar conectado: se o dono ativou o link público, abre só para leitura, sem pedir cadastro
+    if (docIdLink && !forcarLogin) { this.abrirComoVisitante(docIdLink); return; }
     // Primeira tela no site: Login com opção de continuar conectado
     this.navegarParaLogin(docIdLink);
+  }
+
+  /** Visitante sem conta: documento com link público abre em modo leitura; nada é gravado. Senão, segue para o login. */
+  async abrirComoVisitante(docIdLink) {
+    this.container.innerHTML = '<p style="padding:32px; font:600 14px Nunito, sans-serif; color:#314F79;">Abrindo documento compartilhado...</p>';
+    let res = null;
+    try { res = await carregarDocumentoCompartilhado(docIdLink); } catch (e) { console.warn('[Athenes] Link público:', e.message); }
+    const ehDocumento = res?.doc && !res.doc.pastaCompartilhada && !res.doc.artigoEstudo && res.doc.norma !== 'zotero_pdf'
+      && !/^(pasta_bib_|artigo_)/.test(String(res.doc.id || docIdLink));
+    if (!ehDocumento) {
+      this.navegarParaLogin(docIdLink);
+      if (!res) mostrarAviso('Este documento não tem link público. Entre com a conta que recebeu o convite para abri-lo.', { tipo: 'info' });
+      return;
+    }
+    this.visitante = true;
+    this.documentoAtivo = sanitizarDocumentoImportado(res.doc);
+    Object.assign(this.documentoAtivo, { compartilhadoComigo: true, proprietarioExterno: true, permissao: 'leitura', proprietario: res.doc.proprietario });
+    this.navegarParaEditor();
   }
 
   abrirDocumentoCompartilhado(docIdLink) {
@@ -194,7 +219,12 @@ export class AthenesApp {
     try {
       const remoto = await Promise.race([baixarVersaoMaisNova(doc), new Promise(res => setTimeout(() => res(null), 6000))]);
       if (!remoto || this.documentoAtivo !== doc) return;
+      if (doc.versaoServidor && remoto.versaoServidor && mesmaVersao(doc.versaoServidor, remoto.versaoServidor)) return; // o servidor não mudou
       if (String(remoto.dataModificacao || '') <= String(doc.dataModificacao || '')) return;
+      if (temAlteracaoPendente(doc) && doc.salvoNuvem) {
+        // a cópia da aba tinha alterações que não chegaram ao servidor, e outro aparelho salvou depois: as duas ficam
+        try { await this.guardarComoCopia(doc, 'alterações recuperadas'); } catch (e) { console.warn('[Athenes] Cópia das alterações da aba:', e.message); return; }
+      }
       remoto.id = doc.id;
       remoto.precisaCarregarConteudo = false;
       this.documentoAtivo = remoto; // mesmo tratamento de quando o painel abre o documento da nuvem
@@ -246,7 +276,8 @@ export class AthenesApp {
   }
 
   navegarParaDashboard({ limparSessaoEditor = false, abaInicial, artigoInicialId, diretoEstudio = false } = {}) {
-    this.descarregarSalvamento(); // o painel lê os documentos do armazenamento: grava antes o que ainda estava pendente
+    this.descarregarSalvamento();
+    setTimeout(() => this.recuperarPendentes(), 1500); // alterações que ficaram sem enviar numa sessão anterior // o painel lê os documentos do armazenamento: grava antes o que ainda estava pendente
     this.editorView?.desmontarAtalhos?.(); // remove os listeners globais do editor que está saindo
     this.tela = diretoEstudio ? 'estudio' : 'dashboard';
     try {
@@ -303,6 +334,8 @@ export class AthenesApp {
         sessionStorage.setItem('athenes_nav_doc_cache', JSON.stringify(this.documentoAtivo));
       }
     } catch (_) {}
+    this.iniciarVigiaVersao(); // outro aparelho salvou? o editor aberto aqui se atualiza
+    setTimeout(() => this.recuperarPendentes(), 1500);
     this.container.innerHTML = '<div id="athAppEditor"></div>';
     const editorBox = this.container.querySelector('#athAppEditor');
     this.painelProps = null;
@@ -323,6 +356,7 @@ export class AthenesApp {
       },
       onRenderizado: (inspetorEl) => this.montarPainelProps(inspetorEl),
       onVoltarDashboard: () => {
+        if (this.visitante) { this.visitante = false; this.documentoAtivo = null; this.navegarParaLogin(); return; } // visitante: sair leva ao login
         this.autoSalvar();
         this.navegarParaDashboard({ limparSessaoEditor: true });
       },
@@ -459,7 +493,7 @@ export class AthenesApp {
 
   /** Com o Drive conectado, o documento sobe (na pasta dele) alguns segundos depois da última alteração. */
   agendarEnvioDrive(doc = this.documentoAtivo) {
-    if (!driveConectado() || !doc) return;
+    if (!driveConectado() || !doc || doc.proprietarioExterno || doc.compartilhadoComigo) return; // documento de outra pessoa não vai para o SEU Drive
     const conta=obterContaAtiva();
     clearTimeout(this._tDrive);
     this._tDrive = setTimeout(async () => {
@@ -504,16 +538,7 @@ export class AthenesApp {
     clearTimeout(this._tNuvem);
     this._tNuvem = setTimeout(async () => {
       this._tNuvem = null;
-      this._enviando = (this._enviando || 0) + 1;
-      try {
-        await this._filaPersistencia.executar(doc.id,()=>conta===obterContaAtiva()?salvarDocumentoNoSupabase(doc,obterPerfilColaborador(),undefined,{preservarData:true}):undefined);
-        doc.salvoNuvem = true;
-        this.avisarServidorDoPerfil();
-      } catch (e) {
-        console.warn('[Athenes] Cópia na nuvem:', e.message);
-      } finally {
-        this._enviando = Math.max(0, (this._enviando || 1) - 1);
-      }
+      await this.enviarNuvemAgora(doc, conta); // com conferência de versão, reenvio e cópia de segurança (athenes_app_sincronia.js)
     }, 2000);
   }
 
@@ -522,10 +547,10 @@ export class AthenesApp {
    * tecla custava ~30 ms síncronos; agora a digitação só carimba a data e a gravação acontece ~400 ms depois da última alteração.
    */
   autoSalvar({ semDrive = false, imediato = false } = {}) {
-    if (!this.documentoAtivo) return;
+    if (!this.documentoAtivo || this.visitante) return;
     sincronizarDeclaracaoDeFontes(this.documentoAtivo); // quais fontes os estilos usam (sem binários): outra máquina baixa ao abrir
     if (semDrive || imediato) { this.descarregarSalvamento(); this.gravarDocumento(this.documentoAtivo, { semDrive }); return; }
-    this.documentoAtivo.dataModificacao = new Date().toISOString();
+    this.documentoAtivo.dataModificacao = agoraISO(); // relógio do servidor: datas comparáveis entre aparelhos
     this._docPendente = this.documentoAtivo;
     clearTimeout(this._tSalvar);
     this._tSalvar = setTimeout(() => this.descarregarSalvamento(), 400);
@@ -554,8 +579,9 @@ export class AthenesApp {
    * navegador. Sem Drive nem nuvem conectados o documento só existe na memória: a pessoa é avisada (uma vez por sessão).
    */
   gravarDocumento(doc, { semDrive = false } = {}) {
-    if (!doc) return;
+    if (!doc || this.visitante) return;
     repositorio.gravarDocumento(doc);
+    if (!semDrive && nuvemAutenticada()) this.guardarCopiaSeguranca(doc); // até chegar ao servidor
     try {
       if (typeof sessionStorage !== 'undefined' && this.tela === 'editor' && doc.id) {
         sessionStorage.setItem('athenes_nav_doc_id', String(doc.id));
@@ -571,3 +597,5 @@ export class AthenesApp {
     }
   }
 }
+
+Object.assign(AthenesApp.prototype, metodosAppSincronia);

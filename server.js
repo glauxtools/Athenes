@@ -59,6 +59,12 @@ export const server = http.createServer((req, res) => {
     return;
   }
 
+  if (reqPath === '/api/hora') { // relógio de referência: os aparelhos corrigem o próprio relógio por ele (versão mais nova entre aparelhos)
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ agora: Date.now() }));
+    return;
+  }
+
   if (reqPath === '/api/traduzir-referencia') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');

@@ -4,6 +4,7 @@
  * Modos de Trabalho estilo Google Docs (Edição, Sugestão e Visualização) e Google Drive API.
  */
 
+import { agoraISO } from './athenes_relogio.js';
 import { cabecalhosSupabase, limparSessaoSupabase, temSessaoSupabase, trocarIdTokenPorSessao, decodificarJwt, lerSessaoSupabase, tokenSupabaseValido } from './athenes_supabase_auth.js';
 import { servidorRenovaDrive, marcarServidorIndisponivel, trocarCodigoNoServidor, guardarRenovacaoNoServidor } from './athenes_drive_renovacao.js';
 import { sanearBlocoDeTexto, sanearDocumentoEstilos } from './athenes_estilo_exclusivo.js';
@@ -362,7 +363,7 @@ function sanitizarDocParaNuvem(doc) {
   return copia;
 }
 
-export async function salvarDocumentoNoSupabase(doc, perfil = null, fetchImpl = globalThis.fetch, { preservarData = false } = {}) {
+export async function salvarDocumentoNoSupabase(doc, perfil = null, fetchImpl = globalThis.fetch, { preservarData = false, versionado = false, forcar = false } = {}) {
   if (!doc || !doc.id) throw new Error('Documento inválido para salvamento na nuvem.');
   if (typeof fetchImpl !== 'function') throw new Error('API fetch indisponível neste ambiente.');
 
@@ -371,21 +372,25 @@ export async function salvarDocumentoNoSupabase(doc, perfil = null, fetchImpl = 
   // documento compartilhado comigo: só quem tem papel de comentário/edição grava (o banco confere); leitura nunca grava
   const deOutro = Boolean(doc.compartilhadoComigo || doc.proprietarioExterno);
   if (deOutro && doc.permissao === 'leitura') return null;
-  const agora = new Date().toISOString();
+  const agora = agoraISO();
   if (!preservarData) doc.dataModificacao = agora;
 
   // a nuvem guarda de quem é o documento: a listagem só devolve os da conta que está conectada
   const conta = obterContaAtiva();
   if (conta && !deOutro) doc.proprietario = { ...(doc.proprietario || {}), conta };
   const sessao = lerSessaoSupabase();
+  // Versão: `atualizado_em` de cada gravação, também guardada no próprio documento (`versaoServidor`). Quem grava diz em
+  // qual versão se baseou; se outro aparelho gravou depois, o servidor não aceita e o conflito aparece (nada é sobrescrito).
+  const base = doc.versaoServidor || '';
+  const novaVersao = versaoDiferente(agora, base);
   const payload = {
     id: String(doc.id),
     titulo: String(doc.titulo || 'Documento sem título'),
     autor: String(doc.autor || colab.nome || ''),
     norma: String(doc.norma || 'abnt'),
-    conteudo_json: sanitizarDocParaNuvem(doc),
+    conteudo_json: sanitizarDocParaNuvem({ ...doc, versaoServidor: novaVersao }),
     sugestoes_json: garantirEstruturaSugestoes(doc),
-    atualizado_em: agora,
+    atualizado_em: novaVersao,
     atualizado_por: colab.nome || 'Autor'
   };
   if (sessao?.user_id && !deOutro) {
@@ -395,12 +400,21 @@ export async function salvarDocumentoNoSupabase(doc, perfil = null, fetchImpl = 
     payload.proprietario_email = sessao.email;
   }
 
+  const cab = await cabecalhosSupabase(cfg, { fetchImpl }); // JWT do usuário (as regras do banco só aceitam o dono)
+  if (versionado && !forcar) {
+    const r = await gravarComVersao(cfg, cab, payload, base, doc, fetchImpl);
+    if (r.conflito) return { conflito: true, versaoServidor: r.versaoServidor || '' };
+    if (r.semSessao) return null;
+    doc.versaoServidor = novaVersao;
+    return payload;
+  }
+
   const endpoint = `${cfg.url}/rest/v1/${cfg.tabela}?on_conflict=id`;
   const resp = await fetchImpl(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(await cabecalhosSupabase(cfg, { fetchImpl })), // JWT do usuário (as regras do banco só aceitam o dono)
+      ...cab,
       'Prefer': 'resolution=merge-duplicates,return=minimal'
     },
     body: JSON.stringify(payload)
@@ -411,8 +425,81 @@ export async function salvarDocumentoNoSupabase(doc, perfil = null, fetchImpl = 
     const erroTxt = await resp.text().catch(() => '');
     throw new Error(`Falha ao salvar no Supabase (${resp.status}): ${erroTxt}`);
   }
-
+  doc.versaoServidor = novaVersao;
   return payload;
+}
+
+/**
+ * Nova versão: a hora com microssegundos sorteados (o banco guarda microssegundos), para dois aparelhos gravando no mesmo
+ * milissegundo nunca terem a mesma versão; e nunca igual à anterior.
+ */
+function versaoDiferente(agora, base) {
+  for (;;) {
+    const micro = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+    const v = String(agora).replace(/(\.\d{3})Z$/, `$1${micro}Z`);
+    if (!mesmaVersao(v, base)) return v;
+  }
+}
+
+/** Instante de uma versão em microssegundos (aceita "…Z" e "…+00:00", com 0 a 6 casas decimais). */
+export function chaveVersao(v) {
+  const m = String(v || '').match(/^(.*T\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:?\d\d)?$/);
+  if (!m) return String(v || '');
+  const frac = (m[2] || '').padEnd(6, '0').slice(0, 6);
+  const ms = Date.parse(`${m[1]}.${frac.slice(0, 3)}${m[3] || 'Z'}`);
+  return Number.isFinite(ms) ? ms * 1000 + Number(frac.slice(3)) : String(v);
+}
+
+/** { versao, dataModificacao, versaoNoConteudo } da linha no servidor, ou null se ela não existe. */
+export async function lerVersaoNoServidor(docId, fetchImpl = globalThis.fetch) {
+  const cfg = obterConfigSupabase();
+  const resp = await fetchImpl(`${cfg.url}/rest/v1/${cfg.tabela}?id=eq.${encodeURIComponent(docId)}&select=atualizado_em,dm:conteudo_json->>dataModificacao,vs:conteudo_json->>versaoServidor&limit=1`,
+    { headers: await cabecalhosSupabase(cfg, { fetchImpl }), cache: 'no-store' });
+  if (!resp.ok) throw new Error(`Falha ao conferir a versão no servidor (${resp.status}).`);
+  const linha = (await resp.json())?.[0];
+  return linha ? { versao: linha.atualizado_em || '', dataModificacao: linha.dm || '', versaoNoConteudo: linha.vs || '' } : null;
+}
+
+/** As duas formas de escrever uma versão (a nossa ISO com Z e a do banco com +00:00) apontam o mesmo instante? */
+export const mesmaVersao = (a, b) => Boolean(a && b) && chaveVersao(a) === chaveVersao(b);
+
+/**
+ * Gravação condicional: PATCH só se a linha ainda está na versão `base`; sem linha, cria (POST sem mesclar).
+ * Documento antigo (sem `versaoServidor`): aceita a linha do servidor como base se ela não for mais nova que este documento.
+ */
+async function gravarComVersao(cfg, cab, payload, base, doc, fetchImpl) {
+  const tabela = `${cfg.url}/rest/v1/${cfg.tabela}`;
+  const { id, ...campos } = payload;
+  const patch = async (versao) => {
+    const resp = await fetchImpl(`${tabela}?id=eq.${encodeURIComponent(id)}&atualizado_em=eq.${encodeURIComponent(versao)}&select=id`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', ...cab, Prefer: 'return=representation' }, body: JSON.stringify(campos)
+    });
+    if (!resp.ok) {
+      if ((resp.status === 401 || resp.status === 403) && !temSessaoSupabase()) return { semSessao: true };
+      throw new Error(`Falha ao salvar no servidor (${resp.status}): ${await resp.text().catch(() => '')}`);
+    }
+    return ((await resp.json()) || []).length ? { ok: true } : null;
+  };
+  const criar = async () => {
+    const resp = await fetchImpl(tabela, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cab, Prefer: 'return=minimal' }, body: JSON.stringify(payload) });
+    if (resp.status === 409) return null; // outro aparelho criou antes
+    if (!resp.ok) {
+      if ((resp.status === 401 || resp.status === 403) && !temSessaoSupabase()) return { semSessao: true };
+      throw new Error(`Falha ao criar no servidor (${resp.status}): ${await resp.text().catch(() => '')}`);
+    }
+    return { ok: true };
+  };
+  if (base) {
+    const r = await patch(base);
+    if (r) return r;
+  }
+  const atual = await lerVersaoNoServidor(id, fetchImpl);
+  if (!atual) return (await criar()) || { conflito: true };
+  if (base) return { conflito: true, versaoServidor: atual.versao }; // gravaram depois da versão em que este aparelho se baseou
+  // documento de antes do controle de versão
+  const servidorMaisNovo = atual.versaoNoConteudo || (atual.dataModificacao && atual.dataModificacao > (doc.dataModificacaoBase || doc.dataModificacao || ''));
+  if (servidorMaisNovo) return { conflito: true, versaoServidor: atual.versao };
+  return (await patch(atual.versao)) || { conflito: true, versaoServidor: atual.versao };
 }
 
 /** Endereço (autorizado no Google Cloud) para onde o Google devolve o login; a página só repassa o resultado ao app. */
@@ -594,7 +681,7 @@ export async function listarDocumentosDoSupabase(fetchImpl = globalThis.fetch, {
 export async function carregarDocumentoDoSupabase(docId, fetchImpl = globalThis.fetch) {
   if (!docId || typeof fetchImpl !== 'function') return null;
   const cfg = obterConfigSupabase();
-  const endpoint = `${cfg.url}/rest/v1/${cfg.tabela}?id=eq.${encodeURIComponent(docId)}&select=conteudo_json,sugestoes_json&limit=1`;
+  const endpoint = `${cfg.url}/rest/v1/${cfg.tabela}?id=eq.${encodeURIComponent(docId)}&select=conteudo_json,sugestoes_json,atualizado_em&limit=1`;
 
   const resp = await fetchImpl(endpoint, {
     method: 'GET',
@@ -609,6 +696,7 @@ export async function carregarDocumentoDoSupabase(docId, fetchImpl = globalThis.
 
   const row = rows[0];
   const doc = row.conteudo_json || {};
+  if (row.atualizado_em) doc.versaoServidor = row.atualizado_em; // a versão que este aparelho passa a conhecer (base da próxima gravação)
   if (Array.isArray(row.sugestoes_json) && (!doc.sugestoes || doc.sugestoes.length === 0)) {
     doc.sugestoes = row.sugestoes_json;
   }
