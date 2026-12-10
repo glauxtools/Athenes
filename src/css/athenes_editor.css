@@ -3669,3 +3669,7 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 .ath-estilo-acao.perigo { color: #DC2626; border-color: #FECACA; background: #FEF2F2; }
 .ath-estilo-acao.perigo:hover { background: #FEE2E2; }
 .ath-estilo-acao:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Grade ligada: o contorno de cada bloco aparece junto com as 12 colunas (outline não muda o tamanho nem a paginação) */
+.ath-folha-a4.ath-com-grade .ath-bloco-folha:not(.sel) { outline: 1px dashed rgba(49, 79, 121, 0.45); outline-offset: -1px; }
+.ath-folha-a4.ath-com-grade .ath-bloco-folha:not(.sel):hover { outline-color: rgba(49, 79, 121, 0.75); }

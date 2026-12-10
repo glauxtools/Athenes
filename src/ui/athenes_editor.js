@@ -2482,6 +2482,7 @@ export class EditorView {
       }
 
       // Grade de 12 Colunas (se ativada na barra)
+      folha.classList.toggle('ath-com-grade', !!this.guiasVisiveis); // com a grade, cada bloco mostra o seu contorno
       if (this.guiasVisiveis) {
         const gradeOverlay = document.createElement('div');
         gradeOverlay.className = 'ath-folha-grade-12';
