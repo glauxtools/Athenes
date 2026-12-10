@@ -19,21 +19,26 @@ import { mostrarAviso } from './athenes_aviso.js';
 
 const PX_MM = 96 / 25.4;
 const CSS = `
-.ath-mc{position:fixed;inset:0;z-index:100000;background:#E5E9F0;display:flex;flex-direction:column;font:600 12px var(--glx-font,system-ui);color:#1F2733}
+.ath-mc{position:fixed;inset:0;z-index:100000;background:#F4F7FB;display:flex;flex-direction:column;font:600 13px var(--glx-font,'Nunito',system-ui);color:#22344F}
 .ath-mc *{box-sizing:border-box}
-.ath-mc-top{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;padding:8px 12px;background:#fff;border-bottom:1px solid #C8D7E6;scrollbar-width:thin}
+.ath-mc-top{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1.5px solid #D5DEEA;scrollbar-width:thin}
 .ath-mc-top>*{flex:none}
-.ath-mc-top .sep{width:1px;height:22px;background:#D5DEE9;margin:0 4px}
-.ath-mc-b{height:30px;min-width:30px;padding:0 7px;white-space:nowrap;border:1px solid #D5DEE9;border-radius:8px;background:#fff;cursor:pointer;font:700 11.5px var(--glx-font,inherit);color:#314F79;display:inline-flex;align-items:center;justify-content:center;gap:5px}
-.ath-mc-b:hover:not(:disabled){background:#EEF4FA;border-color:#314F79}.ath-mc-b:disabled{opacity:.4;cursor:default}.ath-mc-b.on{background:#314F79;color:#fff;border-color:#314F79}
-.ath-mc-b.pri{background:#314F79;color:#fff;border-color:#314F79}
-.ath-mc-corpo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 300px}
-.ath-mc-area{position:relative;overflow:auto;background:#E5E9F0}
-.ath-mc-regua-h,.ath-mc-regua-v{position:absolute;background:#fff;z-index:5;color:#64748B;font:600 9px sans-serif;user-select:none}
-.ath-mc-regua-h{left:22px;top:0;right:0;height:22px;border-bottom:1px solid #C8D7E6;cursor:s-resize}
-.ath-mc-regua-v{left:0;top:22px;bottom:0;width:22px;border-right:1px solid #C8D7E6;cursor:e-resize}
-.ath-mc-cant{position:absolute;left:0;top:0;width:22px;height:22px;background:#fff;z-index:6;border-right:1px solid #C8D7E6;border-bottom:1px solid #C8D7E6}
-.ath-mc-cena{position:absolute;left:22px;top:22px;right:0;bottom:0;overflow:auto;display:flex;padding:40px}
+.ath-mc-top .sep{width:1.5px;height:26px;background:#D5DEEA;margin:0 5px;border-radius:1px}
+.ath-mc-b{height:36px;min-width:36px;padding:0 9px;white-space:nowrap;border:1.5px solid #22344F;border-radius:6px;background:#fff;cursor:pointer;font:700 13px var(--glx-font,inherit);color:#22344F;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.ath-mc-b svg{width:17px;height:17px}
+.ath-mc-b:hover:not(:disabled){background:#FFEBD9}.ath-mc-b:active:not(:disabled){transform:translateY(1px)}.ath-mc-b:disabled{opacity:.35;cursor:default}.ath-mc-b.on{background:#314F79;color:#fff;border-color:#22344F}
+.ath-mc-b.pri{background:#314F79;color:#fff;border-color:#22344F}
+.ath-mc-corpo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 330px}
+.ath-mc-area{position:relative;overflow:hidden;background:#E8EEF6}
+.ath-mc-regua-h,.ath-mc-regua-v{position:absolute;background:#fff;z-index:5;color:#4A5A74;font:700 10px var(--glx-font,'Nunito',sans-serif);user-select:none;overflow:hidden}
+.ath-mc-regua-h{left:26px;top:0;right:0;height:26px;border-bottom:1.5px solid #D5DEEA;cursor:s-resize}
+.ath-mc-regua-v{left:0;top:26px;bottom:0;width:26px;border-right:1.5px solid #D5DEEA;cursor:e-resize}
+.ath-mc-regua-h .zona,.ath-mc-regua-v .zona{position:absolute;background:#E6EFFA}
+.ath-mc-regua-h .zona{top:0;bottom:0}.ath-mc-regua-v .zona{left:0;right:0}
+.ath-mc-regua-h .t{position:absolute;bottom:0;width:0;border-left:1px solid #8C99AE}.ath-mc-regua-v .t{position:absolute;right:0;height:0;border-top:1px solid #8C99AE}
+.ath-mc-regua-h .n{position:absolute;top:3px;transform:translateX(-50%);line-height:1}.ath-mc-regua-v .n{position:absolute;left:2px;transform:translateY(-50%) rotate(-90deg);transform-origin:center;line-height:1;width:22px;text-align:center}
+.ath-mc-cant{position:absolute;left:0;top:0;width:26px;height:26px;background:#fff;z-index:6;border-right:1.5px solid #D5DEEA;border-bottom:1.5px solid #D5DEEA}
+.ath-mc-cena{position:absolute;left:26px;top:26px;right:0;bottom:0;overflow:auto;display:flex;padding:40px}
 .ath-mc-mesa{position:relative;margin:auto;flex:none}
 .ath-mc-folha{position:relative;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.18);transform-origin:0 0;overflow:visible;user-select:none;touch-action:none}
 .ath-mc-folha .ath-mc-margem{position:absolute;border:0.2mm dashed #6AA0D8;pointer-events:none;z-index:2}
@@ -44,20 +49,21 @@ const CSS = `
 .ath-mc-sel.multi{border-style:dashed}
 .ath-mc-h{position:absolute;background:#fff;border:0.3mm solid #2F7BD0;pointer-events:auto;z-index:10}
 .ath-mc-hrot{position:absolute;border-radius:50%;background:#2F7BD0;pointer-events:auto;cursor:grab;z-index:10}
-.ath-mc-lateral{background:#fff;border-left:1px solid #C8D7E6;overflow:auto;display:flex;flex-direction:column}
-.ath-mc-sec{padding:10px 12px;border-bottom:1px solid #E3EAF2;display:flex;flex-direction:column;gap:7px}
-.ath-mc-sec h4{margin:0;font:800 10.5px var(--glx-font,inherit);letter-spacing:.06em;text-transform:uppercase;color:#314F79}
-.ath-mc-g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ath-mc-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.ath-mc label{display:flex;flex-direction:column;gap:2px;font:700 10px var(--glx-font,inherit);color:#64748B}
-.ath-mc input[type=number],.ath-mc input[type=text],.ath-mc select,.ath-mc textarea{height:28px;width:100%;padding:0 7px;border:1px solid #D5DEE9;border-radius:7px;font:600 12px var(--glx-font,inherit);background:#fff;color:#1F2733}
-.ath-mc textarea{height:56px;padding:5px 7px;resize:vertical}.ath-mc input[type=color]{height:28px;width:100%;padding:2px;border:1px solid #D5DEE9;border-radius:7px}
-.ath-mc-chk{flex-direction:row!important;align-items:center;gap:6px!important;font:600 11.5px var(--glx-font,inherit)!important;color:#1F2733!important}.ath-mc-chk input{width:auto!important;height:auto!important}
+.ath-mc-lateral{background:#fff;border-left:1.5px solid #D5DEEA;overflow:auto;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#C3CEDB transparent}
+.ath-mc-sec{padding:14px 16px;border-bottom:1.5px solid #E6EDF5;display:flex;flex-direction:column;gap:9px}
+.ath-mc-sec h4{margin:0;font:800 12px var(--glx-font,inherit);letter-spacing:.06em;text-transform:uppercase;color:#314F79}
+.ath-mc-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ath-mc-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ath-mc label{display:flex;flex-direction:column;gap:4px;font:700 11.5px var(--glx-font,inherit);color:#4A5A74}
+.ath-mc input[type=number],.ath-mc input[type=text],.ath-mc select,.ath-mc textarea{height:34px;width:100%;padding:0 9px;border:1.5px solid #C8D7E6;border-radius:8px;font:600 13px var(--glx-font,inherit);background:#fff;color:#22344F}
+.ath-mc input:focus,.ath-mc select:focus,.ath-mc textarea:focus{outline:none;border-color:#314F79;box-shadow:0 0 0 3px rgba(49,79,121,.14)}
+.ath-mc textarea{height:64px;padding:7px 9px;resize:vertical}.ath-mc input[type=color]{height:34px;width:100%;padding:2px;border:1.5px solid #C8D7E6;border-radius:8px}
+.ath-mc-chk{flex-direction:row!important;align-items:center;gap:8px!important;font:600 13px var(--glx-font,inherit)!important;color:#22344F!important}.ath-mc-chk input{width:16px!important;height:16px!important;accent-color:#314F79}
 .ath-mc-anc{display:grid;grid-template-columns:repeat(3,14px);gap:3px}.ath-mc-anc button{width:14px;height:14px;border:1px solid #9AB0C8;background:#fff;border-radius:3px;padding:0;cursor:pointer}.ath-mc-anc button.on{background:#314F79;border-color:#314F79}
 .ath-mc-cam{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid transparent;border-radius:7px;cursor:pointer}.ath-mc-cam:hover{background:#F1F5F9}.ath-mc-cam.on{background:#EAF1FA;border-color:#9DB9DA}
 .ath-mc-cam .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ath-mc-cam .t{color:#64748B;font-size:10px}
 .ath-mc-cam button{border:0;background:none;cursor:pointer;color:#64748B;font-size:12px;padding:0 3px}
 .ath-mc-regra{display:grid;grid-template-columns:1fr 46px 46px 20px;gap:4px;align-items:center}
-.ath-mc-dica{font:600 10.5px var(--glx-font,inherit);color:#64748B;line-height:1.4}
+.ath-mc-dica{font:600 12px var(--glx-font,inherit);color:#64748B;line-height:1.45}
 `;
 
 const IC = {"olho": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>", "olho_off": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22\"/></svg>", "trancado": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/></svg>", "aberto": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 7.5-2\"/></svg>", "lixo": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14\"/></svg>", "copiar": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h8\"/></svg>", "ima": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4\"/></svg>"};
@@ -274,12 +280,21 @@ export class CanvasMestra {
   }
 
   desenharReguas() {
-    const passo = this.zoom >= 1.6 ? 5 : this.zoom >= 0.7 ? 10 : 20;
+    // como a régua do editor: faixa das margens destacada, traço curto a cada passo e número só nos traços longos
     const esc = this.esc;
-    const ox = this.mesa.offsetLeft; const oy = this.mesa.offsetTop;
-    let h = ''; let v = '';
-    for (let mm = 0; mm <= this.W; mm += passo) h += `<span style="position:absolute;left:${ox + mm * esc - this.cena.scrollLeft}px;bottom:2px;border-left:1px solid #9AB0C8;padding-left:2px;height:10px">${mm % (passo * 2) === 0 || passo >= 10 ? mm : ''}</span>`;
-    for (let mm = 0; mm <= this.H; mm += passo) v += `<span style="position:absolute;top:${oy + mm * esc - this.cena.scrollTop}px;right:2px;border-top:1px solid #9AB0C8;padding-top:1px;font-size:8px">${mm % (passo * 2) === 0 || passo >= 10 ? mm : ''}</span>`;
+    const passo = esc * 5 >= 14 ? 5 : esc * 10 >= 14 ? 10 : 20; // traço a cada passo; número a cada 2 passos (nunca colados)
+    const ox = this.mesa.offsetLeft - this.cena.scrollLeft; const oy = this.mesa.offsetTop - this.cena.scrollTop;
+    const m = this.margens();
+    let h = `<div class="zona" style="left:${ox + m.l * esc}px;width:${(this.W - m.l - m.r) * esc}px"></div>`;
+    let v = `<div class="zona" style="top:${oy + m.t * esc}px;height:${(this.H - m.t - m.b) * esc}px"></div>`;
+    for (let mm = 0; mm <= this.W; mm += passo) {
+      const longo = mm % (passo * 2) === 0;
+      h += `<span class="t" style="left:${ox + mm * esc}px;height:${longo ? 9 : 5}px"></span>${longo ? `<span class="n" style="left:${ox + mm * esc}px">${mm}</span>` : ''}`;
+    }
+    for (let mm = 0; mm <= this.H; mm += passo) {
+      const longo = mm % (passo * 2) === 0;
+      v += `<span class="t" style="top:${oy + mm * esc}px;width:${longo ? 9 : 5}px"></span>${longo ? `<span class="n" style="top:${oy + mm * esc}px">${mm}</span>` : ''}`;
+    }
     this.reguaH.innerHTML = h; this.reguaV.innerHTML = v;
   }
 
