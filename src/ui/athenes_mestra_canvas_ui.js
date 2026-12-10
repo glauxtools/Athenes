@@ -18,6 +18,9 @@ import { lerImagemComprimida } from './athenes_imagem_util.js';
 import { mostrarAviso } from './athenes_aviso.js';
 
 const PX_MM = 96 / 25.4;
+let AREA_TRANSF = null; // elementos copiados (sobrevive entre mestras durante a sessão)
+const novoIdElem = () => 'elem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const VARIAVEIS = [['{pagina}', 'Nº da página'], ['{total}', 'Total de páginas'], ['{secao}', 'Seção'], ['{documento.titulo}', 'Título'], ['{data}', 'Data']];
 const CSS = `
 .ath-mc{position:fixed;inset:0;z-index:100000;background:#F4F7FB;display:flex;flex-direction:column;font:600 13px var(--glx-font,'Nunito',system-ui);color:#22344F}
 .ath-mc *{box-sizing:border-box}
@@ -63,6 +66,12 @@ const CSS = `
 .ath-mc-cam .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ath-mc-cam .t{color:#64748B;font-size:10px}
 .ath-mc-cam button{border:0;background:none;cursor:pointer;color:#64748B;font-size:12px;padding:0 3px}
 .ath-mc-regra{display:grid;grid-template-columns:1fr 46px 46px 20px;gap:4px;align-items:center}
+.ath-mc-vars{display:flex;flex-wrap:wrap;gap:5px}
+.ath-mc-vars button{height:26px;padding:0 9px;border:1.5px solid #C3CEDB;border-radius:13px;background:#F4F7FB;cursor:pointer;font:700 12px var(--glx-font,inherit);color:#314F79}
+.ath-mc-vars button:hover{background:#FFEBD9;border-color:#22344F}
+.ath-mc-menu{position:fixed;z-index:20;min-width:300px;background:#fff;border:1.5px solid #22344F;border-radius:8px;box-shadow:0 10px 30px rgba(34,52,79,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
+.ath-mc-menu button{text-align:left;padding:9px 11px;border:0;border-radius:6px;background:none;cursor:pointer;font:700 13px var(--glx-font,inherit);color:#22344F}
+.ath-mc-menu button:hover{background:#FFEBD9}
 .ath-mc-dica{font:600 12px var(--glx-font,inherit);color:#64748B;line-height:1.45}
 `;
 
@@ -77,6 +86,9 @@ const ICONES = {
   base: sv('<path d="M3 20h18"/><rect x="6" y="4" width="4" height="12" rx="1"/><rect x="14" y="9" width="4" height="7" rx="1"/>')
 };
 const ICO = {
+  desfazer: sv('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), refazer: sv('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+  imagem: sv('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
+  modelos: sv('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
   forma: sv('<rect x="4" y="6" width="16" height="12" rx="1.5"/>'), elipse: sv('<circle cx="12" cy="12" r="8"/>'), filete: sv('<path d="M3 12h18"/>'),
   texto: sv('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'), quadro: sv('<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   distH: sv('<path d="M3 4v16M21 4v16"/><rect x="9.5" y="7" width="5" height="10" rx="1"/>'), distV: sv('<path d="M4 3h16M4 21h16"/><rect x="7" y="9.5" width="10" height="5" rx="1"/>'),
@@ -166,9 +178,12 @@ export class CanvasMestra {
     const b = (acao, rot, tit, extra = '') => `<button type="button" class="ath-mc-b ${extra}" data-acao="${acao}" title="${tit}" aria-label="${tit}">${rot}</button>`;
     this.top.innerHTML = `
       ${b('fechar', `${svgIcone('voltar', 16)} Voltar`, 'Voltar ao editor da mestra (as alterações ficam no rascunho até salvar)', 'pri')}
+      ${b('desfazer', ICO.desfazer, 'Desfazer (Ctrl+Z)')}${b('refazer', ICO.refazer, 'Refazer (Ctrl+Shift+Z)')}
       <span class="sep"></span>
       ${b('add-forma', ICO.forma, 'Adicionar retângulo')}${b('add-elipse', ICO.elipse, 'Adicionar elipse')}${b('add-linha', ICO.filete, 'Adicionar filete (linha)')}
       ${b('add-texto', ICO.texto, 'Adicionar texto com variáveis ({pagina}, {total}, {secao}, {data})')}${b('add-quadro', ICO.quadro, 'Quadro de texto principal (fluxo do corpo do documento)')}
+      ${b('add-imagem', ICO.imagem, 'Adicionar imagem / logotipo')}
+      ${b('modelos', ICO.modelos + ' Prontos', 'Cabeçalhos, rodapés e números de página prontos')}
       <span class="sep"></span>
       ${Object.entries(ICONES).map(([k, i]) => b('al-' + k, i, 'Alinhar: ' + k)).join('')}
       ${b('dist-h', ICO.distH, 'Distribuir horizontalmente (3 ou mais)')}${b('dist-v', ICO.distV, 'Distribuir verticalmente (3 ou mais)')}
@@ -185,7 +200,39 @@ export class CanvasMestra {
   }
 
   // ───────────── desenho ─────────────
-  atualizarTudo() { this.desenhar(); this.painel(); this.atualizarBarra(); }
+  atualizarTudo() { this.desenhar(); this.painel(); this.atualizarBarra(); this.registrar(); }
+
+  // ───────────── desfazer / refazer ─────────────
+  /** Guarda um retrato da mestra quando algo mudou (chamado após cada ação, arraste ou edição confirmada). */
+  registrar() {
+    const atual = JSON.stringify(this.r);
+    if (this._ultimo === undefined) { this._ultimo = atual; this.pilhaDesfazer = []; this.pilhaRefazer = []; return; }
+    if (atual === this._ultimo) return;
+    this.pilhaDesfazer.push(this._ultimo); if (this.pilhaDesfazer.length > 100) this.pilhaDesfazer.shift();
+    this.pilhaRefazer = []; this._ultimo = atual; this.atualizarBarra();
+  }
+
+  restaurar(json) {
+    const novo = JSON.parse(json);
+    Object.keys(this.r).forEach(k => delete this.r[k]); Object.assign(this.r, novo); // mesmo objeto: o chamador mantém a referência
+    this._ultimo = json;
+    this.sel = new Set([...this.sel].filter(id => this.porId(id)));
+    this.desenhar(); this.painel(); this.atualizarBarra();
+  }
+
+  desfazer() { this.registrar(); if (!this.pilhaDesfazer?.length) return; this.pilhaRefazer.push(this._ultimo); this.restaurar(this.pilhaDesfazer.pop()); }
+  refazer() { if (!this.pilhaRefazer?.length) return; this.pilhaDesfazer.push(this._ultimo); this.restaurar(this.pilhaRefazer.pop()); }
+
+  // ───────────── copiar / colar ─────────────
+  copiar() { const s = this.selecionados(); if (s.length) AREA_TRANSF = JSON.parse(JSON.stringify(s)); }
+  colar() {
+    if (!AREA_TRANSF?.length) return;
+    const mesmaPosicao = AREA_TRANSF.some(c => !this.porId(c.id)); // vindo de outra mestra: cola no mesmo lugar
+    const novos = AREA_TRANSF.map(c => ({ ...JSON.parse(JSON.stringify(c)), id: novoIdElem(), bloqueado: false, x_mm: c.x_mm + (mesmaPosicao ? 0 : 5), y_mm: c.y_mm + (mesmaPosicao ? 0 : 5) }));
+    AREA_TRANSF = novos.map(c => JSON.parse(JSON.stringify(c))); // colar de novo desloca mais 5 mm
+    novos.forEach(c => { this.elementos().push(c); mudarOrdemZ(this.elementos(), c.id, 'frente'); });
+    this.sel = new Set(novos.map(c => c.id)); this.atualizarTudo();
+  }
 
   atualizarBarra() {
     const sels = this.selecionados();
@@ -193,6 +240,7 @@ export class CanvasMestra {
     const set = (a, on) => { const x = this.top.querySelector(`[data-acao="${a}"]`); if (x) x.disabled = !on; };
     ['excluir', 'duplicar', 'bloquear', 'z-frente', 'z-avancar', 'z-recuar', 'z-tras'].forEach(a => set(a, tem));
     Object.keys(ICONES).forEach(k => set('al-' + k, tem));
+    set('desfazer', !!this.pilhaDesfazer?.length || (this._ultimo !== undefined && JSON.stringify(this.r) !== this._ultimo)); set('refazer', !!this.pilhaRefazer?.length);
     set('dist-h', sels.length >= 3); set('dist-v', sels.length >= 3);
     const sn = this.top.querySelector('[data-acao="snap"]'); if (sn) sn.classList.toggle('on', this.snap);
     const bl = this.top.querySelector('[data-acao="bloquear"]');
@@ -358,6 +406,7 @@ export class CanvasMestra {
     if (e.tipo === 'texto') {
       return `<div class="ath-mc-sec"><h4>Texto</h4>
         <label>Conteúdo (variáveis: {pagina} {total} {secao} {data} {documento.titulo})<textarea data-p="texto">${(e.texto || '').replace(/</g, '&lt;')}</textarea></label>
+        <div class="ath-mc-vars">${VARIAVEIS.map(([v, r]) => `<button type="button" data-var="${v}" title="Inserir ${v}">${r}</button>`).join('')}</div>
         <div class="ath-mc-g3"><label>Tamanho (pt)<input type="number" step="0.5" data-p="tamanho_pt" value="${e.tamanho_pt || 10}"></label>
           <label>Cor<input type="color" data-p="cor" value="${cor(e.cor, '#314F79')}"></label>
           <label>Alinhar<select data-p="alinhamento">${['esquerda', 'centro', 'direita', 'justificado'].map(a => `<option ${a === e.alinhamento ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
@@ -440,6 +489,7 @@ export class CanvasMestra {
     this.lateral.addEventListener('input', (ev) => this.aoEditarPainel(ev));
     this.lateral.addEventListener('change', (ev) => this.aoEditarPainel(ev));
     this.lateral.addEventListener('click', (ev) => this.aoClicarPainel(ev));
+    this.lateral.addEventListener('focusout', (ev) => { this._taFocada = ev.target.matches?.('textarea[data-p="texto"]') ? ev.target : null; });
   }
 
   aoTeclar(ev) {
@@ -450,7 +500,14 @@ export class CanvasMestra {
     if (digitando) return;
     const sels = this.selecionados().filter(e => !e.bloqueado);
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && sels.length) { ev.preventDefault(); this.excluir(); return; }
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'd') { ev.preventDefault(); this.duplicar(); return; }
+    const mod = ev.ctrlKey || ev.metaKey; const tecla = ev.key.toLowerCase();
+    if (mod && tecla === 'd') { ev.preventDefault(); this.duplicar(); return; }
+    if (mod && tecla === 'z') { ev.preventDefault(); ev.stopPropagation(); if (ev.shiftKey) this.refazer(); else this.desfazer(); return; }
+    if (mod && tecla === 'y') { ev.preventDefault(); ev.stopPropagation(); this.refazer(); return; }
+    if (mod && tecla === 'c') { ev.preventDefault(); ev.stopPropagation(); this.copiar(); return; }
+    if (mod && tecla === 'x') { ev.preventDefault(); ev.stopPropagation(); this.copiar(); this.excluir(); return; }
+    if (mod && tecla === 'v') { ev.preventDefault(); ev.stopPropagation(); this.colar(); return; }
+    if (mod && tecla === 'a') { ev.preventDefault(); ev.stopPropagation(); this.sel = new Set(this.elementos().filter(e => e.visivel !== false).map(e => e.id)); this.atualizarTudo(); return; }
     const passo = ev.shiftKey ? 5 : 0.5;
     const d = { ArrowLeft: [-passo, 0], ArrowRight: [passo, 0], ArrowUp: [0, -passo], ArrowDown: [0, passo] }[ev.key];
     if (d && sels.length) {
@@ -491,7 +548,7 @@ export class CanvasMestra {
     const soltar = (e) => {
       window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar);
       if (quadro !== null) cancelAnimationFrame(quadro);
-      aoMover(e); aoSoltar?.(e);
+      aoMover(e); aoSoltar?.(e); this.registrar();
     };
     window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar);
   }
@@ -617,7 +674,7 @@ export class CanvasMestra {
     else if (t.dataset.pc) { e[t.dataset.pc] = t.checked; }
     else if (t.hasAttribute('data-sem-fundo')) { e.fundo = t.checked ? 'transparent' : '#E8EEF6'; this.atualizarTudo(); return; }
     this.desenhar(); this.atualizarBarra();
-    if (ev.type === 'change') this.sincronizarCampos();
+    if (ev.type === 'change') { this.sincronizarCampos(); this.registrar(); }
   }
 
   aoClicarPainel(ev) {
@@ -629,6 +686,15 @@ export class CanvasMestra {
         try { e.url = await lerImagemComprimida(inp.files[0]); this.atualizarTudo(); } catch (err) { mostrarAviso(err.message); }
       });
       inp.click(); return;
+    }
+    const vr = t.closest('[data-var]');
+    if (vr) {
+      const ta = this.lateral.querySelector('textarea[data-p="texto"]'); if (!ta) return;
+      const focado = this._taFocada === ta; const i = focado ? ta.selectionStart : ta.value.length; const f = focado ? ta.selectionEnd : i;
+      ta.value = ta.value.slice(0, i) + vr.dataset.var + ta.value.slice(f);
+      ta.focus(); ta.selectionStart = ta.selectionEnd = i + vr.dataset.var.length;
+      ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
     }
     if (t.closest('[data-rm-foto]')) { const e = this.primario(); if (e) { e.url = ''; this.atualizarTudo(); } return; }
     const anc = t.closest('[data-anc]'); if (anc) { this.ancora = anc.dataset.anc; this.painel(); return; }
@@ -650,6 +716,10 @@ export class CanvasMestra {
   acao(a) {
     const sels = this.selecionados();
     if (a === 'fechar') { this.doc.atribuicoes_mestra = normalizarRegrasMestra(this.doc.atribuicoes_mestra); this.fechar(); return; }
+    if (a === 'desfazer') { this.desfazer(); return; }
+    if (a === 'refazer') { this.refazer(); return; }
+    if (a === 'modelos') { this.abrirModelos(); return; }
+    if (a === 'add-imagem') { this.adicionarImagem(); return; }
     if (a.startsWith('add-')) { this.adicionar(a.slice(4)); return; }
     if (a.startsWith('al-')) { alinharElementos(sels, a.slice(3), sels.length === 1 ? this.areaAlinhamento() : null); this.atualizarTudo(); return; }
     if (a === 'dist-h') { distribuirElementos(sels, 'h'); this.atualizarTudo(); return; }
@@ -690,10 +760,68 @@ export class CanvasMestra {
     this.sel = new Set([e.id]); this.atualizarTudo();
   }
 
+  adicionarImagem() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.addEventListener('change', async () => {
+      if (!inp.files?.[0]) return;
+      try {
+        const url = await lerImagemComprimida(inp.files[0]);
+        const proporcao = await new Promise(res => { const im = new Image(); im.onload = () => res((im.naturalHeight || 1) / (im.naturalWidth || 1)); im.onerror = () => res(0.5); im.src = url; });
+        const w = 50; const h = Math.max(5, Math.min(this.H - 20, w * proporcao));
+        const e = { ...normalizarElemento({ id: novoIdElem(), tipo: 'foto_capa', posicionamento_modo: 'coordenadas', camada: 'frente',
+          x_mm: (this.W - w) / 2, y_mm: (this.H - h) / 2, largura_mm: w, altura_mm: h, rotacao_graus: 0, titulo: 'Imagem' }),
+          tipo: 'foto_capa', titulo: 'Imagem', url, ajuste: 'contain', opacidade: 1, sangria: false, travar_proporcao: true };
+        this.elementos().push(e); mudarOrdemZ(this.elementos(), e.id, 'frente');
+        this.sel = new Set([e.id]); this.atualizarTudo();
+      } catch (err) { mostrarAviso(err.message); }
+    });
+    inp.click();
+  }
+
+  /** Conjuntos prontos posicionados nas margens da mestra. */
+  modelosProntos() {
+    const m = this.margens(); const W = this.W; const H = this.H;
+    const larg = W - m.l - m.r;
+    const yCab = Math.max(4, m.t - 14); const yRod = H - m.b + 6;
+    const txt = (dados) => criarElementoLivre('texto', { largura_mm: larg, altura_mm: 7, tamanho_pt: 9, x_mm: m.l, ...dados });
+    const filete = (y, titulo) => criarElementoLivre('forma', { forma: 'linha', x_mm: m.l, y_mm: y, largura_mm: larg, altura_mm: 0.6, borda_mm: 0.3, titulo });
+    return [
+      { id: 'num-centro', nome: 'Nº da página no rodapé (centro)', criar: () => [txt({ y_mm: yRod, texto: '{pagina}', alinhamento: 'centro', titulo: 'Nº da página' })] },
+      { id: 'num-direita', nome: 'Nº da página no canto superior direito', criar: () => [txt({ y_mm: yCab + 4, texto: '{pagina}', alinhamento: 'direita', titulo: 'Nº da página' })] },
+      { id: 'rod-pag-total', nome: 'Rodapé “Página X de Y” com filete', criar: () => [filete(yRod - 2, 'Filete do rodapé'), txt({ y_mm: yRod, texto: 'Página {pagina} de {total}', alinhamento: 'direita', titulo: 'Rodapé' })] },
+      { id: 'cab-titulo', nome: 'Cabeçalho com título do documento e filete', criar: () => [txt({ y_mm: yCab, texto: '{documento.titulo}', alinhamento: 'esquerda', titulo: 'Cabeçalho' }), filete(yCab + 8, 'Filete do cabeçalho')] },
+      { id: 'cab-titulo-secao', nome: 'Cabeçalho: título à esquerda, seção à direita', criar: () => [
+        txt({ y_mm: yCab, largura_mm: larg / 2, texto: '{documento.titulo}', alinhamento: 'esquerda', titulo: 'Cabeçalho (título)' }),
+        txt({ y_mm: yCab, x_mm: m.l + larg / 2, largura_mm: larg / 2, texto: '{secao}', alinhamento: 'direita', titulo: 'Cabeçalho (seção)' }),
+        filete(yCab + 8, 'Filete do cabeçalho')] },
+      { id: 'faixa-topo', nome: 'Faixa colorida no topo da folha', criar: () => [criarElementoLivre('forma', { x_mm: 0, y_mm: 0, largura_mm: W, altura_mm: 8, borda_mm: 0, fundo: '#314F79', titulo: 'Faixa do topo' })] }
+    ];
+  }
+
+  abrirModelos() {
+    const bt = this.top.querySelector('[data-acao="modelos"]');
+    let menu = this.raiz.querySelector('.ath-mc-menu');
+    if (menu) { menu.remove(); return; }
+    menu = document.createElement('div'); menu.className = 'ath-mc-menu';
+    menu.innerHTML = this.modelosProntos().map(md => `<button type="button" data-modelo="${md.id}">${md.nome}</button>`).join('');
+    const r = bt.getBoundingClientRect();
+    menu.style.left = Math.min(r.left, window.innerWidth - 330) + 'px'; menu.style.top = (r.bottom + 6) + 'px';
+    this.raiz.appendChild(menu);
+    const fechar = (ev) => { if (ev && menu.contains(ev.target)) return; menu.remove(); document.removeEventListener('pointerdown', fechar, true); };
+    setTimeout(() => document.addEventListener('pointerdown', fechar, true), 0);
+    menu.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-modelo]'); if (!b) return;
+      const md = this.modelosProntos().find(x => x.id === b.dataset.modelo);
+      const novos = md.criar();
+      novos.forEach(e => { this.elementos().push(e); mudarOrdemZ(this.elementos(), e.id, 'frente'); });
+      this.sel = new Set(novos.map(e => e.id)); fechar(); this.atualizarTudo();
+    });
+  }
+
   duplicar() {
     const novos = this.selecionados().map(e => {
       const c = JSON.parse(JSON.stringify(e));
-      c.id = 'elem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      c.id = novoIdElem();
       c.x_mm += 5; c.y_mm += 5; c.bloqueado = false;
       return c;
     });
