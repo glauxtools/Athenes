@@ -116,3 +116,19 @@ test('documento só no servidor (sem Drive) deixa de parecer "sempre pendente"',
   assert.equal(temAlteracaoPendente({ ...d, dataModificacao: '2026-12-10T10:01:00Z' }), true);
   assert.equal(temAlteracaoPendente({ id: 'y', dataModificacao: '2026' }), true);
 });
+
+test('colaborador ao vivo gravou antes: adota a versão anunciada e regrava sem janela de conflito', async () => {
+  const { metodosAppSincronia } = await import('../src/ui/athenes_app_sincronia.js');
+  const doc = { id: 'dv', versaoServidor: '2026-12-10T10:00:00.000100Z', dataModificacao: '2026-12-10T10:00:00.000Z' };
+  const app = Object.assign({ editorView: { doc, sessaoRealtime: { conectadoNuvem: true } }, documentoAtivo: doc, temEnvioPendente: () => false }, metodosAppSincronia);
+  const vOutro = '2026-12-10T10:00:05.000200Z';
+  assert.equal(await app.conflitoAoVivo(doc, '2026-12-10T10:00:09.000000+00:00'), false, 'versão que não veio ao vivo: pergunta à pessoa');
+  app.aoSalvoRemoto({ versaoServidor: vOutro, dataModificacao: '2026-12-10T10:00:05.000Z' }, doc);
+  assert.equal(doc.versaoServidor, vOutro);
+  assert.equal(doc.dataModificacao, '2026-12-10T10:00:05.000Z');
+  doc.versaoServidor = 'antiga';
+  assert.equal(await app.conflitoAoVivo(doc, '2026-12-10T10:00:05.000200+00:00'), true, 'mesmo instante no formato do banco');
+  assert.equal(doc.versaoServidor, '2026-12-10T10:00:05.000200+00:00');
+  app.editorView.sessaoRealtime.conectadoNuvem = false;
+  assert.equal(await app.conflitoAoVivo(doc, vOutro), false, 'sem canal ao vivo: pergunta à pessoa');
+});

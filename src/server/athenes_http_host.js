@@ -33,7 +33,7 @@ export function createAppHost({ root, route, isPublicPath, publicOrigin, maxBody
           const chunks = []; let size = 0;
           for await (const chunk of req) {
             size += chunk.length;
-            if (size > maxBodyBytes) return res.status(413).json({error:'Requisição muito grande.'});
+            if (size > (handler.maxBodyBytes || maxBodyBytes)) return res.status(413).json({error:'Requisição muito grande.'});
             chunks.push(chunk);
           }
           if (size && !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return res.status(415).json({error:'Use JSON.'});

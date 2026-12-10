@@ -351,6 +351,11 @@ export class AthenesApp {
       onSelecionarBloco: (bloco, pagina) => {
         if (this.painelProps) this.painelProps.setSelecao(bloco, pagina);
       },
+      onSalvoRemoto: (info, docEditor) => this.aoSalvoRemoto(info, docEditor),
+      onDocumentoTrocadoAoVivo: (doc) => {
+        if (this.documentoAtivo?.id === doc.id) this.documentoAtivo = doc;
+        if (this.painelProps) this.painelProps.doc = doc;
+      },
       onEditarEstilo: (estilo) => {
         if (this.painelProps) this.painelProps.setEstilo(estilo);
       },

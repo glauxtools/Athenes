@@ -704,13 +704,13 @@ export async function carregarDocumentoDoSupabase(docId, fetchImpl = globalThis.
 }
 
 /* ==========================================================================
-   PASSO 3: COLABORAÇÃO EM TEMPO REAL (SUPABASE REALTIME + BROADCASTCHANNEL)
+   PASSO 3: COLABORAÇÃO EM TEMPO REAL (SERVIDOR DO ATHENES + BROADCASTCHANNEL)
    ========================================================================== */
 
 /**
  * Gerenciador de sessão colaborativa em tempo real:
  * - Sincroniza presença (avatares online no topo), posição de cursor por bloco e alterações de texto/sugestões.
- * - Opera simultaneamente via BroadcastChannel (instantâneo entre abas locais) e Supabase Realtime WebSocket / Polling.
+ * - Opera via BroadcastChannel (instantâneo entre abas locais) e pelo canal ao vivo do servidor do Athenes (/api/tempo-real).
  */
 export class SessaoColaborativaRealtime {
   constructor(doc, opcoes = {}) {
@@ -719,8 +719,6 @@ export class SessaoColaborativaRealtime {
     this.perfil = opcoes.perfil || obterPerfilColaborador();
     this.presencaMap = new Map(); // id -> { id, nome, papel, cor, blocoId, vistoEm }
     this.bc = null;
-    this.supabaseClient = null;
-    this.supabaseChannel = null;
     this.timerHeartbeat = null;
     this.conectadoNuvem = false;
 
@@ -749,8 +747,8 @@ export class SessaoColaborativaRealtime {
       } catch (_) {}
     }
 
-    // 2. Canal Supabase Realtime (se executado no navegador)
-    this.iniciarSupabaseRealtime(canalNome);
+    // 2. Canal ao vivo pelo servidor do Athenes (outros aparelhos e outras pessoas)
+    this.iniciarCanalServidor();
 
     // 3. Anuncia entrada e mantém heartbeat de presença
     this.enviarEvento('presenca', { blocoId: null });
@@ -760,58 +758,102 @@ export class SessaoColaborativaRealtime {
     }, 8000);
   }
 
-  async iniciarSupabaseRealtime(canalNome) {
-    if (typeof window === 'undefined') return;
-    try {
-      const cfg = obterConfigSupabase();
-      // Carrega o SDK ESM do Supabase de forma assíncrona se ainda não estiver carregado
-      if (!window.__athenesSupabaseCreateClient) {
-        const mod = await import('https://esm.sh/@supabase/supabase-js@2.45.4');
-        window.__athenesSupabaseCreateClient = mod.createClient;
-      }
-      if (window.__athenesSupabaseCreateClient) {
-        this.supabaseClient = window.__athenesSupabaseCreateClient(cfg.url, cfg.anonKey, {
-          realtime: { params: { eventsPerSecond: 10 } }
-        });
-        this.supabaseChannel = this.supabaseClient.channel(canalNome, {
-          config: { broadcast: { self: false }, presence: { key: this.perfil.id } }
-        });
+  /**
+   * Canal ao vivo pelo servidor do Athenes (/api/tempo-real): um fluxo de eventos que fica aberto enquanto o documento está
+   * aberto, e reconecta sozinho se cair. O servidor confere no banco quem pode ver e quem pode editar.
+   */
+  iniciarCanalServidor() {
+    if (typeof window === 'undefined' || typeof fetch === 'undefined' || this._encerrado) return;
+    const tentar = async () => {
+      if (this._encerrado) return;
+      this._abortar = new AbortController();
+      let espera = Math.min(30000, 2000 * 2 ** (this._tentativas || 0));
+      try {
+        const cfg = obterConfigSupabase();
+        const jwt = await tokenSupabaseValido(cfg).catch(() => null);
+        const url = `/api/tempo-real/escutar?doc=${encodeURIComponent(this.doc.id)}&perfil=${encodeURIComponent(this.perfil.id)}`;
+        const resp = await fetch(url, { headers: { Authorization: `Bearer ${jwt || cfg.anonKey}` }, cache: 'no-store', signal: this._abortar.signal });
+        if (resp.status === 404 || resp.status === 403) espera = 60000; // ainda não está no servidor (ou sem acesso): confere de novo em 1 min
+        if (resp.ok && resp.body) {
+          this._tentativas = 0;
+          await this.lerFluxo(resp.body);
+          espera = 1000; // o servidor encerrou (renovação a cada 15 min): volta logo
+        }
+      } catch (_) { /* sem rede: tenta de novo */ }
+      this.marcarDesconectado();
+      if (this._encerrado) return;
+      this._tentativas = (this._tentativas || 0) + 1;
+      this._tReconectar = setTimeout(tentar, espera);
+    };
+    tentar();
+  }
 
-        this.supabaseChannel
-          .on('broadcast', { event: 'athenes_sync' }, ({ payload }) => {
-            this.processarMensagemRemota(payload);
-          })
-          .on('presence', { event: 'sync' }, () => {
-            const state = this.supabaseChannel.presenceState();
-            for (const key of Object.keys(state)) {
-              const presList = state[key];
-              if (Array.isArray(presList) && presList[0]) {
-                const p = presList[0];
-                if (p.id && p.id !== this.perfil.id) {
-                  this.presencaMap.set(p.id, { ...p, vistoEm: Date.now(), local: false });
-                }
-              }
-            }
-            this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos());
-          })
-          .subscribe(async (status) => {
-            if (status === 'SUBSCRIBED') {
-              this.conectadoNuvem = true;
-              await this.supabaseChannel.track({
-                id: this.perfil.id,
-                nome: this.perfil.nome,
-                papel: this.perfil.papel,
-                cor: this.perfil.cor,
-                blocoId: this.blocoFocadoId || null
-              });
-              this.opcoes.onStatusConexao?.(true);
-            }
-          });
+  async lerFluxo(corpo) {
+    const leitor = corpo.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await leitor.read();
+      if (done) return;
+      buf += dec.decode(value, { stream: true });
+      let k;
+      while ((k = buf.indexOf('\n\n')) >= 0) {
+        const bloco = buf.slice(0, k); buf = buf.slice(k + 2);
+        const dados = bloco.split('\n').filter(l => l.startsWith('data: ')).map(l => l.slice(6)).join('\n');
+        if (!dados) continue;
+        let msg; try { msg = JSON.parse(dados); } catch (_) { continue; }
+        if (msg.tipo === 'conectado') {
+          this.conexao = msg.conexao;
+          this.podeEditarAoVivo = Boolean(msg.podeEditar);
+          this.papelAoVivo = msg.papel;
+          this.conectadoNuvem = true;
+          this.opcoes.onStatusConexao?.(true);
+          if (msg.papel !== 'visitante') this.enviarEvento('presenca', { blocoId: this.blocoFocadoId || null, pedeResposta: true });
+          continue;
+        }
+        this.processarMensagemRemota(msg, true);
       }
-    } catch (_) {
-      // Fallback silencioso para modo local / REST caso offline
-      this.conectadoNuvem = false;
     }
+  }
+
+  marcarDesconectado() {
+    if (!this.conectadoNuvem && !this.conexao) return;
+    this.conexao = null;
+    this.conectadoNuvem = false;
+    this.opcoes.onStatusConexao?.(false);
+  }
+
+  /** POST do evento ao servidor; edições do mesmo bloco seguidas viram um envio só (no máximo ~4 por segundo). */
+  enviarAoServidor(pacote) {
+    if (!this.conexao || this.papelAoVivo === 'visitante') return;
+    if (!this.podeEditarAoVivo && !['presenca', 'cursor'].includes(pacote.tipo)) return;
+    if (pacote.tipo === 'bloco_editado') {
+      this._filaBlocos ??= new Map();
+      this._filaBlocos.set(pacote.blocoId, pacote);
+      if (!this._tFila) this._tFila = setTimeout(() => {
+        this._tFila = null;
+        const lista = [...this._filaBlocos.values()]; this._filaBlocos.clear();
+        lista.forEach(p => this.postarEvento(p));
+      }, 250);
+      return;
+    }
+    if (pacote.tipo === 'salvo' || pacote.tipo === 'doc_sincronizado') this.descarregarFilaBlocos(); // a ordem importa: edições antes do "salvo"
+    this.postarEvento(pacote);
+  }
+
+  descarregarFilaBlocos() {
+    if (!this._tFila) return;
+    clearTimeout(this._tFila); this._tFila = null;
+    const lista = [...this._filaBlocos.values()]; this._filaBlocos.clear();
+    lista.forEach(p => this.postarEvento(p));
+  }
+
+  postarEvento(pacote) {
+    const conexao = this.conexao;
+    if (!conexao) return;
+    this._postagem = (this._postagem || Promise.resolve()).then(() => fetch('/api/tempo-real/enviar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conexao, evento: pacote })
+    }).then(r => { if (r.status === 410 && this.conexao === conexao) this._abortar?.abort(); }).catch(() => {}));
   }
 
   enviarEvento(tipo, dados = {}) {
@@ -826,33 +868,18 @@ export class SessaoColaborativaRealtime {
     if (this.bc) {
       try { this.bc.postMessage(pacote); } catch (_) {}
     }
+    this.enviarAoServidor(pacote);
+  }
 
-    if (this.supabaseChannel && this.conectadoNuvem) {
-      try {
-        this.supabaseChannel.send({
-          type: 'broadcast',
-          event: 'athenes_sync',
-          payload: pacote
-        });
-      } catch (_) {}
-    }
+  /** Avisa os outros que este aparelho gravou no servidor: quem está com o documento aberto adota a versão nova. */
+  anunciarGravacao(versaoServidor, dataModificacao) {
+    if (versaoServidor) this.enviarEvento('salvo', { versaoServidor, dataModificacao });
   }
 
   informarCursorBloco(blocoId) {
     this.blocoFocadoId = blocoId;
     this.atualizarPresencaLocal(blocoId);
     this.enviarEvento('cursor', { blocoId });
-    if (this.supabaseChannel && this.conectadoNuvem) {
-      try {
-        this.supabaseChannel.track({
-          id: this.perfil.id,
-          nome: this.perfil.nome,
-          papel: this.perfil.papel,
-          cor: this.perfil.cor,
-          blocoId
-        });
-      } catch (_) {}
-    }
     this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos());
   }
 
@@ -872,8 +899,16 @@ export class SessaoColaborativaRealtime {
     });
   }
 
-  processarMensagemRemota(msg) {
+  processarMensagemRemota(msg, viaServidor = false) {
     if (!msg || !msg.remetente || msg.remetente.id === this.perfil.id) return;
+    if (msg.docId && this.doc?.id && String(msg.docId) !== String(this.doc.id)) return;
+    // pelo servidor, só vale o papel que ele conferiu no banco (leitor não altera o documento dos outros)
+    if (viaServidor && ['bloco_editado', 'doc_sincronizado', 'salvo'].includes(msg.tipo) && !['dono', 'edicao', 'sugestao'].includes(msg.papelVerificado)) return;
+
+    if (msg.tipo === 'saiu') {
+      if (this.presencaMap.delete(msg.remetente.id)) this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos());
+      return;
+    }
 
     // Atualiza presença do colaborador remoto
     this.presencaMap.set(msg.remetente.id, {
@@ -882,6 +917,13 @@ export class SessaoColaborativaRealtime {
       vistoEm: Date.now(),
       local: false
     });
+
+    if (msg.tipo === 'presenca' && msg.pedeResposta) this.enviarEvento('presenca', { blocoId: this.blocoFocadoId || null }); // quem chegou já vê quem está aqui
+
+    if (msg.tipo === 'salvo') {
+      this.opcoes.onSalvoRemoto?.({ versaoServidor: msg.versaoServidor, dataModificacao: msg.dataModificacao }, msg.remetente);
+      return;
+    }
 
     if (msg.tipo === 'presenca' || msg.tipo === 'cursor') {
       this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos());
@@ -926,9 +968,11 @@ export class SessaoColaborativaRealtime {
     if (this.bc) {
       try { this.bc.close(); } catch (_) {}
     }
-    if (this.supabaseChannel && this.supabaseClient) {
-      try { this.supabaseClient.removeChannel(this.supabaseChannel); } catch (_) {}
-    }
+    this._encerrado = true;
+    clearTimeout(this._tReconectar);
+    this.descarregarFilaBlocos();
+    try { this._abortar?.abort(); } catch (_) {}
+    this.conexao = null;
   }
 }
 

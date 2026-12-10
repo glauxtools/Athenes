@@ -9,7 +9,7 @@
  *    nada pendente aqui, atualiza sozinho.
  *  - Ao entrar, o que ficou pendente de uma sessão anterior (aba fechada sem internet) é reenviado ou guardado como cópia.
  */
-import { salvarDocumentoNoSupabase, carregarDocumentoDoSupabase, lerVersaoNoServidor, mesmaVersao, nuvemAutenticada, obterPerfilColaborador } from '../core/athenes_colaboracao.js';
+import { salvarDocumentoNoSupabase, carregarDocumentoDoSupabase, lerVersaoNoServidor, mesmaVersao, chaveVersao, nuvemAutenticada, obterPerfilColaborador } from '../core/athenes_colaboracao.js';
 import { carregarDocumentoCompartilhado } from '../core/athenes_compartilhamento.js';
 import { obterContaAtiva } from '../core/athenes_conta.js';
 import { agoraISO } from '../core/athenes_relogio.js';
@@ -35,14 +35,20 @@ export const metodosAppSincronia = {
     if (this._conflitos.has(String(doc.id))) return; // esperando a pessoa decidir
     const dataEnviada = doc.dataModificacao || '';
     this._enviando = (this._enviando || 0) + 1;
+    let repetir = false;
     try {
       const r = await this._filaPersistencia.executar(doc.id, () => (conta === obterContaAtiva()
         ? salvarDocumentoNoSupabase(doc, obterPerfilColaborador(), undefined, { preservarData: true, versionado: ehMeu(doc) })
         : undefined));
-      if (r?.conflito) { this.tratarConflito(doc); return; }
+      if (r?.conflito) {
+        // quem gravou antes foi um colaborador ao vivo: as alterações dele já estão aqui, então grava por cima da versão dele
+        if (await this.conflitoAoVivo(doc, r.versaoServidor)) { repetir = true; return; }
+        this.tratarConflito(doc); return;
+      }
       if (!r) return; // sem sessão confirmada na nuvem
       doc.salvoNuvem = true;
       doc.nuvemSincronizadoEm = agoraISO();
+      if (this.editorView?.doc?.id === doc.id) this.editorView.sessaoRealtime?.anunciarGravacao(doc.versaoServidor, doc.dataModificacao);
       this.limparFalhaEnvio(doc.id);
       removerPendente(conta, doc.id, dataEnviada).catch(() => {});
       this.avisarServidorDoPerfil();
@@ -51,7 +57,50 @@ export const metodosAppSincronia = {
       this.registrarFalhaEnvio(doc, conta);
     } finally {
       this._enviando = Math.max(0, (this._enviando || 1) - 1);
+      if (repetir) this.enviarNuvemAgora(doc, conta);
     }
+  },
+
+  // ───────────── colaboração ao vivo ─────────────
+  lembrarVersaoAoVivo(v) {
+    this._versoesAoVivo ??= [];
+    this._versoesAoVivo.push(chaveVersao(v));
+    if (this._versoesAoVivo.length > 50) this._versoesAoVivo.shift();
+  },
+
+  versaoVeioAoVivo(v) {
+    return Boolean(v) && (this._versoesAoVivo || []).includes(chaveVersao(v));
+  },
+
+  /** Outro aparelho/pessoa com o documento aberto gravou: adota a versão dele (as alterações já chegaram ao vivo). */
+  aoSalvoRemoto(info, docEditor) {
+    if (!info?.versaoServidor || !docEditor) return;
+    this.lembrarVersaoAoVivo(info.versaoServidor);
+    const alvos = new Set([docEditor, this.documentoAtivo?.id === docEditor.id ? this.documentoAtivo : null]);
+    const pendente = this.temEnvioPendente();
+    for (const d of alvos) {
+      if (!d) continue;
+      d.versaoServidor = info.versaoServidor;
+      d.salvoNuvem = true;
+      if (!pendente) {
+        if ((info.dataModificacao || '') > (d.dataModificacao || '')) d.dataModificacao = info.dataModificacao;
+        d.nuvemSincronizadoEm = agoraISO();
+      }
+    }
+  },
+
+  /** Conflito causado por um colaborador ao vivo? Espera o aviso dele chegar (até 1,5 s) e regrava sobre a versão dele. */
+  async conflitoAoVivo(doc, versao) {
+    if (!versao || !this.editorView?.sessaoRealtime?.conectadoNuvem || this.editorView.doc?.id !== doc.id) return false;
+    this._repeticoesAoVivo ??= new Map();
+    const t = Date.now();
+    const lista = (this._repeticoesAoVivo.get(doc.id) || []).filter(x => t - x < 15000);
+    if (lista.length >= 4) return false; // algo errado: deixa a pessoa decidir
+    if (!this.versaoVeioAoVivo(versao)) await new Promise(r => setTimeout(r, 1500));
+    if (!this.versaoVeioAoVivo(versao)) return false;
+    lista.push(t); this._repeticoesAoVivo.set(doc.id, lista);
+    doc.versaoServidor = versao;
+    return true;
   },
 
   /** Cópia de segurança local do que ainda não chegou ao servidor (gravada ~1 s depois da última alteração). */

@@ -6,6 +6,7 @@ import { createAppHost } from './src/server/athenes_http_host.js';
 import pdf from './api/pdf-aberto.js';
 import traducao from './api/traduzir-referencia.js';
 import { criarRotasDrive } from './src/server/athenes_drive_tokens.js';
+import { criarTempoReal } from './src/server/athenes_tempo_real.js';
 
 // Vercel sensitive variables cannot be exported. Keep translation on the existing
 // endpoint until its key is configured privately on the VPS; no new user store.
@@ -55,6 +56,8 @@ const routes = { '/api/pdf-aberto':limitPdfRequests(pdf), '/api/traduzir-referen
   '/api/v1/app/info':appInfo, '/api/v1/app/download':appDownload,
   '/api/cloud-config.js':cloudConfigScript,
   ...criarRotasDrive(), // renovação do token do Drive sem janela (inativa sem ATHENES_GOOGLE_CLIENT_SECRET e ATHENES_DRIVE_TOKEN_KEY)
+  ...criarTempoReal().rotas, // colaboração ao vivo: o servidor repassa as alterações a quem está com o documento aberto
+  '/api/hora':(req,res)=>res.status(200).json({agora:Date.now()}), // relógio de referência dos aparelhos
   '/api/health':(req,res)=>res.status(200).json({ok:true}) };
 export const isPublicPath = path => ['/index.html','/oauth_callback.html','/.well-known/assetlinks.json','/sobre.html','/privacidade.html','/manifest.json','/sw.js','/version.json','/athenes.apk'].includes(path) ||
   (/^\/(src|temas)\/[a-zA-Z0-9_./ -]+\.(js|css|svg|png|jpe?g|webp|json|woff2?|ttf|pdf|geojson)$/.test(path) && !path.startsWith('/src/server/'));

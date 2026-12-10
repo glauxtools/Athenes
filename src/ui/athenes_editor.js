@@ -232,15 +232,40 @@ export class EditorView {
         if (Array.isArray(sugestoesRemotas)) {
           this.doc.sugestoes = sugestoesRemotas;
         }
-        this.renderizarFolhasPaginas();
+        this.agendarRedesenhoRemoto();
       },
       onDocumentoRemotoAlterado: (docSnap) => {
+        const versao = this.doc?.versaoServidor;
         this.doc = docSnap;
+        if (versao && !docSnap.versaoServidor) docSnap.versaoServidor = versao;
         repaginarDocumento(this.doc);
         this.renderizar();
-      }
+        this.opcoes.onDocumentoTrocadoAoVivo?.(this.doc);
+      },
+      onSalvoRemoto: (info, quem) => this.opcoes.onSalvoRemoto?.(info, this.doc, quem),
+      onStatusConexao: (ok) => { this.aoVivoConectado = ok; }
     });
     this.sessaoRealtime.iniciar();
+  }
+
+  /**
+   * Alterações que chegam de outra pessoa: redesenha as folhas no máximo ~3 vezes por segundo, mantendo a rolagem e o cursor
+   * de quem está digitando aqui.
+   */
+  agendarRedesenhoRemoto() {
+    if (this._tRemoto) return;
+    this._tRemoto = setTimeout(() => {
+      this._tRemoto = null;
+      if (!this.container) return;
+      repaginarDocumento(this.doc);
+      const palco = this.container.querySelector('#rmPrevPalco');
+      const rolagem = palco?.scrollTop || 0;
+      const cursor = this.guardarCursorNoBloco();
+      this.renderizarFolhasPaginas();
+      if (palco) palco.scrollTop = rolagem;
+      this.restaurarCursorNoBloco(cursor);
+      this.pintarCursoresRemotosNaFolha();
+    }, 300);
   }
 
   atualizarAvataresPresenca() {
@@ -255,7 +280,8 @@ export class EditorView {
         .slice(0, 2)
         .toUpperCase();
       const papelRot = col.papel === 'orientador' ? 'Orientador / Professor' : col.papel === 'revisor' ? 'Revisor' : 'Autor';
-      return `<span class="ath-avatar-bolinha" style="background:${col.cor || '#314F79'};" title="${col.nome} (${papelRot}) — Online agora">${iniciais}</span>`;
+      const cor = /^#[0-9a-fA-F]{3,8}$/.test(col.cor || '') ? col.cor : '#314F79';
+      return `<span class="ath-avatar-bolinha" style="background:${cor};" title="${escapeHtml(col.nome || '')} (${papelRot}) — Online agora">${escapeHtml(iniciais)}</span>`;
     }).join('');
   }
 
@@ -266,10 +292,11 @@ export class EditorView {
     for (const r of remotos) {
       const elBloco = this.container.querySelector(`.ath-bloco-folha[data-bloco-id="${r.blocoId}"]`);
       if (elBloco) {
-        elBloco.style.outline = `2px dashed ${r.cor || '#10B981'}`;
+        const corR = /^#[0-9a-fA-F]{3,8}$/.test(r.cor || '') ? r.cor : '#10B981';
+        elBloco.style.outline = `2px dashed ${corR}`;
         const badge = document.createElement('span');
         badge.className = 'ath-cursor-remoto-badge';
-        badge.style.background = r.cor || '#10B981';
+        badge.style.background = corR;
         badge.textContent = r.nome;
         elBloco.appendChild(badge);
       }
@@ -372,6 +399,9 @@ export class EditorView {
   }
 
   desmontarAtalhos() {
+    this.sessaoRealtime?.encerrar(); // fecha o canal ao vivo: os outros veem que saiu
+    this.sessaoRealtime = null;
+    clearTimeout(this._tRemoto); this._tRemoto = null;
     this.atalhos?.destruir();
     this.atalhos = null;
     this.contador?.destruir();
