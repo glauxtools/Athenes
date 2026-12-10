@@ -81,9 +81,14 @@ const CSS = `
 .ath-mc-previa{position:absolute;pointer-events:none;overflow:hidden;color:#22344F;opacity:.42;font:11pt/1.5 Georgia,'Times New Roman',serif;text-align:justify}
 .ath-mc-previa h1,.ath-mc-previa h2{font-size:13pt;margin:0 0 3mm;font-weight:800}
 .ath-mc-previa p{margin:0 0 2.5mm}
-.ath-mc-vars{display:flex;flex-wrap:wrap;gap:5px}
-.ath-mc-vars button{height:26px;padding:0 9px;border:1.5px solid #C3CEDB;border-radius:13px;background:#F4F7FB;cursor:pointer;font:700 12px var(--glx-font,inherit);color:#314F79}
-.ath-mc-vars button:hover{background:#FFEBD9;border-color:#22344F}
+.ath-mc-vars{display:flex;flex-direction:column;border:1.5px solid #22344F;border-radius:8px;overflow:hidden}
+.ath-mc-vars-tit{padding:6px 10px;background:#E8EEF6;border-bottom:1.5px solid #22344F;font:800 11px var(--glx-font,inherit);letter-spacing:.05em;text-transform:uppercase;color:#314F79}
+.ath-mc-vars button{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:0;border-top:1px solid #E6EDF5;background:#fff;cursor:pointer;text-align:left;font:700 13px var(--glx-font,inherit);color:#22344F}
+.ath-mc-vars button:first-of-type{border-top:0}
+.ath-mc-vars button .mais{width:18px;height:18px;display:grid;place-items:center;border:1.5px solid #22344F;border-radius:5px;font:800 13px/1 var(--glx-font,inherit);flex:none}
+.ath-mc-vars button .r{flex:1}
+.ath-mc-vars button code{font:600 11.5px ui-monospace,Consolas,monospace;color:#64748B}
+.ath-mc-vars button:hover{background:#FFEBD9}.ath-mc-vars button:hover code{color:#22344F}
 .ath-mc-menu{position:fixed;z-index:20;min-width:300px;background:#fff;border:1.5px solid #22344F;border-radius:8px;box-shadow:0 10px 30px rgba(34,52,79,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
 .ath-mc-menu button{text-align:left;padding:9px 11px;border:0;border-radius:6px;background:none;cursor:pointer;font:700 13px var(--glx-font,inherit);color:#22344F}
 .ath-mc-menu button:hover{background:#FFEBD9}
@@ -465,8 +470,8 @@ export class CanvasMestra {
     const cor = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d);
     if (e.tipo === 'texto') {
       return `<div class="ath-mc-sec"><h4>Texto</h4>
-        <label>Conteúdo (variáveis: {pagina} {total} {secao} {data} {documento.titulo})<textarea data-p="texto">${(e.texto || '').replace(/</g, '&lt;')}</textarea></label>
-        <div class="ath-mc-vars">${VARIAVEIS.map(([v, r]) => `<button type="button" data-var="${v}" title="Inserir ${v}">${r}</button>`).join('')}</div>
+        <label>Conteúdo<textarea data-p="texto">${(e.texto || '').replace(/</g, '&lt;')}</textarea></label>
+        <div class="ath-mc-vars"><div class="ath-mc-vars-tit">Inserir variável</div>${VARIAVEIS.map(([v, r]) => `<button type="button" data-var="${v}" title="Inserir ${v} no texto"><span class="mais">+</span><span class="r">${r}</span><code>${v}</code></button>`).join('')}</div>
         <div class="ath-mc-g3"><label>Tamanho (pt)<input type="number" step="0.5" data-p="tamanho_pt" value="${e.tamanho_pt || 10}"></label>
           <label>Cor<input type="color" data-p="cor" value="${cor(e.cor, '#314F79')}"></label>
           <label>Alinhar<select data-p="alinhamento">${['esquerda', 'centro', 'direita', 'justificado'].map(a => `<option ${a === e.alinhamento ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
@@ -761,8 +766,9 @@ export class CanvasMestra {
     if (vr) {
       const ta = this.lateral.querySelector('textarea[data-p="texto"]'); if (!ta) return;
       const focado = this._taFocada === ta; const i = focado ? ta.selectionStart : ta.value.length; const f = focado ? ta.selectionEnd : i;
-      ta.value = ta.value.slice(0, i) + vr.dataset.var + ta.value.slice(f);
-      ta.focus(); ta.selectionStart = ta.selectionEnd = i + vr.dataset.var.length;
+      const ins = (i > 0 && !/\s$/.test(ta.value.slice(0, i)) ? ' ' : '') + vr.dataset.var;
+      ta.value = ta.value.slice(0, i) + ins + ta.value.slice(f);
+      ta.focus(); ta.selectionStart = ta.selectionEnd = i + ins.length;
       ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true }));
       return;
     }
