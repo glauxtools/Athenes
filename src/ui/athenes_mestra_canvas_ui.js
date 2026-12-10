@@ -22,17 +22,19 @@ let AREA_TRANSF = null; // elementos copiados (sobrevive entre mestras durante a
 const novoIdElem = () => 'elem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const VARIAVEIS = [['{pagina}', 'Nº da página'], ['{total}', 'Total de páginas'], ['{secao}', 'Seção'], ['{documento.titulo}', 'Título'], ['{data}', 'Data']];
 const CSS = `
-.ath-mc{position:fixed;inset:0;z-index:100000;background:#F4F7FB;display:flex;flex-direction:column;font:600 13px var(--glx-font,'Nunito',system-ui);color:#22344F}
+.ath-mc{position:fixed;inset:0;z-index:100000;background:#F4F7FB;display:flex;flex-direction:column;gap:12px;padding:12px;font:600 13px var(--glx-font,'Nunito',system-ui);color:#22344F}
 .ath-mc *{box-sizing:border-box}
-.ath-mc-top{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1.5px solid #D5DEEA;scrollbar-width:thin}
+.ath-mc-top{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px 12px;background:#FFD3AD;border:1.5px solid #22344F;border-radius:12px;scrollbar-width:thin}
+.ath-mc-top [data-status]{color:#22344F!important;font-weight:800}
+@media (max-width:1700px){.ath-mc-top [data-status]{display:none}}
 .ath-mc-top>*{flex:none}
-.ath-mc-top .sep{width:1.5px;height:26px;background:#D5DEEA;margin:0 5px;border-radius:1px}
+.ath-mc-top .sep{width:1.5px;height:26px;background:rgba(34,52,79,.3);margin:0 5px;border-radius:1px}
 .ath-mc-b{height:36px;min-width:36px;padding:0 9px;white-space:nowrap;border:1.5px solid #22344F;border-radius:6px;background:#fff;cursor:pointer;font:700 13px var(--glx-font,inherit);color:#22344F;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .ath-mc-b svg{width:17px;height:17px}
 .ath-mc-b:hover:not(:disabled){background:#FFEBD9}.ath-mc-b:active:not(:disabled){transform:translateY(1px)}.ath-mc-b:disabled{opacity:.35;cursor:default}.ath-mc-b.on{background:#314F79;color:#fff;border-color:#22344F}
 .ath-mc-b.pri{background:#314F79;color:#fff;border-color:#22344F}
-.ath-mc-corpo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 330px}
-.ath-mc-area{position:relative;overflow:hidden;background:#E8EEF6}
+.ath-mc-corpo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;gap:12px}
+.ath-mc-area{position:relative;overflow:hidden;background:#E8EEF6;border:1.5px solid #22344F;border-radius:12px}
 .ath-mc-regua-h,.ath-mc-regua-v{position:absolute;background:#fff;z-index:5;color:#4A5A74;font:700 10px var(--glx-font,'Nunito',sans-serif);user-select:none;overflow:hidden}
 .ath-mc-regua-h{left:26px;top:0;right:0;height:26px;border-bottom:1.5px solid #D5DEEA;cursor:s-resize}
 .ath-mc-regua-v{left:0;top:26px;bottom:0;width:26px;border-right:1.5px solid #D5DEEA;cursor:e-resize}
@@ -52,9 +54,9 @@ const CSS = `
 .ath-mc-sel.multi{border-style:dashed}
 .ath-mc-h{position:absolute;background:#fff;border:0.3mm solid #2F7BD0;pointer-events:auto;z-index:10}
 .ath-mc-hrot{position:absolute;border-radius:50%;background:#2F7BD0;pointer-events:auto;cursor:grab;z-index:10}
-.ath-mc-lateral{background:#fff;border-left:1.5px solid #D5DEEA;overflow:auto;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#C3CEDB transparent}
-.ath-mc-sec{padding:14px 16px;border-bottom:1.5px solid #E6EDF5;display:flex;flex-direction:column;gap:9px}
-.ath-mc-sec h4{margin:0;font:800 12px var(--glx-font,inherit);letter-spacing:.06em;text-transform:uppercase;color:#314F79}
+.ath-mc-lateral{background:#E8EEF6;border:1.5px solid #22344F;border-radius:12px;padding:10px;gap:10px;overflow:auto;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#C3CEDB transparent}
+.ath-mc-sec{flex:none;padding:12px 14px;background:#fff;border:1.5px solid #22344F;border-radius:10px;display:flex;flex-direction:column;gap:9px}
+.ath-mc-sec h4{margin:0;align-self:flex-start;padding-bottom:3px;border-bottom:2.5px solid #F5A15F;font:800 12px var(--glx-font,inherit);letter-spacing:.06em;text-transform:uppercase;color:#314F79}
 .ath-mc-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ath-mc-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ath-mc label{display:flex;flex-direction:column;gap:4px;font:700 11.5px var(--glx-font,inherit);color:#4A5A74}
 .ath-mc input[type=number],.ath-mc input[type=text],.ath-mc select,.ath-mc textarea{height:34px;width:100%;padding:0 9px;border:1.5px solid #C8D7E6;border-radius:8px;font:600 13px var(--glx-font,inherit);background:#fff;color:#22344F}
@@ -749,7 +751,7 @@ export class CanvasMestra {
     if (tipo === 'forma') e = criarElementoLivre('forma', { ...c, largura_mm: 60, altura_mm: 30 });
     else if (tipo === 'elipse') e = criarElementoLivre('forma', { ...c, forma: 'elipse', largura_mm: 40, altura_mm: 40, titulo: 'Elipse' });
     else if (tipo === 'linha') e = criarElementoLivre('forma', { ...c, forma: 'linha', largura_mm: 80, altura_mm: 2, titulo: 'Filete', borda_mm: 0.5 });
-    else if (tipo === 'texto') e = criarElementoLivre('texto', { ...c, largura_mm: 70, altura_mm: 12 });
+    else if (tipo === 'texto') e = criarElementoLivre('texto', { ...c, largura_mm: 70, altura_mm: 12, texto: 'Texto' });
     else if (tipo === 'quadro') {
       const m = this.margens();
       e = criarElementoLivre('quadro_texto', { x_mm: m.l, y_mm: m.t, largura_mm: this.W - m.l - m.r, altura_mm: this.H - m.t - m.b });
