@@ -43,7 +43,8 @@ export function elementoMestraHtml(el, geo, ctx = {}, { editor = false } = {}) {
     const texto = esc(resolverVariaveisTexto(el.texto, ctx)).replace(/\n/g, '<br>');
     const just = { esquerda: 'left', centro: 'center', direita: 'right', justificado: 'justify' }[el.alinhamento] || 'left';
     const fonte = el.fonte ? `font-family:${(FONTES_SISTEMA[el.fonte]?.familia || el.fonte).replace(/"/g, "'")};` : ''; // id de fonte do catálogo ou pilha CSS
-    return `<div${dado} style="${base}${z}${op}overflow:hidden;font-size:${el.tamanho_pt || 10}pt;line-height:1.25;color:${el.cor || '#314F79'};font-weight:${el.negrito ? 800 : 400};text-align:${just};${fonte}">${texto}</div>`;
+    const extra = `${el.italico ? 'font-style:italic;' : ''}${el.sublinhado ? 'text-decoration:underline;' : ''}${el.espacamento_pt ? `letter-spacing:${el.espacamento_pt}pt;` : ''}${el.maiusculas ? 'text-transform:uppercase;' : ''}`;
+    return `<div${dado} style="${base}${z}${op}overflow:hidden;font-size:${el.tamanho_pt || 10}pt;line-height:${el.entrelinha || 1.25};color:${el.cor || '#314F79'};font-weight:${el.negrito ? 800 : 400};text-align:${just};${fonte}${extra}">${texto}</div>`;
   }
   if (el.tipo === 'quadro_texto') {
     // moldura-guia: só aparece no editor de mestras; no papel é apenas a região de fluxo do corpo
