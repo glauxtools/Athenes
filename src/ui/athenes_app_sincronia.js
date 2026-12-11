@@ -49,6 +49,7 @@ export const metodosAppSincronia = {
       doc.salvoNuvem = true;
       doc.nuvemSincronizadoEm = agoraISO();
       if (this.editorView?.doc?.id === doc.id) this.editorView.sessaoRealtime?.anunciarGravacao(doc.versaoServidor, doc.dataModificacao);
+      this.marcarSalvo('no servidor');
       this.limparFalhaEnvio(doc.id);
       removerPendente(conta, doc.id, dataEnviada).catch(() => {});
       this.avisarServidorDoPerfil();
@@ -142,6 +143,73 @@ export const metodosAppSincronia = {
 
   reenviarFalhas() {
     for (const f of this._falhas?.values() || []) { clearTimeout(f.timer); this.enviarNuvemAgora(f.doc, f.conta); }
+  },
+
+  // ───────────── indicador no botão Salvar ─────────────
+  /** Chamado quando o documento chegou ao servidor ou ao Drive. */
+  marcarSalvo(onde) {
+    this._salvoEm = Date.now();
+    this._salvoOnde = onde;
+    this.atualizarIndicadorSalvo();
+  },
+
+  /** pendente (alteração ainda não enviada), salvando, salvo, erro ou sem-destino. */
+  estadoSalvamento() {
+    if (this._falhas?.size || this._conflitos?.size) return 'erro';
+    if (this._enviando > 0) return 'salvando';
+    if (this._docPendente || this._tSalvar || this._tNuvem || this._tDrive) return 'pendente';
+    if (!nuvemAutenticada() && !this._salvoEm) return 'sem-destino';
+    return 'salvo';
+  },
+
+  atualizarIndicadorSalvo() {
+    const btn = this.tela === 'editor' && !this.visitante ? this.editorView?.container?.querySelector('#rmSalvar') : null;
+    if (!btn) return;
+    const estado = this.estadoSalvamento();
+    if (btn.dataset.estado === estado) return;
+    const anterior = btn.dataset.estado;
+    btn.dataset.estado = estado;
+    clearTimeout(this._tFlashSalvo);
+    btn.classList.remove('ath-salvo', 'ath-salvando', 'ath-salvar-erro', 'ath-salvar-pendente');
+    const hora = this._salvoEm ? new Date(this._salvoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+    const titulos = {
+      pendente: 'Alterações ainda não salvas — salvando em instantes; clique para salvar agora',
+      salvando: 'Salvando…',
+      salvo: hora ? `Tudo salvo ${this._salvoOnde || ''} às ${hora}`.replace(/\s+/g, ' ') : 'Tudo salvo',
+      erro: this._conflitos?.size ? 'Não salvo: o documento foi alterado em outro aparelho' : 'Não salvo: sem conexão com o servidor. As alterações estão guardadas neste aparelho e serão enviadas sozinhas.',
+      'sem-destino': 'Este documento ainda não está sendo salvo em lugar nenhum (conecte o Drive ou a conta Google)'
+    };
+    btn.dataset.rotuloAtalho = titulos[estado]; // a dica de atalhos (Ctrl+S) se monta a partir deste rótulo
+    btn.title = `${titulos[estado]} (Ctrl+S)`;
+    btn.setAttribute('aria-label', titulos[estado]);
+    if (estado === 'salvando') btn.classList.add('ath-salvando');
+    else if (estado === 'erro') btn.classList.add('ath-salvar-erro');
+    else if (estado === 'pendente' || estado === 'sem-destino') btn.classList.add('ath-salvar-pendente');
+    else if (estado === 'salvo' && anterior && anterior !== 'salvo') {
+      btn.classList.add('ath-salvo'); // verde com ✓ por um instante: acabou de salvar
+      this._tFlashSalvo = setTimeout(() => btn.classList.remove('ath-salvo'), 1800);
+    }
+  },
+
+  iniciarIndicadorSalvo() {
+    clearInterval(this._tIndicador);
+    this._tIndicador = setInterval(() => {
+      if (this.tela !== 'editor') { clearInterval(this._tIndicador); this._tIndicador = null; return; }
+      this.atualizarIndicadorSalvo();
+    }, 400);
+  },
+
+  /** Botão Salvar / Ctrl+S: grava e envia já, sem esperar a pausa da gravação automática. */
+  salvarAgora() {
+    if (!this.documentoAtivo || this.visitante) return;
+    this.documentoAtivo.dataModificacao = agoraISO();
+    this._docPendente = this.documentoAtivo;
+    this.descarregarSalvamento();
+    if (this._tNuvem) {
+      clearTimeout(this._tNuvem); this._tNuvem = null;
+      this.enviarNuvemAgora(this.editorView?.doc?.id === this.documentoAtivo.id ? this.editorView.doc : this.documentoAtivo, obterContaAtiva());
+    }
+    this.atualizarIndicadorSalvo();
   },
 
   temEnvioPendente() {

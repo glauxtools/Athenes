@@ -905,6 +905,7 @@ export class EditorView {
     root.querySelector('#rmSalvar').addEventListener('click', () => {
       this.salvarSnapshot();
       this.onAlterado(this.doc);
+      this.opcoes.onSalvarAgora?.(); // envia já, sem esperar a gravação automática
       const btn = root.querySelector('#rmSalvar');
       btn.style.transform = 'scale(0.92)';
       setTimeout(() => { btn.style.transform = ''; }, 120);

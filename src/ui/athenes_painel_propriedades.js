@@ -160,9 +160,9 @@ export class PainelPropriedades {
 
     if (!this.blocoSelecionado) {
       wrapper.innerHTML = `
-        <div class="rm-vazio-cartao" style="padding:28px 16px;">
-          <h3 style="margin:0 0 6px 0; font:800 15px var(--glx-font);">Nenhum bloco selecionado</h3>
-          <p style="margin:0; font-size:12.5px; color:var(--glx-muted);">Clique diretamente em qualquer bloco na folha para ajustar sua linha, largura nas 12 colunas, estilo e conteúdo composto.</p>
+        <div class="rm-vazio-cartao" style="padding:28px 16px; text-align:center;">
+          <h3 class="ath-vazio-titulo-centro" style="margin:0 0 6px 0; font:800 15px var(--glx-font);">Nenhum bloco selecionado</h3>
+          <p style="margin:0; font-size:12.5px; color:var(--glx-muted); text-align:center;">Clique diretamente em qualquer bloco na folha para ajustar sua linha, largura nas 12 colunas, estilo e conteúdo composto.</p>
         </div>
       `;
       this.container.appendChild(wrapper);
