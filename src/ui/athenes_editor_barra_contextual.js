@@ -137,6 +137,16 @@ export const metodosBarraContextual = {
         <div class="ath-pill-drag-handle" title="Arrastar controle de ações" aria-label="Arrastar">
           ${svgIcone('alca', 12)}
         </div>
+        <div class="ath-ctx-dropdown-wrap" id="athWrapPillEstilo">
+          <button type="button" class="ath-ctx-dropdown-btn" id="athBtnPillEstilo" title="Estilo de texto deste bloco" aria-label="Estilo de texto deste bloco" style="height:26px; padding:0 9px;">
+            <span id="athRotuloPillEstilo" style="font-size:11px; font-weight:700; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Estilo</span>
+            <span style="font-size:10px; opacity:0.8;">▾</span>
+          </button>
+          <div class="ath-ctx-dropdown-menu" id="athMenuPillEstilo" hidden style="width:240px; overflow:hidden; padding:4px;">
+            <div style="font:800 10.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.04em; padding:4px 8px; border-bottom:1px solid #EEF2F6; margin-bottom:4px;">Estilos de Texto</div>
+            <div id="athListaItensPillEstilos" class="ath-rolagem-interna" style="display:flex; flex-direction:column; gap:2px; max-height:236px; overflow-y:auto; padding-right:4px;"></div>
+          </div>
+        </div>
         <button type="button" class="ath-pill-btn-circulo ath-pill-bt-citar" id="athBtnPillCitar" title="Inserir citação bibliográfica do Zotero (Citar)">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="none" aria-hidden="true">
             <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 01-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179zm10 0C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 01-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179z"/>
@@ -295,7 +305,9 @@ export const metodosBarraContextual = {
     const btnSemanticaMenu = barra.querySelector('#athBtnContextSemanticaMenu');
     const listaSemanticaEl = barra.querySelector('#athListaItensCtxSemantica');
 
+    const menuPillEstilo = pillCaret.querySelector('#athMenuPillEstilo');
     const fecharDropdownsCtx = () => {
+      if (menuPillEstilo) menuPillEstilo.hidden = true;
       if (menuEstilo) menuEstilo.hidden = true;
       if (menuSemantica) menuSemantica.hidden = true;
     };
@@ -353,14 +365,12 @@ export const metodosBarraContextual = {
       menuSemantica.hidden = !abrir;
     });
 
-    const renderizarListaEstilosContextuais = () => {
-      const containerItens = barra.querySelector('#athListaItensCtxEstilos');
+    const renderizarListaEstilosContextuais = (containerItens = barra.querySelector('#athListaItensCtxEstilos'), aoEscolher = (estiloId) => this.aplicarEstiloNoTextoSelecionado(estiloId, barra), estiloAtivoId = this.blocoSelecionado?.estiloId) => {
       if (!containerItens) return;
       if (!Array.isArray(this.doc.estilos) || this.doc.estilos.length === 0) {
         this.doc.estilos = criarEstilosPadrao('abnt');
       }
       const estilos = this.doc.estilos;
-      const estiloAtivoId = this.blocoSelecionado?.estiloId;
 
       containerItens.innerHTML = estilos.map(est => {
         const ativo = est.id === estiloAtivoId;
@@ -377,8 +387,8 @@ export const metodosBarraContextual = {
           e.preventDefault();
           e.stopPropagation();
           const estiloId = btn.dataset.ctxEstiloId;
-          this.aplicarEstiloNoTextoSelecionado(estiloId, barra);
           fecharDropdownsCtx();
+          aoEscolher(estiloId);
         };
         btn.addEventListener('mousedown', acao);
         btn.addEventListener('click', acao);
@@ -442,6 +452,40 @@ export const metodosBarraContextual = {
       const editable = elPai?.closest('.ath-texto-editable, .ath-titulo-editable, [contenteditable="true"]');
       pillCaret.style.display = 'none';
       acaoDividirRange(range, editable);
+    });
+
+    // Estilo na pílula do cursor: sem trecho selecionado, o estilo vale para o bloco inteiro onde está o cursor
+    const blocoDoCursor = () => {
+      const sel = window.getSelection();
+      const no = sel?.rangeCount ? sel.getRangeAt(0).startContainer : null;
+      const el = no ? (no.nodeType === Node.ELEMENT_NODE ? no : no.parentElement) : null;
+      const id = el?.closest?.('[data-bloco-id]')?.dataset.blocoId || ultimoBlocoCaret?.dataset?.blocoId;
+      return (id && this.buscarBlocoPorId(id)) || this.blocoSelecionado;
+    };
+    menuPillEstilo?.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
+    menuPillEstilo?.addEventListener('click', e => e.stopPropagation());
+    pillCaret.querySelector('#athBtnPillEstilo')?.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      const abrir = menuPillEstilo.hidden;
+      fecharDropdownsCtx();
+      if (!abrir) return;
+      const bloco = blocoDoCursor();
+      renderizarListaEstilosContextuais(pillCaret.querySelector('#athListaItensPillEstilos'), (estiloId) => {
+        const alvo = blocoDoCursor() || bloco;
+        if (!alvo) return;
+        this.blocoSelecionado = alvo;
+        this._ultimaSelecaoAtiva = null; // nada selecionado: não reaplica num trecho escolhido antes
+        this._idsParaUnir = [];
+        pillCaret.style.display = 'none';
+        this.aplicarEstiloNoTextoSelecionado(estiloId, barra);
+      }, bloco?.estiloId);
+      // abre para baixo; se não couber abaixo da pílula, abre para cima
+      const r = pillCaret.getBoundingClientRect();
+      const paraCima = r.bottom + 290 > window.innerHeight && r.top > 290;
+      menuPillEstilo.style.top = paraCima ? 'auto' : '';
+      menuPillEstilo.style.bottom = paraCima ? 'calc(100% + 8px)' : '';
+      menuPillEstilo.hidden = false;
     });
 
     pillCaret.querySelector('#athBtnPillCitar')?.addEventListener('mousedown', e => {
@@ -709,6 +753,12 @@ export const metodosBarraContextual = {
 
         if (r && !estaVisivel(r)) { if (pillCaret) pillCaret.style.display = 'none'; return; }
         if (r && pillCaret) {
+          if (pillCaret.style.display === 'none') {
+            const rotuloPill = pillCaret.querySelector('#athRotuloPillEstilo');
+            const blocoAtual = blocoId ? this.buscarBlocoPorId(blocoId) : null;
+            if (rotuloPill) rotuloPill.textContent = (this.doc.estilos || []).find(x => x.id === blocoAtual?.estiloId)?.nome || 'Estilo';
+            if (menuPillEstilo) menuPillEstilo.hidden = true;
+          }
           pillCaret.style.display = 'flex';
           const area = areaVisivel();
           const off = blocoId && this._pillOffsetPorBloco ? this._pillOffsetPorBloco[blocoId] : null;
