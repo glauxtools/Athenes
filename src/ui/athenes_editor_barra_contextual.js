@@ -644,6 +644,9 @@ export const metodosBarraContextual = {
         return;
       }
 
+      // Menu de estilo da pílula do cursor aberto: a pílula fica onde está até escolher ou clicar fora
+      if (menuPillEstilo && !menuPillEstilo.hidden && pillCaret?.style.display !== 'none') return;
+
       // Se o foco está dentro de um elemento interativo da própria barra, mantém aberta
       if (document.activeElement && barra.contains(document.activeElement)) {
         return;
@@ -818,7 +821,7 @@ export const metodosBarraContextual = {
     document.addEventListener('mouseup', fimDoArrasto, sinalCaptura);
     window.addEventListener('blur', fimDoArrasto, sinal);
     document.addEventListener('click', (e) => {
-      if (barra && !barra.contains(e.target)) {
+      if (barra && !barra.contains(e.target) && !pillCaret?.contains(e.target)) { // clique na própria barra ou na pílula do cursor não fecha o menu que ela abriu
         fecharDropdownsCtx();
       }
       setTimeout(atualizarPosicaoBarra, 50);
