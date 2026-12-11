@@ -399,6 +399,8 @@ export class EditorView {
   }
 
   desmontarAtalhos() {
+    this._roFlutuantes?.disconnect();
+    this._roFlutuantes = null;
     this.sessaoRealtime?.encerrar(); // fecha o canal ao vivo: os outros veem que saiu
     this.sessaoRealtime = null;
     clearTimeout(this._tRemoto); this._tRemoto = null;
@@ -806,6 +808,24 @@ export class EditorView {
         if (ev.target.closest('.ath-bloco-folha, .ath-barra-contextual, .ath-pill-cursor-acoes, .ath-popover, [contenteditable="true"], button, input, select, textarea, a, .ath-pg-area, .ath-nota')) return;
         this.limparSelecaoDeBloco();
       });
+      // contador de palavras e zoom à mesma distância das bordas da área visível das folhas
+      // (à esquerda fica a régua vertical; à direita, a barra de rolagem, cuja largura muda de um computador para outro)
+      const colPrev = palcoNovo.parentElement?.closest('#rmColPrev') || palcoNovo.offsetParent;
+      const alinharFlutuantes = () => {
+        if (!colPrev || !palcoNovo.isConnected) return;
+        const rc = colPrev.getBoundingClientRect(), rp = palcoNovo.getBoundingClientRect();
+        const esq = Math.max(0, Math.round(rp.left + palcoNovo.clientLeft - rc.left - colPrev.clientLeft));
+        const dir = Math.max(0, Math.round(rc.left + colPrev.clientLeft + colPrev.clientWidth - (rp.left + palcoNovo.clientLeft + palcoNovo.clientWidth)));
+        colPrev.style.setProperty('--ath-margem-esq', `${esq}px`);
+        colPrev.style.setProperty('--ath-margem-dir', `${dir}px`);
+      };
+      this._roFlutuantes?.disconnect();
+      if (typeof ResizeObserver !== 'undefined') {
+        this._roFlutuantes = new ResizeObserver(alinharFlutuantes);
+        this._roFlutuantes.observe(palcoNovo);
+        if (colPrev) this._roFlutuantes.observe(colPrev);
+      }
+      alinharFlutuantes();
       const ind = root.querySelector('#athZoomIndicador');
       const indBarra = root.querySelector('#athBtnZoomIndicadorBarraEditor');
       const definir = (z) => {

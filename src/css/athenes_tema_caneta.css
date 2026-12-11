@@ -1463,7 +1463,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 /* ── Zoom na própria página (todas as telas) ─────────────────────────────── */
 .ath-zoom-flutuante {
   position: absolute;
-  right: 22px;
+  right: calc(var(--ath-margem-dir, 0px) + 22px); /* --ath-margem-*: régua e barra de rolagem, medidas no editor */
   bottom: 16px;
   z-index: 5;
   display: flex;
@@ -1502,14 +1502,14 @@ hr { border: 0; border-top: var(--pen-dash); }
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
 .rm-editor.ath-modo-revisao .ath-zoom-flutuante { display: none !important; }
 @media (max-width: 640px) {
-  .ath-zoom-flutuante { right: 12px; bottom: 12px; }
+  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 12px); bottom: 12px; }
   .ath-zoom-flutuante-bt { width: 34px; height: 34px; }
 }
 
 /* ── Contador de palavras e caracteres (canto de baixo à esquerda da página) ─────────────────────────── */
 .ath-contador-flutuante {
   position: absolute;
-  left: 22px;
+  left: calc(var(--ath-margem-esq, 0px) + 22px);
   bottom: 16px;
   z-index: 5;
   display: inline-flex;
@@ -1650,7 +1650,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-contador-modal-acoes { display: flex; gap: 8px; margin-left: auto; }
 
 @media (max-width: 640px) {
-  .ath-contador-flutuante { left: 12px; bottom: 12px; height: 40px; max-width: calc(100% - 170px); }
+  .ath-contador-flutuante { left: calc(var(--ath-margem-esq, 0px) + 12px); bottom: 12px; height: 40px; max-width: calc(100% - 170px); }
   .ath-contador-flutuante .ath-contador-car { display: none; }
   .ath-contador-painel { left: 10px; right: 10px; width: auto; bottom: 60px; }
   .ath-contador-modal-corpo { padding: 2px 12px 12px; }
