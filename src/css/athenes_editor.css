@@ -3680,40 +3680,23 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 .ath-pill-bt.ath-pill-bt-perigo { color: #DC2626; }
 .ath-pill-bt.ath-pill-bt-perigo:hover { background: #FEF2F2; }
 
-/* 6. Alteração ainda não enviada: bolinha laranja no canto do botão Salvar */
-.rm-ic-bt.ath-salvar-pendente { position: relative; }
-.rm-ic-bt.ath-salvar-pendente::after {
+/* 6. Selos em SVG no canto do botão Salvar: pendente (bolinha laranja), salvo (✓ verde), erro (! vermelho) */
+#rmSalvar { position: relative; }
+#rmSalvar:is(.ath-salvar-pendente, .ath-salvo, .ath-salvar-erro)::after {
   content: '';
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #F59E0B;
-  border: 1.5px solid #fff;
-  box-sizing: border-box;
-  pointer-events: none;
-}
-/* o botão Salvar continua clicável enquanto envia (Ctrl+S repetido não trava nada) */
-#rmSalvar.ath-salvando { pointer-events: auto !important; cursor: progress !important; }
-/* salvo: ✓ verde no canto por um instante */
-#rmSalvar.ath-salvo { position: relative; }
-#rmSalvar.ath-salvo::after {
-  content: '✓';
   position: absolute;
   top: -5px;
   right: -5px;
   width: 14px;
   height: 14px;
-  border-radius: 50%;
-  background: #15803D;
-  color: #fff;
-  font: 800 9px/14px system-ui, sans-serif;
-  text-align: center;
-  border: 1.5px solid #fff;
+  background: center / contain no-repeat;
   pointer-events: none;
 }
+#rmSalvar.ath-salvar-pendente::after { width: 11px; height: 11px; top: -4px; right: -4px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='5' fill='%23F59E0B' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E"); }
+#rmSalvar.ath-salvo::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%2315803D' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M4.8 8.2l2.1 2.1 4.3-4.4' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#rmSalvar.ath-salvar-erro::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23B91C1C' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M8 4.4v4.4' stroke='%23fff' stroke-width='1.9' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='11.4' r='1.05' fill='%23fff'/%3E%3C/svg%3E"); }
+/* o botão Salvar continua clicável enquanto envia (Ctrl+S repetido não trava nada) */
+#rmSalvar.ath-salvando { pointer-events: auto !important; cursor: progress !important; }
 
 /* "Nenhum bloco selecionado": título centralizado como o texto abaixo */
 .rm-vazio-cartao .ath-vazio-titulo-centro { text-align: center; margin-left: auto !important; margin-right: auto !important; }
