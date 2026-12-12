@@ -14,6 +14,7 @@ import {
   registrarSugestao, gerarHtmlMarcacaoSugestao, garantirEstruturaSugestoes,
   aceitarSugestaoNoDocumento, rejeitarSugestaoNoDocumento
 } from '../core/athenes_colaboracao.js';
+import { svgIcone } from './athenes_icones.js';
 
 export const SEL_MARCA = 'ins.ath-sug-mark, del.ath-sug-mark';
 
@@ -278,18 +279,20 @@ export function abrirCardSugestao({ doc, sugestaoId, ancora, aoResolver }) {
     fecharCardSugestao();
     if (ok) aoResolver?.(acao, sug);
   };
-  const btnAceitar = document.createElement('button');
-  btnAceitar.type = 'button';
-  btnAceitar.className = 'ath-btn-sug-aceitar';
-  btnAceitar.textContent = '✓ Aceitar';
-  btnAceitar.addEventListener('click', () => resolver('aceitar'));
-  const btnRejeitar = document.createElement('button');
-  btnRejeitar.type = 'button';
-  btnRejeitar.className = 'ath-btn-sug-rejeitar';
-  btnRejeitar.textContent = '✗ Rejeitar';
-  btnRejeitar.addEventListener('click', () => resolver('rejeitar'));
-  acoes.append(btnAceitar, btnRejeitar);
-  card.appendChild(acoes);
+  const botaoRedondo = (classe, icone, rotulo, acao) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `ath-btn-sug-redondo ${classe}`;
+    b.title = rotulo;
+    b.setAttribute('aria-label', rotulo);
+    b.innerHTML = svgIcone(icone, 16);
+    b.addEventListener('click', () => resolver(acao));
+    return b;
+  };
+  const btnRejeitar = botaoRedondo('ath-btn-sug-rejeitar', 'fechar', 'Rejeitar', 'rejeitar');
+  const btnAceitar = botaoRedondo('ath-btn-sug-aceitar', 'check', 'Aceitar', 'aceitar');
+  acoes.append(btnRejeitar, btnAceitar);
+  cabec.appendChild(acoes);
 
   document.body.appendChild(card);
   cardAtivo = card;

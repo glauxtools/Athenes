@@ -2203,36 +2203,42 @@ del.ath-sug-del {
 }
 ins.ath-sug-ins:hover, del.ath-sug-del:hover { outline: 1.5px solid var(--ath-sug-cor, #10B981); }
 
-/* Card contextual de decisão da sugestão (Aceitar / Rejeitar) */
+/* Card contextual de decisão da sugestão — mesma linguagem do card de comentário:
+   laterais retas, traço de tinta, cabeçalho em faixa; aceitar/rejeitar = botões redondos */
 .ath-card-sugestao {
   position: fixed;
   z-index: 10060;
-  width: 288px;
-  background: #FFFFFF;
-  border: 1px solid #C8D7E6;
-  border-radius: 12px;
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.24);
-  padding: 12px;
+  width: 312px;
+  max-width: calc(100vw - 16px);
+  background: var(--pen-sheet, #FFFFFF);
+  border: 1.5px solid var(--pen-ink, #22344F);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(34, 52, 79, 0.14);
+  padding: 0 0 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-family: var(--glx-font, 'Nunito', sans-serif);
+  overflow: hidden;
+  font: 13px/1.4 var(--pen-font, var(--glx-font, system-ui));
+  color: var(--pen-ink, #1F2733);
 }
-.ath-card-sug-topo { display: flex; align-items: center; gap: 10px; }
-.ath-card-sug-avatar { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; flex: none; }
-.ath-card-sug-quem { display: flex; flex-direction: column; min-width: 0; }
-.ath-card-sug-quem strong { font-size: 13px; color: #1F2733; }
-.ath-card-sug-quem span { font-size: 11px; color: #64748B; }
-.ath-card-sug-corpo { display: flex; flex-direction: column; gap: 6px; }
-.ath-card-sug-linha { font-size: 12.5px; line-height: 1.35; padding: 5px 8px; border-radius: 8px; word-break: break-word; }
-.ath-card-sug-linha.del { background: #FEE2E2; color: #991B1B; text-decoration: line-through; }
-.ath-card-sug-linha.ins { background: #DCFCE7; color: #166534; }
-.ath-card-sug-acoes { display: flex; gap: 8px; }
-.ath-card-sug-acoes button { flex: 1; height: 32px; border-radius: 8px; border: 1px solid transparent; font: 800 12px var(--glx-font, inherit); cursor: pointer; }
-.ath-card-sug-acoes .ath-btn-sug-aceitar { background: #059669; color: #fff; }
-.ath-card-sug-acoes .ath-btn-sug-aceitar:hover { background: #047857; }
-.ath-card-sug-acoes .ath-btn-sug-rejeitar { background: #fff; color: #B42318; border-color: #F3B4AE; }
-.ath-card-sug-acoes .ath-btn-sug-rejeitar:hover { background: #FEF2F2; }
+.ath-card-sug-topo { display: flex; align-items: center; gap: 8px; background: var(--pen-orange-1, #FFEBD9); border-bottom: 1.5px solid var(--pen-ink, #22344F); padding: 8px 10px 8px 12px; }
+.ath-card-sug-avatar { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--pen-ink, #22344F); box-sizing: border-box; color: #fff; font: 800 12px var(--glx-font, system-ui); display: grid; place-items: center; flex: none; }
+.ath-card-sug-quem { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ath-card-sug-quem strong { font-size: 12.5px; color: var(--pen-ink, #1F2733); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ath-card-sug-quem span { font-size: 11px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ath-card-sug-corpo { display: flex; flex-direction: column; gap: 6px; margin: 0 12px; }
+.ath-card-sug-linha { font-size: 12.5px; line-height: 1.35; padding: 5px 8px; border-radius: 4px; border: 1.5px solid; word-break: break-word; }
+.ath-card-sug-linha.del { background: #FEF2F2; border-color: #F3B4AE; color: #991B1B; text-decoration: line-through; }
+.ath-card-sug-linha.ins { background: #F0FDF4; border-color: #A7E3BD; color: #166534; }
+.ath-card-sug-acoes { display: flex; gap: 6px; flex: none; }
+.ath-btn-sug-redondo.ath-btn-sug-aceitar, .ath-btn-sug-redondo.ath-btn-sug-rejeitar { width: 30px; height: 30px; padding: 0; gap: 0; border-radius: 50%; border: 1.5px solid var(--pen-ink, #22344F); background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .12s, color .12s, border-color .12s; }
+.ath-btn-sug-redondo svg { display: block; }
+.ath-btn-sug-redondo.ath-btn-sug-aceitar { color: #047857; }
+.ath-btn-sug-redondo.ath-btn-sug-aceitar:hover, .ath-btn-sug-redondo.ath-btn-sug-aceitar:focus-visible { background: #047857; border-color: #047857; color: #FFFFFF; }
+.ath-btn-sug-redondo.ath-btn-sug-rejeitar { color: #B42318; }
+.ath-btn-sug-redondo.ath-btn-sug-rejeitar:hover, .ath-btn-sug-redondo.ath-btn-sug-rejeitar:focus-visible { background: #B42318; border-color: #B42318; color: #FFFFFF; }
+.ath-btn-sug-redondo:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--pen-blue-2, #CFE0F5); }
 
 /* Cursor / Etiqueta de Colaborador Remoto no Bloco */
 .ath-cursor-remoto-badge {
@@ -3745,4 +3751,4 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 .ath-item-com-trecho { color: #64748B; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
 @media print { .ath-coment-mark { background: none; border: 0; } }
-.ath-card-sug-motivo { margin-top: 6px; font-size: 11.5px; color: #4A5A74; font-style: italic; white-space: pre-wrap; }
+.ath-card-sug-motivo { margin-top: 2px; font-size: 11.5px; color: var(--pen-ink-soft, #4A5A74); font-style: italic; white-space: pre-wrap; }
