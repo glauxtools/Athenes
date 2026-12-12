@@ -3752,3 +3752,29 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
 @media print { .ath-coment-mark { background: none; border: 0; } }
 .ath-card-sug-motivo { margin-top: 2px; font-size: 11.5px; color: var(--pen-ink-soft, #4A5A74); font-style: italic; white-space: pre-wrap; }
+
+/* Painel "Escrever com IA" (Compartilhar) — linguagem do caderno: traço de tinta, faixa reta no topo, botões pílula */
+.ath-ia-painel { border: 1.5px solid var(--pen-ink, #22344F); border-radius: 10px; background: var(--pen-sheet, #FFFFFF); overflow: hidden; font: 12.5px/1.4 var(--glx-font, system-ui); color: var(--pen-ink, #1F2733); }
+.ath-ia-topo { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--pen-orange-1, #FFEBD9); border-bottom: 1.5px solid var(--pen-ink, #22344F); font-size: 13px; }
+.ath-ia-corpo { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 8px; }
+.ath-ia-nota { margin: 0; color: var(--pen-ink-soft, #4A5A74); }
+.ath-ia-passo { display: flex; flex-direction: column; gap: 6px; }
+.ath-ia-passo + .ath-ia-passo { border-top: var(--pen-dash, 1.5px dashed #D5DEEA); padding-top: 10px; }
+.ath-ia-rotulo { font-weight: 800; font-size: 12px; display: flex; align-items: baseline; gap: 6px; }
+.ath-ia-rotulo em { font-style: normal; font-weight: 700; font-size: 10.5px; color: #64748B; text-transform: uppercase; letter-spacing: .04em; }
+.ath-ia-ajuda { color: #64748B; line-height: 1.4; }
+.ath-ia-linha { display: flex; gap: 6px; flex-wrap: wrap; }
+.ath-ia-campo { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1.5px solid var(--pen-ink, #22344F); border-radius: 6px; background: var(--pen-sheet-2, #F1F5FA); font: 11.5px var(--glx-font, system-ui); color: #1F2733; }
+.ath-ia-texto { height: auto; width: 100%; padding: 8px; background: #FFFFFF; font: 12px/1.4 ui-monospace, monospace; resize: vertical; }
+.ath-ia-campo:focus { outline: none; box-shadow: 0 0 0 3px var(--pen-blue-2, #CFE0F5); }
+.ath-ia-btn { height: 32px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--pen-ink, #22344F); background: #FFFFFF; color: var(--pen-ink, #22344F); font: 700 12px var(--glx-font, system-ui); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.ath-ia-btn:hover { background: var(--pen-orange-1, #FFEBD9); }
+.ath-ia-btn:disabled { opacity: .55; cursor: default; }
+.ath-ia-btn-primario { background: var(--pen-ink, #22344F); color: #FFFFFF; }
+.ath-ia-btn-primario:hover { background: #2E4566; }
+.ath-ia-btn-perigo { color: #B42318; border-color: #B42318; }
+.ath-ia-btn-perigo:hover { background: #FEF2F2; }
+.ath-ia-colar { border-top: var(--pen-dash, 1.5px dashed #D5DEEA); padding-top: 8px; }
+.ath-ia-colar > summary { cursor: pointer; font-weight: 800; font-size: 12px; list-style-position: inside; }
+.ath-ia-colar[open] > summary { margin-bottom: 6px; }
+.ath-ia-msg { min-height: 14px; color: #B42318; }

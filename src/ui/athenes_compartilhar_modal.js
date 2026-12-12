@@ -133,33 +133,40 @@ export class ModalCompartilhar {
     if (!this.aoColarRespostaIA) return ''; // só para documentos abertos no editor (pastas e artigos não têm)
     const link = somenteLeitura ? '' : lerLinkIASalvo(this.doc.id);
     return `
-      <div id="athCompIA" style="border-top:1.5px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:6px;">
-        <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;">${svgIcone('lampada', 14)} Escrever com IA</strong>
-        <small style="color:#475569; line-height:1.4;">Uma IA (ChatGPT, Claude, Gemini…) lê o texto e propõe mudanças. Cada proposta chega aqui como <b>sugestão</b> ou <b>comentário</b> para você aceitar ou recusar; nada muda sozinho.</small>
-        <button type="button" class="ath-btn ath-btn-primary" id="athCompCopiarDocIA" style="height:32px; display:inline-flex; align-items:center; justify-content:center; gap:6px;">${svgIcone('copiar', 14)} Copiar documento para a IA</button>
-        <small style="color:#64748B; line-height:1.4;">Funciona em qualquer IA de chat: copia o texto com os códigos dos blocos e as instruções. Cole no chat, peça o que quiser e traga a resposta em "Colar resposta da IA", abaixo.</small>
-        ${somenteLeitura ? '' : `
-        ${link ? `<div style="display:flex; gap:6px;">
-          <input type="text" class="ath-input" id="athCompLinkIA" readonly value="${escapeHtml(link)}" style="${CAMPO} flex:1; min-width:0; font-size:11.5px; background:#F1F5F9;">
-          <button type="button" class="ath-btn" id="athCompCopiarIA" style="height:34px; padding:0 12px; white-space:nowrap; flex:none;">Copiar</button>
-        </div>
-        <button type="button" class="ath-btn" id="athCompPedidoIA" style="height:32px;">Copiar pedido pronto para colar na IA</button>` : ''}
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="ath-btn" id="athCompCriarIA" style="height:32px;">${link ? 'Gerar link novo' : 'Criar link para IA'}</button>
-          ${link ? '<button type="button" class="ath-btn" id="athCompDesligarIA" style="height:32px;">Desligar links da IA</button>' : ''}
-        </div>
-        <small style="color:#64748B;">Quem tiver o link lê o documento todo: mande só para a IA. "Desligar" corta todos os links deste documento.</small>`}
-        ${this.aoColarRespostaIA ? `
-        <details id="athCompColarIA">
-          <summary style="cursor:pointer; font-size:12px; font-weight:700;">Colar resposta da IA</summary>
-          <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
-            <small style="color:#64748B;">Cole aqui a resposta inteira da IA (com o bloco <code>athenes-propostas</code>).</small>
-            <textarea id="athCompRespostaIA" rows="4" style="box-sizing:border-box; width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font:12px/1.4 ui-monospace, monospace; resize:vertical;"></textarea>
-            <button type="button" class="ath-btn ath-btn-primary" id="athCompAplicarIA" style="height:32px; align-self:flex-end;">Aplicar propostas</button>
+      <section id="athCompIA" class="ath-ia-painel">
+        <header class="ath-ia-topo">${svgIcone('lampada', 15)}<strong>Escrever com IA</strong></header>
+        <div class="ath-ia-corpo">
+          <p class="ath-ia-nota">Uma IA (ChatGPT, Claude, Gemini…) lê o texto e propõe mudanças. Cada proposta chega como <b>sugestão</b> ou <b>comentário</b> para você aceitar ou recusar; nada muda sozinho.</p>
+          <div class="ath-ia-passo">
+            <span class="ath-ia-rotulo">Pelo chat <em>qualquer IA</em></span>
+            <button type="button" class="ath-ia-btn ath-ia-btn-primario" id="athCompCopiarDocIA">${svgIcone('copiar', 14)} Copiar documento para a IA</button>
+            <small class="ath-ia-ajuda">Cole no chat, peça o que quiser e traga a resposta em "Colar resposta da IA".</small>
           </div>
-        </details>` : ''}
-        <small id="athCompMsgIA" style="min-height:14px; color:#B42318;"></small>
-      </div>`;
+          ${somenteLeitura ? '' : `
+          <div class="ath-ia-passo">
+            <span class="ath-ia-rotulo">Pelo link <em>IAs com ferramentas</em></span>
+            ${link ? `<div class="ath-ia-linha">
+              <input type="text" class="ath-ia-campo" id="athCompLinkIA" readonly value="${escapeHtml(link)}">
+              <button type="button" class="ath-ia-btn" id="athCompCopiarIA">Copiar</button>
+            </div>
+            <button type="button" class="ath-ia-btn" id="athCompPedidoIA">Copiar pedido pronto para a IA</button>` : ''}
+            <div class="ath-ia-linha">
+              <button type="button" class="ath-ia-btn" id="athCompCriarIA">${link ? 'Gerar link novo' : 'Criar link para IA'}</button>
+              ${link ? '<button type="button" class="ath-ia-btn ath-ia-btn-perigo" id="athCompDesligarIA">Desligar links</button>' : ''}
+            </div>
+            <small class="ath-ia-ajuda">Quem tiver o link lê o documento todo: mande só para a IA. "Desligar" corta todos os links deste documento.</small>
+          </div>`}
+          <details id="athCompColarIA" class="ath-ia-colar">
+            <summary>Colar resposta da IA</summary>
+            <div class="ath-ia-passo">
+              <small class="ath-ia-ajuda">Cole a resposta inteira da IA (com o bloco <code>athenes-propostas</code>).</small>
+              <textarea id="athCompRespostaIA" class="ath-ia-campo ath-ia-texto" rows="4"></textarea>
+              <button type="button" class="ath-ia-btn ath-ia-btn-primario" id="athCompAplicarIA" style="align-self:flex-end;">Aplicar propostas</button>
+            </div>
+          </details>
+          <small id="athCompMsgIA" class="ath-ia-msg"></small>
+        </div>
+      </section>`;
   }
 
   ligarSecaoIA() {
