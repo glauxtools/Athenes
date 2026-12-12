@@ -134,3 +134,11 @@ test('aplicar: vira sugestão/comentário; aceitar ou rejeitar dá o texto certo
   assert.equal(d.comentarios.length, 3);
   assert.match(d.comentarios.find(c => c.blocoId === 'zz').texto, /não achei o trecho/);
 });
+
+test('texto para copiar sem link: pede o bloco athenes-propostas e não cita endereço', async () => {
+  const { documentoParaTextoIA: paraTexto } = await import('../src/core/athenes_ia_formato.js');
+  const t = paraTexto({ titulo: 'Doc', conteudo: { secoes: [{ nome: 'S', blocos: [{ id: 'b1', tipo: 'paragrafo', texto: '<p>Olá &amp; mundo</p>' }] }] } });
+  assert.match(t, /\[b:b1\] Olá & mundo/);
+  assert.match(t, /```athenes-propostas/);
+  assert.doesNotMatch(t, /POST|\/api\/ia/);
+});

@@ -9,6 +9,7 @@ import { salvarDocumentoNoSupabase, nuvemAutenticada, entrarNaNuvemComGoogle, au
 import { conviteDocumento, enviarConviteGmail, ESCOPO_GMAIL_ENVIO } from '../core/athenes_convites_email.js';
 import { svgIcone } from './athenes_icones.js';
 import { criarLinkIA, desligarLinksIA, lerLinkIASalvo } from '../core/athenes_ia_link.js';
+import { documentoParaTextoIA } from '../core/athenes_ia_formato.js';
 
 // campos de formulário da janela: altura única, texto sem corte e sem a aparência de pílula do tema
 const CAMPO = 'height:34px; box-sizing:border-box; padding:0 12px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; font:500 13px var(--glx-font, system-ui); color:#1F2733; line-height:normal;';
@@ -133,8 +134,10 @@ export class ModalCompartilhar {
     const link = somenteLeitura ? '' : lerLinkIASalvo(this.doc.id);
     return `
       <div id="athCompIA" style="border-top:1.5px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:6px;">
-        <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;">${svgIcone('lampada', 14)} Link para IA</strong>
-        <small style="color:#475569; line-height:1.4;">Uma IA (ChatGPT, Claude, Gemini…) abre o link, lê o texto e propõe mudanças. Cada proposta chega aqui como <b>sugestão</b> ou <b>comentário</b> para você aceitar ou recusar; nada muda sozinho.</small>
+        <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;">${svgIcone('lampada', 14)} Escrever com IA</strong>
+        <small style="color:#475569; line-height:1.4;">Uma IA (ChatGPT, Claude, Gemini…) lê o texto e propõe mudanças. Cada proposta chega aqui como <b>sugestão</b> ou <b>comentário</b> para você aceitar ou recusar; nada muda sozinho.</small>
+        <button type="button" class="ath-btn ath-btn-primary" id="athCompCopiarDocIA" style="height:32px; display:inline-flex; align-items:center; justify-content:center; gap:6px;">${svgIcone('copiar', 14)} Copiar documento para a IA</button>
+        <small style="color:#64748B; line-height:1.4;">Funciona em qualquer IA de chat: copia o texto com os códigos dos blocos e as instruções. Cole no chat, peça o que quiser e traga a resposta em "Colar resposta da IA", abaixo.</small>
         ${somenteLeitura ? '' : `
         ${link ? `<div style="display:flex; gap:6px;">
           <input type="text" class="ath-input" id="athCompLinkIA" readonly value="${escapeHtml(link)}" style="${CAMPO} flex:1; min-width:0; font-size:11.5px; background:#F1F5F9;">
@@ -142,7 +145,7 @@ export class ModalCompartilhar {
         </div>
         <button type="button" class="ath-btn" id="athCompPedidoIA" style="height:32px;">Copiar pedido pronto para colar na IA</button>` : ''}
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="ath-btn ${link ? '' : 'ath-btn-primary'}" id="athCompCriarIA" style="height:32px;">${link ? 'Gerar link novo' : 'Criar link para IA'}</button>
+          <button type="button" class="ath-btn" id="athCompCriarIA" style="height:32px;">${link ? 'Gerar link novo' : 'Criar link para IA'}</button>
           ${link ? '<button type="button" class="ath-btn" id="athCompDesligarIA" style="height:32px;">Desligar links da IA</button>' : ''}
         </div>
         <small style="color:#64748B;">Quem tiver o link lê o documento todo: mande só para a IA. "Desligar" corta todos os links deste documento.</small>`}
@@ -150,7 +153,7 @@ export class ModalCompartilhar {
         <details id="athCompColarIA">
           <summary style="cursor:pointer; font-size:12px; font-weight:700;">Colar resposta da IA</summary>
           <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
-            <small style="color:#64748B;">Para IAs que só leem o link: cole aqui a resposta inteira (com o bloco <code>athenes-propostas</code>).</small>
+            <small style="color:#64748B;">Cole aqui a resposta inteira da IA (com o bloco <code>athenes-propostas</code>).</small>
             <textarea id="athCompRespostaIA" rows="4" style="box-sizing:border-box; width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font:12px/1.4 ui-monospace, monospace; resize:vertical;"></textarea>
             <button type="button" class="ath-btn ath-btn-primary" id="athCompAplicarIA" style="height:32px; align-self:flex-end;">Aplicar propostas</button>
           </div>
@@ -184,6 +187,22 @@ export class ModalCompartilhar {
       btnPedido.addEventListener('click', () => copiar(
         `Abra este link e leia o meu texto: ${c.querySelector('#athCompLinkIA').value}\n\nQuero ajuda para melhorar a escrita (clareza, coesão, norma acadêmica). Siga as instruções do link para propor as mudanças: envie as propostas pelo endereço indicado ou, se não conseguir enviar, responda com o bloco athenes-propostas.`,
         btnPedido));
+    }
+    const btnDoc = c.querySelector('#athCompCopiarDocIA');
+    if (btnDoc) {
+      btnDoc.dataset.rotulo = btnDoc.innerHTML;
+      btnDoc.addEventListener('click', async () => {
+        const agora = new Date();
+        const quando = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}T${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+        const texto = 'Quero ajuda para melhorar a escrita deste documento (clareza, coesão, norma acadêmica). Leia o documento abaixo e proponha as mudanças seguindo as instruções dele.\n\n'
+          + documentoParaTextoIA({ titulo: this.doc.titulo, conteudo: this.doc, atualizado_em: quando });
+        try {
+          await navigator.clipboard.writeText(texto);
+          btnDoc.innerHTML = `${svgIcone('check', 14)} Copiado — agora cole no chat da IA`;
+          setTimeout(() => { btnDoc.innerHTML = btnDoc.dataset.rotulo; }, 2500);
+          const det = c.querySelector('#athCompColarIA'); if (det) det.open = true;
+        } catch (_) { window.prompt('Copie o texto:', texto); }
+      });
     }
     c.querySelector('#athCompAplicarIA')?.addEventListener('click', () => {
       const erro = this.aoColarRespostaIA?.(c.querySelector('#athCompRespostaIA').value);

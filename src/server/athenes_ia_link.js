@@ -9,91 +9,11 @@
  * caminho e respondem só a quem tem a chave. Aqui só usamos a chave pública do banco.
  */
 import { configTempoReal } from './athenes_tempo_real.js';
-import { EXEMPLO_PROPOSTAS as EXEMPLO, normalizarPropostas } from '../core/athenes_ia_formato.js';
-export { normalizarPropostas };
+import { EXEMPLO_PROPOSTAS as EXEMPLO, normalizarPropostas, documentoParaTextoIA, htmlParaTexto, textoDoBloco } from '../core/athenes_ia_formato.js';
+export { normalizarPropostas, documentoParaTextoIA, htmlParaTexto };
 
 const chaveValida = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(k);
 const LIMITE_POR_MINUTO = 60;
-
-const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ', shy: '' };
-
-/** HTML de um bloco → texto simples (sugestões pendentes ficam como o texto original). */
-export function htmlParaTexto(html) {
-  if (typeof html !== 'string') return '';
-  return html
-    .replace(/<ins\b[^>]*\bath-sug-mark\b[^>]*>[\s\S]*?<\/ins>/gi, '')
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(div|p|li)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#\d+|#x[0-9a-f]+|[a-z0-9#]+);/gi, (m, e) => {
-      if (ENTIDADES[e.toLowerCase()] != null) return ENTIDADES[e.toLowerCase()];
-      if (/^#x/i.test(e)) return String.fromCodePoint(parseInt(e.slice(2), 16));
-      if (/^#\d/.test(e)) return String.fromCodePoint(parseInt(e.slice(1), 10));
-      return m;
-    })
-    .replace(/\u00AD/g, '')
-    .replace(/[ \t\u00A0]+/g, ' ')
-    .replace(/ ?\n ?/g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-function rotuloDoBloco(b) {
-  const nivel = Math.min(6, Math.max(1, parseInt(b?.nivel, 10) || 1));
-  switch (b?.tipo) {
-    case 'titulo': return `(título nível ${nivel}) `;
-    case 'subtitulo': return '(subtítulo) ';
-    case 'citacao': return '(citação longa) ';
-    case 'figura': case 'imagem': return '(figura) ';
-    case 'tabela': return '(tabela) ';
-    case 'quadro': return '(quadro) ';
-    case 'formula': return '(fórmula) ';
-    default: return '';
-  }
-}
-
-function textoDoBloco(b) {
-  if (typeof b?.texto === 'string' && b.texto.trim()) return htmlParaTexto(b.texto);
-  const partes = [b?.titulo, b?.legenda, b?.fonte].filter(x => typeof x === 'string' && x.trim()).map(htmlParaTexto);
-  return partes.join(' · ');
-}
-
-/** Documento (conteudo_json) → texto para a IA, com instruções e o código de cada bloco. */
-export function documentoParaTextoIA(linha, { linkLer = '', linkPropor = '' } = {}) {
-  const doc = linha?.conteudo || {};
-  const titulo = String(linha?.titulo || doc.titulo || 'Documento').trim();
-  const out = [];
-  out.push(`# ${titulo}`, '');
-  out.push('Este é um documento do Athenes (editor de textos acadêmicos) que o autor compartilhou com você para ajudar na escrita.');
-  out.push('Você pode LER o texto abaixo e PROPOR mudanças. Nada muda direto: o autor recebe cada proposta como sugestão ou comentário e decide se aceita.');
-  out.push('Cada bloco do texto começa com o código dele entre colchetes, por exemplo [b:abc123]. Use esse código (sem "b:") no campo "bloco" das propostas.');
-  out.push('');
-  out.push('## Como propor mudanças', '');
-  out.push(`Opção 1 — se você consegue fazer requisições HTTP: envie POST para ${linkPropor || '/api/ia/propostas?k=SUA_CHAVE'} com o cabeçalho Content-Type: application/json e um corpo assim:`);
-  out.push('', '```json', JSON.stringify(EXEMPLO, null, 2), '```', '');
-  out.push('Opção 2 — se você não consegue enviar requisições: responda ao usuário com esse mesmo JSON dentro de um bloco de código marcado como `athenes-propostas` (```athenes-propostas … ```). O usuário cola a sua resposta no Athenes (Compartilhar → Link para IA → Colar resposta da IA).');
-  out.push('');
-  out.push('Regras:');
-  out.push('- "trecho" e "depois_de" precisam ser cópia EXATA de um pedaço do bloco indicado (de preferência curto, uma frase ou parte dela).');
-  out.push('- Tipos: "substituir" (troca trecho por novo), "inserir" (acrescenta novo depois de depois_de, ou no fim do bloco), "excluir" (remove trecho), "comentar" (deixa um comentário preso ao trecho).');
-  out.push('- No máximo 40 propostas por envio. Mantenha o estilo acadêmico e as normas do documento (ex.: ABNT). Não invente referências.');
-  out.push('- Se o texto mudou, abra o link de novo para ler a versão atual.');
-  out.push('');
-  out.push(`## Texto${linha?.atualizado_em ? ` (atualizado em ${String(linha.atualizado_em).slice(0, 16).replace('T', ' ')})` : ''}`, '');
-  for (const sec of doc.secoes || []) {
-    const blocos = (sec.blocos || []).filter(b => b && b.tipo !== 'quebra_pagina');
-    if (!blocos.length) continue;
-    out.push(`### Seção: ${String(sec.nome || 'Seção').trim()}`, '');
-    for (const b of blocos) {
-      const texto = textoDoBloco(b);
-      if (!texto && !['figura', 'imagem', 'tabela', 'quadro'].includes(b.tipo)) continue;
-      out.push(`[b:${b.id}] ${rotuloDoBloco(b)}${texto}`, '');
-    }
-  }
-  if (linkLer) out.push('---', `Link desta leitura: ${linkLer}`);
-  return out.join('\n');
-}
 
 export function criarRotasIA({ env = process.env, fetchImpl = globalThis.fetch, avisar = () => {}, agora = () => Date.now() } = {}) {
   const cfg = configTempoReal(env);
