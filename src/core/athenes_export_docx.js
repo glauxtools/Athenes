@@ -14,7 +14,7 @@ import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
 import { ancoraDaReferencia, nomeMarcadorWord, referenciaDoBlocoCitacao } from './athenes_citacao.js';
 import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador } from './athenes_marcadores.js';
-import { origemDoFragmento } from './athenes_fragmentos.js';
+import { origemDoFragmento, fragmentosAnteriores } from './athenes_fragmentos.js';
 import { latexParaTexto } from './athenes_formula.js';
 import { gerarSumarioDinamico, modeloDaPagina, obterTituloCompletoComNumeracao, recalcularNumeracaoAutomatica } from './athenes_documento.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, atravessaColunas } from './athenes_fluxo_continuo.js';
@@ -850,7 +850,7 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         const recuoDir = dirMm !== undefined ? ` w:right="${Math.round(dirMm * 56.7)}"` : '';
         const marcB = marcadores.get(chaveMarcador(b));
         let inicioL = marcB?.numero || 1, continuaL = false;
-        if (marcB) ({ html: textoPar, inicio: inicioL, continua: continuaL } = itensDoBlocoComMarcador(b, textoPar, marcB, origemDoFragmento(b)?.texto)); // estilo com marcador: um item por parágrafo
+        if (marcB) ({ html: textoPar, inicio: inicioL, continua: continuaL } = itensDoBlocoComMarcador(b, textoPar, marcB, origemDoFragmento(b)?.texto, fragmentosAnteriores(b))); // estilo com marcador: um item por parágrafo
         const mkP = /<(ul|ol)[\s>]/i.test(String(textoPar)) ? null : marcadorDocx(b);
         const indXml = mkP
           ? `<w:ind w:left="${mkP.left + (esqMm !== undefined ? Math.round(esqMm * TWIP_MM) : 0)}" w:hanging="${mkP.hanging}"${recuoDir}/>`

@@ -22,6 +22,12 @@ import { normalizarColunasTexto } from './athenes_colunas_texto.js';
 import { larguraDoBlocoNoFluxo } from './athenes_fluxo_colunas.js';
 export const ehFragmento = (b) => !!b?._frag;
 export const origemDoFragmento = (b) => REGISTRO.get(b)?.origem || null;
+/** Pedaços do mesmo bloco que vêm antes deste (nas páginas anteriores), em ordem. */
+export function fragmentosAnteriores(b) {
+  const irmaos = REGISTRO.get(b)?.irmaos || [];
+  const i = irmaos.indexOf(b);
+  return i > 0 ? irmaos.slice(0, i) : [];
+}
 
 // ───────────────────────────── HTML: texto plano e corte ─────────────────────────────
 

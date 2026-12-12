@@ -309,10 +309,24 @@ export const contarItensDoMarcador = (html) => Math.max(1, (separarItensDoMarcad
  * Para a exportação: HTML do bloco com um item por parágrafo, o número do 1º item deste pedaço e se o 1º item é o resto de um
  * item cortado na página anterior (sai sem rótulo). `textoOrigem`: texto do bloco inteiro quando `bloco` é um pedaço.
  */
-export function itensDoBlocoComMarcador(bloco, html, marc, textoOrigem) {
+export function itensDoBlocoComMarcador(bloco, html, marc, textoOrigem, anteriores = []) {
   const numerada = marc?.cfg?.tipo === 'numero';
   const saida = separarItensDoMarcador(html, numerada, false);
   if (!bloco?._frag?.continuaDaAnterior) return { html: saida, inicio: marc?.numero || 1, continua: false };
-  const total = contarItensDoMarcador(textoOrigem ?? bloco.texto);
-  return { html: saida, inicio: (marc?.numero || 1) + total - contarItensDoMarcador(bloco.texto), continua: !bloco._comeca_paragrafo };
+  return { html: saida, inicio: numeroDoPrimeiroItem(bloco, marc?.numero || 1, textoOrigem, anteriores), continua: !bloco._comeca_paragrafo };
+}
+
+/**
+ * Número do 1º item de um pedaço de lista que continua da página anterior: soma os itens das páginas anteriores (um item
+ * cortado ao meio conta uma vez só; `anteriores` = fragmentosAnteriores(bloco)). O 1º item, se é o resto de um item cortado, repete o número dele (e sai sem rótulo).
+ */
+export function numeroDoPrimeiroItem(bloco, numero = 1, textoOrigem, anteriores = []) {
+  if (!anteriores.length) {
+    // sem o registro dos pedaços: supõe que este é o último pedaço
+    const total = contarItensDoMarcador(textoOrigem ?? bloco.texto);
+    return numero + total - contarItensDoMarcador(bloco.texto);
+  }
+  let itens = 0;
+  anteriores.forEach((f, i) => { itens += contarItensDoMarcador(f.texto) - (i > 0 && !f._comeca_paragrafo ? 1 : 0); });
+  return numero + itens - (bloco._comeca_paragrafo ? 0 : 1);
 }

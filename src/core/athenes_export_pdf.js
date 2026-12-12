@@ -26,7 +26,7 @@ import { geometriaCorpoMm, resolverAreasPagina } from './athenes_paginacao.js';
 import { obterConfigNotas, aplicarRotulosNotasHtml, sanitizarHtmlNota, cssMarcadoresNota } from './athenes_notas_rodape.js';
 import { descreverFigura, cssObjParaString, PLACEHOLDER_IMG } from './athenes_figura_layout.js';
 import { cssColunasTexto } from './athenes_colunas_texto.js';
-import { recuoInternoDoFragmento, origemDoFragmento } from './athenes_fragmentos.js';
+import { recuoInternoDoFragmento, origemDoFragmento, fragmentosAnteriores } from './athenes_fragmentos.js';
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
@@ -165,7 +165,7 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       let texto = av && !bloco._frag?.continuaDaAnterior ? aplicarPalavrasIniciais(textoFormatado, est) : textoFormatado;
       const marcB = opcoes.marcadores?.get(chaveMarcador(bloco));
       let inicio = marcB?.numero || 1, continua = false;
-      if (marcB) ({ html: texto, inicio, continua } = itensDoBlocoComMarcador(bloco, texto, marcB, origemDoFragmento(bloco)?.texto)); // estilo com marcador: um item por parágrafo
+      if (marcB) ({ html: texto, inicio, continua } = itensDoBlocoComMarcador(bloco, texto, marcB, origemDoFragmento(bloco)?.texto, fragmentosAnteriores(bloco))); // estilo com marcador: um item por parágrafo
       if (/<(ul|ol)[\s>]/i.test(texto)) {
         // linhas marcadas (uma lista por linha com Enter): cada item sai com o seu marcador; o texto fora das listas segue normal
         const cfg = configListaDoBloco(bloco, est);

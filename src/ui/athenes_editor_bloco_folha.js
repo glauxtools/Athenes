@@ -10,7 +10,7 @@ import { svgIcone } from './athenes_icones.js';
 import { referenciaDoBlocoCitacao } from '../core/athenes_citacao.js';
 import { estiloDaBibliografia, ordenarReferencias } from '../core/athenes_bibliografia_estilos.js';
 import { formatarReferenciaCompleta } from '../core/athenes_bibliografia.js';
-import { chaveMarcador, separarItensDoMarcador, contarItensDoMarcador } from '../core/athenes_marcadores.js';
+import { chaveMarcador, separarItensDoMarcador, numeroDoPrimeiroItem } from '../core/athenes_marcadores.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
 import { hifenizarHtml, removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { classesAvancadasDoBloco, aplicarPalavrasIniciais, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
@@ -20,7 +20,7 @@ import { construirGradeFiguraDom } from './athenes_figura_ui.js';
 import { descreverFigura, ehFonteCodigo, fonteDoItem } from '../core/athenes_figura_layout.js';
 import { sanearHtmlTexto, ehBlocoDeTexto, ajusteDeFragmento } from '../core/athenes_estilo_exclusivo.js';
 import { cssColunasTexto } from '../core/athenes_colunas_texto.js';
-import { recuoInternoDoFragmento, origemDoFragmento } from '../core/athenes_fragmentos.js';
+import { recuoInternoDoFragmento, origemDoFragmento, fragmentosAnteriores } from '../core/athenes_fragmentos.js';
 import { tagDoNivel, nivelDe, estiloIdDoTitulo } from '../core/athenes_sumario.js';
 import { MODOS_TRABALHO, modoSomenteLeitura } from '../core/athenes_colaboracao.js';
 
@@ -173,8 +173,7 @@ export const metodosBlocoNaFolha = {
         conteudoHtml = separarItensDoMarcador(conteudoHtml, marcP.cfg.tipo === 'numero', true);
         if (b._frag?.continuaDaAnterior) {
           // pedaço que continua da página anterior: a numeração segue de onde parou e o 1º item, se é o resto de um item cortado, fica sem marcador
-          const total = contarItensDoMarcador(origemDoFragmento(b)?.texto ?? b.texto);
-          marcP = { ...marcP, numero: marcP.numero + total - contarItensDoMarcador(b.texto), continua: !b._comeca_paragrafo };
+          marcP = { ...marcP, numero: numeroDoPrimeiroItem(b, marcP.numero, origemDoFragmento(b)?.texto, fragmentosAnteriores(b)), continua: !b._comeca_paragrafo };
         }
       }
 
