@@ -135,3 +135,23 @@ test('parágrafo com <br>/<div> continua na página seguinte e segue sendo UM bl
   frs[0].texto = frs[0].texto; // simula a edição de um fragmento (regrava o bloco inteiro)
   assert.equal(sec.blocos[0].texto, html, 'o texto original é reconstruído sem dividir os <div> em dois');
 });
+
+test('lista que quebra no começo de um item: o item vai inteiro para a página seguinte (sem "4." vazio no pé) e mantém o recuo', () => {
+  let viuCorteEntreItens = false;
+  for (let tam = 8; tam <= 120; tam += 3) {
+    const doc = criarDocumento({ titulo: 'T' });
+    const sec = corpo(doc);
+    const html = Array.from({ length: 40 }, (_, i) => `<div>${palavras(tam)} item ${i}</div>`).join('');
+    sec.blocos = [criarNovoBloco('paragrafo', { id: 'lista', texto: html, recuo_primeira_linha_mm: 12.5 })];
+    repaginarDocumento(doc);
+    const frs = paginasDe(doc).flatMap(p => p.blocos).filter(b => b.id === 'lista');
+    assert.ok(frs.length >= 2);
+    for (const f of frs) assert.doesNotMatch(f.texto, /<div[^>]*>(?:\s|<[^>]*>)*<\/div>$/, `tam ${tam}: pedaço termina com um parágrafo vazio`);
+    for (const f of frs.slice(1)) {
+      if (/^<div>palavra0 /.test(f.texto)) { viuCorteEntreItens = true; assert.equal(f._comeca_paragrafo, true); assert.equal(f.recuo_primeira_linha_mm, 12.5); }
+    }
+    frs[0].texto = frs[0].texto;
+    assert.equal(sec.blocos[0].texto, html, 'o texto original é reconstruído');
+  }
+  assert.ok(viuCorteEntreItens, 'algum tamanho corta exatamente entre itens');
+});
