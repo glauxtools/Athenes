@@ -820,6 +820,14 @@ export const metodosBarraContextual = {
     };
     document.addEventListener('mouseup', fimDoArrasto, sinalCaptura);
     window.addEventListener('blur', fimDoArrasto, sinal);
+    // apertar o mouse (ou tocar) em qualquer lugar fora da pílula fecha o menu de estilo dela na hora — mesmo onde o clique
+    // não chega ao documento (blocos que param a propagação) — e a pílula volta a acompanhar o cursor
+    document.addEventListener('pointerdown', (e) => {
+      if (menuPillEstilo && !menuPillEstilo.hidden && !pillCaret?.contains(e.target)) {
+        menuPillEstilo.hidden = true;
+        setTimeout(atualizarPosicaoBarra, 60);
+      }
+    }, sinalCaptura);
     document.addEventListener('click', (e) => {
       if (barra && !barra.contains(e.target) && !pillCaret?.contains(e.target)) { // clique na própria barra ou na pílula do cursor não fecha o menu que ela abriu
         fecharDropdownsCtx();
