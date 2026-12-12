@@ -360,6 +360,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 }
 .rm-mestra-card.sel,
 .rm-bl.sel { background: var(--pen-marca-azul); }
+.rm-bl.ath-bloco-uniao-selecionado { outline: 2px solid #314F79; outline-offset: -2px; background: var(--pen-marca-azul, #EEF4FA); }
 .rm-card-meio-a-meio-rodape { border-top: var(--pen-dash); }
 
 /* Barra rápida do bloco selecionado na folha (o bloco em si não muda) */

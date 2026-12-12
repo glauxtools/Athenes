@@ -260,6 +260,10 @@ export const metodosBarraContextual = {
       pillUnir.dataset.total = `${ids.length} blocos`;
       pillUnir.style.display = 'flex';
       if (x !== undefined) {
+        // não deixa a pílula sair da tela (clique na lista lateral fica perto da borda)
+        const meia = (pillUnir.offsetWidth || 0) / 2;
+        x = Math.min(Math.max(x, meia + 8), window.innerWidth - meia - 8);
+        y = Math.max(y, (pillUnir.offsetHeight || 0) + 8);
         pillUnir.style.left = `${x}px`;
         pillUnir.style.top = `${y}px`;
         pillUnir.style.transform = 'translate(-50%, -100%)';

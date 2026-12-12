@@ -1738,7 +1738,13 @@ export class EditorView {
     boxAcoes.addEventListener('mousedown', e => e.stopPropagation());
     boxAcoes.addEventListener('pointerdown', e => e.stopPropagation());
 
-    li.querySelector('.rm-bl-nome').addEventListener('click', () => {
+    if (this._idsParaUnir?.includes(b.id)) li.classList.add('ath-bloco-uniao-selecionado'); // continua marcado depois de redesenhar a lista
+    const btnNome = li.querySelector('.rm-bl-nome');
+    // Ctrl/⌘ ou Shift + clique na lista também escolhe vários blocos (mesma seleção da folha)
+    btnNome.addEventListener('mousedown', e => { if (e.ctrlKey || e.metaKey || e.shiftKey) e.preventDefault(); });
+    btnNome.addEventListener('click', e => {
+      if ((e.ctrlKey || e.metaKey || e.shiftKey) && this.alternarBlocoParaUniao?.(b, li, e)) return;
+      if (this._idsParaUnir?.length) this.limparSelecaoUniao?.();
       this.selecionarBloco(b, null, { scrollPage: true });
     });
 
