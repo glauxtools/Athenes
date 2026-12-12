@@ -125,11 +125,14 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
       runs.push('<w:r><w:br/></w:r>');
     }
 
-    const tokens = trecho.split(/(<\/?(?:strong|b|em|i|u|span|small|sup|a)[^>]*>)/gi);
+    const tokens = trecho.split(/(<\/?(?:strong|b|em|i|u|span|small|sup|sub|a)[^>]*>)/gi);
     let negrito = Boolean(estiloPadrao.negrito);
     let italico = Boolean(estiloPadrao.italico);
     let sublinhado = Boolean(estiloPadrao.sublinhado);
+    let subscrito = false;
+    let sobrescrito = false;
     let destaque = null; // <span class="ath-pi" style="..."> de palavras iniciais
+    const pilhaFmtSpan = []; // <span class="ath-fmt-span" data-fmt="negrito|italico|sublinhado">
     let inicioLink = -1; // <a class="ath-citacao-link">: link interno para a referência na lista
     let alvoLink = '';
 
@@ -142,8 +145,15 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
         const idWord = idNota ? idFootnoteWord(idNota) : null;
         if (idWord) runs.push(`<w:r><w:rPr>${rPrMarcadorNota(obterConfigNotas(ctxDocx?.documento || {}).marcador_texto)}</w:rPr><w:footnoteReference w:id="${idWord}"/></w:r>`);
         pulandoMarcador = true;
+      } else if (lower.startsWith('<sup')) {
+        sobrescrito = true;
       } else if (lower.startsWith('</sup')) {
-        pulandoMarcador = false;
+        if (pulandoMarcador) pulandoMarcador = false;
+        else sobrescrito = false;
+      } else if (lower.startsWith('<sub')) {
+        subscrito = true;
+      } else if (lower.startsWith('</sub')) {
+        subscrito = false;
       } else if (pulandoMarcador) {
         // texto visível do marcador (substituído pelo número nativo do Word)
       } else if (lower.startsWith('<strong') || lower.startsWith('<b')) {
@@ -163,14 +173,18 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
           runs.push(`<w:hyperlink w:anchor="${nomeMarcadorWord(alvoLink)}" w:history="1">${dentro.join('')}</w:hyperlink>`);
         }
         inicioLink = -1;
+      } else if (lower.startsWith('<span') && lower.includes('ath-fmt-span')) {
+        const fmt = /data-fmt=["'](negrito|italico|sublinhado)["']/i.exec(token)?.[1]?.toLowerCase() || '';
+        pilhaFmtSpan.push(fmt);
       } else if (lower.startsWith('<span class="ath-pi"') || lower.startsWith('<span class="ath-estilo-span"')) {
         const css = /style="([^"]*)"/.exec(token)?.[1] || '';
         destaque = {
           negrito: /font-weight:\s*([6-9]00)/.test(css), italico: /font-style:\s*italic/.test(css),
           caixaAlta: /text-transform:\s*uppercase/.test(css), versalete: /font-variant:\s*small-caps/.test(css), cor: /(?:^|;)\s*color:\s*#([0-9a-fA-F]{6})/.exec(css)?.[1] || ''
         };
-      } else if (lower.startsWith('</span') && destaque) {
-        destaque = null;
+      } else if (lower.startsWith('</span')) {
+        if (pilhaFmtSpan.length) pilhaFmtSpan.pop();
+        else if (destaque) destaque = null;
       } else if (lower.startsWith('<u')) {
         sublinhado = true;
       } else if (lower.startsWith('</u')) {
@@ -184,12 +198,14 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
           if (estiloPadrao.fonte) rPr.push(`<w:rFonts w:ascii="${estiloPadrao.fonte}" w:hAnsi="${estiloPadrao.fonte}"/>`);
           if (estiloPadrao.tamanhoPt) rPr.push(`<w:sz w:val="${Math.round(estiloPadrao.tamanhoPt * 2)}"/>`);
           if (estiloPadrao.cor) rPr.push(`<w:color w:val="${estiloPadrao.cor.replace('#', '')}"/>`);
-          if (negrito || destaque?.negrito) rPr.push('<w:b/>');
-          if (italico || destaque?.italico) rPr.push('<w:i/>');
+          if (negrito || destaque?.negrito || pilhaFmtSpan.includes('negrito')) rPr.push('<w:b/>');
+          if (italico || destaque?.italico || pilhaFmtSpan.includes('italico')) rPr.push('<w:i/>');
           if (destaque?.caixaAlta) rPr.push('<w:caps/>');
           if (destaque?.versalete && !destaque?.caixaAlta) rPr.push('<w:smallCaps/>');
           if (destaque?.cor) rPr.push(`<w:color w:val="${destaque.cor}"/>`);
-          if (sublinhado) rPr.push('<w:u w:val="single"/>');
+          if (sublinhado || pilhaFmtSpan.includes('sublinhado')) rPr.push('<w:u w:val="single"/>');
+          if (sobrescrito) rPr.push('<w:vertAlign w:val="superscript"/>');
+          else if (subscrito) rPr.push('<w:vertAlign w:val="subscript"/>');
 
           runs.push(`<w:r>${rPr.length ? `<w:rPr>${rPr.join('')}</w:rPr>` : ''}<w:t xml:space="preserve">${textoLimpo}</w:t></w:r>`);
         }

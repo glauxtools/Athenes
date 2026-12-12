@@ -111,6 +111,12 @@ export const metodosBarraContextual = {
         </div>
       </div>
       <span class="ath-pill-sep"></span>
+      <button type="button" class="ath-pill-btn-circulo" id="athBtnContextNegrito" data-fmt-acao="negrito" aria-pressed="false" title="Negrito (Ctrl+B)" aria-label="Negrito">${svgIcone('negrito', 14)}</button>
+      <button type="button" class="ath-pill-btn-circulo" id="athBtnContextItalico" data-fmt-acao="italico" aria-pressed="false" title="Itálico (Ctrl+I)" aria-label="Itálico">${svgIcone('italico', 14)}</button>
+      <button type="button" class="ath-pill-btn-circulo" id="athBtnContextSublinhado" data-fmt-acao="sublinhado" aria-pressed="false" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado">${svgIcone('sublinhado', 14)}</button>
+      <button type="button" class="ath-pill-btn-circulo" id="athBtnContextSubscrito" data-fmt-acao="subscrito" aria-pressed="false" title="Subscrito (ex.: CO₂)" aria-label="Subscrito"><span class="ath-pill-btn-fmt-txt">x<sub>2</sub></span></button>
+      <button type="button" class="ath-pill-btn-circulo" id="athBtnContextSobrescrito" data-fmt-acao="sobrescrito" aria-pressed="false" title="Sobrescrito (ex.: m²)" aria-label="Sobrescrito"><span class="ath-pill-btn-fmt-txt">x<sup>2</sup></span></button>
+      <span class="ath-pill-sep"></span>
       <div class="ath-ctx-dropdown-wrap" id="athWrapCtxSemantica">
         <button type="button" class="ath-pill-btn-circulo" id="athBtnContextSemanticaMenu" title="Estrutura de texto" aria-label="Estrutura de texto">${svgIcone('olho', 15)}</button>
         <div class="ath-ctx-dropdown-menu" id="athMenuContextSemantica" hidden style="width:250px; overflow:hidden; padding:4px;">
@@ -501,6 +507,172 @@ export const metodosBarraContextual = {
       this.abrirPainelZotero();
     });
 
+    // Offsets de caracteres dentro de um bloco contenteditable (para manter a seleção após aplicar formatação e após repaginação)
+    const obterOffsetsSelecao = (editable, range) => {
+      if (!editable || !range) return null;
+      try {
+        const pre = document.createRange();
+        pre.selectNodeContents(editable);
+        pre.setEnd(range.startContainer, range.startOffset);
+        const inicio = pre.toString().length;
+        const tam = range.toString().length;
+        return tam > 0 ? { inicio, fim: inicio + tam } : null;
+      } catch (_) { return null; }
+    };
+    const aplicarOffsetsSelecao = (editable, inicio, fim) => {
+      if (!editable || typeof inicio !== 'number' || typeof fim !== 'number' || fim <= inicio) return null;
+      const walker = document.createTreeWalker(editable, NodeFilter.SHOW_TEXT);
+      let pos = 0;
+      let startNode = null, startOff = 0, endNode = null, endOff = 0;
+      let node;
+      while ((node = walker.nextNode())) {
+        const len = node.nodeValue?.length || 0;
+        if (!startNode && pos + len >= inicio) {
+          startNode = node;
+          startOff = Math.max(0, inicio - pos);
+        }
+        if (pos + len >= fim) {
+          endNode = node;
+          endOff = Math.max(0, fim - pos);
+          break;
+        }
+        pos += len;
+      }
+      if (!startNode || !endNode) return null;
+      const r = document.createRange();
+      r.setStart(startNode, startOff);
+      r.setEnd(endNode, endOff);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(r);
+      return r;
+    };
+    const acharWrapperFmt = (no, acao) => {
+      const el = no?.nodeType === Node.ELEMENT_NODE ? no : no?.parentElement;
+      if (!el) return null;
+      if (acao === 'subscrito') return el.closest('sub');
+      if (acao === 'sobrescrito') return el.closest('sup:not(.ath-nota-ref)');
+      return el.closest(`.ath-fmt-span[data-fmt="${acao}"]`);
+    };
+    const atualizarEstadoBotoesFmt = (noRef) => {
+      for (const acao of ['negrito', 'italico', 'sublinhado', 'subscrito', 'sobrescrito']) {
+        const btn = barra.querySelector(`[data-fmt-acao="${acao}"]`);
+        if (!btn) continue;
+        const ativo = Boolean(acharWrapperFmt(noRef, acao));
+        btn.classList.toggle('ativo', ativo);
+        btn.setAttribute('aria-pressed', String(ativo));
+      }
+    };
+    const desembrulharElemento = (el) => {
+      const pai = el?.parentNode;
+      if (!pai) return;
+      while (el.firstChild) pai.insertBefore(el.firstChild, el);
+      pai.removeChild(el);
+    };
+
+    this.aplicarFormatacaoInlineNoTrecho = (acao) => {
+      if (modoSomenteLeitura(this.modoTrabalho)) return false;
+      const sel = window.getSelection();
+      let range = sel?.rangeCount ? sel.getRangeAt(0) : null;
+      let editable = null;
+      if (range && !range.collapsed) {
+        const anc = range.commonAncestorContainer;
+        editable = (anc.nodeType === Node.ELEMENT_NODE ? anc : anc.parentElement)?.closest('.ath-texto-editable, .ath-titulo-editable, [contenteditable="true"]');
+      }
+      if ((!range || range.collapsed || !editable) && this._ultimaSelecaoAtiva?.range && this._ultimaSelecaoAtiva.editable?.isConnected) {
+        editable = this._ultimaSelecaoAtiva.editable;
+        range = this._ultimaSelecaoAtiva.range.cloneRange();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      if (!range || range.collapsed || !editable) return false;
+      const blocoEl = editable.closest('[data-bloco-id]');
+      const blocoId = blocoEl?.dataset?.blocoId || this.blocoSelecionado?.id;
+      const offs = obterOffsetsSelecao(editable, range);
+      if (!offs) return false;
+
+      const wrapperAtual = acharWrapperFmt(range.commonAncestorContainer, acao);
+      if (wrapperAtual && editable.contains(wrapperAtual)) {
+        desembrulharElemento(wrapperAtual);
+      } else {
+        if (acao === 'subscrito') {
+          const supExist = acharWrapperFmt(range.commonAncestorContainer, 'sobrescrito');
+          if (supExist && editable.contains(supExist)) desembrulharElemento(supExist);
+        } else if (acao === 'sobrescrito') {
+          const subExist = acharWrapperFmt(range.commonAncestorContainer, 'subscrito');
+          if (subExist && editable.contains(subExist)) desembrulharElemento(subExist);
+        }
+        const novoEl = acao === 'subscrito'
+          ? document.createElement('sub')
+          : (acao === 'sobrescrito' ? document.createElement('sup') : document.createElement('span'));
+        if (novoEl.tagName === 'SPAN') {
+          novoEl.className = 'ath-fmt-span';
+          novoEl.setAttribute('data-fmt', acao);
+        }
+        const frag = range.extractContents();
+        novoEl.appendChild(frag);
+        range.insertNode(novoEl);
+      }
+
+      editable.normalize();
+      const rangeRestaurado = aplicarOffsetsSelecao(editable, offs.inicio, offs.fim);
+      if (rangeRestaurado) {
+        this._ultimaSelecaoAtiva = {
+          range: rangeRestaurado.cloneRange(),
+          texto: rangeRestaurado.toString(),
+          blocoId,
+          editable
+        };
+        atualizarEstadoBotoesFmt(rangeRestaurado.commonAncestorContainer);
+      }
+      if (blocoId) {
+        this._selecaoPreservada = { blocoId, inicio: offs.inicio, fim: offs.fim, expiraEm: Date.now() + 4000 };
+      }
+      editable.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    };
+
+    this.restaurarSelecaoPreservada = (palco = this.container) => {
+      const pres = this._selecaoPreservada;
+      if (!pres) return;
+      if (Date.now() > pres.expiraEm) { this._selecaoPreservada = null; return; }
+      const blocoEl = palco?.querySelector?.(`[data-bloco-id="${CSS.escape(String(pres.blocoId))}"]`);
+      const editable = blocoEl?.querySelector?.('.ath-texto-editable, .ath-titulo-editable, [contenteditable="true"]') ||
+        (blocoEl?.isContentEditable ? blocoEl : null);
+      if (!editable) return;
+      editable.focus?.({ preventScroll: true });
+      const r = aplicarOffsetsSelecao(editable, pres.inicio, pres.fim);
+      if (r) {
+        this._ultimaSelecaoAtiva = { range: r.cloneRange(), texto: r.toString(), blocoId: pres.blocoId, editable };
+        atualizarEstadoBotoesFmt(r.commonAncestorContainer);
+        const rect = r.getBoundingClientRect();
+        if (rect && rect.width > 0 && rect.height > 0) posicionarBarra(rect, blocoEl);
+      }
+    };
+
+    barra.querySelectorAll('[data-fmt-acao]').forEach(btn => {
+      btn.addEventListener('mousedown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.aplicarFormatacaoInlineNoTrecho(btn.dataset.fmtAcao);
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !this.container?.isConnected) return;
+      const k = String(e.key || '').toLowerCase();
+      const mapa = { b: 'negrito', i: 'italico', u: 'sublinhado' };
+      const acao = mapa[k];
+      if (!acao) return;
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const anc = sel.getRangeAt(0).commonAncestorContainer;
+      const ed = (anc.nodeType === Node.ELEMENT_NODE ? anc : anc.parentElement)?.closest('.ath-texto-editable, .ath-titulo-editable, [contenteditable="true"]');
+      if (!ed || !this.container.contains(ed)) return;
+      e.preventDefault();
+      this.aplicarFormatacaoInlineNoTrecho(acao);
+    }, sinal);
+
     barra.querySelector('#athBtnContextComentar')?.addEventListener('mousedown', e => {
       e.preventDefault();
       e.stopPropagation();
@@ -738,6 +910,7 @@ export const metodosBarraContextual = {
             const estAtual = (this.doc.estilos || []).find(x => x.id === idAtivo);
             rotuloEstiloEl.textContent = estAtual ? estAtual.nome : 'Estilo';
           }
+          atualizarEstadoBotoesFmt(range.commonAncestorContainer);
 
           return;
         }

@@ -600,6 +600,9 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-colunas-fluxo { orphans: 2; widows: 2; } /* texto corrido em colunas: nada de linha sozinha no pé ou no topo da coluna */
     .ath-colunas-fluxo > .ath-bloco-grid:first-child > :first-child { margin-top: 0; }
     a.ath-citacao-link { color: inherit; text-decoration: none; } /* citação linkada: sem cara de link (a limpeza de estilos tira o style inline) */
+    .ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
+    .ath-fmt-span[data-fmt="italico"] { font-style: italic; }
+    .ath-fmt-span[data-fmt="sublinhado"] { text-decoration: underline; text-underline-offset: 2px; }
 
     ${cssCorLinks(documento)}
     ${cssMarcadoresNota(obterConfigNotas(documento), '', id => (FONTES_SISTEMA[id]?.familia || '').replace(/"/g, "'"))}

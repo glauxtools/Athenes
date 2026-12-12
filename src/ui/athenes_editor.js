@@ -2759,6 +2759,7 @@ export class EditorView {
     this.semanticaUI?.sincronizarOverlayCss();
     this.semanticaUI?.instalarPincelNoPalco(palco);
     this.semanticaUI?.instalarHoverBadge(palco);
+    this.restaurarSelecaoPreservada?.(palco);
   }
 
   construirBarraRapidaDoBloco(b, pag) {

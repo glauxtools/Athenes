@@ -1498,6 +1498,36 @@ html, body, button, input, select, textarea, option, summary, label, table,
 .ath-pill-btn-circulo:active {
   transform: scale(0.95);
 }
+.ath-pill-btn-circulo.ativo,
+.ath-pill-btn-circulo[aria-pressed="true"] {
+  background: var(--ath-primary, #314F79) !important;
+  border-color: var(--ath-primary, #314F79) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(49, 79, 121, 0.30);
+}
+.ath-pill-btn-circulo.ativo svg,
+.ath-pill-btn-circulo[aria-pressed="true"] svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+.ath-pill-btn-fmt-txt {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: baseline;
+}
+.ath-pill-btn-fmt-txt sub,
+.ath-pill-btn-fmt-txt sup {
+  font-size: 9px;
+  line-height: 0;
+  font-weight: 800;
+}
+.ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
+.ath-fmt-span[data-fmt="italico"] { font-style: italic; }
+.ath-fmt-span[data-fmt="sublinhado"] { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Alça de arraste da pílula móvel e barra contextual */
 .ath-pill-drag-handle {

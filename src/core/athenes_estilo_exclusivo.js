@@ -23,7 +23,7 @@ export const CAMPOS_FORMATACAO_DIRETA = Object.freeze([
 export const ehBlocoDeTexto = (b) => !!b && TIPOS_BLOCO_TEXTO.includes(b.tipo);
 
 const TAGS_FORMATACAO = 'b|strong|i|em|u|s|strike|del|ins|font|mark|big|small|center|span';
-const RE_ABRE_SPAN_ESTILO = /^<span\b[^>]*\b(?:ath-estilo-span|ath-semantic-span|ath-coment-mark)\b[^>]*>$/i;
+const RE_ABRE_SPAN_ESTILO = /^<span\b[^>]*\b(?:ath-estilo-span|ath-semantic-span|ath-coment-mark|ath-fmt-span)\b[^>]*>$/i;
 
 /**
  * Reescreve a abertura de um <ins>/<del> de sugestão só com os atributos que a revisão usa (id, autor, data, cor). O resto,
@@ -71,6 +71,10 @@ export function sanearHtmlTexto(html) {
       if (/\bath-estilo-span\b/i.test(attrs)) {
         const id = /data-estilo-id\s*=\s*["']([\w-]{1,64})["']/i.exec(attrs)?.[1];
         return id ? `<span class="ath-estilo-span" data-estilo-id="${id}">` : '<span>';
+      }
+      if (/\bath-fmt-span\b/i.test(attrs)) {
+        const fmt = /data-fmt\s*=\s*["'](negrito|italico|sublinhado)["']/i.exec(attrs)?.[1]?.toLowerCase();
+        return fmt ? `<span class="ath-fmt-span" data-fmt="${fmt}">` : '<span>';
       }
       return '<span>'; // span solto sem estilo cadastrado: só perde o visual (é removido abaixo)
     }
