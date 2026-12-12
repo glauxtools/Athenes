@@ -4,7 +4,7 @@
  * Permite instalar a interface no navegador, tablet e celular, funcionando com suporte offline.
  */
 
-const CACHE_NAME = 'athenes-pwa-v192';
+const CACHE_NAME = 'athenes-pwa-v195';
 
 const ASSETS_CANONICOS = [
   './',
@@ -97,7 +97,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        // dicionários do corretor ficam (são grandes e não mudam com o app)
+        keys.filter((key) => key !== CACHE_NAME && !key.startsWith('athenes-dic-')).map((key) => caches.delete(key))
       );
     }).then(() => self.clients.claim())
   );

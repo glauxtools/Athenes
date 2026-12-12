@@ -261,8 +261,10 @@ export class AtalhosDoEditor {
         <button type="button" role="menuitem" data-cm="duplicar" ${leitura ? 'disabled' : ''}>Duplicar bloco</button>
         <button type="button" role="menuitem" data-cm="excluir" ${leitura ? 'disabled' : ''}>Excluir bloco <span>Ctrl+Shift+X</span></button>
         <button type="button" role="menuitem" data-cm="atalhos">Ver atalhos de teclado</button>
-        ${editavel ? '<hr><div class="ath-at-contexto-dica" role="note">Correção ortográfica: <b>Shift</b> + botão direito na palavra</div>' : ''}`;
+        ${editavel && !this.ed.corretor?.ligado ? '<hr><div class="ath-at-contexto-dica" role="note">Correção ortográfica: <b>Shift</b> + botão direito na palavra</div>' : ''}`;
       document.body.appendChild(menu);
+      // correções da palavra/trecho clicado (ortografia e concordância) entram no topo do menu assim que chegam
+      if (editavel && e.button !== -1) this.ed.corretor?.completarMenu(menu, e, { fechar, podeEditar: !leitura });
       const rect = menu.getBoundingClientRect();
       menu.style.left = `${Math.max(8, Math.min(e.clientX, innerWidth - rect.width - 8))}px`;
       menu.style.top = `${Math.max(8, Math.min(e.clientY, innerHeight - rect.height - 8))}px`;

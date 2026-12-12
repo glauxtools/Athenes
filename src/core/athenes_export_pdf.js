@@ -26,7 +26,7 @@ import { geometriaCorpoMm, resolverAreasPagina } from './athenes_paginacao.js';
 import { obterConfigNotas, aplicarRotulosNotasHtml, sanitizarHtmlNota, cssMarcadoresNota } from './athenes_notas_rodape.js';
 import { descreverFigura, cssObjParaString, PLACEHOLDER_IMG } from './athenes_figura_layout.js';
 import { cssColunasTexto } from './athenes_colunas_texto.js';
-import { recuoInternoDoFragmento, origemDoFragmento } from './athenes_fragmentos.js';
+import { recuoInternoDoFragmento, origemDoFragmento, fragmentosAnteriores } from './athenes_fragmentos.js';
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
@@ -134,7 +134,7 @@ function marcadorDoBlocoPdf(bloco, opcoes) {
   const ind = (m.cfg.nivel - 1) * 6;
   return {
     estilo: `padding-left:${ind + m.cfg.tabMm}mm;position:relative;`,
-    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${m.cfg.tabMm - 1.5}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;">${escaparHtml(m.rotulo)}</span>`
+    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${m.cfg.tabMm - 1.5}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
   };
 }
 
@@ -165,7 +165,7 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       let texto = av && !bloco._frag?.continuaDaAnterior ? aplicarPalavrasIniciais(textoFormatado, est) : textoFormatado;
       const marcB = opcoes.marcadores?.get(chaveMarcador(bloco));
       let inicio = marcB?.numero || 1, continua = false;
-      if (marcB) ({ html: texto, inicio, continua } = itensDoBlocoComMarcador(bloco, texto, marcB, origemDoFragmento(bloco)?.texto)); // estilo com marcador: um item por parágrafo
+      if (marcB) ({ html: texto, inicio, continua } = itensDoBlocoComMarcador(bloco, texto, marcB, origemDoFragmento(bloco)?.texto, fragmentosAnteriores(bloco))); // estilo com marcador: um item por parágrafo
       if (/<(ul|ol)[\s>]/i.test(texto)) {
         // linhas marcadas (uma lista por linha com Enter): cada item sai com o seu marcador; o texto fora das listas segue normal
         const cfg = configListaDoBloco(bloco, est);
@@ -174,7 +174,7 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
         if (continua) { const s0 = segs.find(sg => sg.tipo === 'item'); if (s0) s0.rotulo = ''; } // resto do item da página anterior
         const partes = segs.map(sg => sg.tipo === 'texto'
           ? `<div>${sg.html}</div>`
-          : `<div style="position:relative;padding-left:${ind + cfg.tabMm}mm;text-indent:0;"><span class="ath-marc" style="position:absolute;left:${ind}mm;width:${cfg.tabMm - 1.5}mm;text-align:${cfg.alinhamento};white-space:nowrap;">${escaparHtml(sg.rotulo)}</span>${sg.html}</div>`).join('');
+          : `<div style="position:relative;padding-left:${ind + cfg.tabMm}mm;text-indent:0;"><span class="ath-marc" style="position:absolute;left:${ind}mm;width:${cfg.tabMm - 1.5}mm;text-align:${cfg.alinhamento};white-space:nowrap;${cfg.cor ? `color:${cfg.cor};` : ''}">${escaparHtml(sg.rotulo)}</span>${sg.html}</div>`).join('');
         return `<div class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}" style="${estiloCss}${cssColunasTexto(bloco)}" data-id="${bloco.id}">${partes}</div>`;
       }
       const mk = marcadorDoBlocoPdf(bloco, opcoes);

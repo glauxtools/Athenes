@@ -1546,7 +1546,9 @@ export class PainelPropriedades {
       const lh = Math.min(2.2, Number(/line-height:\s*([\d.]+)/.exec(estiloParaCss(rasc))?.[1]) || 1.4);
       previaEl.style.cssText = `${estiloParaCss(rasc)} width:100%; margin:0 !important; padding:0 !important; box-sizing:border-box; display:block; min-height:0; max-height:none; line-height:${lh}; text-align:${alinhamentoCss(rasc.alinhamento, 'left')}; text-align-last:auto;`;
       const mk = marcadorEfetivo(null, rasc);
-      previaEl.textContent = `${mk ? rotuloMarcador(mk, 1) + '\u2002' : ''}Aa — Texto de exemplo do estilo`;
+      previaEl.textContent = '';
+      if (mk) { const m = document.createElement('span'); m.textContent = rotuloMarcador(mk, 1) + '\u2002'; if (mk.cor) m.style.color = mk.cor; previaEl.appendChild(m); }
+      previaEl.append('Aa — Texto de exemplo do estilo');
       swatchEl.style.background = rasc.cor || '#1F2733';
       hexEl.textContent = rasc.cor || '#1F2733';
     };

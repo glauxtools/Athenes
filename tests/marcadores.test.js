@@ -105,3 +105,13 @@ test('PDF e Word: bloco com linhas marcadas não vira <ul> dentro de <p> e sai u
   const docx = await exportarParaDocx(doc);
   assert.ok(docx.length > 1000);
 });
+
+test('cor do marcador: PDF pinta o rótulo e o Word põe w:color na corrida do rótulo', async () => {
+  const { doc } = docComMarcadores();
+  doc.estilos.find(e => e.id === 'lista_num').marcador_cor = '#B91C1C';
+  const html = gerarDocumentoHtmlPdf(doc);
+  assert.match(html, /<span class="ath-marc"[^>]*color:#B91C1C;[^>]*>2\.<\/span>/);
+  assert.match(html, /<span class="ath-marc"(?:(?!color:)[^>])*>a\)<\/span>/, 'o título sem cor fica como antes');
+  const xml = new TextDecoder('utf-8').decode(await exportarParaDocx(doc));
+  assert.match(xml, /<w:r><w:rPr><w:color w:val="B91C1C"\/><\/w:rPr><w:t xml:space="preserve">2\.<\/w:t>/);
+});

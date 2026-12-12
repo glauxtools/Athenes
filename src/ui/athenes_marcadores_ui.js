@@ -4,7 +4,7 @@
  * Três escolhas: Nenhum, Marcadores (paleta de símbolos) e Sequência (paleta de formatos: 1. / a) / (i) / 01 –…).
  * Só o estilo de texto tem marcador/numeração: o bloco não sobrescreve nada.
  */
-import { CATEGORIAS_SIMBOLOS_MARCADOR, SIMBOLOS_MARCADOR, FORMATOS_SEQUENCIA, rotuloMarcador, simboloValido } from '../core/athenes_marcadores.js';
+import { CATEGORIAS_SIMBOLOS_MARCADOR, SIMBOLOS_MARCADOR, FORMATOS_SEQUENCIA, rotuloMarcador, simboloValido, corMarcadorValida } from '../core/athenes_marcadores.js';
 
 const nomeEstilo = (id) => ({ decimal: 'Números', decimal_zero: 'Números com zero', ordinal: 'Ordinais', lower_alpha: 'Letras minúsculas', upper_alpha: 'Letras maiúsculas', lower_roman: 'Romanos minúsculos', upper_roman: 'Romanos maiúsculos', lower_greek: 'Gregos minúsculos' }[id] || id);
 const nomeSep = (id) => ({ ponto: 'com ponto', parentese: 'com parêntese', entre_parenteses: 'entre parênteses', travessao: 'com travessão', colchetes: 'entre colchetes', dois_pontos: 'com dois-pontos', seta: 'com seta', ponto_traco: 'com ponto e travessão' }[id] || id);
@@ -38,6 +38,13 @@ export function htmlMarcadoresEstilo() {
         <label class="ath-mk-campo">Alinhamento do marcador<select class="ath-select" data-mk="alinhamento"><option value="left">Esquerda</option><option value="center">Centralizado</option><option value="right">Direita</option></select></label>
         ${campoNum('tab', 'Tabulação (cm)', 'min="0.3" max="3" step="0.1"')}
       </div>
+      <div class="ath-mk-campo ath-mk-cor">
+        <span>Cor do marcador</span>
+        <div class="ath-mk-cor-linha">
+          <label class="ath-mk-cor-amostra" title="Escolher a cor do marcador"><span class="ath-mk-cor-bola" data-mk-cor-bola><input type="color" data-mk="cor" aria-label="Cor do marcador"></span><span data-mk-cor-texto>Automática</span></label>
+          <button type="button" class="ath-mk-cor-auto" data-mk-cor-auto title="Volta à cor padrão">Automática</button>
+        </div>
+      </div>
     </div>
     <small class="ath-mk-dica">Vale para todo texto com este estilo. A sequência continua entre blocos seguidos e recomeça quando um bloco sem numeração aparece no meio.</small>
   </div>`;
@@ -53,6 +60,8 @@ export function ligarMarcadoresEstilo(raiz, r, aoMudar) {
   q('inicio').value = r.marcador_inicio ?? 1;
   q('nivel').value = r.marcador_nivel ?? 1;
   q('tab').value = Math.round((r.marcador_tab_mm ?? 7) / 10 * 100) / 100;
+  const corHex = (c) => { const h = corMarcadorValida(c).slice(1); return h.length === 3 ? '#' + h.split('').map(x => x + x).join('') : (h ? '#' + h : ''); };
+  q('cor').value = corHex(r.marcador_cor) || '#314F79';
 
   const modoAtual = () => (!r.marcador_tipo || r.marcador_tipo === 'nenhum') ? 'nenhum' : (r.marcador_tipo === 'numero' ? 'sequencia' : 'marcadores');
   const simboloAtual = () => r.marcador_tipo === 'simbolo' ? r.marcador_simbolo : GLIFOS_ANTIGOS[r.marcador_tipo];
@@ -63,6 +72,11 @@ export function ligarMarcadoresEstilo(raiz, r, aoMudar) {
     caixa.querySelector('[data-mk-painel="marcadores"]').hidden = modo !== 'marcadores';
     caixa.querySelector('[data-mk-painel="sequencia"]').hidden = modo !== 'sequencia';
     caixa.querySelector('[data-mk-painel="comum"]').hidden = modo === 'nenhum';
+    const cor = corMarcadorValida(r.marcador_cor);
+    caixa.querySelector('[data-mk-cor-texto]').textContent = cor || 'Automática';
+    caixa.querySelector('.ath-mk-cor-amostra').classList.toggle('auto', !cor);
+    caixa.querySelector('[data-mk-cor-bola]').style.background = cor || 'var(--ath-primary, #314F79)';
+    caixa.querySelector('[data-mk-cor-auto]').hidden = !cor;
     const sim = simboloAtual();
     if (q('simbolo_custom') && document.activeElement !== q('simbolo_custom')) q('simbolo_custom').value = sim || '';
     caixa.querySelectorAll('[data-mk-simbolo]').forEach(b => { const on = b.dataset.mkSimbolo === sim; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
@@ -86,7 +100,7 @@ export function ligarMarcadoresEstilo(raiz, r, aoMudar) {
   caixa.querySelectorAll('[data-mk-modo]').forEach(b => b.addEventListener('click', () => {
     const modo = b.dataset.mkModo;
     if (modo === 'nenhum') {
-      ['tipo', 'simbolo', 'estilo_num', 'separador', 'inicio', 'nivel', 'tab_mm', 'alinhamento'].forEach(k => delete r[`marcador_${k}`]);
+      ['tipo', 'simbolo', 'estilo_num', 'separador', 'inicio', 'nivel', 'tab_mm', 'alinhamento', 'cor'].forEach(k => delete r[`marcador_${k}`]);
     } else if (modo === 'marcadores') {
       r.marcador_tipo = 'simbolo'; r.marcador_simbolo = simboloAtual() || '•'; limparNumeracao(); lerCampos();
     } else {
@@ -107,8 +121,10 @@ export function ligarMarcadoresEstilo(raiz, r, aoMudar) {
   caixa.querySelectorAll('[data-mk-estilo]').forEach(b => b.addEventListener('click', () => {
     r.marcador_tipo = 'numero'; delete r.marcador_simbolo; r.marcador_estilo_num = b.dataset.mkEstilo; r.marcador_separador = b.dataset.mkSep; lerCampos(); concluir();
   }));
+  q('cor').addEventListener('input', () => { if (modoAtual() === 'nenhum') return; r.marcador_cor = corMarcadorValida(q('cor').value); concluir(); });
+  caixa.querySelector('[data-mk-cor-auto]').addEventListener('click', () => { delete r.marcador_cor; q('cor').value = '#314F79'; concluir(); });
   caixa.querySelectorAll('[data-mk]').forEach(el => {
-    if (el.dataset.mk === 'simbolo_custom') return;
+    if (el.dataset.mk === 'simbolo_custom' || el.dataset.mk === 'cor') return;
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { if (modoAtual() === 'nenhum') return; lerCampos(); concluir(); });
   });
   desenhar();

@@ -8,6 +8,7 @@ import traducao from './api/traduzir-referencia.js';
 import { criarRotasDrive } from './src/server/athenes_drive_tokens.js';
 import { criarTempoReal } from './src/server/athenes_tempo_real.js';
 import { criarRotasIA } from './src/server/athenes_ia_link.js';
+import { criarRotasGramatica } from './src/server/athenes_gramatica.js';
 
 const tempoReal = criarTempoReal();
 
@@ -60,11 +61,13 @@ const routes = { '/api/pdf-aberto':limitPdfRequests(pdf), '/api/traduzir-referen
   '/api/cloud-config.js':cloudConfigScript,
   ...criarRotasDrive(), // renovação do token do Drive sem janela (inativa sem ATHENES_GOOGLE_CLIENT_SECRET e ATHENES_DRIVE_TOKEN_KEY)
   ...tempoReal.rotas, // colaboração ao vivo: o servidor repassa as alterações a quem está com o documento aberto
+  ...criarRotasGramatica(), // concordância/gramática: repassa o parágrafo ao LanguageTool do mini PC (LANGUAGETOOL_URL)
   ...criarRotasIA({ avisar: (docId, evento) => tempoReal.avisar(docId, evento) }), // link para IA: lê o texto e deixa propostas (viram sugestões/comentários)
   '/api/hora':(req,res)=>res.status(200).json({agora:Date.now()}), // relógio de referência dos aparelhos
   '/api/health':(req,res)=>res.status(200).json({ok:true}) };
 export const isPublicPath = path => ['/index.html','/oauth_callback.html','/.well-known/assetlinks.json','/sobre.html','/privacidade.html','/manifest.json','/sw.js','/version.json','/athenes.apk'].includes(path) ||
-  (/^\/(src|temas)\/[a-zA-Z0-9_./ -]+\.(js|css|svg|png|jpe?g|webp|json|woff2?|ttf|pdf|geojson)$/.test(path) && !path.startsWith('/src/server/'));
+  (/^\/(src|temas)\/[a-zA-Z0-9_./ -]+\.(js|css|svg|png|jpe?g|webp|json|woff2?|ttf|pdf|geojson)$/.test(path) && !path.startsWith('/src/server/')) ||
+  /^\/src\/assets\/dicionarios\/[a-zA-Z_]+\.(aff|dic)\.gz$/.test(path); // dicionários do corretor (comprimidos)
 export const createCloudServer = options => createAppHost({root:import.meta.dirname,route:url=>routes[url.pathname],isPublicPath,publicOrigin:process.env.APP_PUBLIC_URL,maxBodyBytes:30000,...options});
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (!process.env.APP_PUBLIC_URL?.startsWith('https://')) throw new Error('Configure APP_PUBLIC_URL com HTTPS.');

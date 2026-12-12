@@ -22,6 +22,12 @@ import { normalizarColunasTexto } from './athenes_colunas_texto.js';
 import { larguraDoBlocoNoFluxo } from './athenes_fluxo_colunas.js';
 export const ehFragmento = (b) => !!b?._frag;
 export const origemDoFragmento = (b) => REGISTRO.get(b)?.origem || null;
+/** Pedaços do mesmo bloco que vêm antes deste (nas páginas anteriores), em ordem. */
+export function fragmentosAnteriores(b) {
+  const irmaos = REGISTRO.get(b)?.irmaos || [];
+  const i = irmaos.indexOf(b);
+  return i > 0 ? irmaos.slice(0, i) : [];
+}
 
 // ───────────────────────────── HTML: texto plano e corte ─────────────────────────────
 
@@ -47,17 +53,23 @@ export function dividirHtmlNoTexto(html, pos) {
       a += tag;
       const nome = (/^<\/?\s*([a-zA-Z0-9]+)/.exec(tag) || [])[1]?.toLowerCase();
       if (!nome || VAZIOS.has(nome) || /\/>$/.test(tag)) continue;
-      if (tag[1] === '/') pilha.pop(); else pilha.push({ nome, tag });
+      if (tag[1] === '/') pilha.pop(); else pilha.push({ nome, tag, n, posA: a.length - tag.length });
       continue;
     }
     const pedacos = ent ? [ent] : [...txt];
     for (let i = 0; i < pedacos.length; i++) {
       if (!cortou && n >= pos) {
         cortou = true;
+        // marcações abertas logo antes do corte, sem texto ainda (o <div>/<li> do parágrafo seguinte, um <b> que começa ali):
+        // vão inteiras para a 2ª parte, em vez de ficarem abertas e vazias no fim da 1ª (um item "4." sozinho no pé da página)
+        let k = pilha.length;
+        while (k > 0 && pilha[k - 1].n === n) k--;
+        let movidas = '';
+        if (k < pilha.length) { movidas = a.slice(pilha[k].posA); a = a.slice(0, pilha[k].posA); pilha.length = k; }
         fecha = [...pilha].reverse().map(p => `</${p.nome}>`).join('');
         abre = pilha.map(p => p.tag).join('');
         a += fecha;
-        b = abre + pedacos.slice(i).join('');
+        b = abre + movidas + pedacos.slice(i).join('');
         break; // o resto do texto deste pedaço já foi para `b`
       }
       if (cortou) { b += pedacos[i]; continue; }
@@ -330,9 +342,11 @@ function dividirTexto(b, livrePt, ctx, topoDePagina, recuo = 0) {
 }
 
 /** O corte caiu bem no começo de um parágrafo interno (o 1º pedaço termina num <div>/<p> aberto e vazio)? Então o seguinte começa um parágrafo novo. */
-function corteEntreParagrafos(a, fecha) {
+function corteEntreParagrafos(a, fecha, resto = '', abre = '') {
   const semFecho = fecha && a.endsWith(fecha) ? a.slice(0, a.length - fecha.length) : a;
-  return /<(?:div|p|li)\b[^>]*>(?:\s|<[^>]*>)*$/i.test(semFecho); // <li>: item de marcador também começa parágrafo
+  if (/<(?:div|p|li)\b[^>]*>(?:\s|<[^>]*>)*$/i.test(semFecho)) return true; // <li>: item de marcador também começa parágrafo
+  const semAbre = abre && resto.startsWith(abre) ? resto.slice(abre.length) : resto;
+  return /^\s*<(?:div|p|li)\b/i.test(semAbre); // a marcação do parágrafo seguinte foi inteira para a 2ª parte
 }
 
 function dividirTabela(b, livrePt, ctx, topoDePagina) {
@@ -375,7 +389,9 @@ export function dividirParaPagina(b, livrePt, ctx, topoDePagina = false) {
     const estB = ctx.estilos[b.estiloId] || ctx.estilos.corpo || {};
     const recuoParagrafos = b._frag ? b._recuo_paragrafos_mm : (origem.recuo_primeira_linha_mm ?? estB.recuo_primeira_linha_mm ?? 0);
     primeiro = criarFragmentoTexto(origem, irmaos, d.a, { espaco_depois_pt: 0, ...(b._frag ? { recuo_primeira_linha_mm: b.recuo_primeira_linha_mm, espaco_antes_pt: b.espaco_antes_pt, _recuo_paragrafos_mm: b._recuo_paragrafos_mm, _comeca_paragrafo: b._comeca_paragrafo } : {}) });
-    resto = criarFragmentoTexto(origem, irmaos, d.resto, { espaco_antes_pt: 0, recuo_primeira_linha_mm: 0, espaco_depois_pt: b.espaco_depois_pt, _recuo_paragrafos_mm: recuoParagrafos, _comeca_paragrafo: corteEntreParagrafos(d.a, d.fecha) });
+    // cortou entre parágrafos (ou entre itens de lista): o pedaço seguinte começa um parágrafo novo e mantém o recuo da 1ª linha
+    const comeca = corteEntreParagrafos(d.a, d.fecha, d.resto, d.abre);
+    resto = criarFragmentoTexto(origem, irmaos, d.resto, { espaco_antes_pt: 0, recuo_primeira_linha_mm: comeca ? recuoParagrafos : 0, espaco_depois_pt: b.espaco_depois_pt, _recuo_paragrafos_mm: recuoParagrafos, _comeca_paragrafo: comeca });
     const cortesDeB = CORTES.get(b) || {};
     CORTES.set(primeiro, { abre: cortesDeB.abre || '', fecha: d.fecha || '' });
     CORTES.set(resto, { abre: d.abre || '', fecha: cortesDeB.fecha || '' });
