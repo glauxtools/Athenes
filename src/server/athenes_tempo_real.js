@@ -15,7 +15,7 @@ const LIMITE_TOTAL = 1500;
 const BATIDA_MS = 20_000;          // comentário a cada 20 s: o túnel não derruba a conexão parada
 const VIDA_MAX_MS = 15 * 60_000;   // reconecta a cada 15 min: confere a permissão de novo com um token novo
 export const TAMANHO_MAX_EVENTO = 3_000_000;
-const TIPOS_EDICAO = new Set(['bloco_editado', 'doc_sincronizado', 'salvo']);
+const TIPOS_EDICAO = new Set(['bloco_editado', 'doc_sincronizado', 'salvo', 'comentarios']);
 const TIPOS_LEITOR = new Set(['presenca', 'cursor']);
 const idValido = (s) => typeof s === 'string' && /^[A-Za-z0-9_.:-]{1,120}$/.test(s);
 

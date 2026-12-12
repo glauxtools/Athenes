@@ -6,6 +6,9 @@
 import { obterTokenOuConectar } from '../core/athenes_drive_sync.js';
 import { estiloParaCss, FONTES_SISTEMA } from '../core/athenes_estilos.js';
 import { svgIcone } from './athenes_icones.js';
+import { escapeHtml } from '../core/athenes_seguranca.js';
+import { comentariosAbertos } from '../core/athenes_comentarios.js';
+import { irParaComentario } from './athenes_comentarios_ui.js';
 import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { ModalConfigPagina } from './athenes_config_pagina_modal.js';
 import { abrirSalvarTemplateModal } from './athenes_novo_documento_modal.js';
@@ -341,6 +344,7 @@ export const metodosMenusTopo = {
     // 4. Popover Nuvem (Supabase), Google Drive & Revisões Colaborativas
     if (popNuvem) {
       const sugestoesPendentes = garantirEstruturaSugestoes(this.doc);
+      const comentariosDoc = comentariosAbertos(this.doc);
       const driveCfg = obterConfigGoogleDrive();
       const perfilColab = this.perfilColaborador;
 
@@ -457,7 +461,29 @@ export const metodosMenusTopo = {
               `).join('')}
           </div>
         </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px; border-top:1px solid #E2E8F0; padding-top:8px;">
+          <strong style="font:800 11px var(--glx-font); color:#92400E; text-transform:uppercase;">
+            Comentários (${comentariosDoc.length})
+          </strong>
+          <div id="athListaComentariosPopover" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
+            ${comentariosDoc.length === 0
+              ? `<span style="font-size:11.5px; color:#64748B;">Nenhum comentário aberto. Selecione um trecho e use o botão de comentário da barra (ou Ctrl+Alt+M).</span>`
+              : comentariosDoc.map(c => `
+                <button type="button" class="ath-item-comentario-lista" data-ir-comentario="${escapeHtml(c.id)}">
+                  <span class="ath-item-com-autor">${escapeHtml(c.autor || 'Colaborador')}${(c.respostas || []).length ? ` · ${(c.respostas || []).length} resposta${(c.respostas || []).length > 1 ? 's' : ''}` : ''}</span>
+                  <span class="ath-item-com-trecho">${escapeHtml((c.trecho || '').slice(0, 80))}</span>
+                  <span class="ath-item-com-texto">${escapeHtml((c.texto || '').slice(0, 140))}</span>
+                </button>
+              `).join('')}
+          </div>
+        </div>
       `;
+
+      popNuvem.querySelectorAll('[data-ir-comentario]').forEach(btn => btn.addEventListener('click', () => {
+        fecharTodos();
+        irParaComentario(this, btn.dataset.irComentario);
+      }));
 
       popNuvem.querySelector('#athColabNome')?.addEventListener('change', e => {
         this.perfilColaborador.nome = e.target.value.trim() || 'Autor';

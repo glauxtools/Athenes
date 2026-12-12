@@ -11,6 +11,7 @@
  */
 
 import { repaginarDocumento } from './athenes_documento.js';
+import { CLASSE_MARCA_COMENTARIO, removerTodasMarcasComentario } from './athenes_comentarios.js';
 
 // ───────────────────────────── Sugestões embutidas no HTML ─────────────────────────────
 
@@ -221,8 +222,24 @@ function clonarComTextos(doc, mapear) {
  * devolve o próprio documento: custo zero no caso comum. Usado pela leitura fiel e pelas exportações.
  */
 export function documentoComSugestoesResolvidas(doc, acao = 'aceitar') {
-  if (!algumBlocoTemMarcas(doc)) return doc;
-  return clonarComTextos(doc, b => resolverSugestoesEmHtml(b.texto, acao));
+  const temComentario = b => b && typeof b.texto === 'string' && b.texto.includes(CLASSE_MARCA_COMENTARIO);
+  const comComentarios = (doc?.secoes || []).some(s => (s.blocos || []).some(temComentario));
+  if (!comComentarios && !algumBlocoTemMarcas(doc)) return doc;
+  // a marca de comentário também sai (é só do editor)
+  const clone = {
+    ...doc,
+    secoes: (doc.secoes || []).map(s => ({
+      ...s,
+      blocos: (s.blocos || []).map(b => {
+        if (!blocoTemMarcas(b) && !temComentario(b)) return b;
+        const texto = blocoTemMarcas(b) ? resolverSugestoesEmHtml(b.texto, acao) : b.texto;
+        return { ...b, texto: removerTodasMarcasComentario(texto) };
+      })
+    }))
+  };
+  delete clone.paginas;
+  repaginarDocumento(clone);
+  return clone;
 }
 
 /** As duas versões comparáveis: original (tudo rejeitado) e proposta (tudo aceito). */

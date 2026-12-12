@@ -3702,3 +3702,41 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 
 /* "Nenhum bloco selecionado": título centralizado como o texto abaixo */
 .rm-vazio-cartao .ath-vazio-titulo-centro { text-align: center; margin-left: auto !important; margin-right: auto !important; }
+
+/* Comentários no texto (só no editor: no PDF/DOCX a marca sai) */
+.ath-coment-mark { background: rgba(251, 191, 36, 0.28); border-bottom: 2px solid #F59E0B; cursor: pointer; border-radius: 2px; }
+.ath-coment-mark .ath-coment-mark { background: rgba(251, 191, 36, 0.45); }
+.ath-coment-mark.ath-coment-ativo { background: rgba(251, 191, 36, 0.55); }
+::highlight(ath-comentario-novo) { background-color: rgba(251, 191, 36, 0.45); }
+.ath-card-comentario {
+  position: fixed; z-index: 9600; width: 300px; max-width: calc(100vw - 16px); max-height: min(70vh, 520px); overflow-y: auto;
+  background: #FFFFFF; border: 1px solid #E2E8F0; border-left: 3px solid #F59E0B; border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  font: 13px/1.4 var(--glx-font, system-ui); color: #1F2733;
+}
+.ath-com-topo { display: flex; align-items: center; gap: 4px; }
+.ath-com-topo .ath-com-autor { flex: 1; min-width: 0; }
+.ath-com-autor { display: flex; align-items: center; gap: 8px; }
+.ath-com-avatar { width: 26px; height: 26px; border-radius: 50%; color: #FFFFFF; font: 800 12px var(--glx-font, system-ui); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ath-com-quem { display: flex; flex-direction: column; min-width: 0; }
+.ath-com-quem strong { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ath-com-quem span { font-size: 11px; color: #64748B; }
+.ath-com-ic { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #314F79; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ath-com-ic:hover { background: #EEF4FA; }
+.ath-com-ic-perigo { color: #B91C1C; }
+.ath-com-ic-perigo:hover { background: #FEE2E2; }
+.ath-com-trecho { font-size: 11.5px; color: #92400E; background: #FFFBEB; border-radius: 6px; padding: 4px 8px; }
+.ath-com-corpo { white-space: pre-wrap; word-break: break-word; }
+.ath-com-resposta { border-top: 1px solid #F1F5F9; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.ath-com-texto { width: 100%; box-sizing: border-box; resize: none; min-height: 52px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 8px; font: 13px/1.4 var(--glx-font, system-ui); color: #1F2733; }
+.ath-com-texto:focus { outline: none; border-color: #314F79; box-shadow: 0 0 0 2px rgba(49, 79, 121, 0.15); }
+.ath-com-acoes { display: flex; justify-content: flex-end; gap: 6px; }
+.ath-com-btn { height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #314F79; font: 700 12px var(--glx-font, system-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.ath-com-btn-primario { background: #314F79; border-color: #314F79; color: #FFFFFF; }
+.ath-com-btn:hover { filter: brightness(0.96); }
+.ath-item-comentario-lista { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 8px; padding: 6px 8px; cursor: pointer; font: 11.5px/1.35 var(--glx-font, system-ui); color: #1F2733; }
+.ath-item-comentario-lista:hover { border-color: #F59E0B; }
+.ath-item-com-autor { font-weight: 800; color: #92400E; }
+.ath-item-com-trecho { color: #64748B; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
+@media print { .ath-coment-mark { background: none; border: 0; } }

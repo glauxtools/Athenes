@@ -888,8 +888,14 @@ export class SessaoColaborativaRealtime {
     this.enviarEvento('bloco_editado', {
       blocoId: bloco.id,
       blocoSnapshot: JSON.parse(JSON.stringify(bloco)),
-      sugestoes: garantirEstruturaSugestoes(this.doc)
+      sugestoes: garantirEstruturaSugestoes(this.doc),
+      comentarios: Array.isArray(this.doc?.comentarios) ? this.doc.comentarios : undefined
     });
+  }
+
+  /** Conversa dos comentários mudou (nova resposta, resolvido…) sem mexer em bloco. */
+  transmitirComentarios() {
+    this.enviarEvento('comentarios', { comentarios: Array.isArray(this.doc?.comentarios) ? this.doc.comentarios : [] });
   }
 
   transmitirDocumento(doc) {
@@ -903,7 +909,7 @@ export class SessaoColaborativaRealtime {
     if (!msg || !msg.remetente || msg.remetente.id === this.perfil.id) return;
     if (msg.docId && this.doc?.id && String(msg.docId) !== String(this.doc.id)) return;
     // pelo servidor, só vale o papel que ele conferiu no banco (leitor não altera o documento dos outros)
-    if (viaServidor && ['bloco_editado', 'doc_sincronizado', 'salvo'].includes(msg.tipo) && !['dono', 'edicao', 'sugestao'].includes(msg.papelVerificado)) return;
+    if (viaServidor && ['bloco_editado', 'doc_sincronizado', 'salvo', 'comentarios'].includes(msg.tipo) && !['dono', 'edicao', 'sugestao'].includes(msg.papelVerificado)) return;
 
     if (msg.tipo === 'saiu') {
       if (this.presencaMap.delete(msg.remetente.id)) this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos());
@@ -929,6 +935,11 @@ export class SessaoColaborativaRealtime {
       this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos());
       this.opcoes.onCursorRemoto?.(msg.remetente, msg.blocoId);
       return;
+    }
+
+    if (Array.isArray(msg.comentarios) && (msg.tipo === 'bloco_editado' || msg.tipo === 'comentarios')) {
+      this.opcoes.onComentariosRemotos?.(msg.comentarios, msg.remetente);
+      if (msg.tipo === 'comentarios') { this.opcoes.onPresencaAlterada?.(this.obterColaboradoresAtivos()); return; }
     }
 
     if (msg.tipo === 'bloco_editado' && msg.blocoSnapshot) {

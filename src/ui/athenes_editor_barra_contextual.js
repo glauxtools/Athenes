@@ -121,6 +121,8 @@ export const metodosBarraContextual = {
       <span class="ath-pill-sep"></span>
       <button type="button" class="ath-pill-btn-circulo" id="athBtnContextDividir" title="Dividir este bloco de texto em dois no cursor" aria-label="Dividir bloco aqui">${svgIcone('tesoura', 15)}</button>
       <span class="ath-pill-sep"></span>
+      <button type="button" class="ath-pill-btn-circulo" id="athBtnContextComentar" title="Comentar este trecho (Ctrl+Alt+M)" aria-label="Comentar">${svgIcone('comentario', 15)}</button>
+      <span class="ath-pill-sep"></span>
       <button type="button" class="ath-pill-btn-circulo" id="athBtnContextCitar" title="Inserir citação bibliográfica do Zotero" aria-label="Citar Zotero"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="none" aria-hidden="true"><path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 01-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179zm10 0C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 01-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179z"/></svg></button>
     `;
 
@@ -497,6 +499,12 @@ export const metodosBarraContextual = {
       e.stopPropagation();
       pillCaret.style.display = 'none';
       this.abrirPainelZotero();
+    });
+
+    barra.querySelector('#athBtnContextComentar')?.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.comentarSelecao()) barra.style.display = 'none';
     });
 
     barra.querySelector('#athBtnContextCitar').addEventListener('mousedown', e => {

@@ -79,6 +79,8 @@ import { ligarReguasDoDocumento } from './athenes_reguas_documento.js';
 function reguasVisiveis() { try { return localStorage.getItem('athenes_reguas_visiveis') !== '0'; } catch (_) { return true; } }
 import { montarLeituraFiel, montarComparacao } from './athenes_visoes_revisao.js';
 import { instalarSugestaoInline, abrirCardSugestao, fecharCardSugestao, SEL_MARCA } from './athenes_sugestoes_ui.js';
+import { comentarSelecao, abrirCardComentario, atualizarCardComentarioAberto, fecharCardComentario, SEL_MARCA_COMENTARIO } from './athenes_comentarios_ui.js';
+import { mesclarComentarios, comentariosAbertos } from '../core/athenes_comentarios.js';
 import { geometriaCorpoMm, resolverAreasPagina } from '../core/athenes_paginacao.js';
 import { cssMarcadoresNota, obterConfigNotas, criarNotaRodape, htmlMarcadorNota, sanitizarHtmlNota, obterNota, removerNota, podarNotasOrfas } from '../core/athenes_notas_rodape.js';
 import { construirAreaPaginaDom, construirNotasDom, abrirEditorNota, fecharEditorNota } from './athenes_pagina_ui.js';
@@ -224,6 +226,11 @@ export class EditorView {
       onCursorRemoto: () => {
         this.pintarCursoresRemotosNaFolha();
       },
+      onComentariosRemotos: (lista) => {
+        this.doc.comentarios = mesclarComentarios(this.doc.comentarios, lista);
+        atualizarCardComentarioAberto(this);
+        this.atualizarContadorComentarios();
+      },
       onBlocoRemotoAlterado: (blocoRemoto, sugestoesRemotas) => {
         const alvo = this.buscarBlocoPorId(blocoRemoto.id);
         if (alvo) {
@@ -252,6 +259,21 @@ export class EditorView {
    * Alterações que chegam de outra pessoa: redesenha as folhas no máximo ~3 vezes por segundo, mantendo a rolagem e o cursor
    * de quem está digitando aqui.
    */
+  /** Comentários mudaram aqui (novo, resposta, resolvido…): contador e, se a marca saiu do texto, a folha. */
+  aoMudarComentarios({ redesenhar = false } = {}) {
+    if (redesenhar) this.agendarRedesenhoRemoto();
+    this.atualizarContadorComentarios();
+  }
+
+  comentarSelecao() {
+    return comentarSelecao(this);
+  }
+
+  atualizarContadorComentarios() {
+    const n = comentariosAbertos(this.doc).length;
+    this.container?.querySelectorAll('[data-contador-comentarios]').forEach(el => { el.textContent = n ? String(n) : ''; el.hidden = !n; });
+  }
+
   agendarRedesenhoRemoto() {
     if (this._tRemoto) return;
     this._tRemoto = setTimeout(() => {
@@ -399,6 +421,7 @@ export class EditorView {
   }
 
   desmontarAtalhos() {
+    fecharCardComentario();
     this._roFlutuantes?.disconnect();
     this._roFlutuantes = null;
     this.sessaoRealtime?.encerrar(); // fecha o canal ao vivo: os outros veem que saiu
@@ -959,6 +982,17 @@ export class EditorView {
       const marca = ev.target.closest?.(SEL_MARCA);
       if (marca) abrirCardDaMarca(marca);
     }, true); // captura: os blocos da folha interrompem a propagação do clique
+    // Comentários: clicar no trecho marcado abre a conversa; Ctrl+Alt+M comenta o trecho selecionado
+    root.addEventListener('click', (ev) => {
+      const marca = ev.target.closest?.(SEL_MARCA_COMENTARIO);
+      if (!marca || !root.contains(marca) || window.getSelection?.()?.isCollapsed === false) return;
+      abrirCardComentario(this, marca.dataset.comentarioId, marca);
+    }, true);
+    root.addEventListener('keydown', (ev) => {
+      if (!(ev.ctrlKey || ev.metaKey) || !ev.altKey || ev.key.toLowerCase() !== 'm') return;
+      ev.preventDefault();
+      this.comentarSelecao();
+    }, true);
     root.addEventListener('keyup', (ev) => {
       if (modoSomenteLeitura(this.modoTrabalho)) return;
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(ev.key)) return;
