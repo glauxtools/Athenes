@@ -839,6 +839,11 @@ export const metodosBarraContextual = {
         menuPillEstilo.hidden = true;
         setTimeout(atualizarPosicaoBarra, 60);
       }
+      // o mesmo para os menus da barra de seleção (estilo, IMRaD): clicar fora deles fecha na hora
+      if (((menuEstilo && !menuEstilo.hidden) || (menuSemantica && !menuSemantica.hidden)) && !barra.contains(e.target)) {
+        fecharDropdownsCtx();
+        setTimeout(atualizarPosicaoBarra, 60);
+      }
     }, sinalCaptura);
     document.addEventListener('click', (e) => {
       if (barra && !barra.contains(e.target) && !pillCaret?.contains(e.target)) { // clique na própria barra ou na pílula do cursor não fecha o menu que ela abriu
@@ -846,7 +851,14 @@ export const metodosBarraContextual = {
       }
       setTimeout(atualizarPosicaoBarra, 50);
     }, sinal);
-    document.addEventListener('keyup', () => setTimeout(atualizarPosicaoBarra, 50), sinal);
+    document.addEventListener('keyup', (e) => {
+      // Esc ou a seleção desfeita pelo teclado (setas etc.) com um menu da barra aberto: fecha o menu e a barra segue a regra normal
+      if ((menuEstilo && !menuEstilo.hidden) || (menuSemantica && !menuSemantica.hidden)) {
+        const sel = window.getSelection();
+        if (e.key === 'Escape' || (!barra.contains(e.target) && (!sel || sel.rangeCount === 0 || sel.isCollapsed))) fecharDropdownsCtx();
+      }
+      setTimeout(atualizarPosicaoBarra, 50);
+    }, sinal);
     window.addEventListener('scroll', atualizarPosicaoBarra, sinalCaptura);
     window.addEventListener('resize', atualizarPosicaoBarra, sinal);
     // a folha é redesenhada (marcadores, estilos, repaginação, zoom): a barra reencontra a seleção e segue o texto
