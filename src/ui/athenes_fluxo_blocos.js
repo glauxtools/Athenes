@@ -21,9 +21,39 @@ function caminhoArredondado(pontos) {
   return `${d} L ${coord(vertices.at(-1))}`;
 }
 
+const TIPOS_TEXTO = new Set(['paragrafo', 'titulo', 'subtitulo', 'citacao', 'texto', 'bibliografia']);
+
+/** Em blocos de texto, a seta sai da última linha e chega na primeira linha (coordenadas da tela). */
+function linhasDoTexto(el, bloco) {
+  if (!TIPOS_TEXTO.has(bloco.tipo)) return null;
+  const sel = '.ath-texto-editable, [contenteditable="true"]';
+  const editaveis = el.matches(sel) ? [el] : [...el.querySelectorAll(sel)];
+  const nos = [];
+  editaveis.forEach(ed => {
+    const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) if (n.data.trim()) nos.push(n);
+  });
+  if (!nos.length) return null;
+  // pedaço de bloco dividido entre páginas: só contam as linhas que aparecem nesta caixa
+  const caixa = el.getBoundingClientRect();
+  const visiveis = no => {
+    const r = document.createRange();
+    r.selectNodeContents(no);
+    return [...r.getClientRects()].filter(q => q.height > 0 && q.width > 0 && (q.top + q.bottom) / 2 >= caixa.top && (q.top + q.bottom) / 2 <= caixa.bottom);
+  };
+  let primeira = null, ultima = null;
+  for (let i = 0; i < nos.length && !primeira; i++) primeira = visiveis(nos[i])[0] || null;
+  for (let i = nos.length - 1; i >= 0 && !ultima; i--) ultima = visiveis(nos[i]).at(-1) || null;
+  if (!primeira || !ultima) return null;
+  return { entrada: (primeira.top + primeira.bottom) / 2, saida: (ultima.top + ultima.bottom) / 2 };
+}
+
 function rota(a, b) {
   const porta = (caixa, lado) => (caixa.top + caixa.bottom) / 2 + lado * Math.min(5, (caixa.bottom - caixa.top) / 5);
-  const yA = porta(a, 1), yB = porta(b, -1);
+  const dentro = (caixa, y) => Math.min(Math.max(y, caixa.top + 2), caixa.bottom - 2);
+  const yA = a.ySaida != null ? dentro(a, a.ySaida) : porta(a, 1);
+  const yB = b.yEntrada != null ? dentro(b, b.yEntrada) : porta(b, -1);
   const mesmaFolha = a.folha === b.folha;
   const paraDireita = a.right < b.left;
   const paraEsquerda = b.right < a.left;
@@ -99,6 +129,8 @@ export function montarFluxoDeBlocos(palco, entradas, grades) {
         const caixa = { id: bloco._frag?.origemId || bloco.id, grupo: bloco.grupo, folha: folhas.get(folha),
           faixa: faixas.get(elFaixa),
           left: r.left + dx, right: r.right + dx, top: r.top + dy, bottom: r.bottom + dy };
+        const texto = linhasDoTexto(el, bloco);
+        if (texto) { caixa.yEntrada = texto.entrada + dy; caixa.ySaida = texto.saida + dy; }
         const chave = bloco.grupo ? `${folha.dataset.paginaId}:${bloco.grupo}` : el;
         if (!linhas.has(chave)) linhas.set(chave, { left: caixa.left, top: caixa.top, bottom: caixa.bottom });
         const linha = linhas.get(chave);
