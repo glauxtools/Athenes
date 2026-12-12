@@ -1,3 +1,4 @@
+import { ligarIndicadorPagina } from './athenes_indicador_pagina.js';
 import { CamadaSemanticaEditorUI } from './athenes_semantica_ui.js';
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
@@ -470,6 +471,8 @@ export class EditorView {
 
   desmontarAtalhos() {
     fecharCardComentario();
+    this._indicadorPagina?.destruir();
+    this._indicadorPagina = null;
     this._roFlutuantes?.disconnect();
     this._roFlutuantes = null;
     this.sessaoRealtime?.encerrar(); // fecha o canal ao vivo: os outros veem que saiu
@@ -865,6 +868,8 @@ export class EditorView {
     this.ligarMenusCelular(root);
     this._reguasDoc?.destruir?.();
     this._reguasDoc = ligarReguasDoDocumento(root.querySelector('#athPalcoReguas'), palcoNovo);
+    this._indicadorPagina?.destruir();
+    this._indicadorPagina = ligarIndicadorPagina(palcoNovo);
     root.querySelector('#rmRegua')?.addEventListener('click', (e) => {
       const caixa = root.querySelector('#athPalcoReguas'); const mostrar = caixa.classList.contains('sem-reguas');
       caixa.classList.toggle('sem-reguas', !mostrar);

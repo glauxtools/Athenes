@@ -3778,3 +3778,9 @@ body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
 .ath-ia-colar > summary { cursor: pointer; font-weight: 800; font-size: 12px; list-style-position: inside; }
 .ath-ia-colar[open] > summary { margin-bottom: 6px; }
 .ath-ia-msg { min-height: 14px; color: #B42318; }
+
+/* Indicador de página ao rolar (estilo Docs): etiqueta ao lado do marcador da barra de rolagem */
+.ath-indicador-pagina { position: fixed; z-index: 9400; transform: translate(-100%, -50%); pointer-events: none; padding: 4px 10px; border: 1.5px solid var(--pen-ink, #22344F); border-radius: 999px; background: var(--pen-sheet, #FFFFFF); color: var(--pen-ink, #22344F); font: 800 12px var(--glx-font, system-ui); white-space: nowrap; box-shadow: 0 4px 12px rgba(34, 52, 79, 0.16); opacity: 0; transition: opacity .25s ease; }
+.ath-indicador-pagina.visivel { opacity: 1; transition-duration: .08s; }
+body:has(.ath-modal-backdrop) .ath-indicador-pagina { display: none; }
+@media print { .ath-indicador-pagina { display: none; } }
