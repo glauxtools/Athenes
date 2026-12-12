@@ -908,6 +908,8 @@ export class SessaoColaborativaRealtime {
   processarMensagemRemota(msg, viaServidor = false) {
     if (!msg || !msg.remetente || msg.remetente.id === this.perfil.id) return;
     if (msg.docId && this.doc?.id && String(msg.docId) !== String(this.doc.id)) return;
+    // aviso do próprio servidor: a IA deixou propostas pelo link (quem pode editar vai buscá-las)
+    if (msg.tipo === 'ia_propostas') { if (viaServidor && msg.papelVerificado === 'ia') this.opcoes.onPropostasIA?.(msg); return; }
     // pelo servidor, só vale o papel que ele conferiu no banco (leitor não altera o documento dos outros)
     if (viaServidor && ['bloco_editado', 'doc_sincronizado', 'salvo', 'comentarios'].includes(msg.tipo) && !['dono', 'edicao', 'sugestao'].includes(msg.papelVerificado)) return;
 

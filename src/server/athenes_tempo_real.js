@@ -137,6 +137,8 @@ export function criarTempoReal({ env = process.env, fetchImpl = globalThis.fetch
 
   return {
     rotas: { '/api/tempo-real/escutar': escutar, '/api/tempo-real/enviar': enviar },
+    /** Evento vindo do próprio servidor (ex.: propostas da IA) para quem está com o documento aberto. */
+    avisar(docId, evento) { if (idValido(docId)) repassar(docId, evento, null); },
     _estado: { salas, clientes },
     encerrar() { clearInterval(batida); batida = null; for (const c of clientes.values()) c.res.end(); }
   };

@@ -263,6 +263,12 @@ export function abrirCardSugestao({ doc, sugestaoId, ancora, aoResolver }) {
     i.textContent = trecho(sug.textoNovo);
     corpo.appendChild(i);
   }
+  if (sug.comentario) {
+    const motivo = document.createElement('div');
+    motivo.className = 'ath-card-sug-motivo';
+    motivo.textContent = trecho(sug.comentario, 400);
+    corpo.appendChild(motivo);
+  }
   card.appendChild(corpo);
 
   const acoes = document.createElement('div');

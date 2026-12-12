@@ -8,6 +8,7 @@ import { PAPEIS, emailValido, normalizarEmail, lerCompartilhamento, salvarCompar
 import { salvarDocumentoNoSupabase, nuvemAutenticada, entrarNaNuvemComGoogle, autenticarGoogleDrive, obterConfigGoogleDrive, GOOGLE_AUTH_ESCOPOS } from '../core/athenes_colaboracao.js';
 import { conviteDocumento, enviarConviteGmail, ESCOPO_GMAIL_ENVIO } from '../core/athenes_convites_email.js';
 import { svgIcone } from './athenes_icones.js';
+import { criarLinkIA, desligarLinksIA, lerLinkIASalvo } from '../core/athenes_ia_link.js';
 
 // campos de formulário da janela: altura única, texto sem corte e sem a aparência de pílula do tema
 const CAMPO = 'height:34px; box-sizing:border-box; padding:0 12px; border:1px solid #CBD5E1; border-radius:8px; background:#fff; font:500 13px var(--glx-font, system-ui); color:#1F2733; line-height:normal;';
@@ -18,6 +19,7 @@ export class ModalCompartilhar {
     this.doc = doc;
     this.perfil = perfil;
     this.aoSalvar = opcoes.aoSalvar || (() => {});
+    this.aoColarRespostaIA = opcoes.aoColarRespostaIA || null; // (texto) => mensagem de erro ou ''
     this.pessoas = {};
     this.pessoasOriginais = {};
     this.notificarEmail = true;
@@ -84,7 +86,7 @@ export class ModalCompartilhar {
       <small id="athCompErro" style="color:#B42318;"></small>`;
     this.corpo.querySelector('#athCompEntrar').addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
-      try { await entrarNaNuvemComGoogle(); this.fundo.remove(); new ModalCompartilhar(this.doc, this.perfil, { aoSalvar: this.aoSalvar }); }
+      try { await entrarNaNuvemComGoogle(); this.fundo.remove(); new ModalCompartilhar(this.doc, this.perfil, { aoSalvar: this.aoSalvar, aoColarRespostaIA: this.aoColarRespostaIA }); }
       catch (err) { this.corpo.querySelector('#athCompErro').textContent = err.message; e.currentTarget.disabled = false; }
     });
   }
@@ -120,12 +122,80 @@ export class ModalCompartilhar {
       </div>
       <small style="color:#64748B;">O link só abre para quem você adicionou acima${this.publico ? ' (ou para qualquer pessoa, com a leitura pública ligada)' : ''}.</small>`;
     if (!somenteLeitura) this.corpo.insertAdjacentHTML('beforeend', `<label style="display:flex;align-items:center;gap:8px;font-size:12px;"><input type="checkbox" id="athCompNotificar" ${this.notificarEmail ? 'checked' : ''}> Avisar novas pessoas por e-mail</label>`);
+    this.corpo.insertAdjacentHTML('beforeend', this.htmlSecaoIA(somenteLeitura));
     this.btnSalvar.disabled = somenteLeitura;
     this.ligar();
   }
 
+  /** Link para IA: a IA lê o texto pelo link e propõe mudanças, que chegam como sugestões/comentários. */
+  htmlSecaoIA(somenteLeitura) {
+    if (!this.aoColarRespostaIA) return ''; // só para documentos abertos no editor (pastas e artigos não têm)
+    const link = somenteLeitura ? '' : lerLinkIASalvo(this.doc.id);
+    return `
+      <div id="athCompIA" style="border-top:1.5px solid #E2E8F0; padding-top:10px; display:flex; flex-direction:column; gap:6px;">
+        <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;">${svgIcone('lampada', 14)} Link para IA</strong>
+        <small style="color:#475569; line-height:1.4;">Uma IA (ChatGPT, Claude, Gemini…) abre o link, lê o texto e propõe mudanças. Cada proposta chega aqui como <b>sugestão</b> ou <b>comentário</b> para você aceitar ou recusar; nada muda sozinho.</small>
+        ${somenteLeitura ? '' : `
+        ${link ? `<div style="display:flex; gap:6px;">
+          <input type="text" class="ath-input" id="athCompLinkIA" readonly value="${escapeHtml(link)}" style="${CAMPO} flex:1; min-width:0; font-size:11.5px; background:#F1F5F9;">
+          <button type="button" class="ath-btn" id="athCompCopiarIA" style="height:34px; padding:0 12px; white-space:nowrap; flex:none;">Copiar</button>
+        </div>
+        <button type="button" class="ath-btn" id="athCompPedidoIA" style="height:32px;">Copiar pedido pronto para colar na IA</button>` : ''}
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="ath-btn ${link ? '' : 'ath-btn-primary'}" id="athCompCriarIA" style="height:32px;">${link ? 'Gerar link novo' : 'Criar link para IA'}</button>
+          ${link ? '<button type="button" class="ath-btn" id="athCompDesligarIA" style="height:32px;">Desligar links da IA</button>' : ''}
+        </div>
+        <small style="color:#64748B;">Quem tiver o link lê o documento todo: mande só para a IA. "Desligar" corta todos os links deste documento.</small>`}
+        ${this.aoColarRespostaIA ? `
+        <details id="athCompColarIA">
+          <summary style="cursor:pointer; font-size:12px; font-weight:700;">Colar resposta da IA</summary>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+            <small style="color:#64748B;">Para IAs que só leem o link: cole aqui a resposta inteira (com o bloco <code>athenes-propostas</code>).</small>
+            <textarea id="athCompRespostaIA" rows="4" style="box-sizing:border-box; width:100%; padding:8px; border:1px solid #CBD5E1; border-radius:8px; font:12px/1.4 ui-monospace, monospace; resize:vertical;"></textarea>
+            <button type="button" class="ath-btn ath-btn-primary" id="athCompAplicarIA" style="height:32px; align-self:flex-end;">Aplicar propostas</button>
+          </div>
+        </details>` : ''}
+        <small id="athCompMsgIA" style="min-height:14px; color:#B42318;"></small>
+      </div>`;
+  }
+
+  ligarSecaoIA() {
+    const c = this.corpo;
+    const msg = (t, ok = false) => { const m = c.querySelector('#athCompMsgIA'); if (m) { m.textContent = t; m.style.color = ok ? '#15803D' : '#B42318'; } };
+    const copiar = async (texto, botao) => {
+      try { await navigator.clipboard.writeText(texto); botao.textContent = 'Copiado'; setTimeout(() => { botao.textContent = botao.dataset.rotulo; }, 1500); }
+      catch (_) { window.prompt('Copie:', texto); }
+    };
+    c.querySelector('#athCompCriarIA')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try { await criarLinkIA(this.doc.id); this.desenhar(); msg('Link criado. Copie e mande para a IA.', true); }
+      catch (err) { e.currentTarget.disabled = false; msg(/relation|does not exist|404/i.test(err.message) ? 'O servidor ainda não tem o link para IA (atualização pendente no mini PC).' : err.message); }
+    });
+    c.querySelector('#athCompDesligarIA')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try { await desligarLinksIA(this.doc.id); this.desenhar(); msg('Links da IA desligados.', true); }
+      catch (err) { e.currentTarget.disabled = false; msg(err.message); }
+    });
+    const btnCopiar = c.querySelector('#athCompCopiarIA');
+    if (btnCopiar) { btnCopiar.dataset.rotulo = btnCopiar.textContent; btnCopiar.addEventListener('click', () => copiar(c.querySelector('#athCompLinkIA').value, btnCopiar)); }
+    const btnPedido = c.querySelector('#athCompPedidoIA');
+    if (btnPedido) {
+      btnPedido.dataset.rotulo = btnPedido.textContent;
+      btnPedido.addEventListener('click', () => copiar(
+        `Abra este link e leia o meu texto: ${c.querySelector('#athCompLinkIA').value}\n\nQuero ajuda para melhorar a escrita (clareza, coesão, norma acadêmica). Siga as instruções do link para propor as mudanças: envie as propostas pelo endereço indicado ou, se não conseguir enviar, responda com o bloco athenes-propostas.`,
+        btnPedido));
+    }
+    c.querySelector('#athCompAplicarIA')?.addEventListener('click', () => {
+      const erro = this.aoColarRespostaIA?.(c.querySelector('#athCompRespostaIA').value);
+      if (erro) { msg(erro); return; }
+      c.querySelector('#athCompRespostaIA').value = '';
+      msg('Propostas aplicadas como sugestões e comentários.', true);
+    });
+  }
+
   ligar() {
     const c = this.corpo;
+    this.ligarSecaoIA();
     c.querySelectorAll('[data-pessoa]').forEach(linha => {
       const email = linha.dataset.pessoa;
       linha.querySelector('[data-papel]')?.addEventListener('change', (e) => { this.pessoas[email] = e.target.value; });

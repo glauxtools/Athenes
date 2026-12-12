@@ -518,7 +518,7 @@ export const metodosMenusTopo = {
 
       popNuvem.querySelector('#athBtnCopiarLinkColab')?.addEventListener('click', () => {
         if (this.doc.compartilhadoComigo && this.doc.permissao !== 'edicao') { alert('Só o dono do documento (ou quem tem permissão de edição) abre o compartilhamento.'); }
-        new ModalCompartilhar(this.doc, this.perfilColaborador, { aoSalvar: () => this.sessaoRealtime?.transmitirDocumento(this.doc) });
+        new ModalCompartilhar(this.doc, this.perfilColaborador, { aoSalvar: () => this.sessaoRealtime?.transmitirDocumento(this.doc), aoColarRespostaIA: (texto) => this.aplicarRespostaColadaIA(texto) });
       });
 
       popNuvem.querySelector('#athBtnAbrirSupabase')?.addEventListener('click', async () => {

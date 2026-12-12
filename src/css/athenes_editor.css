@@ -3745,3 +3745,4 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 .ath-item-com-trecho { color: #64748B; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
 @media print { .ath-coment-mark { background: none; border: 0; } }
+.ath-card-sug-motivo { margin-top: 6px; font-size: 11.5px; color: #4A5A74; font-style: italic; white-space: pre-wrap; }

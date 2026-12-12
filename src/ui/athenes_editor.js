@@ -81,6 +81,11 @@ import { montarLeituraFiel, montarComparacao } from './athenes_visoes_revisao.js
 import { instalarSugestaoInline, abrirCardSugestao, fecharCardSugestao, SEL_MARCA } from './athenes_sugestoes_ui.js';
 import { comentarSelecao, abrirCardComentario, atualizarCardComentarioAberto, fecharCardComentario, SEL_MARCA_COMENTARIO } from './athenes_comentarios_ui.js';
 import { mesclarComentarios, comentariosAbertos } from '../core/athenes_comentarios.js';
+import { pegarPropostasPendentes } from '../core/athenes_ia_link.js';
+import { aplicarPropostasNoDocumento } from '../core/athenes_ia_propostas.js';
+import { extrairPropostasDeTexto } from '../core/athenes_ia_formato.js';
+import { mostrarAviso } from './athenes_aviso.js';
+import { temSessaoSupabase } from '../core/athenes_supabase_auth.js';
 import { geometriaCorpoMm, resolverAreasPagina } from '../core/athenes_paginacao.js';
 import { cssMarcadoresNota, obterConfigNotas, criarNotaRodape, htmlMarcadorNota, sanitizarHtmlNota, obterNota, removerNota, podarNotasOrfas } from '../core/athenes_notas_rodape.js';
 import { construirAreaPaginaDom, construirNotasDom, abrirEditorNota, fecharEditorNota } from './athenes_pagina_ui.js';
@@ -210,6 +215,7 @@ export class EditorView {
     this.inicializarBarraContextualTexto();
     this.iniciarSessaoColaborativa();
     this.iniciarAtalhos();
+    setTimeout(() => { if (this.container) this.buscarPropostasIA(); }, 3000); // propostas da IA deixadas enquanto o documento estava fechado
   }
 
   iniciarSessaoColaborativa() {
@@ -226,6 +232,7 @@ export class EditorView {
       onCursorRemoto: () => {
         this.pintarCursoresRemotosNaFolha();
       },
+      onPropostasIA: () => this.buscarPropostasIA(),
       onComentariosRemotos: (lista) => {
         this.doc.comentarios = mesclarComentarios(this.doc.comentarios, lista);
         atualizarCardComentarioAberto(this);
@@ -250,7 +257,11 @@ export class EditorView {
         this.opcoes.onDocumentoTrocadoAoVivo?.(this.doc);
       },
       onSalvoRemoto: (info, quem) => this.opcoes.onSalvoRemoto?.(info, this.doc, quem),
-      onStatusConexao: (ok) => { this.aoVivoConectado = ok; }
+      onStatusConexao: (ok) => {
+        const voltou = ok && !this.aoVivoConectado;
+        this.aoVivoConectado = ok;
+        if (voltou) this.buscarPropostasIA(); // ao conectar (ou reconectar), pega o que a IA mandou enquanto estava fora
+      }
     });
     this.sessaoRealtime.iniciar();
   }
@@ -267,6 +278,43 @@ export class EditorView {
 
   comentarSelecao() {
     return comentarSelecao(this);
+  }
+
+  /** Propostas que a IA deixou pelo link: viram sugestões/comentários (só para quem pode editar ou sugerir). */
+  async buscarPropostasIA() {
+    if (this._buscandoIA || !this.doc?.id || modoSomenteLeitura(this.modoTrabalho) || !temSessaoSupabase()) return;
+    if (this.doc.compartilhadoComigo && !['edicao', 'comentario'].includes(this.doc.permissao)) return;
+    this._buscandoIA = true;
+    try {
+      const propostas = await pegarPropostasPendentes(this.doc.id);
+      if (propostas.length) this.aplicarPropostasIA(propostas);
+    } catch (_) {
+      // sem a tabela no servidor ou sem conexão: tenta de novo no próximo aviso
+    } finally {
+      this._buscandoIA = false;
+    }
+  }
+
+  /** Resposta da IA colada pelo autor (para IAs que só leem o link). Devolve a mensagem de erro, ou '' se deu certo. */
+  aplicarRespostaColadaIA(texto) {
+    const r = extrairPropostasDeTexto(texto);
+    if (r.erro) return r.erro;
+    this.aplicarPropostasIA(r.propostas);
+    return '';
+  }
+
+  aplicarPropostasIA(propostas) {
+    const r = aplicarPropostasNoDocumento(this.doc, propostas);
+    r.blocos.forEach(b => this.sessaoRealtime?.transmitirAtualizacaoBloco(b));
+    if (!r.blocos.length) this.sessaoRealtime?.transmitirComentarios?.();
+    this.notificarMudanca();
+    this.salvarSnapshot?.();
+    this.agendarRedesenhoRemoto();
+    this.atualizarContadorComentarios();
+    const partes = [];
+    if (r.sugestoes) partes.push(`${r.sugestoes} sugest${r.sugestoes > 1 ? 'ões' : 'ão'}`);
+    if (r.comentarios + r.semTrecho) partes.push(`${r.comentarios + r.semTrecho} comentário${r.comentarios + r.semTrecho > 1 ? 's' : ''}`);
+    mostrarAviso(`A IA mandou ${partes.join(' e ')}. Aceite ou recuse cada uma no texto.`, { tipo: 'info', ms: 7000, titulo: 'Propostas da IA', forcar: true });
   }
 
   atualizarContadorComentarios() {
