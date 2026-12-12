@@ -3459,6 +3459,7 @@ export class EditorView {
       lista.style.setProperty('--ath-list-tab', `${tabMm}mm`);
       lista.style.setProperty('--ath-list-indent', `${indentMm}mm`);
       lista.style.setProperty('--ath-list-align', align);
+      if (cfg?.cor) lista.style.setProperty('--ath-list-cor', cfg.cor); else lista.style.removeProperty('--ath-list-cor');
       lista.style.setProperty('--ath-list-counter-start', String(local ? 0 : inicio - 1));
       if (local) return;
 

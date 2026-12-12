@@ -89,7 +89,7 @@ export const SIMBOLOS_MARCADOR = Object.freeze(CATEGORIAS_SIMBOLOS_MARCADOR.flat
 /** Formatos de sequência: cada estilo de numeração com cada pontuação (64 combinações). */
 export const FORMATOS_SEQUENCIA = Object.freeze(ESTILOS_NUMERO.flatMap(([estilo]) => SEPARADORES_NUMERO.map(([sep]) => ({ estilo, sep }))));
 
-export const CAMPOS_MARCADOR = Object.freeze(['marcador_tipo', 'marcador_simbolo', 'marcador_estilo_num', 'marcador_separador', 'marcador_inicio', 'marcador_nivel', 'marcador_tab_mm', 'marcador_alinhamento']);
+export const CAMPOS_MARCADOR = Object.freeze(['marcador_tipo', 'marcador_simbolo', 'marcador_estilo_num', 'marcador_separador', 'marcador_inicio', 'marcador_nivel', 'marcador_tab_mm', 'marcador_alinhamento', 'marcador_cor']);
 
 const GLIFOS = { circulo: '•', traco: '–', quadrado: '▪', ponto_traco: '·–' };
 const TIPOS_VALIDOS = new Set(TIPOS_MARCADOR.map(t => t[0]));
@@ -100,6 +100,9 @@ export const simboloValido = (v) => {
   const t = Array.from(String(v ?? '').trim());
   return t.length >= 1 && t.length <= 2 && !/[<>&"'\\\u0000-\u001f]/.test(t.join('')) ? t.join('') : '';
 };
+
+/** Cor do marcador: hexadecimal #rgb ou #rrggbb; senão '' (o marcador usa a cor padrão). */
+export const corMarcadorValida = (v) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(v ?? '').trim()) ? String(v).trim().toUpperCase() : '';
 
 const inteiro = (v, min, max, pad) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : pad; };
 
@@ -118,7 +121,8 @@ export function marcadorEfetivo(bloco, estilo) {
     inicioExplicito: false, // a numeração corre pelo documento; recomeça com um bloco sem marcador no meio
     nivel: inteiro(pega('marcador_nivel', 1), 1, 5, 1),
     tabMm: Math.max(3, parseFloat(pega('marcador_tab_mm', 7)) || 7),
-    alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left'
+    alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left',
+    cor: corMarcadorValida(estilo?.marcador_cor)
   };
 }
 
@@ -205,6 +209,7 @@ export function sanearCamposMarcador(estilo) {
   if (novo.marcador_nivel !== undefined) novo.marcador_nivel = inteiro(novo.marcador_nivel, 1, 5, 1);
   if (novo.marcador_tab_mm !== undefined) novo.marcador_tab_mm = Math.min(30, Math.max(3, parseFloat(novo.marcador_tab_mm) || 7));
   if (novo.marcador_alinhamento !== undefined && !ALINHAMENTOS.has(novo.marcador_alinhamento)) delete novo.marcador_alinhamento;
+  if (novo.marcador_cor !== undefined) { const c = corMarcadorValida(novo.marcador_cor); if (c) novo.marcador_cor = c; else delete novo.marcador_cor; }
   return novo;
 }
 
@@ -219,7 +224,8 @@ export function configListaDoBloco(bloco, estilo, padrao = {}) {
     separador: ef?.separador || estilo?.marcador_separador || 'ponto',
     nivel: inteiro(estilo?.marcador_nivel, 1, 5, 1),
     tabMm: Math.max(3, parseFloat(estilo?.marcador_tab_mm) || 7),
-    alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left'
+    alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left',
+    cor: corMarcadorValida(estilo?.marcador_cor)
   };
 }
 

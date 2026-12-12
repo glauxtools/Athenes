@@ -137,6 +137,7 @@ export const metodosBlocoNaFolha = {
         heading.style.setProperty('--ath-marc-esq', `${ind}mm`);
         heading.style.setProperty('--ath-marc-larg', `${marcT.cfg.tabMm - 1.5}mm`);
         heading.style.setProperty('--ath-marc-alin', marcT.cfg.alinhamento);
+        if (marcT.cfg.cor) heading.style.setProperty('--ath-marc-cor', marcT.cfg.cor);
         if (!b._frag?.continuaDaAnterior) heading.dataset.marc = marcT.rotulo;
       }
 

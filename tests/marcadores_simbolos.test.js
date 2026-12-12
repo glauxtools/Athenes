@@ -50,3 +50,13 @@ test('listas no texto e configuração do bloco carregam o símbolo; o PDF mostr
   const html = gerarDocumentoHtmlPdf(doc).replace(/­/g, '');
   assert.ok(html.includes('❖'), 'o símbolo aparece no PDF');
 });
+
+test('cor do marcador: validada, vai ao cfg e é removida quando inválida', () => {
+  const est = { marcador_tipo: 'numero', marcador_cor: '#b45309' };
+  assert.equal(marcadorEfetivo({}, est).cor, '#B45309');
+  assert.equal(configListaDoBloco({}, est).cor, '#B45309');
+  assert.equal(marcadorEfetivo({}, { marcador_tipo: 'numero' }).cor, '');
+  assert.equal(sanearCamposMarcador({ marcador_tipo: 'circulo', marcador_cor: 'red;x' }).marcador_cor, undefined);
+  assert.equal(sanearCamposMarcador({ marcador_tipo: 'circulo', marcador_cor: '#abc' }).marcador_cor, '#ABC');
+  assert.ok(CAMPOS_MARCADOR.includes('marcador_cor'));
+});

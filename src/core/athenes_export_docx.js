@@ -750,7 +750,13 @@ export async function exportarParaDocx(documento, opcoes = {}) {
     const m = marcadores.get(chaveMarcador(b));
     if (!m) return null;
     const ind = Math.round((m.cfg.nivel - 1) * 6 * TWIP_MM), tab = Math.round(m.cfg.tabMm * TWIP_MM);
-    return { left: ind + tab, hanging: tab, run: b._frag?.continuaDaAnterior ? '' : `<w:r><w:t xml:space="preserve">${escaparXml(m.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` };
+    return { left: ind + tab, hanging: tab, run: b._frag?.continuaDaAnterior ? '' : `<w:r>${rPrMarcador(m.cfg.cor)}<w:t xml:space="preserve">${escaparXml(m.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` };
+  };
+  /** Propriedades da corrida do rótulo: a cor do marcador, se o estilo tiver uma. */
+  const rPrMarcador = (cor) => {
+    if (!cor) return '';
+    const h = cor.replace('#', '');
+    return `<w:rPr><w:color w:val="${h.length === 3 ? h.split('').map(c => c + c).join('') : h}"/></w:rPr>`;
   };
   let contadorMarcadores = 0;
 
@@ -876,7 +882,7 @@ export async function exportarParaDocx(documento, opcoes = {}) {
           for (const sg of segsL) {
             const runsSg = htmlParaRunsDocx(sg.html);
             const indSg = sg.tipo === 'item' ? `<w:ind w:left="${indL + tabL}" w:hanging="${tabL}"${recuoDir}/>` : indXml;
-            const rotuloSg = sg.tipo === 'item' ? `<w:r><w:t xml:space="preserve">${escaparXml(sg.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` : '';
+            const rotuloSg = sg.tipo === 'item' ? `<w:r>${rPrMarcador(cfgL.cor)}<w:t xml:space="preserve">${escaparXml(sg.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` : '';
             bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indSg}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${rotuloSg}${runsSg.join('')}</w:p>`);
           }
         } else {
