@@ -2681,6 +2681,8 @@ export class EditorView {
 
     const ehTexto = b.tipo === 'titulo' || b.tipo === 'subtitulo' || b.tipo === 'paragrafo' || b.tipo === 'texto' || b.tipo === 'citacao';
     const ehFigura = b.tipo === 'figura' || b.tipo === 'imagem';
+    // texto: estilo e "Editar estilo" já estão na pílula do cursor e no painel de propriedades
+    if (ehTexto) return null;
 
     if (ehTexto) {
       // 1. Dropdown elegante de estilos diretamente na folha

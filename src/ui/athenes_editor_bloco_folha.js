@@ -44,7 +44,8 @@ export const metodosBlocoNaFolha = {
       cracha.textContent = (TIPO_ROTULO[b.tipo] || b.tipo).toUpperCase();
     }
     el.appendChild(cracha);
-    el.appendChild(this.construirBarraRapidaDoBloco(b, pag));
+    const barraRapida = this.construirBarraRapidaDoBloco(b, pag);
+    if (barraRapida) el.appendChild(barraRapida);
     el.setAttribute('lang', 'pt-BR');
     if (this._idsParaUnir?.includes(b._frag?.origemId || b.id)) el.classList.add('ath-bloco-uniao-selecionado'); // continua marcado depois de redesenhar
 
