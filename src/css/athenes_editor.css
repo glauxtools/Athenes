@@ -3784,3 +3784,15 @@ body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
 .ath-indicador-pagina.visivel { opacity: 1; transition-duration: .08s; }
 body:has(.ath-modal-backdrop) .ath-indicador-pagina { display: none; }
 @media print { .ath-indicador-pagina { display: none; } }
+
+/* Corretor: onda vermelha = ortografia; azul = concordância/gramática (Highlight API, sem mexer no texto) */
+::highlight(ath-orto) { text-decoration: underline wavy #DC2626; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+::highlight(ath-gram) { text-decoration: underline wavy #2563EB; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+@media print { ::highlight(ath-orto), ::highlight(ath-gram) { text-decoration: none; } }
+.ath-corretor-menu { display: flex; flex-direction: column; max-width: 280px; }
+.ath-corretor-menu[hidden] { display: none; }
+.ath-corretor-tit { padding: 6px 12px 2px; font: 800 11px var(--glx-font, system-ui); text-transform: uppercase; letter-spacing: .04em; color: #64748B; }
+.ath-corretor-tit b { text-transform: none; letter-spacing: 0; color: #B42318; font-size: 12px; }
+.ath-corretor-gram { color: #1D4ED8; }
+.ath-corretor-msg { padding: 0 12px 4px; font: 500 11.5px/1.35 var(--glx-font, system-ui); color: #475569; }
+html body .ath-at-contexto .ath-corretor-sug { font-weight: 800; color: var(--pen-ink, #22344F); }

@@ -1,4 +1,5 @@
 import { ligarIndicadorPagina } from './athenes_indicador_pagina.js';
+import { CorretorDoEditor } from './athenes_corretor_ui.js';
 import { CamadaSemanticaEditorUI } from './athenes_semantica_ui.js';
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
@@ -471,6 +472,8 @@ export class EditorView {
 
   desmontarAtalhos() {
     fecharCardComentario();
+    this.corretor?.destruir();
+    this.corretor = null;
     this._indicadorPagina?.destruir();
     this._indicadorPagina = null;
     this._roFlutuantes?.disconnect();
@@ -863,6 +866,8 @@ export class EditorView {
     const palcoNovo = root.querySelector('#rmPrevPalco');
     if (!this.contador) this.contador = new ContadorEditor(this);
     this.contador.montar(root);
+    if (!this.corretor) this.corretor = new CorretorDoEditor(this); // ortografia (pt-BR + inglês) e concordância
+    this.corretor.montar(root);
     this._desligarBarraTeclado?.();
     this._desligarBarraTeclado = ligarBarraDoTeclado(root);
     this.ligarMenusCelular(root);
