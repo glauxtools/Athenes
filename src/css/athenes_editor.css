@@ -575,6 +575,8 @@ body .rm-main .rm-hl > textarea, body .rm-main .rm-hl > input { background: tran
   flex-shrink: 0;
   z-index: 50;
 }
+/* menu do topo aberto fica por cima das pílulas flutuantes do texto */
+.ath-topo-shell:has([aria-expanded="true"], .aberto, details[open], #athPopoverSemantica:not([hidden])) { position: relative; z-index: 9500; }
 
 .ath-topo-esq, .ath-topo-dir {
   display: flex;
