@@ -898,17 +898,16 @@ export const metodosBarraContextual = {
             blocoId: blocoId,
             editable: editable
           };
-          if (!this.blocoSelecionado && blocoId) {
-            this.blocoSelecionado = (this.doc.secoes || []).flatMap(s => s.blocos || []).find(b => b.id === blocoId) || null;
-          }
+          const blocoAtual = (blocoId && this.buscarBlocoPorId(blocoId)) || this.blocoSelecionado || null;
+          if (blocoAtual) this.blocoSelecionado = blocoAtual;
 
           // Reflete o estilo ativo do trecho ou do bloco
           const rotuloEstiloEl = barra.querySelector('#athRotuloCtxEstilo');
           if (rotuloEstiloEl) {
             const spanEst = elPai.closest('.ath-estilo-span');
-            const idAtivo = spanEst?.dataset.estiloId || this.blocoSelecionado?.estiloId;
-            const estAtual = (this.doc.estilos || []).find(x => x.id === idAtivo);
-            rotuloEstiloEl.textContent = estAtual ? estAtual.nome : 'Estilo';
+            const idAtivo = spanEst?.dataset.estiloId || blocoAtual?.estiloId;
+            const estAtual = (this.doc.estilos || []).find(x => x.id === idAtivo) || this.estiloDoBloco?.(blocoAtual);
+            rotuloEstiloEl.textContent = estAtual?.nome || 'Estilo';
           }
           atualizarEstadoBotoesFmt(range.commonAncestorContainer);
 
@@ -934,18 +933,20 @@ export const metodosBarraContextual = {
         const blocoEl = editable?.closest('[data-bloco-id]');
         const blocoId = blocoEl?.dataset?.blocoId || this.blocoSelecionado?.id;
         ultimoBlocoCaret = blocoEl;
-        if (blocoId && this._ultimoBlocoPillId && this._ultimoBlocoPillId !== blocoId) {
+        const blocoTrocou = Boolean(blocoId && this._ultimoBlocoPillId && this._ultimoBlocoPillId !== blocoId);
+        if (blocoTrocou) {
           this._pillOffsetPorBloco = {};
         }
         if (blocoId) this._ultimoBlocoPillId = blocoId;
 
         if (r && !estaVisivel(r)) { if (pillCaret) pillCaret.style.display = 'none'; return; }
         if (r && pillCaret) {
-          if (pillCaret.style.display === 'none') {
-            const rotuloPill = pillCaret.querySelector('#athRotuloPillEstilo');
-            const blocoAtual = blocoId ? this.buscarBlocoPorId(blocoId) : null;
-            if (rotuloPill) rotuloPill.textContent = (this.doc.estilos || []).find(x => x.id === blocoAtual?.estiloId)?.nome || 'Estilo';
-            if (menuPillEstilo) menuPillEstilo.hidden = true;
+          const rotuloPill = pillCaret.querySelector('#athRotuloPillEstilo');
+          const blocoAtual = (blocoId && this.buscarBlocoPorId(blocoId)) || this.blocoSelecionado || null;
+          const estPill = (this.doc.estilos || []).find(x => x.id === blocoAtual?.estiloId) || this.estiloDoBloco?.(blocoAtual);
+          if (rotuloPill) rotuloPill.textContent = estPill?.nome || 'Estilo';
+          if ((pillCaret.style.display === 'none' || blocoTrocou) && menuPillEstilo) {
+            menuPillEstilo.hidden = true;
           }
           pillCaret.style.display = 'flex';
           const area = areaVisivel();
@@ -1176,6 +1177,8 @@ export const metodosBarraContextual = {
       const menuEst = barra.querySelector('#athMenuContextEstilo');
       if (menuEst) menuEst.hidden = true;
     }
+    const rotuloPill = typeof document !== 'undefined' ? document.getElementById('athRotuloPillEstilo') : null;
+    if (rotuloPill) rotuloPill.textContent = estilo.nome;
 
     if (bloco) {
       this.sessaoRealtime?.transmitirAtualizacaoBloco(bloco);
