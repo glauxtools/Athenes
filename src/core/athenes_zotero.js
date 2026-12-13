@@ -152,26 +152,59 @@ export class ZoteroClient {
     if (!this.userId) throw new Error('Conecte a biblioteca do Zotero.');
     const biblioteca = this.getBaseUrl();
     let versao = '';
+    const CONCORRENCIA = 4;
     const ler = async caminho => {
       const dados = [];
       const chaves = new Set();
-      while (true) {
-        const condicional = caminho === 'collections' && dados.length === 0 &&
-          versaoConhecida?.biblioteca === biblioteca && versaoConhecida.versao;
-        const headers = this.getHeaders(condicional ? { 'If-Modified-Since-Version': condicional } : {});
-        const res = await fetchImpl(`${biblioteca}/${caminho}?limit=100&start=${dados.length}`, { headers });
-        if (condicional && res.status === 304) return null;
-        if (!res.ok) throw new Error(`O Zotero respondeu ${res.status} ao ler a biblioteca.`);
+      const processarPagina = (res, pagina) => {
         const versaoPagina = res.headers?.get('Last-Modified-Version') || '';
         if (versao && versaoPagina && versao !== versaoPagina) throw new Error('A biblioteca do Zotero mudou durante a leitura. Sincronize novamente.');
         versao ||= versaoPagina;
-        const pagina = await res.json();
         if (!Array.isArray(pagina)) throw new Error('O Zotero retornou uma lista inválida.');
         for (const item of pagina) {
           if (!item?.key || chaves.has(item.key)) throw new Error('O Zotero retornou uma lista inconsistente. Sincronize novamente.');
           chaves.add(item.key);
           dados.push(item);
         }
+      };
+
+      const condicional = caminho === 'collections' && versaoConhecida?.biblioteca === biblioteca && versaoConhecida.versao;
+      const res0 = await fetchImpl(`${biblioteca}/${caminho}?limit=100&start=0`, {
+        headers: this.getHeaders(condicional ? { 'If-Modified-Since-Version': condicional } : {})
+      });
+      if (condicional && res0.status === 304) return null;
+      if (!res0.ok) throw new Error(`O Zotero respondeu ${res0.status} ao ler a biblioteca.`);
+      const pagina0 = await res0.json();
+      processarPagina(res0, pagina0);
+      const totalHeader = res0.headers?.get('Total-Results');
+      const totalNum = totalHeader != null ? Number(totalHeader) : null;
+      if (totalNum != null && dados.length === totalNum) return dados;
+      if (pagina0.length < 100) {
+        if (totalNum != null) throw new Error('O Zotero retornou uma lista incompleta. Sincronize novamente.');
+        return dados;
+      }
+
+      if (totalNum != null && totalNum > dados.length) {
+        const starts = [];
+        for (let st = dados.length; st < totalNum; st += 100) starts.push(st);
+        for (let i = 0; i < starts.length; i += CONCORRENCIA) {
+          const lote = starts.slice(i, i + CONCORRENCIA);
+          const respostas = await Promise.all(lote.map(async (st) => {
+            const r = await fetchImpl(`${biblioteca}/${caminho}?limit=100&start=${st}`, { headers: this.getHeaders() });
+            if (!r.ok) throw new Error(`O Zotero respondeu ${r.status} ao ler a biblioteca.`);
+            return { res: r, pagina: await r.json() };
+          }));
+          for (const { res: r, pagina } of respostas) processarPagina(r, pagina);
+        }
+        if (dados.length !== totalNum) throw new Error('O Zotero retornou uma lista incompleta. Sincronize novamente.');
+        return dados;
+      }
+
+      while (true) {
+        const res = await fetchImpl(`${biblioteca}/${caminho}?limit=100&start=${dados.length}`, { headers: this.getHeaders() });
+        if (!res.ok) throw new Error(`O Zotero respondeu ${res.status} ao ler a biblioteca.`);
+        const pagina = await res.json();
+        processarPagina(res, pagina);
         const total = res.headers?.get('Total-Results');
         if (total != null && dados.length === Number(total)) return dados;
         if (pagina.length < 100) {
@@ -209,21 +242,45 @@ export class ZoteroClient {
     const gruposBrutos = await resGroups.json();
     if (!Array.isArray(gruposBrutos) || !gruposBrutos.length) return [];
 
+    const CONCORRENCIA = 4;
     const lerPaginado = async (baseUrl, caminho) => {
       const dados = [];
       const chaves = new Set();
-      while (true) {
-        const res = await fetchImpl(`${baseUrl}/${caminho}?limit=100&start=${dados.length}`, {
-          headers: this.getHeaders()
-        });
-        if (!res.ok) return dados;
-        const pagina = await res.json();
-        if (!Array.isArray(pagina) || !pagina.length) return dados;
+      const anexar = (pagina) => {
+        if (!Array.isArray(pagina)) return;
         for (const item of pagina) {
           if (!item?.key || chaves.has(item.key)) continue;
           chaves.add(item.key);
           dados.push(item);
         }
+      };
+      const res0 = await fetchImpl(`${baseUrl}/${caminho}?limit=100&start=0`, { headers: this.getHeaders() });
+      if (!res0.ok) return dados;
+      const pagina0 = await res0.json();
+      if (!Array.isArray(pagina0) || !pagina0.length) return dados;
+      anexar(pagina0);
+      const totalHeader = res0.headers?.get('Total-Results');
+      const totalNum = totalHeader != null ? Number(totalHeader) : null;
+      if ((totalNum != null && dados.length >= totalNum) || pagina0.length < 100) return dados;
+      if (totalNum != null && totalNum > dados.length) {
+        const starts = [];
+        for (let st = dados.length; st < totalNum; st += 100) starts.push(st);
+        for (let i = 0; i < starts.length; i += CONCORRENCIA) {
+          const lote = starts.slice(i, i + CONCORRENCIA);
+          const paginas = await Promise.all(lote.map(async (st) => {
+            const r = await fetchImpl(`${baseUrl}/${caminho}?limit=100&start=${st}`, { headers: this.getHeaders() });
+            return r.ok ? await r.json() : [];
+          }));
+          paginas.forEach(anexar);
+        }
+        return dados;
+      }
+      while (true) {
+        const res = await fetchImpl(`${baseUrl}/${caminho}?limit=100&start=${dados.length}`, { headers: this.getHeaders() });
+        if (!res.ok) return dados;
+        const pagina = await res.json();
+        if (!Array.isArray(pagina) || !pagina.length) return dados;
+        anexar(pagina);
         const total = res.headers?.get('Total-Results');
         if ((total != null && dados.length >= Number(total)) || pagina.length < 100) return dados;
       }
@@ -325,19 +382,40 @@ export class ZoteroClient {
 
       const primeira = await res.json();
       let dados = primeira;
-      // biblioteca com mais de 100 itens: busca as páginas seguintes até o total (ou o limite pedido)
+      // biblioteca com mais de 100 itens: busca as páginas seguintes em paralelo (lotes de 4) até o total ou limite pedido
       if (Array.isArray(primeira)) {
         const total = Number(res.headers?.get?.('Total-Results')) || 0;
         const alvo = Math.min(limite, total || limite);
         const lista = [...primeira];
-        let ultima = primeira;
-        for (let pg = 0; pg < 60 && lista.length < alvo && ultima.length >= Math.min(100, limite); pg++) {
-          const p2 = new URLSearchParams(params); p2.set('start', String(lista.length)); p2.set('limit', String(Math.min(100, alvo - lista.length)));
-          const r = await fetch(`${endpointUsado}?${p2.toString()}`, { headers: this.getHeaders() });
-          if (!r.ok) break;
-          ultima = await r.json();
-          if (!Array.isArray(ultima) || !ultima.length) break;
-          lista.push(...ultima);
+        const passo = Math.min(100, limite);
+        if (total > lista.length && lista.length < alvo && primeira.length >= passo) {
+          const paginas = [];
+          for (let st = lista.length; st < alvo && paginas.length < 60; st += 100) {
+            paginas.push({ start: st, limit: Math.min(100, alvo - st) });
+          }
+          for (let i = 0; i < paginas.length; i += 4) {
+            const lote = paginas.slice(i, i + 4);
+            const resultados = await Promise.all(lote.map(async (pg) => {
+              const p2 = new URLSearchParams(params);
+              p2.set('start', String(pg.start));
+              p2.set('limit', String(pg.limit));
+              const r = await fetch(`${endpointUsado}?${p2.toString()}`, { headers: this.getHeaders() });
+              if (!r.ok) return [];
+              const j = await r.json();
+              return Array.isArray(j) ? j : [];
+            }));
+            for (const r of resultados) lista.push(...r);
+          }
+        } else {
+          let ultima = primeira;
+          for (let pg = 0; pg < 60 && lista.length < alvo && ultima.length >= passo; pg++) {
+            const p2 = new URLSearchParams(params); p2.set('start', String(lista.length)); p2.set('limit', String(Math.min(100, alvo - lista.length)));
+            const r = await fetch(`${endpointUsado}?${p2.toString()}`, { headers: this.getHeaders() });
+            if (!r.ok) break;
+            ultima = await r.json();
+            if (!Array.isArray(ultima) || !ultima.length) break;
+            lista.push(...ultima);
+          }
         }
         dados = lista;
       }

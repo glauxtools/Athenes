@@ -32,6 +32,61 @@ export function classificarTipoRef(ref) {
 
 const escaparAttr = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+const CHAVE_CACHE_ZOTERO = 'athenes_zotero_itens_cache';
+const TTL_CACHE_ZOTERO_MS = 10 * 60 * 1000;
+const LOTE_RENDER_ZOTERO = 40;
+let cacheMemoriaZotero = { userId: '', salvoEm: 0, itens: [] };
+
+function compactarRefCache(r) {
+  if (!r || typeof r !== 'object') return null;
+  return {
+    id: r.id || r.chaveZotero || '',
+    chaveZotero: r.chaveZotero || '',
+    titulo: r.titulo || '',
+    autores: Array.isArray(r.autores) ? r.autores : [],
+    ano: r.ano || '',
+    tipo: r.tipo || '',
+    itemTypeZotero: r.itemTypeZotero || '',
+    publicacao: r.publicacao || '',
+    editora: r.editora || '',
+    volume: r.volume || '',
+    numero: r.numero || '',
+    paginas: r.paginas || '',
+    doi: r.doi || '',
+    url: r.url || '',
+    pdfUrl: r.pdfUrl || '',
+    temPdf: Boolean(r.temPdf),
+    palavrasChave: Array.isArray(r.palavrasChave) ? r.palavrasChave : [],
+    resumo: typeof r.resumo === 'string' ? r.resumo.slice(0, 400) : ''
+  };
+}
+
+function lerCacheZotero(userId) {
+  if (!userId) return null;
+  if (cacheMemoriaZotero.userId === userId && cacheMemoriaZotero.itens.length > 0) {
+    return cacheMemoriaZotero;
+  }
+  try {
+    const bruto = lerConta(CHAVE_CACHE_ZOTERO);
+    if (!bruto) return null;
+    const parsed = JSON.parse(bruto);
+    if (parsed?.userId === userId && Array.isArray(parsed.itens) && parsed.itens.length > 0) {
+      cacheMemoriaZotero = parsed;
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function salvarCacheZotero(userId, itens) {
+  if (!userId || !Array.isArray(itens) || !itens.length) return;
+  const compactos = itens.map(compactarRefCache).filter(Boolean);
+  cacheMemoriaZotero = { userId, salvoEm: Date.now(), itens: compactos };
+  try {
+    gravarConta(CHAVE_CACHE_ZOTERO, JSON.stringify(cacheMemoriaZotero));
+  } catch (_) {}
+}
+
 export class PainelZotero {
   constructor(containerEl, documento, opcoes = {}) {
     this.container = containerEl;
@@ -49,8 +104,17 @@ export class PainelZotero {
     this.onAlterado = opcoes.onAlterado || (() => {});
     this.onInserirCitacaoLonga = opcoes.onInserirCitacaoLonga || (() => {});
 
-    // Carrega credenciais salvas do localStorage
+    // Carrega credenciais salvas do localStorage e cache instantâneo de referências
     this.carregarCredenciais();
+    const cache = lerCacheZotero(this.client.userId);
+    if (cache?.itens?.length) {
+      this.referenciasCache = [...cache.itens];
+      this.conectado = true;
+      this._cacheSalvoEm = cache.salvoEm || 0;
+    } else {
+      this._cacheSalvoEm = 0;
+    }
+    this._timerBusca = null;
     this.renderizar();
   }
 
@@ -141,6 +205,9 @@ export class PainelZotero {
             ${svgIcone('mais', 11)} Importar BibTeX
             <input type="file" accept=".bib,.txt" id="athInputBibtex" style="display:none;">
           </label>
+          <button type="button" class="ath-btn ath-btn-sm" id="athBtnSyncZoteroRapido" title="Atualizar lista do Zotero agora" style="width:28px; height:28px; padding:0; display:grid; place-items:center;">
+            ${svgIcone('sincronizar', 13)}
+          </button>
           <button type="button" class="ath-btn ath-btn-sm" id="athBtnCfgZotero" title="Configurar Conexão Zotero" style="width:28px; height:28px; padding:0; display:grid; place-items:center;">
             ${svgIcone('config', 13)}
           </button>
@@ -233,13 +300,17 @@ export class PainelZotero {
     `;
 
     // Eventos de Filtro e Busca
+    const btnSync = root.querySelector('#athBtnSyncZoteroRapido');
+    btnSync?.addEventListener('click', () => this.sincronizarZotero({ forcar: true }));
+
     const btnCfg = root.querySelector('#athBtnCfgZotero');
     btnCfg?.addEventListener('click', () => this.abrirModalConfig());
 
     const inputBusca = root.querySelector('#athZoteroBusca');
     inputBusca?.addEventListener('input', () => {
       this.filtroTermo = inputBusca.value;
-      this.atualizarListaItens();
+      clearTimeout(this._timerBusca);
+      this._timerBusca = setTimeout(() => this.atualizarListaItens(), 120);
     });
 
     const btnLimparBusca = root.querySelector('#athZoteroLimparBusca');
@@ -292,22 +363,24 @@ export class PainelZotero {
     [...root.children].forEach(c => { if (!c.classList.contains('ath-zotero-colunas')) c.style.flexShrink = '0'; }); // a área de colunas é a que rola
     this.container.appendChild(root);
 
-    if (this.referenciasCache.length > 0) {
-      this.atualizarListaItens();
-    } else if (!this._jaSincronizouZotero && this.client.userId && this.client.apiKey) {
+    const cacheExpirado = !this._cacheSalvoEm || (Date.now() - this._cacheSalvoEm) > TTL_CACHE_ZOTERO_MS;
+    this.atualizarListaItens();
+    if (!this._jaSincronizouZotero && this.client.userId && this.client.apiKey && (this.referenciasCache.length === 0 || cacheExpirado)) {
       this._jaSincronizouZotero = true;
       this.sincronizarZotero();
-    } else {
-      this.atualizarListaItens();
     }
   }
 
-  async sincronizarZotero() {
+  async sincronizarZotero({ forcar = false } = {}) {
     this._jaSincronizouZotero = true;
     try {
       const itens = await this.client.buscarItens();
       this.conectado = true;
-      this.referenciasCache = [...(this.referenciasCache || []), ...(Array.isArray(itens) ? itens : [])];
+      if (Array.isArray(itens) && itens.length > 0) {
+        salvarCacheZotero(this.client.userId, itens);
+        this._cacheSalvoEm = Date.now();
+        this.referenciasCache = [...(forcar ? [] : (this.referenciasCache || [])), ...itens];
+      }
       this.renderizar();
     } catch (_) {
       this.conectado = false;
@@ -422,7 +495,7 @@ export class PainelZotero {
       return;
     }
 
-    for (const ref of lista) {
+    const criarCardRef = (ref) => {
       const card = document.createElement('div');
       card.className = `ath-ref-card ${this.itemSelecionado?.id === ref.id ? 'selecionado' : ''}`;
       card.style.position = 'relative';
@@ -492,8 +565,43 @@ export class PainelZotero {
         }
         this.selecionarItem(ref);
       });
+      return card;
+    };
 
-      listaEl.appendChild(card);
+    let renderizados = 0;
+    let btnMais = null;
+    const renderizarProximoLote = () => {
+      if (btnMais) { btnMais.remove(); btnMais = null; }
+      const fim = Math.min(renderizados + LOTE_RENDER_ZOTERO, lista.length);
+      const frag = document.createDocumentFragment();
+      for (let i = renderizados; i < fim; i++) frag.appendChild(criarCardRef(lista[i]));
+      renderizados = fim;
+      listaEl.appendChild(frag);
+      if (renderizados < lista.length) {
+        btnMais = document.createElement('button');
+        btnMais.type = 'button';
+        btnMais.className = 'glx-btn glx-btn-soft';
+        btnMais.style.cssText = 'width:100%; padding:8px; font-size:11.5px; margin-top:4px;';
+        btnMais.textContent = `Carregar mais referências (restam ${lista.length - renderizados})`;
+        btnMais.addEventListener('click', renderizarProximoLote);
+        listaEl.appendChild(btnMais);
+      }
+    };
+
+    renderizarProximoLote();
+
+    if (listaEl._onScrollLote) {
+      listaEl.removeEventListener('scroll', listaEl._onScrollLote);
+      listaEl._onScrollLote = null;
+    }
+    if (renderizados < lista.length) {
+      listaEl._onScrollLote = () => {
+        if (renderizados >= lista.length) return;
+        if (listaEl.scrollTop + listaEl.clientHeight >= listaEl.scrollHeight - 240) {
+          renderizarProximoLote();
+        }
+      };
+      listaEl.addEventListener('scroll', listaEl._onScrollLote, { passive: true });
     }
   }
 

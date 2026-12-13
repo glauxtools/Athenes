@@ -1265,7 +1265,8 @@ export class EstudoArtigosView {
     const inputBusca = wrap.querySelector('#athEstudoBuscaInput');
     inputBusca?.addEventListener('input', () => {
       this.filtroBusca = inputBusca.value.trim().toLowerCase();
-      this.atualizarGridCatalogo();
+      clearTimeout(this._timerBuscaEstante);
+      this._timerBuscaEstante = setTimeout(() => this.atualizarGridCatalogo(), 120);
     });
 
     // O grupo de busca/ordenar/filtrar é levado para o cabeçalho da pasta no fim desta função: os menus procuram nele,
