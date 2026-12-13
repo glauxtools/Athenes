@@ -828,7 +828,8 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         parteAtual = parte;
       }
       if (b.tipo === 'quebra_pagina') {
-        bodyXmlParts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+        const temConteudoDepois = blocos.slice(bIdx + 1).some(x => x && x.tipo !== 'quebra_pagina');
+        if (temConteudoDepois) bodyXmlParts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
         continue;
       }
 

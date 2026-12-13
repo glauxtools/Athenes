@@ -927,8 +927,11 @@ export function repaginarDocumento(doc) {
       if (blocosPag.length) fecharPagina();
       colocarAdiados();
     }
-    // Última página da seção e, se sobrou continuação de nota, páginas adicionais só com as notas
-    fecharPagina(eFixa);
+    // Última página da seção e, se sobrou continuação de nota, páginas adicionais só com as notas.
+    // Evita folha em branco extra quando uma quebra de página no fim da seção já fechou a página anterior sem blocos restantes.
+    if (blocosPag.length > 0 || notasPag.length > 0 || numNaSecao === 1) {
+      fecharPagina(eFixa);
+    }
     let guarda = 0;
     while (notasPag.length && guarda++ < 50) fecharPagina();
   }
