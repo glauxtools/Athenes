@@ -505,80 +505,35 @@ export class PainelPropriedades {
 
     // 1. TÍTULO / SUBTÍTULO
     if (b.tipo === 'titulo' || b.tipo === 'subtitulo') {
-      const estiloDoTitulo = (b.tipo === 'titulo' ? estilos.find(e => e.id === estiloIdDoTitulo(Object.fromEntries(estilos.map(x => [x.id, x])), b)) : null) || estiloAtivo;
-
       box.innerHTML = `
         <label style="font:700 12px var(--glx-font); width:100%; display:block;">Texto
           <textarea id="rmCampoTexto" class="glx-input" rows="2" style="width:100%; min-height:48px; margin-top:4px; resize:vertical; font-family:var(--glx-font); font-size:12.5px; line-height:1.45; padding:8px 12px; border-radius:12px; box-sizing:border-box;">${escapeHtml(b.texto || '')}</textarea>
         </label>
-        <div class="rm-linha2">
-          <label style="font:700 12px var(--glx-font);">Nível
-            <select id="rmCampoNivel" class="glx-select" style="width:100%; margin-top:4px;">
-              ${Array.from({ length: NIVEL_MAX }, (_, i) => `<option value="${i + 1}" ${nivelDe(b) === i + 1 ? 'selected' : ''}>${i + 1} (${['Seção primária', 'Seção secundária', 'Seção terciária', 'Seção quaternária', 'Seção quinária', 'Seção senária', 'Nível 7', 'Nível 8', 'Nível 9'][i]})</option>`).join('')}
-            </select>
-          </label>
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label style="font:700 12px var(--glx-font); margin:0;">Estilo</label>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnEditarEstiloDoBloco" title="Abrir o painel completo deste estilo: fonte, entrelinha, recuos, espaçamentos e decorações" style="display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; font-weight:700;">
-                ${svgIcone('lapis', 12)} Editar estilo
-              </button>
-            </div>
-            <select id="rmCampoEstilo" class="glx-select" style="width:100%; margin-top:4px;">
-              ${this.doc.estilos.map(e => `<option value="${e.id}" ${e.id === b.estiloId ? 'selected' : ''}>${e.nome}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-
+        <label style="font:700 12px var(--glx-font); width:100%; display:block;">Nível no documento e no sumário
+          <select id="rmCampoNivel" class="glx-select" style="width:100%; margin-top:4px;">
+            ${Array.from({ length: NIVEL_MAX }, (_, i) => `<option value="${i + 1}" ${nivelDe(b) === i + 1 ? 'selected' : ''}>${i + 1} (${['Seção primária', 'Seção secundária', 'Seção terciária', 'Seção quaternária', 'Seção quinária', 'Seção senária', 'Nível 7', 'Nível 8', 'Nível 9'][i]})</option>`).join('')}
+          </select>
+        </label>
         <label class="rm-chk" style="font-size:12px; margin-top:4px;">
           <input type="checkbox" id="rmCampoManter" ${b.manterComProximo ? 'checked' : ''}>
           Manter título com o parágrafo seguinte (evitar órfão)
         </label>
         ${b.tipo === 'titulo' ? `
-        <div style="display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC;">
-          <strong style="font:800 10.5px var(--glx-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ath-primary,#314F79);">Numeração e sumário</strong>
-          <label style="font:700 11px var(--glx-font); color:#475569;">Numeração desta seção
-            <select id="rmCampoNumerar" class="glx-select" style="width:100%; margin-top:3px;">
-              <option value="" ${b.numerar_secao === undefined ? 'selected' : ''}>Seguir o documento (${normalizarNumeracaoSecoes(this.doc.numeracao_secoes).ativa ? 'automática' : 'manual'})</option>
-              <option value="sim" ${b.numerar_secao === true ? 'selected' : ''}>Automática (1.1.1…)</option>
-              <option value="nao" ${b.numerar_secao === false ? 'selected' : ''}>Manual / sem número automático</option>
-            </select>
-          </label>
-          <label class="rm-chk" style="font-size:12px;"><input type="checkbox" id="rmCampoNumDoc" ${normalizarNumeracaoSecoes(this.doc.numeracao_secoes).ativa ? 'checked' : ''}> Numerar todas as seções do documento automaticamente</label>
-          <label class="rm-chk" style="font-size:12px;"><input type="checkbox" id="rmCampoForaSumario" ${b.ocultar_no_sumario ? 'checked' : ''}> Ocultar este título do sumário</label>
-          ${blocoNumerado(this.doc, b) && REGEX_NUMERO_MANUAL.test((b.texto || '').replace(/<[^>]*>/g, '')) ? '<button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="rmBtnTirarNumeroManual">Remover o número digitado à mão no início do texto</button>' : ''}
-        </div>` : ''}
+        <label class="rm-chk" style="font-size:12px;">
+          <input type="checkbox" id="rmCampoForaSumario" ${b.ocultar_no_sumario ? 'checked' : ''}>
+          Ocultar este título do sumário
+        </label>
+        <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">A aparência e a numeração automática vêm do estilo aplicado a este título (barra superior). Títulos entram no sumário pelo nível escolhido acima.</p>` : ''}
       `;
 
       box.querySelector('#rmCampoTexto').addEventListener('input', e => { b.texto = sanearHtmlTexto(e.target.value); this.notificarMudanca(); });
       box.querySelector('#rmCampoNivel').addEventListener('change', e => {
         b.nivel = parseInt(e.target.value, 10);
-        if (/^titulo\d$/.test(b.estiloId || '')) b.estiloId = `titulo${Math.min(6, b.nivel)}`; // o estilo acompanha o nível
         this.notificarMudanca(true);
         this.renderizar?.();
       });
-      box.querySelector('#rmCampoNumerar')?.addEventListener('change', e => {
-        if (e.target.value === '') delete b.numerar_secao; else b.numerar_secao = e.target.value === 'sim';
-        this.notificarMudanca(true); this.renderizar?.();
-      });
-      box.querySelector('#rmCampoNumDoc')?.addEventListener('change', e => {
-        this.doc.numeracao_secoes = normalizarNumeracaoSecoes({ ...(this.doc.numeracao_secoes || {}), ativa: e.target.checked });
-        this.notificarMudanca(true); this.renderizar?.();
-      });
       box.querySelector('#rmCampoForaSumario')?.addEventListener('change', e => { if (e.target.checked) b.ocultar_no_sumario = true; else delete b.ocultar_no_sumario; this.notificarMudanca(true); });
-      box.querySelector('#rmBtnTirarNumeroManual')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        b.texto = String(b.texto || '').replace(REGEX_NUMERO_MANUAL, '');
-        this.notificarMudanca(true); this.renderizar?.();
-      });
-      box.querySelector('#rmCampoEstilo').addEventListener('change', e => { b.estiloId = e.target.value; this.notificarMudanca(); });
       box.querySelector('#rmCampoManter').addEventListener('change', e => { b.manterComProximo = e.target.checked; this.notificarMudanca(); });
-
-      box.querySelector('#athBtnEditarEstiloDoBloco')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        const est = (this.doc.estilos || []).find(e => e.id === b.estiloId) || this.doc.estilos?.[0];
-        if (est) this.setEstilo(est);
-      });
 
       box.querySelectorAll('[data-estilo-no-texto]').forEach(btn => btn.addEventListener('click', (e) => {
         e.preventDefault();

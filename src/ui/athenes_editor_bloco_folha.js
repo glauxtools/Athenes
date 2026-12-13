@@ -121,7 +121,8 @@ export const metodosBlocoNaFolha = {
       heading.contentEditable = ehSomenteLeitura ? 'false' : 'true';
       heading.className = 'ath-titulo-editable';
       if (b.semanticTagId) heading.dataset.semanticTag = b.semanticTagId;
-      const numSecao = b.tipo === 'titulo' ? this.mapaNumSecoes?.get(b.id) : null;
+      const marcT = this.mapaMarc?.get(chaveMarcador(b));
+      const numSecao = (b.tipo === 'titulo' && marcT?.cfg?.tipo !== 'numero') ? this.mapaNumSecoes?.get(b.id) : null;
       if (numSecao) { heading.dataset.prefixo = numSecao.prefixo; heading.classList.add('ath-titulo-numerado'); } // o número é CSS: não entra no texto editado
       if (b.tipo === 'titulo' && nivelDe(b) > 6) { heading.setAttribute('role', 'heading'); heading.setAttribute('aria-level', String(nivelDe(b))); }
       heading.setAttribute('lang', 'pt-BR');
@@ -129,7 +130,6 @@ export const metodosBlocoNaFolha = {
       heading.style.cssText = `${cssEstilo}; margin:0; outline:none;`;
       const textoTit = this.comEstilosDeTrecho(b.texto || 'Título da Seção');
       heading.innerHTML = aplicarRotulosNotasHtml(hifAtivoTit ? hifenizarHtml(textoTit) : removerHifensCondicionais(textoTit), pag?.rotulosNotas);
-      const marcT = this.mapaMarc?.get(chaveMarcador(b));
       if (marcT) {
         // marcadores e numeração do título: o rótulo é CSS (data-marc), como o número de seção, e fica fora do texto
         const ind = (marcT.cfg.nivel - 1) * 6;

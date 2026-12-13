@@ -150,8 +150,9 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
     case 'titulo': {
       const nivel = nivelDe(bloco);
       const tag = tagDoNivel(nivel);
-      const num = opcoes.prefixosSecoes?.get(bloco.id);
-      const corpoTitulo = num ? removerNumeroManual(textoFormatado) || textoFormatado : textoFormatado;
+      const marcT = opcoes.marcadores?.get(chaveMarcador(bloco));
+      const num = marcT?.cfg?.tipo === 'numero' ? null : opcoes.prefixosSecoes?.get(bloco.id);
+      const corpoTitulo = (num || marcT?.cfg?.tipo === 'numero') ? removerNumeroManual(textoFormatado) || textoFormatado : textoFormatado;
       const prefixo = num ? `<span class="ath-num-secao">${num.prefixo}</span> ` : '';
       const mk = marcadorDoBlocoPdf(bloco, opcoes);
       return `<${tag} id="ath-b-${bloco.id}" class="ath-bloco ath-titulo ath-nivel-${nivel}" ${nivel > 6 ? `role="heading" aria-level="${nivel}" ` : ''}style="${estiloCss}${mk.estilo}" data-id="${bloco.id}">${mk.html}${prefixo}${corpoTitulo}</${tag}>`;

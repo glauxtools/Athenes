@@ -5,7 +5,7 @@
  * A configuração mora no ESTILO de texto (`marcador_*`) e só nele (o bloco não sobrescreve nada).
  * Este módulo resolve a configuração efetiva e a sequência dos números, para o editor, o PDF e o Word mostrarem o mesmo.
  */
-import { estiloIdDoTitulo } from './athenes_sumario.js';
+import { estiloIdDoTitulo, nivelDe, NIVEL_MAX } from './athenes_sumario.js';
 
 export const TIPOS_MARCADOR = Object.freeze([
   ['nenhum', 'Nenhum'],
@@ -146,51 +146,98 @@ export function formatarNumeroMarcador(n, estiloNum = 'decimal') {
   }
 }
 
+/** Aplica o separador do estilo ao texto numérico já formatado ("1", "1.1", "a", "I"…). */
+function aplicarSeparadorNumero(numTexto, separador) {
+  switch (separador) {
+    case 'parentese': return `${numTexto})`;
+    case 'entre_parenteses': return `(${numTexto})`;
+    case 'travessao': return `${numTexto} –`;
+    case 'colchetes': return `[${numTexto}]`;
+    case 'dois_pontos': return `${numTexto}:`;
+    case 'seta': return `${numTexto} ›`;
+    case 'ponto_traco': return `${numTexto}.–`;
+    default: return `${numTexto}.`;
+  }
+}
+
 /** Texto do marcador para o item de número `n` ("•", "1.", "a)", "(iii)", "01 –", "[1]", "1º."…). */
 export function rotuloMarcador(cfg, n = 1) {
   if (!cfg) return '';
   if (cfg.tipo === 'simbolo') return simboloValido(cfg.simbolo) || '•';
   if (cfg.tipo !== 'numero') return GLIFOS[cfg.tipo] || '•';
-  const num = formatarNumeroMarcador(n, cfg.estiloNum);
-  switch (cfg.separador) {
-    case 'parentese': return `${num})`;
-    case 'entre_parenteses': return `(${num})`;
-    case 'travessao': return `${num} –`;
-    case 'colchetes': return `[${num}]`;
-    case 'dois_pontos': return `${num}:`;
-    case 'seta': return `${num} ›`;
-    case 'ponto_traco': return `${num}.–`;
-    default: return `${num}.`;
+  return aplicarSeparadorNumero(formatarNumeroMarcador(n, cfg.estiloNum), cfg.separador);
+}
+
+/** Rótulo hierárquico composto para títulos de nível 2+ (ex.: [1, 2] → "1.2.", "1.2)", "01.02."). */
+export function rotuloMarcadorHierarquico(cfg, valoresPorNivel) {
+  if (!cfg || cfg.tipo !== 'numero') return '';
+  if (!Array.isArray(valoresPorNivel) || valoresPorNivel.length <= 1) {
+    return rotuloMarcador(cfg, valoresPorNivel?.[0] ?? 1);
   }
+  const composto = cfg.estiloNum === 'decimal' || cfg.estiloNum === 'decimal_zero';
+  if (!composto) return rotuloMarcador(cfg, valoresPorNivel[valoresPorNivel.length - 1]);
+  const numTexto = valoresPorNivel.map(v => formatarNumeroMarcador(v, cfg.estiloNum)).join('.');
+  return aplicarSeparadorNumero(numTexto, cfg.separador);
 }
 
 /** Chave do bloco no mapa: fragmentos de um mesmo bloco compartilham a do bloco de origem. */
 export const chaveMarcador = (bloco) => String(bloco?._frag?.origemId || bloco?.id || '');
 
 const TIPOS_COM_MARCADOR = new Set(['titulo', 'subtitulo', 'paragrafo', 'texto']);
+const SECOES_SEM_SEQ_TITULO = new Set(['capa', 'sumario']);
 
 /**
- * Numeração corrida do documento: blocos numerados consecutivos continuam a contagem (por nível); qualquer bloco sem numeração
- * a reinicia. Um bloco com "Iniciar em" maior que 1 recomeça dali. Devolve Map(chave → { cfg, numero, rotulo }).
+ * Numeração do documento:
+ * - Em Títulos (`tipo: 'titulo'`): sequência GLOBAL por nível da caixa (1..9), sem reiniciar com parágrafos no meio,
+ *   respeitando 100% o formato de sequência configurado no estilo aplicado.
+ * - Em parágrafos comuns: sequência local entre blocos numerados consecutivos (qualquer bloco sem numeração a reinicia).
+ * Devolve Map(chave → { cfg, numero, rotulo }).
  */
 export function mapaMarcadores(doc) {
   const mapa = new Map();
   const porId = Object.fromEntries((doc?.estilos || []).map(e => [e.id, e]));
-  let cont = [];
+  let contParagrafo = [];
+  const contTitulos = new Array(NIVEL_MAX + 1).fill(0);
   for (const sec of doc?.secoes || []) {
+    const semSeqTitulo = SECOES_SEM_SEQ_TITULO.has(sec.mestraId);
     for (const b of sec.blocos || []) {
-      const estilo = b.tipo === 'titulo' ? (porId[estiloIdDoTitulo(porId, b)] || porId[b.estiloId]) : (porId[b.estiloId] || porId.corpo);
+      const ehTitulo = b.tipo === 'titulo';
+      const estilo = ehTitulo
+        ? ((b.estiloId && porId[b.estiloId]) || porId[estiloIdDoTitulo(porId, b)])
+        : (porId[b.estiloId] || porId.corpo);
       const cfg = TIPOS_COM_MARCADOR.has(b.tipo) ? marcadorEfetivo(b, estilo) : null;
+
+      if (ehTitulo) {
+        contParagrafo = []; // título interrompe listas numeradas de parágrafos anteriores
+        if (!cfg) continue;
+        if (cfg.tipo !== 'numero') {
+          mapa.set(chaveMarcador(b), { cfg, numero: 1, rotulo: rotuloMarcador(cfg, 1) });
+          continue;
+        }
+        if (semSeqTitulo) continue;
+        const n = nivelDe(b);
+        for (let i = 1; i < n; i++) if (contTitulos[i] === 0) contTitulos[i] = i === 1 ? cfg.inicio : 1;
+        contTitulos[n] = contTitulos[n] === 0 ? (n === 1 ? cfg.inicio : 1) : contTitulos[n] + 1;
+        for (let i = n + 1; i <= NIVEL_MAX; i++) contTitulos[i] = 0;
+        const valores = contTitulos.slice(1, n + 1);
+        mapa.set(chaveMarcador(b), {
+          cfg,
+          numero: contTitulos[n],
+          rotulo: rotuloMarcadorHierarquico(cfg, valores)
+        });
+        continue;
+      }
+
       if (!cfg || cfg.tipo !== 'numero') {
-        cont = [];
+        contParagrafo = [];
         if (cfg) mapa.set(chaveMarcador(b), { cfg, numero: 1, rotulo: rotuloMarcador(cfg, 1) });
         continue;
       }
       const i = cfg.nivel - 1;
-      if (cfg.inicioExplicito) cont[i] = cfg.inicio - 1;
-      const primeiro = (cont[i] ?? (cfg.inicio - 1)) + 1;
-      cont[i] = primeiro + contarItensDoMarcador(b.texto) - 1; // cada parágrafo do bloco é um item: o próximo bloco continua depois do último
-      cont.length = i + 1;
+      if (cfg.inicioExplicito) contParagrafo[i] = cfg.inicio - 1;
+      const primeiro = (contParagrafo[i] ?? (cfg.inicio - 1)) + 1;
+      contParagrafo[i] = primeiro + contarItensDoMarcador(b.texto) - 1; // cada parágrafo do bloco é um item: o próximo bloco continua depois do último
+      contParagrafo.length = i + 1;
       mapa.set(chaveMarcador(b), { cfg, numero: primeiro, rotulo: rotuloMarcador(cfg, primeiro) });
     }
   }

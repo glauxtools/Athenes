@@ -838,9 +838,10 @@ export async function exportarParaDocx(documento, opcoes = {}) {
       if (b.tipo === 'titulo') {
         const nivel = nivelDe(b);
         const estiloId = `Heading${nivel}`;
-        const num = prefixosSecoes.get(b.id);
+        const marcT = marcadores.get(chaveMarcador(b));
+        const num = marcT?.cfg?.tipo === 'numero' ? null : prefixosSecoes.get(b.id);
         const textoTit = aplicarEstilosDeTrecho(b.texto, documento.estilos || []);
-        const runs = htmlParaRunsDocx(num ? (removerNumeroManual(textoTit) || textoTit) : textoTit);
+        const runs = htmlParaRunsDocx((num || marcT?.cfg?.tipo === 'numero') ? (removerNumeroManual(textoTit) || textoTit) : textoTit);
         const runsNum = num ? `<w:r><w:t xml:space="preserve">${escaparXml(num.prefixo)} </w:t></w:r>` : '';
         const mkT = marcadorDocx(b);
         const idMarca = ++contadorMarcadores;

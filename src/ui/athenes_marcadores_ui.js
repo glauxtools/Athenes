@@ -46,7 +46,7 @@ export function htmlMarcadoresEstilo() {
         </div>
       </div>
     </div>
-    <small class="ath-mk-dica">Vale para todo texto com este estilo. A sequência continua entre blocos seguidos e recomeça quando um bloco sem numeração aparece no meio.</small>
+    <small class="ath-mk-dica">Em caixas de Título, a sequência é global pelo nível da caixa (não reinicia com parágrafos no meio) e aparece no Sumário. Em parágrafos comuns, continua entre blocos seguidos e recomeça quando um bloco sem numeração aparece no meio.</small>
   </div>`;
 }
 
