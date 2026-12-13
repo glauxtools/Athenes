@@ -1805,7 +1805,25 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circu
   border: 1.5px solid var(--pen-ink);
   color: var(--pen-ink);
 }
-html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover { background: var(--pen-orange-1); }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover {
+  background: var(--pen-orange-1);
+  color: var(--pen-ink);
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover svg {
+  color: var(--pen-ink) !important;
+  stroke: var(--pen-ink) !important;
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]),
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]):hover {
+  background: var(--pen-ink) !important;
+  border-color: var(--pen-ink) !important;
+  color: #FFFFFF !important;
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]) svg,
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]):hover svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt { color: var(--pen-ink); font-family: var(--pen-font); font-size: 12.5px; }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt:hover { background: var(--pen-orange-1); }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-drag-handle { color: var(--pen-ink-faint); }
