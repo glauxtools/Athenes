@@ -275,27 +275,27 @@ export class ModalEditorMestra {
                   <input type="color" id="athMestraCabLinhaCor" value="${this.rascunho.cabecalho?.linha_cor || '#CBD5E1'}" title="Cor da linha do cabeçalho" style="width:22px; height:20px; border:none; background:none; cursor:pointer;">
                 </div>
               </div>
-              <div style="display:grid; grid-template-columns:1.5fr 0.7fr 0.9fr auto; gap:5px; align-items:end;">
-                <label style="font-size:10.5px; color:var(--glx-muted);">Fonte:
-                  <select id="athMestraCabFonte" class="glx-select" style="width:100%; font-size:11px; padding:2px 4px;">${opcoesFonteHtml(this.rascunho.cabecalho?.fonte)}</select>
+              <div style="display:grid; grid-template-columns:1.5fr 0.75fr 1fr auto; gap:6px; align-items:end;">
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
+                  <select id="athMestraCabFonte" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">${opcoesFonteHtml(this.rascunho.cabecalho?.fonte)}</select>
                 </label>
-                <label style="font-size:10.5px; color:var(--glx-muted);">Tam (pt):
-                  <input type="number" id="athMestraCabTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.cabecalho?.tamanho_pt ?? 9}" style="width:100%; font-size:11px; padding:2px 4px;">
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
+                  <input type="number" id="athMestraCabTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.cabecalho?.tamanho_pt ?? 9}" style="width:100%; height:30px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
                 </label>
-                <label style="font-size:10.5px; color:var(--glx-muted);">Peso:
-                  <select id="athMestraCabPeso" class="glx-select" style="width:100%; font-size:11px; padding:2px 4px;">
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
+                  <select id="athMestraCabPeso" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">
                     <option value="400" ${Number(this.rascunho.cabecalho?.peso ?? 400) === 400 ? 'selected' : ''}>Normal</option>
                     <option value="500" ${Number(this.rascunho.cabecalho?.peso) === 500 ? 'selected' : ''}>Médio</option>
                     <option value="600" ${Number(this.rascunho.cabecalho?.peso) === 600 ? 'selected' : ''}>Seminegrito</option>
                     <option value="700" ${Number(this.rascunho.cabecalho?.peso) === 700 ? 'selected' : ''}>Negrito</option>
                   </select>
                 </label>
-                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center;">Cor
-                  <input type="color" id="athMestraCabCor" value="${this.rascunho.cabecalho?.cor || '#64748B'}" title="Cor do cabeçalho" style="width:26px; height:24px; border:none; background:none; cursor:pointer;">
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
+                  <input type="color" id="athMestraCabCor" value="${this.rascunho.cabecalho?.cor || '#64748B'}" title="Cor do cabeçalho" style="width:30px; height:30px; padding:2px; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:6px; background:#fff; cursor:pointer; box-sizing:border-box;">
                 </label>
               </div>
               <label style="font-size:10.5px; color:var(--glx-muted); display:flex; align-items:center; gap:6px;">Distância da borda superior (mm):
-                <input type="number" id="athMestraCabDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.cabecalho?.distancia_borda_mm ?? 10}" style="width:56px; font-size:11px; padding:2px 4px;">
+                <input type="number" id="athMestraCabDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.cabecalho?.distancia_borda_mm ?? 10}" style="width:58px; height:28px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
               </label>
             </div>
 
@@ -308,28 +308,28 @@ export class ModalEditorMestra {
                 <input type="text" id="athMestraRodTexto" class="glx-input" style="width:100%;" placeholder="Texto do rodapé institucional" value="${this.rascunho.rodape?.texto || ''}">
 
                 <!-- Tipografia e Cor do Rodapé e Número da Página -->
-                <div style="display:grid; grid-template-columns:1.5fr 0.7fr 0.9fr auto; gap:5px; align-items:end;">
-                  <label style="font-size:10.5px; color:var(--glx-muted);">Fonte:
-                    <select id="athMestraRodFonte" class="glx-select" style="width:100%; font-size:11px; padding:2px 4px;">${opcoesFonteHtml(this.rascunho.rodape?.fonte)}</select>
+                <div style="display:grid; grid-template-columns:1.5fr 0.75fr 1fr auto; gap:6px; align-items:end;">
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
+                    <select id="athMestraRodFonte" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">${opcoesFonteHtml(this.rascunho.rodape?.fonte)}</select>
                   </label>
-                  <label style="font-size:10.5px; color:var(--glx-muted);">Tam (pt):
-                    <input type="number" id="athMestraRodTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.rodape?.tamanho_pt ?? 9}" style="width:100%; font-size:11px; padding:2px 4px;">
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
+                    <input type="number" id="athMestraRodTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.rodape?.tamanho_pt ?? 9}" style="width:100%; height:30px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
                   </label>
-                  <label style="font-size:10.5px; color:var(--glx-muted);">Peso:
-                    <select id="athMestraRodPeso" class="glx-select" style="width:100%; font-size:11px; padding:2px 4px;">
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
+                    <select id="athMestraRodPeso" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">
                       <option value="400" ${Number(this.rascunho.rodape?.peso ?? 400) === 400 ? 'selected' : ''}>Normal</option>
                       <option value="500" ${Number(this.rascunho.rodape?.peso) === 500 ? 'selected' : ''}>Médio</option>
                       <option value="600" ${Number(this.rascunho.rodape?.peso) === 600 ? 'selected' : ''}>Seminegrito</option>
                       <option value="700" ${Number(this.rascunho.rodape?.peso) === 700 ? 'selected' : ''}>Negrito</option>
                     </select>
                   </label>
-                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center;">Cor
-                    <input type="color" id="athMestraRodCor" value="${this.rascunho.rodape?.cor || '#64748B'}" title="Cor do rodapé e da numeração" style="width:26px; height:24px; border:none; background:none; cursor:pointer;">
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
+                    <input type="color" id="athMestraRodCor" value="${this.rascunho.rodape?.cor || '#64748B'}" title="Cor do rodapé e da numeração" style="width:30px; height:30px; padding:2px; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:6px; background:#fff; cursor:pointer; box-sizing:border-box;">
                   </label>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                   <label style="font-size:10.5px; color:var(--glx-muted); display:flex; align-items:center; gap:5px;">Borda inf. (mm):
-                    <input type="number" id="athMestraRodDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.rodape?.distancia_borda_mm ?? 10}" style="width:52px; font-size:11px; padding:2px 4px;">
+                    <input type="number" id="athMestraRodDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.rodape?.distancia_borda_mm ?? 10}" style="width:58px; height:28px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
                   </label>
                   <div style="display:flex; align-items:center; gap:6px;">
                     <label class="rm-chk" style="font-size:11px;">
