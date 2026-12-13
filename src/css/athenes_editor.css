@@ -1516,14 +1516,23 @@ html, body, button, input, select, textarea, option, summary, label, table,
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
-  display: inline-flex;
-  align-items: baseline;
+  display: inline-block;
+  white-space: nowrap;
 }
 .ath-pill-btn-fmt-txt sub,
 .ath-pill-btn-fmt-txt sup {
   font-size: 9px;
   line-height: 0;
   font-weight: 800;
+  position: relative;
+  vertical-align: baseline;
+  margin-left: 0.5px;
+}
+.ath-pill-btn-fmt-txt sub {
+  top: 0.35em;
+}
+.ath-pill-btn-fmt-txt sup {
+  top: -0.45em;
 }
 .ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
 .ath-fmt-span[data-fmt="italico"] { font-style: italic; }
