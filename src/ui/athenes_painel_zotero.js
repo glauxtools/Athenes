@@ -141,13 +141,40 @@ export class PainelZotero {
 
   mesclarReferenciasLocais() {
     const refsMap = new Map();
+    const porZotero = new Map();
+    const porDoi = new Map();
+    const porAssinatura = new Map();
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    const enriquecer = (existente, novo) => {
+      if (!existente || !novo) return;
+      if (!existente.doi && novo.doi) existente.doi = novo.doi;
+      if (!existente.url && novo.url) existente.url = novo.url;
+      if (!existente.chaveZotero && chaveDoZoteroDe(novo)) existente.chaveZotero = chaveDoZoteroDe(novo);
+    };
     const adicionar = (r) => {
       if (!r) return;
-      const chave = r.id || r.chaveZotero;
+      const zKey = chaveDoZoteroDe(r);
+      const chave = String(r.id || zKey || '').trim();
       if (!chave) return;
-      if (refsMap.has(chave)) return;
-      if (r.chaveZotero && refsMap.has(r.chaveZotero)) return;
+      const doiNorm = norm(r.doi || r.DOI || r.camposZotero?.DOI)
+        .replace(/^https?:\/\/(?:dx\.)?doi\.org\//, '')
+        .replace(/^doi:\s*/, '');
+      const titNorm = norm(r.titulo);
+      const assinatura = titNorm ? `${titNorm}|${String(r.ano || '').trim()}` : '';
+
+      const jaExiste = refsMap.get(chave)
+        || (zKey && porZotero.get(zKey))
+        || (doiNorm && porDoi.get(doiNorm))
+        || (assinatura && porAssinatura.get(assinatura));
+      if (jaExiste) {
+        enriquecer(jaExiste, r);
+        return;
+      }
+
       refsMap.set(chave, r);
+      if (zKey) porZotero.set(zKey, r);
+      if (doiNorm) porDoi.set(doiNorm, r);
+      if (assinatura) porAssinatura.set(assinatura, r);
     };
     (this.doc?.referencias || []).forEach(adicionar);
     // Cada artigo é convertido sozinho: um registro estranho não pode esconder a biblioteca inteira
