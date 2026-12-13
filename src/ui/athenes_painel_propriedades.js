@@ -11,7 +11,7 @@
 
 import { COR_LINKS_SUGERIDAS, normalizarCorLinks } from '../core/athenes_cor_links.js';
 import { contarUsoDoEstilo, excluirEstilo } from '../core/athenes_estilos.js';
-import { marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
+import { marcadorEfetivo, rotuloMarcador, normalizarFamiliaSequencia, listarFamiliasSequencia } from '../core/athenes_marcadores.js';
 import { secaoAvancadaHtml, ligarCamposAvancados, gravarRascunhoNoEstilo } from './athenes_editor_estilo_modal.js';
 import { ptParaMm, mmParaPt, FONTES_SISTEMA, PESOS_FONTE, estiloParaCss, alinhamentoCss, ALINHAMENTOS } from '../core/athenes_estilos.js';
 import {
@@ -505,6 +505,9 @@ export class PainelPropriedades {
 
     // 1. TÍTULO / SUBTÍTULO
     if (b.tipo === 'titulo' || b.tipo === 'subtitulo') {
+      const estTitulo = (b.estiloId && (this.doc.estilos || []).find(e => e.id === b.estiloId)) || estiloAtivo;
+      const famHerdada = normalizarFamiliaSequencia(estTitulo?.marcador_familia) || 'Texto';
+      const familias = listarFamiliasSequencia(this.doc);
       box.innerHTML = `
         <label style="font:700 12px var(--glx-font); width:100%; display:block;">Texto
           <textarea id="rmCampoTexto" class="glx-input" rows="2" style="width:100%; min-height:48px; margin-top:4px; resize:vertical; font-family:var(--glx-font); font-size:12.5px; line-height:1.45; padding:8px 12px; border-radius:12px; box-sizing:border-box;">${escapeHtml(b.texto || '')}</textarea>
@@ -514,6 +517,11 @@ export class PainelPropriedades {
             ${Array.from({ length: NIVEL_MAX }, (_, i) => `<option value="${i + 1}" ${nivelDe(b) === i + 1 ? 'selected' : ''}>${i + 1} (${['Seção primária', 'Seção secundária', 'Seção terciária', 'Seção quaternária', 'Seção quinária', 'Seção senária', 'Nível 7', 'Nível 8', 'Nível 9'][i]})</option>`).join('')}
           </select>
         </label>
+        ${b.tipo === 'titulo' ? `
+        <label style="font:700 12px var(--glx-font); width:100%; display:block;">Família da sequência
+          <input type="text" id="rmCampoFamiliaSeq" class="glx-input" list="athListaFamiliasSeq" maxlength="40" value="${escapeHtml(b.familia_sequencia || '')}" placeholder="${escapeHtml(famHerdada)} (padrão do estilo)" style="width:100%; margin-top:4px; box-sizing:border-box;">
+          <datalist id="athListaFamiliasSeq">${familias.map(f => `<option value="${escapeHtml(f)}"></option>`).join('')}</datalist>
+        </label>` : ''}
         <label class="rm-chk" style="font-size:12px; margin-top:4px;">
           <input type="checkbox" id="rmCampoManter" ${b.manterComProximo ? 'checked' : ''}>
           Manter título com o parágrafo seguinte (evitar órfão)
@@ -523,12 +531,18 @@ export class PainelPropriedades {
           <input type="checkbox" id="rmCampoForaSumario" ${b.ocultar_no_sumario ? 'checked' : ''}>
           Ocultar este título do sumário
         </label>
-        <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">A aparência e a numeração automática vêm do estilo aplicado a este título (barra superior). Títulos entram no sumário pelo nível escolhido acima.</p>` : ''}
+        <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">Famílias diferentes (ex.: Texto, Etapas, Apêndices) têm contagens independentes entre si.</p>` : ''}
       `;
 
       box.querySelector('#rmCampoTexto').addEventListener('input', e => { b.texto = sanearHtmlTexto(e.target.value); this.notificarMudanca(); });
       box.querySelector('#rmCampoNivel').addEventListener('change', e => {
         b.nivel = parseInt(e.target.value, 10);
+        this.notificarMudanca(true);
+        this.renderizar?.();
+      });
+      box.querySelector('#rmCampoFamiliaSeq')?.addEventListener('change', e => {
+        const fam = normalizarFamiliaSequencia(e.target.value);
+        if (fam) b.familia_sequencia = fam; else delete b.familia_sequencia;
         this.notificarMudanca(true);
         this.renderizar?.();
       });

@@ -290,6 +290,7 @@ export function criarNovoBloco(tipo, dados = {}) {
     case 'titulo':
       b.nivel = dados.nivel || 1;
       b.texto = dados.texto || 'Título da Seção';
+      if (dados.familia_sequencia) b.familia_sequencia = dados.familia_sequencia;
       break;
 
     case 'subtitulo':

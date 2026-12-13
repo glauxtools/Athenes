@@ -89,7 +89,30 @@ export const SIMBOLOS_MARCADOR = Object.freeze(CATEGORIAS_SIMBOLOS_MARCADOR.flat
 /** Formatos de sequência: cada estilo de numeração com cada pontuação (64 combinações). */
 export const FORMATOS_SEQUENCIA = Object.freeze(ESTILOS_NUMERO.flatMap(([estilo]) => SEPARADORES_NUMERO.map(([sep]) => ({ estilo, sep }))));
 
-export const CAMPOS_MARCADOR = Object.freeze(['marcador_tipo', 'marcador_simbolo', 'marcador_estilo_num', 'marcador_separador', 'marcador_inicio', 'marcador_nivel', 'marcador_tab_mm', 'marcador_alinhamento', 'marcador_cor']);
+export const CAMPOS_MARCADOR = Object.freeze(['marcador_tipo', 'marcador_simbolo', 'marcador_estilo_num', 'marcador_separador', 'marcador_inicio', 'marcador_nivel', 'marcador_tab_mm', 'marcador_alinhamento', 'marcador_cor', 'marcador_familia']);
+
+/** Normaliza o nome exibido de uma família de sequência (ex.: "Texto", "Etapas", "Apêndices"). */
+export const normalizarFamiliaSequencia = (v) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+
+/** Chave normalizada para agrupar contadores independentes por família (vazio → "texto"). */
+export const chaveFamiliaSequencia = (v) => {
+  const n = normalizarFamiliaSequencia(v).toLocaleLowerCase('pt-BR');
+  return n || 'texto';
+};
+
+/** Lista famílias sugeridas + todas as famílias já usadas em estilos e blocos do documento. */
+export function listarFamiliasSequencia(doc) {
+  const vistas = new Map([['texto', 'Texto'], ['etapas', 'Etapas'], ['apêndices', 'Apêndices'], ['anexos', 'Anexos']]);
+  const add = (v) => {
+    const limpo = normalizarFamiliaSequencia(v);
+    if (!limpo) return;
+    const k = chaveFamiliaSequencia(limpo);
+    if (!vistas.has(k)) vistas.set(k, limpo);
+  };
+  for (const e of doc?.estilos || []) add(e?.marcador_familia);
+  for (const s of doc?.secoes || []) for (const b of s?.blocos || []) add(b?.familia_sequencia);
+  return [...vistas.values()];
+}
 
 const GLIFOS = { circulo: '•', traco: '–', quadrado: '▪', ponto_traco: '·–' };
 const TIPOS_VALIDOS = new Set(TIPOS_MARCADOR.map(t => t[0]));
@@ -122,7 +145,8 @@ export function marcadorEfetivo(bloco, estilo) {
     nivel: inteiro(pega('marcador_nivel', 1), 1, 5, 1),
     tabMm: Math.max(3, parseFloat(pega('marcador_tab_mm', 7)) || 7),
     alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left',
-    cor: corMarcadorValida(estilo?.marcador_cor)
+    cor: corMarcadorValida(estilo?.marcador_cor),
+    familia: normalizarFamiliaSequencia(bloco?.familia_sequencia || estilo?.marcador_familia)
   };
 }
 
@@ -209,7 +233,7 @@ export function mapaMarcadores(doc) {
   const mapa = new Map();
   const porId = Object.fromEntries((doc?.estilos || []).map(e => [e.id, e]));
   let contParagrafo = [];
-  const contTitulos = new Array(NIVEL_MAX + 1).fill(0);
+  const contTitulosPorFamilia = new Map();
   for (const sec of doc?.secoes || []) {
     const semSeqTitulo = SECOES_SEM_SEQ_TITULO.has(sec.mestraId);
     for (const b of sec.blocos || []) {
@@ -227,6 +251,12 @@ export function mapaMarcadores(doc) {
           continue;
         }
         if (semSeqTitulo) continue;
+        const famChave = chaveFamiliaSequencia(b.familia_sequencia || estilo?.marcador_familia);
+        let contTitulos = contTitulosPorFamilia.get(famChave);
+        if (!contTitulos) {
+          contTitulos = new Array(NIVEL_MAX + 1).fill(0);
+          contTitulosPorFamilia.set(famChave, contTitulos);
+        }
         const n = nivelDe(b);
         for (let i = 1; i < n; i++) if (contTitulos[i] === 0) contTitulos[i] = i === 1 ? cfg.inicio : 1;
         contTitulos[n] = contTitulos[n] === 0 ? (n === 1 ? cfg.inicio : 1) : contTitulos[n] + 1;
@@ -267,6 +297,12 @@ export function sanearCamposMarcador(estilo) {
   if (novo.marcador_inicio !== undefined) novo.marcador_inicio = inteiro(novo.marcador_inicio, 1, 999, 1);
   if (novo.marcador_nivel !== undefined) novo.marcador_nivel = inteiro(novo.marcador_nivel, 1, 5, 1);
   if (novo.marcador_tab_mm !== undefined) novo.marcador_tab_mm = Math.min(30, Math.max(3, parseFloat(novo.marcador_tab_mm) || 7));
+  if (novo.marcador_tipo === 'numero' && novo.marcador_familia !== undefined) {
+    const fam = normalizarFamiliaSequencia(novo.marcador_familia);
+    if (fam) novo.marcador_familia = fam; else delete novo.marcador_familia;
+  } else {
+    delete novo.marcador_familia;
+  }
   if (novo.marcador_alinhamento !== undefined && !ALINHAMENTOS.has(novo.marcador_alinhamento)) delete novo.marcador_alinhamento;
   if (novo.marcador_cor !== undefined) { const c = corMarcadorValida(novo.marcador_cor); if (c) novo.marcador_cor = c; else delete novo.marcador_cor; }
   return novo;
@@ -284,7 +320,8 @@ export function configListaDoBloco(bloco, estilo, padrao = {}) {
     nivel: inteiro(estilo?.marcador_nivel, 1, 5, 1),
     tabMm: Math.max(3, parseFloat(estilo?.marcador_tab_mm) || 7),
     alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left',
-    cor: corMarcadorValida(estilo?.marcador_cor)
+    cor: corMarcadorValida(estilo?.marcador_cor),
+    familia: normalizarFamiliaSequencia(bloco?.familia_sequencia || estilo?.marcador_familia)
   };
 }
 
