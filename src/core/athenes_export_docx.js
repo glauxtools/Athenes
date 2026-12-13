@@ -924,6 +924,26 @@ export async function exportarParaDocx(documento, opcoes = {}) {
             const rotuloSg = sg.tipo === 'item' ? `<w:r>${rPrMarcador(cfgL.cor)}<w:t xml:space="preserve">${escaparXml(sg.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` : '';
             bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indSg}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${rotuloSg}${runsSg.join('')}</w:p>`);
           }
+        } else if (/<(?:div|p)\b/i.test(String(textoPar))) {
+          // Parágrafos internos (Enter dentro do mesmo bloco): cada um vira um <w:p> respeitando espaco_paragrafos_pt
+          const gapParPt = b.espaco_paragrafos_pt ?? estAv?.espaco_paragrafos_pt ?? 6;
+          const gapPar = Math.round(Math.max(0, Number(gapParPt) || 0) * 20);
+          const partesPar = String(textoPar)
+            .split(/<\/(?:div|p)\s*>\s*<(?:div|p)[^>]*>|<\/?(?:div|p)[^>]*>/i)
+            .map(s => s.trim())
+            .filter(s => s && s !== '<br>' && s !== '<br/>');
+          if (partesPar.length > 1) {
+            const lineRuleStr = regraLinha ? (tipoLinha === 'exatamente' ? 'exact' : 'atLeast') : 'auto';
+            partesPar.forEach((parteHtml, idx) => {
+              const rParte = htmlParaRunsDocx(parteHtml);
+              const beforeP = idx === 0 ? antes : 0;
+              const afterP = idx === partesPar.length - 1 ? depois : gapPar;
+              const spP = `<w:spacing w:line="${linha}" w:lineRule="${lineRuleStr}" w:before="${beforeP}" w:after="${afterP}"/>`;
+              bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indXml}<w:jc w:val="${jcVal}"/>${spP}</w:pPr>${idx === 0 ? (mkP?.run || '') : ''}${rParte.join('')}</w:p>`);
+            });
+          } else {
+            bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indXml}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${mkP?.run || ''}${runs.join('')}</w:p>`);
+          }
         } else {
           bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indXml}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${mkP?.run || ''}${runs.join('')}</w:p>`);
         }

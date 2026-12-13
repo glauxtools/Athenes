@@ -1627,13 +1627,13 @@ html, body, button, input, select, textarea, option, summary, label, table,
   min-height: 1.4em;
   word-break: break-word;
 }
-.ath-texto-editable p,
+.ath-texto-editable > p,
 .ath-texto-editable > div {
-  margin: 0 0 var(--ath-paragrafo-gap, 6pt) 0;
+  margin: var(--ath-paragrafo-gap, 6pt) 0 0 0;
 }
-.ath-texto-editable p:last-child,
-.ath-texto-editable > div:last-child {
-  margin-bottom: 0;
+.ath-texto-editable:not(.ath-com-texto-inicial) > p:first-child,
+.ath-texto-editable:not(.ath-com-texto-inicial) > div:first-child {
+  margin-top: 0;
 }
 .ath-texto-editable ul,
 .ath-texto-editable ol {

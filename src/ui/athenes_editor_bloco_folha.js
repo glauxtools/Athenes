@@ -163,6 +163,15 @@ export const metodosBlocoNaFolha = {
       p.setAttribute('lang', 'pt-BR');
       const hifAtivoP = Boolean(estiloMesclado.hifenizacao);
       p.style.cssText = `${cssEstilo}; ${b.tipo === 'paragrafo' ? cssColunasTexto(b) : ''} outline:none;`;
+      p.style.setProperty('--ath-paragrafo-gap', `${espacoParagrafosPt}pt`);
+      const atualizarTextoInicial = () => {
+        let temAntes = false;
+        for (const no of p.childNodes) {
+          if (no.nodeType === 1 && (no.tagName === 'DIV' || no.tagName === 'P')) break;
+          if (no.nodeType === 3 ? no.nodeValue.trim() !== '' : no.nodeType === 1) { temAntes = true; break; }
+        }
+        p.classList.toggle('ath-com-texto-inicial', temAntes);
+      };
       const recInt = recuoInternoDoFragmento(b);
       if (recInt) { p.className += ` ${recInt.classes}`; p.style.setProperty('--ath-recuo-paragrafos', `${recInt.mm}mm`); }
       if (b._frag?.continuaNaProxima && estiloMesclado.alinhamento === 'justificado') p.className += ' ath-frag-justifica-fim'; // a linha antes da quebra de página sai cheia (justificada), como no Word
@@ -181,6 +190,7 @@ export const metodosBlocoNaFolha = {
       let htmlP = aplicarRotulosNotasHtml(resolverReferenciasCruzadas(hifAtivoP ? hifenizarHtml(conteudoHtml) : removerHifensCondicionais(conteudoHtml), this.doc), pag?.rotulosNotas);
       if (classesAv && !b._frag?.continuaDaAnterior && b.texto) htmlP = aplicarPalavrasIniciais(htmlP, estiloMesclado);
       p.innerHTML = htmlP;
+      atualizarTextoInicial();
       if (b.tipo === 'citacao' && !b._frag?.continuaNaProxima) {
         const ref = document.createElement('span');
         ref.className = 'ath-citacao-ref';
@@ -195,6 +205,7 @@ export const metodosBlocoNaFolha = {
       this.instalarSugestaoNoBloco(p, b);
 
       p.addEventListener('input', () => {
+        atualizarTextoInicial();
         const apenasMarcacao = p.dataset.alteracaoSemanticaPendente === '1';
         b.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(p.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, '')); // destaque de palavras iniciais e referência da citação são só de exibição
         this.sessaoRealtime?.transmitirAtualizacaoBloco(b);

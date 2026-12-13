@@ -183,7 +183,9 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       const rec = recuoInternoDoFragmento(bloco);
       const gapInt = bloco.espaco_paragrafos_pt ?? est.espaco_paragrafos_pt ?? 6;
       const justFim = bloco._frag?.continuaNaProxima && est.alinhamento === 'justificado' ? ' ath-frag-justifica-fim' : '';
-      return `<${tagP} class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}${rec ? ' ' + rec.classes : ''}${justFim}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}--ath-paragrafo-gap:${gapInt}pt;${rec ? `--ath-recuo-paragrafos:${rec.mm}mm;` : ''}" data-id="${bloco.id}">${mk.html}${texto}</${tagP}>`;
+      const idxBlocoInt = texto.search(/<(?:div|p)\b/i);
+      const comTextoIni = idxBlocoInt > 0 && texto.slice(0, idxBlocoInt).replace(/<[^>]+>/g, '').trim() !== '' ? ' ath-com-texto-inicial' : '';
+      return `<${tagP} class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}${rec ? ' ' + rec.classes : ''}${justFim}${comTextoIni}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}--ath-paragrafo-gap:${gapInt}pt;${rec ? `--ath-recuo-paragrafos:${rec.mm}mm;` : ''}" data-id="${bloco.id}">${mk.html}${texto}</${tagP}>`;
     }
 
     case 'citacao': {
@@ -584,8 +586,8 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-sumario-num { flex-shrink: 0; }
     /* sem isso, estilo com espaço 0 recebia a margem padrão de <p>/<h1> (1em) e os parágrafos ficavam muito afastados */
     .ath-bloco { margin-top: 0; margin-bottom: 0; }
-    .ath-paragrafo > :is(div, p) { margin: 0 0 var(--ath-paragrafo-gap, 6pt) 0; }
-    .ath-paragrafo > :is(div, p):last-child { margin-bottom: 0; }
+    .ath-paragrafo > :is(div, p) { margin: var(--ath-paragrafo-gap, 6pt) 0 0 0; }
+    .ath-paragrafo:not(.ath-com-texto-inicial) > :is(div, p):first-child { margin-top: 0; }
     .ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
     .ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
     .ath-frag-justifica-fim:not(:has(> div, > p)), .ath-frag-justifica-fim > :is(div, p):last-child { text-align-last: justify; }
