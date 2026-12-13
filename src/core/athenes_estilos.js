@@ -655,21 +655,30 @@ export function localizarEstilo(estilos, id) {
 }
 
 const ALINHAMENTO_BLOCO_CSS = {
-  esquerda: 'left', left: 'left', centro: 'center', center: 'center', direita: 'right', right: 'right',
-  justificado: 'justify', justificado_esquerda: 'justify', justify: 'justify'
+  esquerda: { align: 'left', last: 'left' },
+  left: { align: 'left', last: 'left' },
+  centro: { align: 'center', last: 'center' },
+  center: { align: 'center', last: 'center' },
+  direita: { align: 'right', last: 'right' },
+  right: { align: 'right', last: 'right' },
+  justificado: { align: 'justify', last: 'auto' },
+  justify: { align: 'justify', last: 'auto' },
+  justificado_esquerda: { align: 'justify', last: 'left' },
+  justificado_centro: { align: 'justify', last: 'center' },
+  justificado_direita: { align: 'justify', last: 'right' }
 };
 
 /**
  * CSS COMPLETO de um estilo de texto (fonte, tamanho, peso, cor, itálico, caixa alta, entrelinha, recuos,
  * espaçamentos, fundo, hifenização…) mais o alinhamento explícito do bloco, que vence o do estilo.
- * `alinhamento`: 'estilo' | vazio (usa o do estilo) | left | center | right | justify (aceita também pt-BR).
+ * `alinhamento`: 'estilo' | vazio (usa o do estilo) | left | center | right | justify (aceita também os 7 pt-BR).
  * Sem estilo, devolve apenas o alinhamento explícito (se houver).
  */
 export function estiloParaCssComAlinhamento(estilo, alinhamento) {
   let css = estilo ? estiloParaCss(estilo) : '';
   const norm = ALINHAMENTO_BLOCO_CSS[alinhamento];
   if (norm) {
-    css += norm === 'justify' ? ' text-align: justify; text-align-last: auto;' : ` text-align: ${norm}; text-align-last: ${norm};`;
+    css += ` text-align: ${norm.align}; text-align-last: ${norm.last};`;
   }
   return css.trim();
 }
