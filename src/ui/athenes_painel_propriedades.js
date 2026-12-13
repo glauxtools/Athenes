@@ -159,12 +159,64 @@ export class PainelPropriedades {
     }
 
     if (!this.blocoSelecionado) {
+      const estilos = this.doc?.estilos || [];
+      const resumoFonte = (id) => (FONTES_SISTEMA[id]?.rotulo || id || 'Nunito').replace(/ \(.*\)$/, '');
+      const itensHtml = estilos.map(est => {
+        const famCss = (FONTES_SISTEMA[est.fonte]?.familia || FONTES_SISTEMA.nunito.familia).replace(/"/g, "'");
+        const tagSeq = est.marcador_tipo === 'numero'
+          ? `<span style="font-size:10px; font-weight:700; color:#314F79; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:999px; padding:1px 6px; white-space:nowrap;">${escapeHtml(est.marcador_familia ? `Seq · ${est.marcador_familia}` : 'Sequência')}</span>`
+          : (est.marcador_tipo && est.marcador_tipo !== 'nenhum'
+            ? `<span style="font-size:10px; font-weight:700; color:#475569; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:999px; padding:1px 6px; white-space:nowrap;">Marcador</span>`
+            : '');
+        return `
+          <button type="button" data-abrir-estilo="${escapeHtml(est.id)}" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; cursor:pointer; transition:border-color .12s, background .12s;">
+            <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:2px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-family:${famCss}; font-weight:${Number(est.peso) || 600}; font-style:${est.italico ? 'italic' : 'normal'}; font-size:13px; color:${escapeHtml(est.cor || '#1F2733')}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(est.nome || est.id)}</span>
+                ${tagSeq}
+              </div>
+              <span style="font-size:11px; color:#64748B;">${escapeHtml(resumoFonte(est.fonte))} · ${est.tamanho_pt || 12} pt · entrelinha ${est.entrelinha || 1.5}</span>
+            </div>
+            <span style="color:#64748B; flex-shrink:0; display:inline-flex;">${svgIcone('lapis', 13)}</span>
+          </button>
+        `;
+      }).join('');
+
       wrapper.innerHTML = `
-        <div class="rm-vazio-cartao" style="padding:28px 16px; text-align:center;">
-          <h3 class="ath-vazio-titulo-centro" style="margin:0 0 6px 0; font:800 15px var(--glx-font);">Nenhum bloco selecionado</h3>
-          <p style="margin:0; font-size:12.5px; color:var(--glx-muted); text-align:center;">Clique diretamente em qualquer bloco na folha para ajustar sua linha, largura nas 12 colunas, estilo e conteúdo composto.</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <h3 style="margin:0; font:800 14.5px var(--glx-font); color:var(--ath-text, #1F2733);">Estilos do documento</h3>
+              <p style="margin:2px 0 0; font-size:11.5px; color:var(--glx-muted, #64748B); line-height:1.35;">Clique em um estilo para editar, ou clique em um bloco na folha.</p>
+            </div>
+            <button type="button" id="athBtnNovoEstiloVazio" class="glx-btn glx-btn-xs glx-btn-soft" style="white-space:nowrap; font-weight:700;">+ Novo</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${itensHtml || '<p style="margin:0; font-size:12px; color:#64748B;">Nenhum estilo cadastrado.</p>'}
+          </div>
         </div>
       `;
+
+      wrapper.querySelectorAll('[data-abrir-estilo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const est = estilos.find(e => e.id === btn.dataset.abrirEstilo);
+          if (est) this.setEstilo(est);
+        });
+      });
+
+      wrapper.querySelector('#athBtnNovoEstiloVazio')?.addEventListener('click', () => {
+        const base = estilos.find(e => e.id === 'corpo') || estilos[0] || { fonte: 'nunito', tamanho_pt: 12, peso: 400, cor: '#1F2733', entrelinha: 1.5, alinhamento: 'justificado', espaco_antes_pt: 0, espaco_depois_pt: 6 };
+        const novo = {
+          ...JSON.parse(JSON.stringify(base)),
+          id: 'estilo_' + Date.now().toString(36),
+          nome: `Novo estilo ${estilos.length + 1}`
+        };
+        if (!Array.isArray(this.doc.estilos)) this.doc.estilos = [];
+        this.doc.estilos.push(novo);
+        this.notificarMudanca(true);
+        this.setEstilo(novo);
+      });
+
       this.container.appendChild(wrapper);
       return;
     }
