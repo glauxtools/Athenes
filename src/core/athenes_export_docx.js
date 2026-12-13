@@ -897,9 +897,12 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         let inicioL = marcB?.numero || 1, continuaL = false;
         if (marcB) ({ html: textoPar, inicio: inicioL, continua: continuaL } = itensDoBlocoComMarcador(b, textoPar, marcB, origemDoFragmento(b)?.texto, fragmentosAnteriores(b))); // estilo com marcador: um item por parágrafo
         const mkP = /<(ul|ol)[\s>]/i.test(String(textoPar)) ? null : marcadorDocx(b);
+        const deslMm = Number(estAv?.recuo_deslocado_mm) || 0;
         const indXml = mkP
           ? `<w:ind w:left="${mkP.left + (esqMm !== undefined ? Math.round(esqMm * TWIP_MM) : 0)}" w:hanging="${mkP.hanging}"${recuoDir}/>`
-          : `<w:ind w:firstLine="${recuo1}"${recuoEsq}${recuoDir}/>`;
+          : (deslMm > 0
+            ? `<w:ind w:left="${Math.round(((Number(esqMm) || 0) + deslMm) * 56.7)}" w:hanging="${Math.round(deslMm * 56.7)}"${recuoDir}/>`
+            : `<w:ind w:firstLine="${recuo1}"${recuoEsq}${recuoDir}/>`);
 
         const antesPt = aj.espaco_antes_pt ?? estAv?.espaco_antes_pt;
         const depoisPt = aj.espaco_depois_pt ?? estAv?.espaco_depois_pt;

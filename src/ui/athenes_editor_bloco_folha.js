@@ -95,6 +95,7 @@ export const metodosBlocoNaFolha = {
       ...(ov.recuo_primeira_linha_mm !== undefined ? { recuo_primeira_linha_mm: ov.recuo_primeira_linha_mm } : {}),
       ...(ov.recuo_esquerdo_mm !== undefined ? { recuo_esquerdo_mm: ov.recuo_esquerdo_mm } : {}),
       ...(ov.recuo_direito_mm !== undefined ? { recuo_direito_mm: ov.recuo_direito_mm } : {}),
+      ...(ov.recuo_deslocado_mm !== undefined ? { recuo_deslocado_mm: ov.recuo_deslocado_mm } : {}),
       ...(ov.espacamento_letras_em !== undefined ? { espacamento_letras_em: ov.espacamento_letras_em } : {}),
       ...(ov.espacamento_palavras_em !== undefined ? { espacamento_palavras_em: ov.espacamento_palavras_em } : {}),
       ...(!ehBlocoDeTexto(b) && b.hifenizacao !== undefined ? { hifenizacao: b.hifenizacao } : {})
