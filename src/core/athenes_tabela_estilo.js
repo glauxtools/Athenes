@@ -223,6 +223,95 @@ export function dimensoesTabela(bloco) {
   return { nLinhas: Math.max(nLinhas, 1), nCols, temCab };
 }
 
+export const LARGURA_COL_MIN_PCT = 6;
+
+/** Retorna as larguras das colunas em porcentagem (soma = 100), preservando `larguras_relativas` quando válido. */
+export function obterLargurasColunas(bloco) {
+  const { nCols } = dimensoesTabela(bloco);
+  const rel = Array.isArray(bloco?.larguras_relativas) && bloco.larguras_relativas.length === nCols
+    ? bloco.larguras_relativas.map(v => Math.max(0.001, Number(v) || 0))
+    : null;
+  if (!rel) {
+    const cada = Math.round((100 / nCols) * 100) / 100;
+    const arr = Array(nCols).fill(cada);
+    arr[nCols - 1] = Math.round((100 - cada * (nCols - 1)) * 100) / 100;
+    return arr;
+  }
+  const soma = rel.reduce((a, b) => a + b, 0) || 1;
+  const pcts = rel.map(v => Math.round((v / soma) * 10000) / 100);
+  const resto = Math.round((100 - pcts.reduce((a, b) => a + b, 0)) * 100) / 100;
+  pcts[nCols - 1] = Math.round((pcts[nCols - 1] + resto) * 100) / 100;
+  return pcts;
+}
+
+function gravarLargurasPct(bloco, pcts) {
+  const soma = pcts.reduce((a, b) => a + b, 0) || 100;
+  bloco.larguras_relativas = pcts.map(p => Math.round((p / soma) * 10000) / 10000);
+  return pcts;
+}
+
+/**
+ * Ajusta a largura (%) de uma coluna específica.
+ * - Com `vizinha` (arraste na divisória): transfere largura apenas entre `indiceCol` e `vizinha`.
+ * - Sem `vizinha` (controle no painel): redistribui a diferença proporcionalmente entre as demais colunas.
+ */
+export function ajustarLarguraColuna(bloco, indiceCol, novaLarguraPct, { vizinha = null } = {}) {
+  const pcts = obterLargurasColunas(bloco);
+  const n = pcts.length;
+  if (n <= 1 || indiceCol < 0 || indiceCol >= n) return pcts;
+  const min = Math.min(LARGURA_COL_MIN_PCT, 100 / n);
+
+  if (vizinha !== null && vizinha >= 0 && vizinha < n && vizinha !== indiceCol) {
+    const somaPar = pcts[indiceCol] + pcts[vizinha];
+    const maxAlvo = Math.max(min, somaPar - min);
+    const alvo = Math.max(min, Math.min(maxAlvo, Number(novaLarguraPct) || pcts[indiceCol]));
+    pcts[indiceCol] = Math.round(alvo * 100) / 100;
+    pcts[vizinha] = Math.round((somaPar - pcts[indiceCol]) * 100) / 100;
+    return gravarLargurasPct(bloco, pcts);
+  }
+
+  const maxAlvo = Math.max(min, 100 - min * (n - 1));
+  const alvo = Math.max(min, Math.min(maxAlvo, Number(novaLarguraPct) || pcts[indiceCol]));
+  const restanteNovo = 100 - alvo;
+  const somaOutras = pcts.reduce((s, v, i) => (i === indiceCol ? s : s + v), 0) || 1;
+  const novas = pcts.map((v, i) => {
+    if (i === indiceCol) return Math.round(alvo * 100) / 100;
+    return Math.max(min, Math.round((v / somaOutras) * restanteNovo * 100) / 100);
+  });
+  const somaFinal = novas.reduce((a, b) => a + b, 0);
+  const dif = Math.round((100 - somaFinal) * 100) / 100;
+  const idxAjuste = indiceCol === n - 1 ? n - 2 : n - 1;
+  novas[idxAjuste] = Math.max(min, Math.round((novas[idxAjuste] + dif) * 100) / 100);
+  return gravarLargurasPct(bloco, novas);
+}
+
+/** Iguala todas as colunas da tabela/quadro. */
+export function igualarLargurasColunas(bloco) {
+  const { nCols } = dimensoesTabela(bloco);
+  const cada = Math.round((1 / nCols) * 10000) / 10000;
+  bloco.larguras_relativas = Array(nCols).fill(cada);
+  return obterLargurasColunas(bloco);
+}
+
+/** Mantém `larguras_relativas` sincronizado quando colunas são adicionadas ou removidas. */
+export function sincronizarLargurasComColunas(bloco, nCols) {
+  const n = Math.max(1, Number(nCols) || 1);
+  if (!Array.isArray(bloco?.larguras_relativas) || !bloco.larguras_relativas.length) {
+    bloco.larguras_relativas = Array(n).fill(Math.round((1 / n) * 10000) / 10000);
+    return obterLargurasColunas(bloco);
+  }
+  const atual = bloco.larguras_relativas.map(v => Math.max(0.05, Number(v) || 0.1));
+  if (atual.length > n) {
+    atual.length = n;
+  } else {
+    const media = atual.reduce((a, b) => a + b, 0) / atual.length;
+    while (atual.length < n) atual.push(media);
+  }
+  const soma = atual.reduce((a, b) => a + b, 0) || 1;
+  bloco.larguras_relativas = atual.map(v => Math.round((v / soma) * 10000) / 10000);
+  return obterLargurasColunas(bloco);
+}
+
 // ───────────────────────────── Resolução por célula ─────────────────────────────
 
 /**

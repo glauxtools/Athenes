@@ -199,6 +199,7 @@ export class EditorView {
     this.onAbrirConexoes = opcoes.onAbrirConexoes || (() => {});
     this.onRenderizado = opcoes.onRenderizado || (() => {});
     this.onEditarEstilo = opcoes.onEditarEstilo || (() => {});
+    this.onSelecaoCelulaTabela = opcoes.onSelecaoCelulaTabela || (() => {});
     this.onLogout = opcoes.onLogout || (() => {});
     this.menuTopoAberto = null;
     this.modoTrabalho = modoInicialDoPapel(this.doc); // 'edicao' | 'sugestao' | 'leitura' (documento compartilhado já abre no modo do papel)

@@ -186,8 +186,8 @@ export class ModalLayoutBloco {
             <span class="rm-rot" style="margin:0;">Prévia em Tempo Real na Folha</span>
             <span style="font-size:11px; color:#6B7585;">Fidelidade exata do layout aplicado</span>
           </div>
-          <div style="flex:1; min-height:0; background:#EFF2F6; border-radius:10px; border:1px solid #CBD5E1; padding:24px; display:flex; align-items:center; justify-content:center; overflow:auto;">
-            <div id="athPreviaFolhaSlot" style="width:100%; max-width:540px; background:#fff; border-radius:4px; box-shadow:0 3px 12px rgba(0,0,0,0.08); padding:20px;"></div>
+          <div style="flex:1; min-height:0; background:#EFF2F6; border-radius:10px; border:1px solid #CBD5E1; padding:24px; display:flex; align-items:flex-start; justify-content:center; overflow:auto;">
+            <div id="athPreviaFolhaSlot" style="width:100%; max-width:540px; background:#fff; border-radius:4px; box-shadow:0 3px 12px rgba(0,0,0,0.08); padding:20px; margin:auto 0;"></div>
           </div>
         </div>
       </div>

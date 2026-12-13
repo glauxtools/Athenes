@@ -38,6 +38,11 @@ import { abrirEditorCodigoFigura } from './athenes_figura_codigo_ui.js';
 import { normalizarColunasTexto } from '../core/athenes_colunas_texto.js';
 import { criarSeletorSimbolosMatematica } from './athenes_simbolos_matematica.js';
 import { escapeHtml, registrarListenerSelecaoSegura, obterOuRestaurarSelecaoDoBloco } from '../core/athenes_seguranca.js';
+import {
+  obterEstiloTabela, dimensoesTabela, resolverCelula, aplicarCamadaSelecao,
+  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas
+} from '../core/athenes_tabela_estilo.js';
+import { aplicarEstiloTabelaDom } from './athenes_tabela_ui.js';
 
 function rotuloAlinhamento(id) {
   const map = {
@@ -60,8 +65,12 @@ export class PainelPropriedades {
     this.paginaSelecionada = null;
     this.estiloSelecionado = null;
     this.onAlterado = opcoes.onAlterado || (() => {});
+    this.onAlteradoRapido = opcoes.onAlteradoRapido || null;
     this.onAbrirZotero = opcoes.onAbrirZotero || (() => {});
     this.onDividirBloco = opcoes.onDividirBloco || (() => {});
+    this.obterTabelaDom = opcoes.obterTabelaDom || (() => null);
+    this.obterSelecaoTabela = opcoes.obterSelecaoTabela || (() => null);
+    this._atualizarCelulaTabelaFn = null;
 
     registrarListenerSelecaoSegura();
     this.renderizar();
@@ -70,6 +79,12 @@ export class PainelPropriedades {
   setDocumento(doc) {
     this.doc = doc;
     this.renderizar();
+  }
+
+  atualizarCelulaTabela(blocoId) {
+    if (this.blocoSelecionado?.id === blocoId && typeof this._atualizarCelulaTabelaFn === 'function') {
+      this._atualizarCelulaTabelaFn();
+    }
   }
 
   /**
@@ -1152,9 +1167,70 @@ export class PainelPropriedades {
             <input type="number" id="rmTabLins" min="1" max="50" value="${b.linhas?.length || 2}">
           </label>
         </div>
-        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:8px; font-size:11.5px; color:#475569;">
-          <strong>Padrão ${isQuadro ? 'Quadro' : 'Tabela'}:</strong> ${isQuadro ? 'Caixa totalmente fechada por bordas horizontais e verticais.' : 'Norma ABNT/IBGE: laterais verticais abertas (sem bordas nas extremidades).'}
+
+        <!-- Célula / Seleção: cor, texto, alinhamento e seleção rápida de linha/coluna -->
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span id="rmTabSelInfo" style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Célula L1 · C1</span>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelLinha" title="Selecionar toda a linha atual" style="height:22px; padding:0 7px; font-size:10.5px;">Linha</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelCol" title="Selecionar toda a coluna atual" style="height:22px; padding:0 7px; font-size:10.5px;">Coluna</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelTudo" title="Selecionar todas as células" style="height:22px; padding:0 7px; font-size:10.5px;">Tudo</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <span style="font:700 11px var(--glx-font); color:#475569;">Cor da célula</span>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <input type="color" id="rmTabCorFundo" value="#EEF4FA" title="Escolher cor personalizada" style="width:26px; height:24px; padding:1px; border:1px solid #CBD5E1; border-radius:6px; cursor:pointer; background:#fff;">
+              ${['#EEF4FA', '#FEF3C7', '#DCFCE7', '#FEE2E2', '#F3E8FF', '#E2E8F0', '#314F79', '#1F2733'].map(c =>
+                `<button type="button" data-tab-cor="${c}" title="Colorir com ${c}" style="width:20px; height:20px; padding:0; border:1px solid #CBD5E1; border-radius:5px; background:${c}; cursor:pointer;"></button>`
+              ).join('')}
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabLimparFundo" title="Remover cor da célula" style="height:22px; padding:0 7px; font-size:10.5px;">Limpar</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:5px; font:700 11px var(--glx-font); color:#475569; margin:0;">
+              Texto <input type="color" id="rmTabCorTexto" value="#1F2733" title="Cor do texto na célula" style="width:24px; height:22px; padding:1px; border:1px solid #CBD5E1; border-radius:5px; cursor:pointer;">
+            </label>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="negrito" title="Negrito" style="min-width:26px; height:24px; font-weight:800;">B</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="italico" title="Itálico" style="min-width:26px; height:24px; font-style:italic;">I</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="riscado" title="Tachado" style="min-width:26px; height:24px; text-decoration:line-through;">S</button>
+            </div>
+          </div>
+
+          <div class="rm-linha2" style="gap:6px;">
+            <label style="font:700 11px var(--glx-font); color:#475569; margin:0;">Alinhamento H
+              <select id="rmTabAlinH" class="glx-select" style="height:28px; font-size:11.5px; margin-top:3px;">
+                <option value="esquerda">Esquerda</option>
+                <option value="centro">Centralizado</option>
+                <option value="direita">Direita</option>
+                <option value="justificado">Justificado</option>
+              </select>
+            </label>
+            <label style="font:700 11px var(--glx-font); color:#475569; margin:0;">Alinhamento V
+              <select id="rmTabAlinV" class="glx-select" style="height:28px; font-size:11.5px; margin-top:3px;">
+                <option value="topo">Topo</option>
+                <option value="centro">Meio</option>
+                <option value="base">Base</option>
+              </select>
+            </label>
+          </div>
+          <span style="font-size:10px; color:#64748B;">Dica: clique em uma célula, arraste ou use Shift+clique para selecionar várias.</span>
         </div>
+
+        <!-- Largura das colunas -->
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Largura das Colunas</span>
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabIgualarCols" style="height:22px; padding:0 8px; font-size:10.5px;">Igualar</button>
+          </div>
+          <div id="rmTabLargurasBox" style="display:flex; flex-direction:column; gap:5px;"></div>
+          <span style="font-size:10px; color:#64748B;">Você também pode arrastar a divisória entre colunas direto na tabela.</span>
+        </div>
+
         <label>Notas Explicativas
           <textarea id="rmTabNotas" rows="1">${escapeHtml(b.notas || '')}</textarea>
         </label>
@@ -1162,6 +1238,131 @@ export class PainelPropriedades {
           <input type="text" id="rmTabFonte" value="${escapeHtml(b.fonte || '')}">
         </label>
       `;
+
+      const obterRectAtual = () => {
+        const sel = this.obterSelecaoTabela(b.id);
+        const dim = dimensoesTabela(b);
+        if (sel) return sel.obterRetangulo();
+        return { r0: 0, c0: 0, r1: 0, c1: 0, nLinhas: dim.nLinhas, nCols: dim.nCols };
+      };
+      const reaplicarTab = () => {
+        const tDom = this.obterTabelaDom(b.id);
+        if (tDom) aplicarEstiloTabelaDom(tDom, b, this.doc.estilos);
+        if (this.onAlteradoRapido) this.onAlteradoRapido();
+        else this.notificarMudanca();
+      };
+      const atualizarPainelCelula = () => {
+        const dim = dimensoesTabela(b);
+        const sel = this.obterSelecaoTabela(b.id);
+        const rect = sel ? sel.obterRetangulo() : { r0: 0, c0: 0, r1: 0, c1: 0 };
+        const foco = sel ? sel.obterCelulaFoco() : { r: 0, c: 0 };
+        const rIdx = Math.min(foco.r, dim.nLinhas - 1);
+        const cIdx = Math.min(foco.c, dim.nCols - 1);
+        const res = resolverCelula(obterEstiloTabela(b), dim, rIdx, cIdx);
+        const info = box.querySelector('#rmTabSelInfo');
+        if (info) {
+          const nR = rect.r1 - rect.r0 + 1;
+          const nC = rect.c1 - rect.c0 + 1;
+          if (nR === dim.nLinhas && nC === dim.nCols) info.textContent = 'Tabela inteira';
+          else if (nR === 1 && nC === dim.nCols && dim.nCols > 1) info.textContent = `Linha ${rect.r0 + 1} inteira`;
+          else if (nC === 1 && nR === dim.nLinhas && dim.nLinhas > 1) info.textContent = `Coluna ${rect.c0 + 1} inteira`;
+          else if (nR === 1 && nC === 1) info.textContent = `Célula L${rIdx + 1} · C${cIdx + 1}`;
+          else info.textContent = `Seleção ${nR}×${nC} células`;
+        }
+        const cf = box.querySelector('#rmTabCorFundo');
+        if (cf && res.fundo) cf.value = res.fundo;
+        const ct = box.querySelector('#rmTabCorTexto');
+        if (ct) ct.value = res.cor_texto || '#1F2733';
+        const ah = box.querySelector('#rmTabAlinH');
+        if (ah) ah.value = res.h || 'esquerda';
+        const av = box.querySelector('#rmTabAlinV');
+        if (av) av.value = res.v || 'topo';
+        box.querySelectorAll('[data-tab-fmt]').forEach(bt => {
+          bt.classList.toggle('glx-btn-primary', !!res[bt.dataset.tabFmt]);
+        });
+      };
+      this._atualizarCelulaTabelaFn = atualizarPainelCelula;
+      atualizarPainelCelula();
+
+      const aplicarNaSelecao = (props) => {
+        aplicarCamadaSelecao(b, obterRectAtual(), props);
+        reaplicarTab();
+        atualizarPainelCelula();
+      };
+      const selecionarModo = (modo) => {
+        const sel = this.obterSelecaoTabela(b.id);
+        if (!sel) return;
+        const dim = dimensoesTabela(b);
+        const f = sel.obterCelulaFoco();
+        if (modo === 'linha') sel.selecionar({ r0: f.r, c0: 0, r1: f.r, c1: dim.nCols - 1 });
+        else if (modo === 'coluna') sel.selecionar({ r0: 0, c0: f.c, r1: dim.nLinhas - 1, c1: f.c });
+        else sel.selecionar({ r0: 0, c0: 0, r1: dim.nLinhas - 1, c1: dim.nCols - 1 });
+        atualizarPainelCelula();
+      };
+      box.querySelector('#rmTabSelLinha')?.addEventListener('click', () => selecionarModo('linha'));
+      box.querySelector('#rmTabSelCol')?.addEventListener('click', () => selecionarModo('coluna'));
+      box.querySelector('#rmTabSelTudo')?.addEventListener('click', () => selecionarModo('tudo'));
+      box.querySelector('#rmTabCorFundo')?.addEventListener('input', e => aplicarNaSelecao({ fundo: e.target.value }));
+      box.querySelectorAll('[data-tab-cor]').forEach(bt => bt.addEventListener('click', () => {
+        const cor = bt.dataset.tabCor;
+        const cf = box.querySelector('#rmTabCorFundo');
+        if (cf) cf.value = cor;
+        aplicarNaSelecao({ fundo: cor });
+      }));
+      box.querySelector('#rmTabLimparFundo')?.addEventListener('click', () => aplicarNaSelecao({ fundo: null }));
+      box.querySelector('#rmTabCorTexto')?.addEventListener('input', e => aplicarNaSelecao({ cor_texto: e.target.value }));
+      box.querySelectorAll('[data-tab-fmt]').forEach(bt => bt.addEventListener('click', () => {
+        const k = bt.dataset.tabFmt;
+        const dim = dimensoesTabela(b);
+        const f = this.obterSelecaoTabela(b.id)?.obterCelulaFoco() || { r: 0, c: 0 };
+        const res = resolverCelula(obterEstiloTabela(b), dim, Math.min(f.r, dim.nLinhas - 1), Math.min(f.c, dim.nCols - 1));
+        aplicarNaSelecao({ [k]: !res[k] });
+      }));
+      box.querySelector('#rmTabAlinH')?.addEventListener('change', e => aplicarNaSelecao({ h: e.target.value }));
+      box.querySelector('#rmTabAlinV')?.addEventListener('change', e => aplicarNaSelecao({ v: e.target.value }));
+
+      const renderizarLargurasPainel = () => {
+        const cont = box.querySelector('#rmTabLargurasBox');
+        if (!cont) return;
+        const pcts = obterLargurasColunas(b);
+        cont.innerHTML = pcts.map((p, i) => `
+          <div style="display:flex; align-items:center; gap:6px; font-size:11px;">
+            <span style="min-width:38px; font-weight:700; color:#475569;">Col ${i + 1}</span>
+            <input type="range" data-pcol-range="${i}" min="6" max="${Math.max(10, Math.round(100 - 6 * (pcts.length - 1)))}" step="1" value="${Math.round(p)}" style="flex:1; margin:0;">
+            <input type="number" data-pcol-num="${i}" min="6" max="94" step="1" value="${Math.round(p)}" style="width:48px; height:24px; font-size:11px; padding:2px 4px;"><span>%</span>
+          </div>
+        `).join('');
+        const ajustar = (idx, val) => {
+          const novas = ajustarLarguraColuna(b, idx, val);
+          novas.forEach((np, j) => {
+            const rEl = cont.querySelector(`[data-pcol-range="${j}"]`);
+            const nEl = cont.querySelector(`[data-pcol-num="${j}"]`);
+            if (rEl && j !== idx) rEl.value = String(Math.round(np));
+            if (nEl && j !== idx) nEl.value = String(Math.round(np));
+          });
+          reaplicarTab();
+        };
+        cont.querySelectorAll('[data-pcol-range]').forEach(inp => inp.addEventListener('input', () => {
+          const i = Number(inp.dataset.pcolRange);
+          const v = Number(inp.value);
+          const nEl = cont.querySelector(`[data-pcol-num="${i}"]`);
+          if (nEl) nEl.value = String(Math.round(v));
+          ajustar(i, v);
+        }));
+        cont.querySelectorAll('[data-pcol-num]').forEach(inp => inp.addEventListener('change', () => {
+          const i = Number(inp.dataset.pcolNum);
+          const v = Number(inp.value);
+          const rEl = cont.querySelector(`[data-pcol-range="${i}"]`);
+          if (rEl) rEl.value = String(Math.round(v));
+          ajustar(i, v);
+        }));
+      };
+      renderizarLargurasPainel();
+      box.querySelector('#rmTabIgualarCols')?.addEventListener('click', () => {
+        igualarLargurasColunas(b);
+        renderizarLargurasPainel();
+        reaplicarTab();
+      });
 
       box.querySelector('#athBtnConfigLayoutBloco')?.addEventListener('click', () => {
         new ModalLayoutBloco(this.doc, b, {
@@ -1186,7 +1387,9 @@ export class PainelPropriedades {
           while (row.length < nCols) row.push('—');
           if (row.length > nCols) row.length = nCols;
         });
-        this.notificarMudanca();
+        sincronizarLargurasComColunas(b, nCols);
+        renderizarLargurasPainel();
+        this.notificarMudanca(true);
       });
       box.querySelector('#rmTabLins')?.addEventListener('change', e => {
         const nLins = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 2));

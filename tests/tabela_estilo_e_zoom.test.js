@@ -5,7 +5,8 @@ import { criarDocumento, criarNovoBloco, gerarCssMolduraBloco, bordaAtivaEfetiva
 import {
   obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula,
   aplicarPresetBorda, aplicarCamadaSelecao, sanitizarEstiloTabela, celulaParaCss, celulaParaDocx,
-  lerNumeroPtBr, ajustarCasasDecimais, formatarNumeroPtBr
+  lerNumeroPtBr, ajustarCasasDecimais, formatarNumeroPtBr,
+  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas
 } from '../src/core/athenes_tabela_estilo.js';
 import { renderizarBlocoHtml } from '../src/core/athenes_export_pdf.js';
 import {
@@ -377,4 +378,32 @@ test('"Sem linha": o preset remove só a linha das arestas que atinge, na tabela
   assert.equal(alvo.bordas.t, null, 'topo da célula selecionada sem linha');
   assert.equal(alvo.bordas.b.cor, '#FF0000', 'as outras arestas ficam');
   assert.equal(resolverCelula(obterEstiloTabela(p), dim, 1, 1).bordas.b, null, 'a aresta compartilhada some também na célula de cima');
+});
+
+test('Largura personalizada por coluna (proporcional, arraste entre vizinhas, igualar e sincronizar)', () => {
+  const b = novaTabela({ larguras_relativas: [0.4, 0.3, 0.3] });
+  assert.deepEqual(obterLargurasColunas(b), [40, 30, 30]);
+
+  // Ajuste proporcional no painel: coluna 0 vai para 60%, colunas 1 e 2 ficam com 20% cada
+  const aposPainel = ajustarLarguraColuna(b, 0, 60);
+  assert.equal(Math.round(aposPainel[0]), 60);
+  assert.equal(Math.round(aposPainel[1]), 20);
+  assert.equal(Math.round(aposPainel[2]), 20);
+  assert.ok(Math.abs(aposPainel.reduce((a, x) => a + x, 0) - 100) < 0.05);
+
+  // Arraste na divisória entre col 0 e col 1: só mexe nas duas, col 2 permanece 20%
+  const aposArraste = ajustarLarguraColuna(b, 0, 50, { vizinha: 1 });
+  assert.equal(Math.round(aposArraste[0]), 50);
+  assert.equal(Math.round(aposArraste[1]), 30);
+  assert.equal(Math.round(aposArraste[2]), 20);
+
+  // Adicionar 4ª coluna mantém soma = 100%
+  b.colunas.push('D');
+  const apos4 = sincronizarLargurasComColunas(b, 4);
+  assert.equal(apos4.length, 4);
+  assert.ok(Math.abs(apos4.reduce((a, x) => a + x, 0) - 100) < 0.05);
+
+  // Igualar colunas volta para 25% cada
+  const iguais = igualarLargurasColunas(b);
+  assert.deepEqual(iguais, [25, 25, 25, 25]);
 });

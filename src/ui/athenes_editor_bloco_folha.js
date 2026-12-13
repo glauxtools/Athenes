@@ -464,7 +464,7 @@ export const metodosBlocoNaFolha = {
       this.ajustarLegendaDeContinuacao(tit, b);
 
       const table = construirTabelaDom(b, 'ath-tabela-abnt', () => this.notificarMudancaRapida(), this.doc.estilos);
-      this._selTabelas.set(b.id, instalarSelecaoCelulas(table));
+      this._selTabelas.set(b.id, instalarSelecaoCelulas(table, () => this.onSelecaoCelulaTabela?.(b.id)));
       tabBox.appendChild(table);
       this.anexarRotuloContinua(tabBox, b);
 
@@ -512,7 +512,7 @@ export const metodosBlocoNaFolha = {
       this.ajustarLegendaDeContinuacao(tit, b);
 
       const table = construirTabelaDom(b, 'ath-quadro-abnt', () => this.notificarMudancaRapida(), this.doc.estilos);
-      this._selTabelas.set(b.id, instalarSelecaoCelulas(table));
+      this._selTabelas.set(b.id, instalarSelecaoCelulas(table, () => this.onSelecaoCelulaTabela?.(b.id)));
       qBox.appendChild(table);
       this.anexarRotuloContinua(qBox, b);
 

@@ -377,6 +377,9 @@ export class AthenesApp {
       onEditarEstilo: (estilo) => {
         if (this.painelProps) this.painelProps.setEstilo(estilo);
       },
+      onSelecaoCelulaTabela: (blocoId) => {
+        this.painelProps?.atualizarCelulaTabela?.(blocoId);
+      },
       onRenderizado: (inspetorEl) => this.montarPainelProps(inspetorEl),
       onVoltarDashboard: () => {
         if (this.visitante) { this.visitante = false; this.documentoAtivo = null; this.navegarParaLogin(); return; } // visitante: sair leva ao login
@@ -441,6 +444,11 @@ export class AthenesApp {
       },
       onAbrirZotero: () => {
         this.abrirModalZotero();
+      },
+      obterTabelaDom: (blocoId) => this.editorView?.container?.querySelector(`table[data-bloco-id="${blocoId}"]`) || null,
+      obterSelecaoTabela: (blocoId) => this.editorView?._selTabelas?.get(blocoId) || null,
+      onAlteradoRapido: () => {
+        this.editorView?.notificarMudancaRapida?.();
       }
     });
     if (estiloAnteriorId && !editor?.blocoSelecionado) {
