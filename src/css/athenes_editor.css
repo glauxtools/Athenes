@@ -3054,9 +3054,10 @@ ins.ath-sug-ins:hover, del.ath-sug-del:hover { outline: 1.5px solid var(--ath-su
   scrollbar-width: thin;
 }
 
-/* Menu de configurações (engrenagem): Tema & Estilos e Nuvem & Drive */
-.rm-topo-config { width: 270px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-.rm-config-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; color: #1F2733; font: inherit; }
+/* Menu unificado de ferramentas e configurações (engrenagem) */
+.rm-topo-config { width: 290px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.rm-config-sep { height: 1px; background: #E2E8F0; margin: 4px 8px; }
+.rm-config-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; color: #1F2733; font: inherit; }
 .rm-config-item:hover, .rm-config-item:focus-visible { background: #EEF4FA; outline: none; }
 .rm-config-item svg { flex: none; color: #314F79; }
 .rm-config-item strong { display: block; font: 700 12.5px var(--glx-font, inherit); }

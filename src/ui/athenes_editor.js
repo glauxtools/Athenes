@@ -641,54 +641,26 @@ export class EditorView {
         <div class="ath-presenca-avatares" id="athAvataresPresenca" title="Colaboradores online neste documento"></div>
 
         <div class="rm-prev-menus-topo" id="rmPrevMenusTopo">
-          <div class="rm-menu-topo-item" data-menu="arquivo">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuArquivo" aria-haspopup="dialog" aria-expanded="false" title="Configurar propriedades do arquivo, formato e margens">
-              ${svgIcone('documento', 14)}
-              <span>Arquivo & Margens</span>
-              <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
-                <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="rm-topo-popover" id="athPopoverArquivo" role="dialog" aria-label="Arquivo e Margens" hidden></div>
-          </div>
-
-          <div class="rm-menu-topo-item" data-menu="cabrod">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuCabRod" aria-haspopup="dialog" title="Cabeçalho, rodapé, numeração de páginas e notas de rodapé">
-              ${svgIcone('subtitulo', 14)}
-              <span>Configuração de Página</span>
-            </button>
-          </div>
-
-          <div class="rm-menu-topo-item" data-menu="estilos">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuEstilos" aria-haspopup="dialog" aria-expanded="false" title="Estilos tipográficos do documento">
-              ${svgIcone('paragrafo', 14)}
-              <span>Estilos de Texto</span>
-              <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
-                <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="rm-topo-popover rm-topo-popover-estilos" id="athPopoverEstilos" role="dialog" aria-label="Estilos de Texto" hidden></div>
-          </div>
-
-          <div class="rm-menu-topo-item ath-menu-semantica" data-menu="semantica">
-            <button type="button" class="rm-btn-menu-topo ath-btn-semantica-topo" id="athBtnMenuSemantica" aria-haspopup="dialog" aria-expanded="false" title="Estrutura Científica & Movimentos Retóricos (Alt+Shift+S)">
-              ${svgIcone('olho', 14)}
-              <span>Estrutura do Artigo</span>
-              <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
-                <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="rm-topo-popover ath-popover-semantica" id="athPopoverSemantica" role="dialog" aria-label="Estrutura Científica" hidden></div>
-          </div>
-
           <div class="rm-menu-topo-item" data-menu="config">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuConfig" aria-haspopup="menu" aria-expanded="false" aria-label="Configurações" title="Configurações: tema e estilos, nuvem e Drive">
+            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuConfig" aria-haspopup="menu" aria-expanded="false" aria-label="Ferramentas e configurações" title="Ferramentas e configurações: Zotero, estilos, estrutura, tema, nuvem e histórico">
               ${svgIcone('config', 15)}
               <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
                 <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
-            <div class="rm-topo-popover rm-topo-config" id="athPopoverConfig" role="menu" aria-label="Configurações" hidden>
+            <div class="rm-topo-popover rm-topo-config" id="athPopoverConfig" role="menu" aria-label="Ferramentas e configurações" hidden>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="zotero">
+                ${svgIcone('zotero', 16)}
+                <span><strong>Biblioteca Zotero</strong><small>Referências, PDFs e citações</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="estilos">
+                ${svgIcone('paragrafo', 16)}
+                <span><strong>Estilos de Texto</strong><small>Tipografia, níveis e numeração</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="semantica">
+                ${svgIcone('olho', 16)}
+                <span><strong>Estrutura do Artigo</strong><small>Movimentos retóricos e revisão (Alt+Shift+S)</small></span>
+              </button>
               <button type="button" class="rm-config-item" role="menuitem" data-cfg="tema">
                 ${svgIcone('paleta', 16)}
                 <span><strong>Tema & Estilos</strong><small>Importar, exportar ou gerar com IA</small></span>
@@ -697,18 +669,29 @@ export class EditorView {
                 ${svgIcone('nuvem_ok', 16)}
                 <span><strong>Nuvem & Drive</strong><small>Supabase, Google Drive e revisões</small></span>
               </button>
+              <div class="rm-config-sep" role="separator"></div>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="cabrod">
+                ${svgIcone('subtitulo', 16)}
+                <span><strong>Página & Notas de Rodapé</strong><small>Cabeçalho, rodapé, paginação e notas</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="historico">
+                ${svgIcone('tempo', 16)}
+                <span><strong>Histórico de versões</strong><small>Restaurar versões anteriores</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="template">
+                ${svgIcone('documento', 16)}
+                <span><strong>Salvar como Template</strong><small>Reaproveitar este layout em novos textos</small></span>
+              </button>
             </div>
+            <div class="rm-topo-popover rm-topo-popover-estilos" id="athPopoverEstilos" role="dialog" aria-label="Estilos de Texto" hidden></div>
+            <div class="rm-topo-popover ath-popover-semantica" id="athPopoverSemantica" role="dialog" aria-label="Estrutura Científica" hidden></div>
             <div class="rm-topo-popover" id="athPopoverNuvem" role="dialog" aria-label="Nuvem, Google Drive e Revisões" hidden style="width:360px;"></div>
           </div>
         </div>
 
-        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnAbaZotero">
-          ${svgIcone('zotero', 15)} <span>Zotero</span>
-        </button>
         <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" id="athBtnExportarModal">
           ${svgIcone('exportar', 14)} <span>Exportar</span>
         </button>
-        <button type="button" class="rm-btn-menu-topo ath-menus-celular-bt" id="athBtnMenusCelular" aria-haspopup="true" aria-expanded="false" aria-label="Menus do documento" title="Arquivo, página, estilos, estrutura e configurações">${svgIcone('mais_opcoes', 16)}</button>
         <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnGuiaAtalhos" title="Ver atalhos de teclado (Ctrl+/)" aria-label="Ver atalhos de teclado">?</button>
       </div>
     `;
@@ -1004,7 +987,7 @@ export class EditorView {
     root.querySelector('#rmDesfazer').addEventListener('click', () => this.desfazer());
     root.querySelector('#rmRefazer').addEventListener('click', () => this.refazer());
 
-    root.querySelector('#athBtnAbaZotero').addEventListener('click', () => this.onAbrirZotero());
+    root.querySelector('#athBtnAbaZotero')?.addEventListener('click', () => this.onAbrirZotero());
     root.querySelector('#athBtnExportarModal').addEventListener('click', () => this.onAbrirExportar());
     root.querySelector('#athBtnGuiaAtalhos').addEventListener('click', () => this.atalhos?.abrirAjuda());
 
