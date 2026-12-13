@@ -442,7 +442,9 @@ export class AthenesApp {
 
     const fechar = () => modal.remove();
     modal.querySelector('#athModalZoteroFechar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoZot = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoZot = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoZot && e.target === modal) fechar(); clicouNoFundoZot = false; });
 
     const corpo = modal.querySelector('#athModalZoteroCorpo');
     new PainelZotero(corpo, this.documentoAtivo, {
@@ -495,7 +497,9 @@ export class AthenesApp {
     const painel=new PainelConexoes(corpo, this.documentoAtivo,{onChange:()=>{this.editorView?.salvarSnapshot?.();this.editorView?.renderizarFolhasPaginas?.();this.autoSalvar();}});
     const fechar = () => { painel.destroy(); modal.remove(); };
     modal.querySelector('#athModalConexoesFechar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoCon = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoCon = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoCon && e.target === modal) fechar(); clicouNoFundoCon = false; });
   }
 
   /** Com o Drive conectado, o documento sobe (na pasta dele) alguns segundos depois da última alteração. */

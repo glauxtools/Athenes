@@ -40,6 +40,7 @@ export class PainelZotero {
     this.referenciasCache = [];
     this.itemSelecionado = null;
     this.conectado = false;
+    this._jaSincronizouZotero = false;
     this.filtroTermo = '';
     this.filtroTipo = 'todos'; // todos | artigo | livro | tese | conferencia
     this.filtroOrdenacao = 'ano_desc'; // ano_desc | ano_asc | autor_asc | titulo_asc
@@ -74,9 +75,32 @@ export class PainelZotero {
     this.renderizar();
   }
 
+  mesclarReferenciasLocais() {
+    const refsMap = new Map();
+    const adicionar = (r) => {
+      if (!r) return;
+      const chave = r.id || r.chaveZotero;
+      if (!chave) return;
+      if (refsMap.has(chave)) return;
+      if (r.chaveZotero && refsMap.has(r.chaveZotero)) return;
+      refsMap.set(chave, r);
+    };
+    (this.doc?.referencias || []).forEach(adicionar);
+    // Cada artigo é convertido sozinho: um registro estranho não pode esconder a biblioteca inteira
+    for (const a of (bib.obterArtigos() || [])) {
+      try {
+        adicionar(referenciaDoArtigo(a));
+      } catch (e) { console.warn('[Athenes] artigo ignorado na lista de citação:', e.message); }
+    }
+    // Preserva itens já carregados do Zotero ou importados via BibTeX
+    (this.referenciasCache || []).forEach(adicionar);
+    this.referenciasCache = Array.from(refsMap.values());
+  }
+
   renderizar() {
     if (!this.container) return;
     this.container.innerHTML = '';
+    this.mesclarReferenciasLocais();
 
     const root = document.createElement('div');
     root.className = 'ath-zotero-painel';
@@ -268,24 +292,10 @@ export class PainelZotero {
     [...root.children].forEach(c => { if (!c.classList.contains('ath-zotero-colunas')) c.style.flexShrink = '0'; }); // a área de colunas é a que rola
     this.container.appendChild(root);
 
-    // Carrega dados iniciais e integra artigos com fichamento do estúdio
-    const refsMap = new Map();
-    (this.doc.referencias || []).forEach(r => refsMap.set(r.id || r.chaveZotero, r));
-
-    // Cada artigo é convertido sozinho: um registro estranho não pode esconder a biblioteca inteira
-    for (const a of (bib.obterArtigos() || [])) {
-      try {
-        const ref = referenciaDoArtigo(a);
-        const chave = ref.id || ref.chaveZotero;
-        if (chave && !refsMap.has(chave) && !(ref.chaveZotero && refsMap.has(ref.chaveZotero))) refsMap.set(chave, ref);
-      } catch (e) { console.warn('[Athenes] artigo ignorado na lista de citação:', e.message); }
-    }
-
-    this.referenciasCache = Array.from(refsMap.values());
-
     if (this.referenciasCache.length > 0) {
       this.atualizarListaItens();
-    } else if (this.client.userId && this.client.apiKey) {
+    } else if (!this._jaSincronizouZotero && this.client.userId && this.client.apiKey) {
+      this._jaSincronizouZotero = true;
       this.sincronizarZotero();
     } else {
       this.atualizarListaItens();
@@ -293,10 +303,11 @@ export class PainelZotero {
   }
 
   async sincronizarZotero() {
+    this._jaSincronizouZotero = true;
     try {
       const itens = await this.client.buscarItens();
       this.conectado = true;
-      this.referenciasCache = itens;
+      this.referenciasCache = [...(this.referenciasCache || []), ...(Array.isArray(itens) ? itens : [])];
       this.renderizar();
     } catch (_) {
       this.conectado = false;
@@ -706,7 +717,9 @@ export class PainelZotero {
 
     const fechar = () => modal.remove();
     modal.querySelector('#athModalFechar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoCfg = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoCfg = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoCfg && e.target === modal) fechar(); clicouNoFundoCfg = false; });
 
     const msgStatus = modal.querySelector('#athZoteroMsgStatus');
 
