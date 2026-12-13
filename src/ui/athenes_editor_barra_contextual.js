@@ -1173,7 +1173,8 @@ export const metodosBarraContextual = {
           }
 
           if (bloco && editable) {
-            bloco.texto = sanearHtmlTexto(editable.innerHTML);
+            if (typeof this.gravarHtmlDoEditavel === 'function') this.gravarHtmlDoEditavel(editable);
+            else bloco.texto = sanearHtmlTexto(editable.innerHTML);
             try { this.onSelecionarBloco(bloco, null); } catch (_) {} // o painel passa a listar os estilos do texto
           }
         }

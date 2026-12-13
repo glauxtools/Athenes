@@ -673,8 +673,18 @@ export class PainelPropriedades {
           // trecho com estilo cadastrado: guarda só o id do estilo (o CSS vem do estilo, e muda junto com ele)
           const cssInline = cssDoEstiloDeTrecho(est, FONTES_SISTEMA[est.fonte]?.familia || 'inherit').replace(/"/g, "'");
           document.execCommand('insertHTML', false, `<span class="ath-estilo-span" data-estilo-id="${escapeHtml(est.id)}" style="${cssInline}">${escapeHtml(selInfo.texto)}</span>`);
-          const elBlocoEditable = document.querySelector(`.ath-bloco-folha[data-bloco-id="${b.id}"] .ath-texto-editable`);
-          if (elBlocoEditable) b.texto = sanearHtmlTexto(elBlocoEditable.innerHTML.replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+          const selAtual = window.getSelection?.();
+          const noSel = selAtual?.anchorNode;
+          const elDaSel = (noSel?.nodeType === 1 ? noSel : noSel?.parentElement)?.closest?.('.ath-texto-editable, .ath-titulo-editable');
+          const elBlocoEditable = elDaSel || document.querySelector(`.ath-bloco-folha[data-bloco-id="${b.id}"] .ath-texto-editable`);
+          if (elBlocoEditable) {
+            const folhaDom = elBlocoEditable.closest('.ath-bloco-folha');
+            const fragIdx = folhaDom?.dataset?.fragmento;
+            const alvo = (fragIdx !== undefined && fragIdx !== '')
+              ? ((this.doc?.paginas || []).flatMap(p => p.blocos || []).find(x => String(x._frag?.origemId || x.id) === String(b.id) && String(x._frag?.indice) === String(fragIdx)) || b)
+              : b;
+            alvo.texto = sanearHtmlTexto(elBlocoEditable.innerHTML.replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+          }
           this.notificarMudanca();
         } else if (selId) {
           b.estiloId = selId;

@@ -1060,9 +1060,9 @@ export class EditorView {
           }
         }
         const editavel = citacao.closest('.ath-texto-editable, .ath-titulo-editable');
-        const bloco = this.buscarBlocoPorId(citacao.closest('.ath-bloco-folha')?.dataset.blocoId);
-        if (!editavel || !bloco) return;
-        bloco.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)));
+        const alvo = this.buscarAlvoDoEditavel(editavel);
+        if (!editavel || !alvo) return;
+        alvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
         this.notificarMudanca();
         this.renderizarFolhasPaginas();
       } });
@@ -2013,15 +2013,16 @@ export class EditorView {
     const no = sel?.anchorNode;
     const alvo = (no?.nodeType === 1 ? no : no?.parentElement)?.closest?.('.ath-texto-editable, .ath-titulo-editable');
     const folha = alvo?.closest('.ath-bloco-folha');
-    const b = folha ? this.buscarBlocoPorId(folha.dataset.blocoId) : null;
-    if (!alvo || !b) {
+    const bAlvo = folha ? this.buscarAlvoDoEditavel(folha) : null;
+    const bOrigem = folha ? this.buscarBlocoPorId(folha.dataset.blocoId) : null;
+    if (!alvo || !bAlvo) {
       alert('Posicione o cursor no texto onde a nota de rodapé deve aparecer.');
       return;
     }
     const nota = criarNotaRodape(this.doc, '');
     document.execCommand('insertHTML', false, htmlMarcadorNota(nota.id));
-    b.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(alvo.innerHTML)));
-    this.sessaoRealtime?.transmitirAtualizacaoBloco(b);
+    bAlvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(alvo.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+    this.sessaoRealtime?.transmitirAtualizacaoBloco(bOrigem || bAlvo);
     this.notificarMudanca();
     this.renderizarFolhasPaginas();
     requestAnimationFrame(() => {
@@ -3065,12 +3066,14 @@ export class EditorView {
     const no = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
     const editavel = no?.closest?.('.ath-texto-editable, .ath-titulo-editable');
     if (!editavel || !editavel.contains(range.endContainer) || !this.container.contains(editavel)) return null;
-    const blocoId = editavel.closest('.ath-bloco-folha')?.dataset.blocoId;
+    const folha = editavel.closest('.ath-bloco-folha');
+    const blocoId = folha?.dataset.blocoId;
     if (!blocoId) return null;
+    const fragmento = folha?.dataset.fragmento ?? null;
     const antes = range.cloneRange();
     antes.selectNodeContents(editavel);
     antes.setEnd(range.startContainer, range.startOffset);
-    return { blocoId, inicio: antes.toString().length, comprimento: range.toString().length };
+    return { blocoId, fragmento, inicio: antes.toString().length, comprimento: range.toString().length };
   }
 
   inserirCitacaoNoCursor(ref, formato = 'parentese', opcoes = {}, posicao = null) {
@@ -3101,9 +3104,14 @@ export class EditorView {
 
     let inserido = false;
     if (posicao?.blocoId) {
-      const editavel = Array.from(this.container.querySelectorAll('.ath-bloco-folha')).find(el => el.dataset.blocoId === posicao.blocoId)?.querySelector('.ath-texto-editable, .ath-titulo-editable');
-      const bloco = this.buscarBlocoPorId(posicao.blocoId);
-      if (editavel && bloco) {
+      const folhas = Array.from(this.container.querySelectorAll('.ath-bloco-folha')).filter(el => el.dataset.blocoId === posicao.blocoId);
+      const folhaAlvo = (posicao.fragmento != null && posicao.fragmento !== '')
+        ? (folhas.find(el => String(el.dataset.fragmento ?? '') === String(posicao.fragmento)) || folhas[0])
+        : folhas[0];
+      const editavel = folhaAlvo?.querySelector('.ath-texto-editable, .ath-titulo-editable');
+      const alvo = this.buscarAlvoDoEditavel(folhaAlvo);
+      const blocoOrigem = this.buscarBlocoPorId(posicao.blocoId);
+      if (editavel && alvo) {
         const localizar = deslocamento => {
           const walker = document.createTreeWalker(editavel, NodeFilter.SHOW_TEXT);
           let no; let restante = deslocamento;
@@ -3122,8 +3130,8 @@ export class EditorView {
         const molde = document.createElement('template');
         molde.innerHTML = tagHtml;
         range.insertNode(molde.content.cloneNode(true));
-        bloco.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)));
-        this.blocoSelecionado = bloco;
+        alvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+        this.blocoSelecionado = blocoOrigem || alvo;
         inserido = true;
       }
     }
@@ -3145,10 +3153,12 @@ export class EditorView {
           range.collapse(true);
           sel.removeAllRanges();
           sel.addRange(range);
-          const bloco = this.buscarBlocoPorId(editable.closest('.ath-bloco-folha')?.dataset.blocoId);
-          if (bloco) {
-            bloco.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editable.innerHTML)));
-            this.blocoSelecionado = bloco;
+          const folha = editable.closest('.ath-bloco-folha');
+          const alvo = this.buscarAlvoDoEditavel(folha);
+          const blocoOrigem = this.buscarBlocoPorId(folha?.dataset.blocoId);
+          if (alvo) {
+            alvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editable.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+            this.blocoSelecionado = blocoOrigem || alvo;
           }
           inserido = true;
         } catch (_) {}
@@ -3202,26 +3212,44 @@ export class EditorView {
   }
 
   /** Sincroniza imediatamente o texto do bloco editável focado antes de recarregar/fechar a aba. */
-  sincronizarBlocoFocado() {
-    const ativo = typeof document !== 'undefined' ? document.activeElement : null;
-    if (!ativo || !this.container?.contains(ativo)) return;
-    const editavel = ativo.closest?.('.ath-texto-editable, .ath-titulo-editable');
-    if (!editavel) return;
-    const folha = editavel.closest('.ath-bloco-folha');
+  /**
+   * Resolve o alvo correto para gravar `.texto` a partir de um elemento DOM dentro de `.ath-bloco-folha`.
+   * Se o bloco estiver dividido entre páginas (`data-fragmento`), devolve o objeto fragmento (cujo setter
+   * recompõe `origem.texto = juntarFragmentos(irmaos)`), evitando apagar os trechos das outras páginas.
+   */
+  buscarAlvoDoEditavel(elementoOuFolha) {
+    const folha = elementoOuFolha?.closest?.('.ath-bloco-folha') || elementoOuFolha;
     const blocoId = folha?.dataset?.blocoId;
+    if (!blocoId) return null;
     const fragIdx = folha?.dataset?.fragmento;
-    if (!blocoId) return;
-    let alvo = null;
-    if (fragIdx !== undefined) {
-      alvo = (this.doc?.paginas || []).flatMap(p => p.blocos || []).find(x => String(x.id) === String(blocoId) && String(x._frag?.indice) === String(fragIdx)) || null;
+    if (fragIdx !== undefined && fragIdx !== '') {
+      const frag = (this.doc?.paginas || [])
+        .flatMap(p => p.blocos || [])
+        .find(x => String(x._frag?.origemId || x.id) === String(blocoId) && String(x._frag?.indice) === String(fragIdx));
+      if (frag) return frag;
     }
-    if (!alvo) alvo = this.buscarBlocoPorId(blocoId);
-    if (!alvo || typeof alvo.texto !== 'string') return;
+    return this.buscarBlocoPorId(blocoId);
+  }
+
+  /** Grava o innerHTML de um campo editável no fragmento/bloco correspondente sem perder outros trechos. */
+  gravarHtmlDoEditavel(editavel) {
+    if (!editavel) return null;
+    const alvo = this.buscarAlvoDoEditavel(editavel);
+    if (!alvo || typeof alvo.texto !== 'string') return null;
     const limpo = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
     if (limpo !== alvo.texto) {
       alvo.texto = limpo;
       this.doc.dataModificacao = new Date().toISOString();
     }
+    return alvo;
+  }
+
+  sincronizarBlocoFocado() {
+    const ativo = typeof document !== 'undefined' ? document.activeElement : null;
+    if (!ativo || !this.container?.contains(ativo)) return;
+    const editavel = ativo.closest?.('.ath-texto-editable, .ath-titulo-editable');
+    if (!editavel) return;
+    this.gravarHtmlDoEditavel(editavel);
   }
 
   notificarMudanca() {

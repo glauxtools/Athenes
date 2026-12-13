@@ -726,18 +726,27 @@ export class PainelFlutuanteIa {
 
     const htmlMarcacao = gerarHtmlMarcacaoSugestao(sug);
 
+    const editavel = blocoEl?.matches?.('.ath-texto-editable, .ath-titulo-editable')
+      ? blocoEl
+      : blocoEl?.querySelector?.('.ath-texto-editable, .ath-titulo-editable');
+    const alvoDom = editavel || blocoEl;
+
     if (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
       const range = sel.getRangeAt(0);
       range.deleteContents();
       const template = document.createElement('template');
       template.innerHTML = htmlMarcacao;
       range.insertNode(template.content);
-    } else if (blocoEl) {
-      blocoEl.innerHTML = (blocoEl.innerHTML || '') + ' ' + htmlMarcacao;
+    } else if (alvoDom) {
+      alvoDom.innerHTML = (alvoDom.innerHTML || '') + ' ' + htmlMarcacao;
     }
 
-    if (blocoEl) {
-      bloco.texto = blocoEl.innerHTML;
+    if (alvoDom) {
+      if (typeof editor.gravarHtmlDoEditavel === 'function' && editavel) {
+        editor.gravarHtmlDoEditavel(editavel);
+      } else {
+        bloco.texto = alvoDom.innerHTML;
+      }
       editor.notificarMudanca?.();
       editor.renderizar?.();
     }
