@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatarCitacaoTexto, montarCitacao, montarCitacaoMultipla, referenciaDoArtigo, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, ancoraDaReferencia, nomeMarcadorWord, indiceNaLista, ESTILOS_CITACAO, intervaloDePaginas, validarPaginas, referenciaDoBlocoCitacao } from '../src/core/athenes_citacao.js';
+import { formatarCitacaoTexto, montarCitacao, montarCitacaoMultipla, reformatarCitacoesDoDocumento, referenciaDoArtigo, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, ancoraDaReferencia, nomeMarcadorWord, indiceNaLista, ESTILOS_CITACAO, intervaloDePaginas, validarPaginas, referenciaDoBlocoCitacao } from '../src/core/athenes_citacao.js';
 import { ZoteroClient } from '../src/core/athenes_zotero.js';
 
 const dois = { id: 'a1', ano: '2025', autores: [{ sobrenome: 'Santos', prenome: 'Milton' }, { sobrenome: 'Ribeiro', prenome: 'Ana' }] };
@@ -196,4 +196,29 @@ test('montarCitacaoMultipla agrupa várias referências mantendo links individua
   const ieee = montarCitacaoMultipla([r1, r2], { estilo: 'ieee', linkar: true, doc: { referencias: [r1, r2] } });
   assert.equal(ieee.texto, '[1, 2]');
   assert.match(ieee.html, /^\[<a [^>]*>1<\/a>, <a [^>]*>2<\/a>\]$/);
+});
+
+test('reformatarCitacoesDoDocumento atualiza todas as citações do arquivo inteiro ao trocar o estilo global', () => {
+  const r1 = { id: 'r1', ano: '2022', autores: [{ sobrenome: 'Bistafa' }], doi: '10.1000/bistafa' };
+  const r2 = { id: 'r2', ano: '2020', autores: [{ sobrenome: 'Silva' }, { sobrenome: 'Souza' }] };
+  const multi = montarCitacaoMultipla([r1, r2], { estilo: 'abnt', formato: 'parentese', linkar: true });
+  const nar = montarCitacao(r2, { estilo: 'abnt', formato: 'narrativa', linkar: true });
+  const doc = {
+    referencias: [r1, r2],
+    estiloCitacao: { estilo: 'apa', linkar: true, destinoLink: 'referencia' },
+    secoes: [{
+      id: 's1',
+      blocos: [
+        { id: 'b1', tipo: 'paragrafo', texto: `Segundo ${nar.html}, estudos confirmam ${multi.html}.` },
+        { id: 'b2', tipo: 'citacao', texto: 'Trecho longo', pagina_citada: '42', ref_id: 'r1', ref_texto: '(BISTAFA, 2022, p. 42)', ref_linkar: true }
+      ]
+    }]
+  };
+
+  const n = reformatarCitacoesDoDocumento(doc, { atualizarLinks: true });
+  assert.equal(n, 4); // 1 narrativa + 2 agrupadas + 1 citação longa
+  assert.match(doc.secoes[0].blocos[0].texto, />Silva e Souza \(2020\)</);
+  assert.match(doc.secoes[0].blocos[0].texto, /\(<a[^>]*href="#ref-r1"[^>]*>Bistafa, 2022<\/a>; <a[^>]*href="#ref-r2"[^>]*>Silva &amp; Souza, 2020<\/a>\)/);
+  assert.equal(doc.secoes[0].blocos[1].ref_texto, '(Bistafa, 2022, p. 42)');
+  assert.equal(doc.secoes[0].blocos[1].ref_url, undefined);
 });

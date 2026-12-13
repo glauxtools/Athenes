@@ -10,7 +10,7 @@ import { gravarConfigZotero } from '../core/athenes_zotero_config.js';
 import { ZoteroClient } from '../core/athenes_zotero.js';
 import * as bib from '../core/athenes_biblioteca_artigos.js';
 import { svgIcone } from './athenes_icones.js';
-import { ESTILOS_CITACAO, ESTILOS_CSL, eEstiloNumerico, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, referenciaDoArtigo, chaveDoZoteroDe, formatarCitacaoTexto, montarCitacaoMultipla, indiceNaLista, intervaloDePaginas, validarPaginas } from '../core/athenes_citacao.js';
+import { ESTILOS_CITACAO, ESTILOS_CSL, eEstiloNumerico, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, referenciaDoArtigo, chaveDoZoteroDe, formatarCitacaoTexto, montarCitacaoMultipla, reformatarCitacoesDoDocumento, indiceNaLista, intervaloDePaginas, validarPaginas } from '../core/athenes_citacao.js';
 
 export function classificarTipoRef(ref) {
   if (!ref) return { id: 'outro', label: 'Outro', bg: '#F1F5F9', cor: '#475569' };
@@ -384,6 +384,8 @@ export class PainelZotero {
       root.querySelector('#athCitCslBox').style.display = this.doc.estiloCitacao.estilo === 'zotero' ? 'flex' : 'none';
       const boxDest = root.querySelector('#athCitDestinoBox');
       if (boxDest) boxDest.style.display = linkar ? 'flex' : 'none';
+      // Atualiza todas as citações do documento para o novo estilo/link global do arquivo
+      reformatarCitacoesDoDocumento(this.doc, { atualizarLinks: true });
       this.onAlterado();
       this.atualizarBarraMultipla();
       this.atualizarListaItens();

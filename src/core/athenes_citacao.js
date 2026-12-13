@@ -188,6 +188,71 @@ export function montarCitacaoMultipla(lista, opcoes = {}) {
   };
 }
 
+/**
+ * Reformata todas as citações existentes no documento inteiro para o estilo global (`doc.estiloCitacao`),
+ * atualizando texto, `data-cit-estilo` e (quando pedido) `href`/`target`/`rel` conforme `linkar` e `destinoLink`.
+ */
+export function reformatarCitacoesDoDocumento(doc, { atualizarLinks = false } = {}) {
+  if (!doc || !Array.isArray(doc.secoes)) return 0;
+  const est = estiloDoDocumento(doc);
+  const estilo = est.estilo === 'zotero' ? 'abnt' : est.estilo;
+  const destinoLink = destinoLinkCitacao(doc);
+  const refs = Array.isArray(doc.referencias) ? doc.referencias : [];
+  const acharRef = (id) => refs.find(r => String(r?.id || '') === id || chaveDoZoteroDe(r) === id) || null;
+  const reLink = /<a\b([^>]*\bath-citacao-link\b[^>]*)>([\s\S]*?)<\/a>/gi;
+  let alteradas = 0;
+
+  for (const sec of doc.secoes) {
+    for (const b of (sec?.blocos || [])) {
+      if (!b) continue;
+      if (b.tipo === 'citacao' && b.ref_id) {
+        const ref = acharRef(String(b.ref_id));
+        if (ref) {
+          b.ref_texto = formatarCitacaoTexto(ref, { estilo, formato: 'parentese', pagina: b.pagina_citada || '', indice: indiceNaLista(doc, ref) });
+          if (atualizarLinks) {
+            b.ref_linkar = est.linkar;
+            const u = destinoLink === 'referencia' ? '' : urlExternaDaReferencia(ref);
+            if (u) b.ref_url = u; else delete b.ref_url;
+          }
+          alteradas += 1;
+        }
+      }
+      if (typeof b.texto === 'string' && b.texto.includes('ath-citacao-link')) {
+        b.texto = b.texto.replace(reLink, (match, attrs, conteudo) => {
+          const refId = /data-ref-id=["']([^"']+)["']/i.exec(attrs)?.[1] || '';
+          const ref = refId ? acharRef(refId) : null;
+          if (!ref) return match;
+          const textoAtual = conteudo.replace(/<[^>]+>/g, '').trim();
+          const formato = /data-cit-formato=["']([^"']+)["']/i.exec(attrs)?.[1] || (/^[\(\[]/.test(textoAtual) ? 'parentese' : 'narrativa');
+          const pagina = /data-cit-pagina=["']([^"']*)["']/i.exec(attrs)?.[1] || '';
+          const mioloAgrupado = formato === 'parentese' && !/^[\(\[]/.test(textoAtual);
+          const bruto = formatarCitacaoTexto(ref, { estilo, formato, pagina, indice: indiceNaLista(doc, ref) });
+          const novoTexto = mioloAgrupado ? bruto.replace(/^[\(\[]/, '').replace(/[\)\]]$/, '') : bruto;
+
+          let novosAttrs = attrs;
+          if (/data-cit-estilo=/i.test(novosAttrs)) {
+            novosAttrs = novosAttrs.replace(/data-cit-estilo=["'][^"']*["']/i, `data-cit-estilo="${estilo}"`);
+          } else {
+            novosAttrs += ` data-cit-estilo="${estilo}"`;
+          }
+          if (atualizarLinks) {
+            novosAttrs = novosAttrs.replace(/\s+(?:href|target|rel)=["'][^"']*["']/gi, '');
+            if (est.linkar) {
+              const urlExterna = destinoLink === 'referencia' ? '' : urlExternaDaReferencia(ref);
+              const href = urlExterna || `#${ancoraDaReferencia(ref)}`;
+              novosAttrs += ` href="${escaparHtml(href)}"`;
+              if (urlExterna) novosAttrs += ' target="_blank" rel="noopener noreferrer"';
+            }
+          }
+          alteradas += 1;
+          return `<a${novosAttrs}>${escaparHtml(novoTexto)}</a>`;
+        });
+      }
+    }
+  }
+  return alteradas;
+}
+
 /** Posição (1-based) da obra na lista de referências do documento (estilos numéricos). */
 export function indiceNaLista(doc, ref) {
   const i = (doc?.referencias || []).findIndex(r => (r.id && r.id === ref.id) || (chaveDoZoteroDe(r) && chaveDoZoteroDe(r) === chaveDoZoteroDe(ref)));

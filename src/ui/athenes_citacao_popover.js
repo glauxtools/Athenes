@@ -11,9 +11,10 @@ export function fecharPopoverCitacao() {
 
 export function abrirPopoverCitacao({ ancora, referencia, doc, aoAplicar }) {
   fecharPopoverCitacao();
-  const estiloDoc = estiloDoDocumento(doc).estilo;
-  const estiloInicial = ancora.dataset.citEstilo || (estiloDoc === 'zotero' ? 'abnt' : estiloDoc);
-  const formatoInicial = ancora.dataset.citFormato || (/^\(/.test(ancora.textContent.trim()) ? 'parentese' : 'narrativa');
+  const estiloDocBruto = estiloDoDocumento(doc).estilo;
+  const estiloAtivo = estiloDocBruto === 'zotero' ? 'abnt' : estiloDocBruto;
+  const rotuloEstiloDoc = ESTILOS_CITACAO.find(e => e.id === estiloAtivo)?.rotulo || 'ABNT · autor-data';
+  const formatoInicial = ancora.dataset.citFormato || (/^[\(\[]/.test(ancora.textContent.trim()) ? 'parentese' : 'narrativa');
   const paginaInicial = ancora.dataset.citPagina || /\bp\.\s*([\d\u2013\-]+)/i.exec(ancora.textContent)?.[1] || '';
   const urlExterna = urlExternaDaReferencia(referencia);
   const hrefAtual = String(ancora.getAttribute('href') || '').trim();
@@ -56,21 +57,16 @@ export function abrirPopoverCitacao({ ancora, referencia, doc, aoAplicar }) {
     blocoLink.textContent = 'Sem DOI ou URL cadastrado nesta referência.';
   }
   const formulario = document.createElement('form');
-  formulario.innerHTML = `<label>Formato <select name="formato"><option value="parentese">Entre parênteses</option><option value="narrativa">No texto (narrativa)</option></select></label><label>Estilo <select name="estilo"></select></label><label>Página citada <input name="pagina" type="text" inputmode="text" placeholder="Opcional" maxlength="40"></label><label>Destino do link <select name="destinoLink"><option value="externo">${urlExterna ? 'DOI / Link da obra' : 'DOI / Link da obra (usa lista se vazio)'}</option><option value="referencia">Lista de referências</option><option value="nenhum">Sem link</option></select></label><div class="ath-citacao-popover-previa" aria-live="polite"></div><button type="submit" class="ath-citacao-popover-aplicar">Aplicar</button>`;
-  const estiloEl = formulario.elements.estilo;
-  for (const estilo of ESTILOS_CITACAO.filter(e => !e.externo)) {
-    estiloEl.add(new Option(estilo.rotulo, estilo.id));
-  }
-  estiloEl.value = estiloInicial === 'zotero' ? 'abnt' : estiloInicial;
+  formulario.innerHTML = `<label>Formato <select name="formato"><option value="parentese">Entre parênteses</option><option value="narrativa">No texto (narrativa)</option></select></label><label>Página citada <input name="pagina" type="text" inputmode="text" placeholder="Opcional" maxlength="40"></label><label>Destino do link <select name="destinoLink"><option value="externo">${urlExterna ? 'DOI / Link da obra' : 'DOI / Link da obra (usa lista se vazio)'}</option><option value="referencia">Lista de referências</option><option value="nenhum">Sem link</option></select></label><div class="ath-citacao-popover-estilo-doc">Estilo do documento: <b></b></div><div class="ath-citacao-popover-previa" aria-live="polite"></div><button type="submit" class="ath-citacao-popover-aplicar">Aplicar</button>`;
+  formulario.querySelector('.ath-citacao-popover-estilo-doc b').textContent = rotuloEstiloDoc;
   formulario.elements.formato.value = formatoInicial;
   formulario.elements.pagina.value = paginaInicial;
   formulario.elements.destinoLink.value = destinoInicial;
   const atualizarPrevia = () => {
     const formato = formulario.elements.formato.value;
-    const estilo = estiloEl.value;
-    formulario.elements.formato.disabled = eEstiloNumerico(estilo);
+    formulario.elements.formato.disabled = eEstiloNumerico(estiloAtivo);
     formulario.querySelector('.ath-citacao-popover-previa').textContent = formatarCitacaoTexto(referencia, {
-      estilo, formato, pagina: formulario.elements.pagina.value.trim(), indice: indiceNaLista(doc, referencia)
+      estilo: estiloAtivo, formato, pagina: formulario.elements.pagina.value.trim(), indice: indiceNaLista(doc, referencia)
     });
   };
   formulario.addEventListener('input', atualizarPrevia);
@@ -78,7 +74,7 @@ export function abrirPopoverCitacao({ ancora, referencia, doc, aoAplicar }) {
   formulario.addEventListener('submit', ev => {
     ev.preventDefault();
     aoAplicar({
-      estilo: estiloEl.value,
+      estilo: estiloAtivo,
       formato: formulario.elements.formato.value,
       pagina: formulario.elements.pagina.value.trim(),
       destinoLink: formulario.elements.destinoLink.value
@@ -103,6 +99,6 @@ export function abrirPopoverCitacao({ ancora, referencia, doc, aoAplicar }) {
   document.addEventListener('pointerdown', fora, true);
   document.addEventListener('keydown', escape, true);
   atualizarPrevia();
-  estiloEl.focus();
+  formulario.elements.formato.focus();
   return painel;
 }
