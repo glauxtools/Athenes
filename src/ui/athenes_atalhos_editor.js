@@ -216,11 +216,19 @@ export class AtalhosDoEditor {
       document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || '');
       this.colarPuro = false;
     };
-    // formatação direta (Ctrl/Cmd+B, I, U e Ctrl/Cmd+Shift+L/E/R/J) não existe: o navegador não pode aplicá-la
+    // formatação direta nativa do navegador é bloqueada; Ctrl/Cmd+B/I/U com seleção usa os spans canônicos do Athenes
     const bloqueio = (e) => {
       const alvo = e.target;
       if (!(alvo instanceof Element) || !alvo.isContentEditable || !this.ed.container.contains(alvo)) return;
-      if (ehAtalhoDeFormatacaoDireta(e)) { e.preventDefault(); e.stopPropagation(); }
+      if (ehAtalhoDeFormatacaoDireta(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.shiftKey) {
+          const mapaFmt = { b: 'negrito', i: 'italico', u: 'sublinhado' };
+          const acaoFmt = mapaFmt[String(e.key || '').toLowerCase()];
+          if (acaoFmt) this.ed.aplicarFormatacaoInlineNoTrecho?.(acaoFmt);
+        }
+      }
     };
     document.addEventListener('paste', h, true);
     document.addEventListener('keydown', bloqueio, true);
@@ -345,6 +353,7 @@ export class AtalhosDoEditor {
   duplicarBlocoSelecionado() {
     if (this.somenteLeitura()) return false;
     const b = this.blocoAtual(); if (!b) return false;
+    this.ed.sincronizarBlocoNoDom?.(b.id);
     const copia = duplicarBlocoNaSecao(this.ed.doc, b.id);
     if (!copia) return false;
     this.ed.aposEstrutura(copia);

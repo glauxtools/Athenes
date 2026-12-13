@@ -146,4 +146,40 @@ describe('Athenes — Divisão de Bloco de Texto e Novo Logo Coruja-Lápis', () 
     assert.ok(origem.texto.includes('(SILVA, 2020, p. 12)'), 'trecho da página 1 NÃO pode ser perdido');
     assert.ok(origem.texto.includes('FIM_UNICO editado na pagina seguinte.'), 'edição na página seguinte deve ser salva');
   });
+
+  it('sincronizarBlocoNoDom + duplicarBlocoNaSecao preserva negrito, itálico, sublinhado, subscrito e sobrescrito em títulos', async () => {
+    const { duplicarBlocoNaSecao, repaginarDocumento } = await import('../src/core/athenes_documento.js');
+    const { EditorView } = await import('../src/ui/athenes_editor.js');
+
+    const doc = criarDocumento({ titulo: 'Teste Duplicar' });
+    const sec = doc.secoes.find(s => s.mestraId === 'corpo') || doc.secoes[0];
+    const tit = criarNovoBloco('titulo', { nivel: 3, texto: 'Etapa 1 — H2O m2' });
+    sec.blocos = [tit];
+    repaginarDocumento(doc);
+
+    const htmlFormatado = '<span class="ath-fmt-span" data-fmt="negrito">Etapa 1</span> — <span class="ath-fmt-span" data-fmt="italico">H<sub>2</sub>O</span> <span class="ath-fmt-span" data-fmt="sublinhado">m<sup>2</sup></span>';
+    const folha = {
+      dataset: { blocoId: tit.id },
+      querySelector: () => editavel
+    };
+    const editavel = {
+      innerHTML: htmlFormatado,
+      closest: (sel) => (sel === '.ath-bloco-folha' ? folha : null)
+    };
+
+    const editorFake = {
+      doc,
+      container: { querySelectorAll: () => [folha] },
+      buscarBlocoPorId: (id) => (id === tit.id ? tit : null),
+      buscarAlvoDoEditavel: EditorView.prototype.buscarAlvoDoEditavel,
+      gravarHtmlDoEditavel: EditorView.prototype.gravarHtmlDoEditavel,
+      sincronizarBlocoNoDom: EditorView.prototype.sincronizarBlocoNoDom
+    };
+
+    editorFake.sincronizarBlocoNoDom(tit.id);
+    const copia = duplicarBlocoNaSecao(doc, tit.id);
+
+    assert.strictEqual(tit.texto, htmlFormatado);
+    assert.strictEqual(copia.texto, htmlFormatado);
+  });
 });

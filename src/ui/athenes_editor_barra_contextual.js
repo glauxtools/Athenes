@@ -239,7 +239,7 @@ export const metodosBarraContextual = {
       const ids = idsSelecionados();
       if (ids.length < 2 || modoSomenteLeitura(this.modoTrabalho)) return;
       const copias = [];
-      for (const id of [...ids].reverse()) { const c = duplicarBlocoNaSecao(this.doc, id); if (c) copias.unshift(c); } // de trás para frente: as cópias ficam logo depois de cada original
+      for (const id of [...ids].reverse()) { this.sincronizarBlocoNoDom?.(id); const c = duplicarBlocoNaSecao(this.doc, id); if (c) copias.unshift(c); } // de trás para frente: as cópias ficam logo depois de cada original
       this.limparSelecaoUniao();
       this.aposEstrutura(copias[0] || null);
     };
@@ -628,6 +628,7 @@ export const metodosBarraContextual = {
       if (blocoId) {
         this._selecaoPreservada = { blocoId, inicio: offs.inicio, fim: offs.fim, expiraEm: Date.now() + 4000 };
       }
+      this.gravarHtmlDoEditavel?.(editable);
       editable.dispatchEvent(new Event('input', { bubbles: true }));
       return true;
     };

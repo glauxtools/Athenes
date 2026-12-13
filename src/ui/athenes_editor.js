@@ -1902,11 +1902,11 @@ export class EditorView {
       });
     };
 
-    acao('subir', () => { if (moverBlocoPorLinha(this.doc, b.id, -1)) this.aposEstrutura(b); });
-    acao('descer', () => { if (moverBlocoPorLinha(this.doc, b.id, 1)) this.aposEstrutura(b); });
+    acao('subir', () => { this.sincronizarBlocoNoDom(b.id); if (moverBlocoPorLinha(this.doc, b.id, -1)) this.aposEstrutura(b); });
+    acao('descer', () => { this.sincronizarBlocoNoDom(b.id); if (moverBlocoPorLinha(this.doc, b.id, 1)) this.aposEstrutura(b); });
     acao('proximo', () => this.abrirMenuSequencia(b));
-    acao('duplicar', () => { const c = duplicarBlocoNaSecao(this.doc, b.id); if (c) this.aposEstrutura(c); });
-    acao('dividir', () => { this.dividirBlocoAtual(b.id); });
+    acao('duplicar', () => { this.sincronizarBlocoNoDom(b.id); const c = duplicarBlocoNaSecao(this.doc, b.id); if (c) this.aposEstrutura(c); });
+    acao('dividir', () => { this.sincronizarBlocoNoDom(b.id); this.dividirBlocoAtual(b.id); });
     acao('remover', () => {
       const secReal = buscarSecaoDoBloco(this.doc, b.id) || secAtiva;
       if (secReal) {
@@ -3245,6 +3245,17 @@ export class EditorView {
       this.doc.dataModificacao = new Date().toISOString();
     }
     return alvo;
+  }
+
+  /** Sincroniza no modelo o HTML atual do DOM de um bloco específico (mesmo se o foco já tiver saído dele). */
+  sincronizarBlocoNoDom(blocoId) {
+    if (!blocoId || !this.container) return;
+    const idEsc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(blocoId)) : String(blocoId).replace(/"/g, '\\"');
+    const folhas = this.container.querySelectorAll(`.ath-bloco-folha[data-bloco-id="${idEsc}"]`);
+    folhas.forEach(folha => {
+      const ed = folha.querySelector('.ath-texto-editable, .ath-titulo-editable');
+      if (ed) this.gravarHtmlDoEditavel(ed);
+    });
   }
 
   sincronizarBlocoFocado() {
