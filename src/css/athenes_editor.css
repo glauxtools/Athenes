@@ -656,6 +656,8 @@ body .rm-main .rm-hl > textarea, body .rm-main .rm-hl > input { background: tran
   zoom: var(--ath-zoom, 1);
   margin-left: auto;
   margin-right: auto;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
 }
 
 .ath-zoom-indicador {

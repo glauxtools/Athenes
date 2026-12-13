@@ -1503,9 +1503,9 @@ hr { border: 0; border-top: var(--pen-dash); }
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
 .rm-editor.ath-modo-revisao .ath-zoom-flutuante { display: none !important; }
 @media (max-width: 640px) {
-  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 8px); bottom: 8px; padding: 1px 2px; }
-  .ath-zoom-flutuante-bt { width: 24px; height: 24px; font-size: 14px; }
-  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 34px; font-size: 11px; padding: 2px 3px; }
+  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 8px); bottom: 8px; padding: 1px 3px; border-image: none; border-radius: 999px; border: 1px solid var(--pen-ink); }
+  .ath-zoom-flutuante-bt { width: 20px; height: 20px; font-size: 13px; }
+  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 30px; font-size: 10.5px; padding: 1px 2px; }
   .rm-editor.ath-barra-no-teclado .ath-zoom-flutuante,
   .rm-editor.ath-barra-no-teclado .ath-contador-flutuante { display: none !important; }
 }
@@ -1536,10 +1536,13 @@ hr { border: 0; border-top: var(--pen-dash); }
   .ath-contador-flutuante {
     left: calc(var(--ath-margem-esq, 0px) + 8px);
     bottom: 8px;
-    height: 26px;
+    height: 24px;
     padding: 0 8px;
-    font-size: 11px;
-    max-width: calc(100% - 125px);
+    font-size: 10.5px;
+    border-image: none;
+    border-radius: 999px;
+    border: 1px solid var(--pen-ink);
+    max-width: calc(100% - 110px);
   }
 }
 .ath-contador-flutuante b { color: var(--pen-ink); font-weight: 700; margin-right: 3px; }
@@ -1664,7 +1667,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-contador-modal-acoes { display: flex; gap: 8px; margin-left: auto; }
 
 @media (max-width: 640px) {
-  .ath-contador-flutuante { left: calc(var(--ath-margem-esq, 0px) + 12px); bottom: 12px; height: 40px; max-width: calc(100% - 170px); }
+  .ath-contador-flutuante { left: calc(var(--ath-margem-esq, 0px) + 8px); bottom: 8px; height: 24px; max-width: calc(100% - 110px); }
   .ath-contador-flutuante .ath-contador-car { display: none; }
   .ath-contador-painel { left: 10px; right: 10px; width: auto; bottom: 60px; }
   .ath-contador-modal-corpo { padding: 2px 12px 12px; }
