@@ -1580,6 +1580,8 @@ html, body, button, input, select, textarea, option, summary, label, table,
 .ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
 .ath-fmt-span[data-fmt="italico"] { font-style: italic; }
 .ath-fmt-span[data-fmt="sublinhado"] { text-decoration: underline; text-underline-offset: 2px; }
+.ath-folha-a4 a.ath-ref-link { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.ath-folha-a4 a.ath-ref-link:hover { text-decoration: underline; }
 
 /* Alça de arraste da pílula móvel e barra contextual */
 .ath-pill-drag-handle {

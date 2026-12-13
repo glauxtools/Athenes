@@ -299,7 +299,7 @@ export function alturaItemReferenciaPt(htmlRef, estRef = {}, larguraPt = 450) {
   const antes = Number(estRef.espaco_antes_pt ?? 0);
   const recuoPt = ((Number(estRef.recuo_esquerdo_mm) || 0) + (Number(estRef.recuo_direito_mm) || 0)) * PT_POR_MM;
   const largUtil = Math.max(80, larguraPt - recuoPt);
-  const porLinha = Math.max(18, Math.floor(largUtil / (tam * 0.52)));
+  const porLinha = Math.max(20, Math.floor(largUtil / (tam * 0.45)));
   const linhas = Math.max(1, Math.ceil(textoPlano(htmlRef).length / porLinha));
   return antes + linhas * (tam * ent) + depois;
 }
@@ -416,8 +416,8 @@ function dividirReferencias(b, livrePt, ctx) {
   const estRef = ctx.estilos?.[b.estiloId || 'referencias'] || ctx.estilos?.referencias || ctx.estilos?.corpo || {};
   const larguraPt = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : (ctx.larguraPt || 450);
   const altTit = (b.titulo && !b._frag?.continuaDaAnterior) ? 28 : 0;
-  // folga de 12 pt para nunca cortar a última linha da referência na margem inferior
-  let restante = livrePt - 12 - altTit;
+  // folga de 4 pt para aproveitar bem a página sem cortar a última linha na margem inferior
+  let restante = livrePt - 4 - altTit;
   let k = 0;
   for (let i = ini; i < fim; i++) {
     const h = alturaItemReferenciaPt(formatarReferenciaCompleta(refs[i], norma, i + 1), estRef, larguraPt);
