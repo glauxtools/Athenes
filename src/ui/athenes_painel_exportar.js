@@ -115,7 +115,9 @@ export class PainelExportarModal {
     const fechar = () => this.modalEl.remove();
     this.modalEl.querySelector('#athModalExpFechar').addEventListener('click', fechar);
     this.modalEl.querySelector('#athBtnFecharModal').addEventListener('click', fechar);
-    this.modalEl.addEventListener('click', e => { if (e.target === this.modalEl) fechar(); });
+    let clicouNoFundoExp = false;
+    this.modalEl.addEventListener('pointerdown', e => { clicouNoFundoExp = e.target === this.modalEl; });
+    this.modalEl.addEventListener('click', e => { if (clicouNoFundoExp && e.target === this.modalEl) fechar(); clicouNoFundoExp = false; });
 
     // Download DOCX
     this.modalEl.querySelector('#athBtnExportarDocx').addEventListener('click', async () => {

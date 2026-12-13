@@ -103,8 +103,13 @@ export class ModalCentralEstilos {
     };
 
     modal.querySelector('#athModalEstilosFechar').addEventListener('click', fechar);
+    let clicouNoFundo = false;
+    this.backdrop.addEventListener('pointerdown', e => {
+      clicouNoFundo = e.target === this.backdrop;
+    });
     this.backdrop.addEventListener('click', e => {
-      if (e.target === this.backdrop) fechar();
+      if (clicouNoFundo && e.target === this.backdrop) fechar();
+      clicouNoFundo = false;
     });
 
     modal.querySelectorAll('[data-aba]').forEach(btn => {

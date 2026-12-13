@@ -2342,7 +2342,9 @@ export class EditorView {
       select.add(new Option(descricao.slice(0, 120), b.id));
     });
     dialog.querySelector('[data-acao="cancelar"]').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+    let clicouNoFundoDialog = false;
+    dialog.addEventListener('pointerdown', e => { clicouNoFundoDialog = e.target === dialog; });
+    dialog.addEventListener('click', e => { if (clicouNoFundoDialog && e.target === dialog) dialog.close(); clicouNoFundoDialog = false; });
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     dialog.querySelector('form').addEventListener('submit', e => {
       e.preventDefault();

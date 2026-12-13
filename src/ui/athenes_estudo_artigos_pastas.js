@@ -1053,7 +1053,9 @@ export const metodosEstudoPastas = {
       else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primeiro.focus(); }
     };
     const fechar = () => { document.removeEventListener('keydown', aoTeclado, true); modal.remove(); };
-    modal.addEventListener('click', ev => { if (ev.target === modal) fechar(); });
+    let clicouNoFundoCor = false;
+    modal.addEventListener('pointerdown', ev => { clicouNoFundoCor = ev.target === modal; });
+    modal.addEventListener('click', ev => { if (clicouNoFundoCor && ev.target === modal) fechar(); clicouNoFundoCor = false; });
     modal.querySelector('#athBtnFecharModalCor')?.addEventListener('click', fechar);
     modal.querySelector('#athBtnCancelarCor')?.addEventListener('click', fechar);
 

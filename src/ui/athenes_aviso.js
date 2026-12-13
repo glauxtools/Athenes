@@ -118,7 +118,9 @@ export function mostrarDialogoAviso({ titulo = 'Aviso', mensagem = '', itens = [
     </div>`;
   const fechar = () => fundo.remove();
   fundo.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', fechar));
-  fundo.addEventListener('click', (ev) => { if (ev.target === fundo) fechar(); });
+  let clicouNoFundo = false;
+  fundo.addEventListener('pointerdown', (ev) => { clicouNoFundo = ev.target === fundo; });
+  fundo.addEventListener('click', (ev) => { if (clicouNoFundo && ev.target === fundo) fechar(); clicouNoFundo = false; });
   document.body.appendChild(fundo);
   fundo.querySelector('.ath-btn-primary')?.focus?.();
 }

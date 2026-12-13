@@ -338,7 +338,9 @@ export const metodosEstudoModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalEscRefFechar').addEventListener('click', fechar);
     modal.querySelector('#athModalEscRefCancelar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoEscRef = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoEscRef = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoEscRef && e.target === modal) fechar(); clicouNoFundoEscRef = false; });
 
     const paraRef = (it) => ({
       chave: it.chave || it.chaveZotero || it.id,
@@ -636,7 +638,9 @@ export const metodosEstudoModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalArtFechar').addEventListener('click', fechar);
     modal.querySelector('#athModalArtCancelar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoArt = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoArt = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoArt && e.target === modal) fechar(); clicouNoFundoArt = false; });
 
     const badgePdf = modal.querySelector('#athNovoArtPdfBadge');
     const inputDriveNome = modal.querySelector('#athNovoArtDriveNome');
@@ -767,7 +771,9 @@ export const metodosEstudoModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalZotCredFechar').addEventListener('click', fechar);
     modal.querySelector('#athModalZotCredCancelar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoZotCred = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoZotCred = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoZotCred && e.target === modal) fechar(); clicouNoFundoZotCred = false; });
 
     modal.querySelector('#athModalZotCredConectar').addEventListener('click', async () => {
       const apiKey = modal.querySelector('#athInputModalZotKey').value.trim();
@@ -869,7 +875,9 @@ export const metodosEstudoModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalCitFechar').addEventListener('click', fechar);
     modal.querySelector('#athModalCitCancelar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoCit = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoCit = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoCit && e.target === modal) fechar(); clicouNoFundoCit = false; });
 
     const inputPag = modal.querySelector('#athModalCitPagina');
     const previewAbnt = modal.querySelector('#athModalCitPreviewAbnt');
@@ -1029,7 +1037,9 @@ export const metodosEstudoModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalExpCsvFechar')?.addEventListener('click', fechar);
     modal.querySelector('#athModalExpCsvCancelar')?.addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoExpCsv = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoExpCsv = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoExpCsv && e.target === modal) fechar(); clicouNoFundoExpCsv = false; });
 
     const boxPastas = modal.querySelector('#athExpCsvBoxPastas');
     const boxManual = modal.querySelector('#athExpCsvBoxManual');

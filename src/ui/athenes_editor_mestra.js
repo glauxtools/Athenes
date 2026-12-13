@@ -624,8 +624,13 @@ export class ModalEditorMestra {
       }
     }
 
+    let clicouNoFundo = false;
+    this.backdrop.addEventListener('pointerdown', e => {
+      clicouNoFundo = e.target === this.backdrop;
+    });
     this.backdrop.addEventListener('click', e => {
-      if (e.target === this.backdrop) fechar();
+      if (clicouNoFundo && e.target === this.backdrop) fechar();
+      clicouNoFundo = false;
     });
 
     // Nome
