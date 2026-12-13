@@ -234,6 +234,9 @@ export class AtalhosDoEditor {
       const editavel = alvo?.closest?.('[contenteditable="true"]') || alvo?.querySelector?.('[contenteditable="true"]');
       const blocoEl = alvo?.closest?.('.ath-bloco-folha, [data-bloco-id]');
       if (!this.ed.container.contains(alvo) && !editavel && !blocoEl) return;
+      // No celular/toque dentro de texto editável, não abre o menu gigante de desktop ao segurar para selecionar texto
+      const ehCelularToque = typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 640px)')?.matches || window.matchMedia?.('(pointer: coarse)')?.matches);
+      if (ehCelularToque && editavel && e.button !== 2) { fechar(); return; }
       // Shift + botão direito: menu do próprio navegador, com as sugestões de correção ortográfica da palavra sublinhada
       // (a página não tem acesso a essas sugestões, só o navegador)
       if (e.shiftKey) { fechar(); return; }

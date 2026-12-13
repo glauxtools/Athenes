@@ -774,8 +774,29 @@ export const metodosBarraContextual = {
     habilitarArrastePill(barra, () => ultimoBlocoSel);
     habilitarArrastePill(pillCaret, () => ultimoBlocoCaret);
 
-    // Posiciona a barra junto da seleção: acima dela; sem espaço em cima (início da área), abaixo. Devolve false se a seleção saiu da área visível.
+    // Posiciona a barra junto da seleção: no celular (<=640px) ancora limpa no rodapé acima do teclado; no desktop flutua sobre a seleção.
     const posicionarBarra = (rect, blocoEl = null) => {
+      const ehCelular = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)')?.matches;
+      if (ehCelular) {
+        barra.classList.add('ath-barra-sel-celular');
+        barra.style.display = 'flex';
+        const vv = window.visualViewport;
+        const coberto = vv ? Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)) : 0;
+        const barraTeclado = document.querySelector('.rm-editor.ath-barra-no-teclado #athBarraRolagem');
+        const altTecladoBar = barraTeclado ? Math.round(barraTeclado.getBoundingClientRect().height || 0) : 0;
+        const baseBottom = Math.round(coberto + (altTecladoBar > 0 ? altTecladoBar + 6 : 10));
+        barra.style.left = '8px';
+        barra.style.right = '8px';
+        barra.style.top = 'auto';
+        barra.style.bottom = `${baseBottom}px`;
+        barra.style.transform = 'none';
+        barra.style.marginTop = '0';
+        barra.style.setProperty('--ath-sel-cel-bottom', `${baseBottom + 46}px`);
+        return true;
+      }
+      barra.classList.remove('ath-barra-sel-celular');
+      barra.style.right = '';
+      barra.style.bottom = '';
       if (!estaVisivel(rect)) { barra.style.display = 'none'; return false; }
       const area = areaVisivel();
       barra.style.display = 'flex';

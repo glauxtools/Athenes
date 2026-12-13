@@ -1534,6 +1534,47 @@ html, body, button, input, select, textarea, option, summary, label, table,
 .ath-pill-btn-fmt-txt sup {
   top: -0.45em;
 }
+
+/* Celular: barra de seleção ancorada limpa acima do teclado, sem cobrir o texto nem vazar da tela */
+.ath-barra-contextual.ath-barra-sel-celular {
+  max-width: calc(100vw - 16px);
+  width: auto;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 5px 8px;
+  gap: 5px;
+  border-radius: 14px;
+  justify-content: flex-start;
+  z-index: 9300;
+}
+.ath-barra-contextual.ath-barra-sel-celular::-webkit-scrollbar {
+  display: none;
+}
+.ath-barra-contextual.ath-barra-sel-celular .ath-pill-drag-handle,
+.ath-barra-contextual.ath-barra-sel-celular .ath-pill-drag-handle + .ath-pill-sep {
+  display: none;
+}
+.ath-barra-contextual.ath-barra-sel-celular .ath-pill-btn-circulo {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+}
+.ath-barra-contextual.ath-barra-sel-celular .ath-ctx-dropdown-wrap {
+  position: static;
+  flex: 0 0 auto;
+}
+.ath-barra-contextual.ath-barra-sel-celular .ath-ctx-dropdown-menu {
+  position: fixed !important;
+  left: 10px !important;
+  right: 10px !important;
+  top: auto !important;
+  bottom: var(--ath-sel-cel-bottom, 64px) !important;
+  width: auto !important;
+  max-height: 42vh;
+  z-index: 9400;
+}
 .ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
 .ath-fmt-span[data-fmt="italico"] { font-style: italic; }
 .ath-fmt-span[data-fmt="sublinhado"] { text-decoration: underline; text-underline-offset: 2px; }
