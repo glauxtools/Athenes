@@ -9,8 +9,8 @@
  * caminho e respondem só a quem tem a chave. Aqui só usamos a chave pública do banco.
  */
 import { configTempoReal } from './athenes_tempo_real.js';
-import { EXEMPLO_PROPOSTAS as EXEMPLO, normalizarPropostas, documentoParaTextoIA, htmlParaTexto, textoDoBloco } from '../core/athenes_ia_formato.js';
-export { normalizarPropostas, documentoParaTextoIA, htmlParaTexto };
+import { EXEMPLO_PROPOSTAS as EXEMPLO, normalizarPropostas, documentoParaTextoIA, htmlParaTexto, textoDoBloco, comentariosParaIA } from '../core/athenes_ia_formato.js';
+export { normalizarPropostas, documentoParaTextoIA, htmlParaTexto, comentariosParaIA };
 
 const chaveValida = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{32,128}$/.test(k);
 const LIMITE_POR_MINUTO = 60;
@@ -63,7 +63,7 @@ export function criarRotasIA({ env = process.env, fetchImpl = globalThis.fetch, 
         if (!b || b.tipo === 'quebra_pagina') continue;
         blocos.push({ bloco: b.id, tipo: b.tipo, secao: sec.nome || '', texto: textoDoBloco(b) });
       }
-      return res.status(200).json({ titulo: linha.titulo, atualizado_em: linha.atualizado_em, propor: linkPropor, formato_propostas: EXEMPLO, blocos });
+      return res.status(200).json({ titulo: linha.titulo, atualizado_em: linha.atualizado_em, propor: linkPropor, formato_propostas: EXEMPLO, blocos, comentarios: comentariosParaIA(linha.conteudo) });
     }
     res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
     return res.status(200).send(req.method === 'HEAD' ? '' : documentoParaTextoIA(linha, { linkLer, linkPropor }));

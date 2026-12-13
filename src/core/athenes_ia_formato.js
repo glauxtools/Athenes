@@ -108,6 +108,28 @@ export function textoDoBloco(b) {
   return partes.join(' · ');
 }
 
+/** Comentários abertos do documento (não resolvidos nem excluídos), prontos para leitura pela IA. */
+export function comentariosParaIA(doc) {
+  const lista = Array.isArray(doc?.comentarios) ? doc.comentarios : [];
+  return lista
+    .filter(c => c && !c.excluido && !c.resolvido && String(c.texto || '').trim())
+    .map(c => ({
+      id: String(c.id || ''),
+      bloco: c.blocoId ? String(c.blocoId) : '',
+      trecho: String(c.trecho || '').replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim(),
+      autor: String(c.autor || 'Autor').trim(),
+      criado_em: c.criadoEm ? String(c.criadoEm).slice(0, 16).replace('T', ' ') : '',
+      texto: String(c.texto || '').trim(),
+      respostas: (Array.isArray(c.respostas) ? c.respostas : [])
+        .filter(r => r && String(r.texto || '').trim())
+        .map(r => ({
+          autor: String(r.autor || 'Colaborador').trim(),
+          criado_em: r.criadoEm ? String(r.criadoEm).slice(0, 16).replace('T', ' ') : '',
+          texto: String(r.texto || '').trim()
+        }))
+    }));
+}
+
 /** Documento (conteudo_json, ou o doc aberto no editor) → texto para a IA, com instruções e o código de cada bloco. */
 export function documentoParaTextoIA(linha, { linkLer = '', linkPropor = '' } = {}) {
   const doc = linha?.conteudo || {};
@@ -144,6 +166,21 @@ export function documentoParaTextoIA(linha, { linkLer = '', linkPropor = '' } = 
       if (!texto && !['figura', 'imagem', 'tabela', 'quadro'].includes(b.tipo)) continue;
       out.push(`[b:${b.id}] ${rotuloDoBloco(b)}${texto}`, '');
     }
+  }
+  const comentarios = comentariosParaIA(doc);
+  if (comentarios.length) {
+    out.push(`## Comentários abertos (${comentarios.length})`, '');
+    for (const c of comentarios) {
+      const refBloco = c.bloco ? `[b:${c.bloco}] ` : '';
+      const data = c.criado_em ? ` (${c.criado_em})` : '';
+      const trecho = c.trecho ? ` sobre "${c.trecho}"` : '';
+      out.push(`- ${refBloco}**${c.autor}**${data}${trecho}: ${c.texto}`);
+      for (const resp of c.respostas) {
+        const dataR = resp.criado_em ? ` (${resp.criado_em})` : '';
+        out.push(`  - Resposta de **${resp.autor}**${dataR}: ${resp.texto}`);
+      }
+    }
+    out.push('');
   }
   if (linkLer) out.push('---', `Link desta leitura: ${linkLer}`);
   return out.join('\n');

@@ -142,3 +142,42 @@ test('texto para copiar sem link: pede o bloco athenes-propostas e não cita end
   assert.match(t, /```athenes-propostas/);
   assert.doesNotMatch(t, /POST|\/api\/ia/);
 });
+
+test('link de IA inclui comentários abertos com respostas (Markdown e JSON) e oculta resolvidos/excluídos', async () => {
+  const docComComentarios = {
+    ...doc(),
+    comentarios: [
+      {
+        id: 'com_1',
+        blocoId: 'b2',
+        trecho: 'conforto acústico',
+        texto: 'Revisar norma NBR 10152 aqui.',
+        autor: 'Jefferson',
+        criadoEm: '2026-12-12T22:00:00Z',
+        resolvido: false,
+        respostas: [
+          { autor: 'Orientadora', texto: 'Concordo, citar a versão 2020.', criadoEm: '2026-12-12T22:10:00Z' }
+        ]
+      },
+      { id: 'com_2', blocoId: 'b1', trecho: 'INTRODUÇÃO', texto: 'Já resolvido', autor: 'Ana', resolvido: true },
+      { id: 'com_3', blocoId: 'b2', trecho: 'ruído', texto: 'Apagado', autor: 'Ana', excluido: true }
+    ]
+  };
+  const md = documentoParaTextoIA({ titulo: 'Meu TCC', conteudo: docComComentarios }, { linkPropor: 'https://x/api/ia/propostas?k=K' });
+  assert.match(md, /## Comentários abertos \(1\)/);
+  assert.match(md, /\[b:b2\] \*\*Jefferson\*\* \(2026-12-12 22:00\) sobre "conforto acústico": Revisar norma NBR 10152 aqui\./);
+  assert.match(md, /Resposta de \*\*Orientadora\*\* \(2026-12-12 22:10\): Concordo, citar a versão 2020\./);
+  assert.doesNotMatch(md, /Já resolvido/);
+  assert.doesNotMatch(md, /Apagado/);
+
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ id: 'd1', titulo: 'Meu TCC', conteudo: docComComentarios, atualizado_em: '2026-12-12T22:15:00Z' }) });
+  const env = { ATHENES_SUPABASE_URL: 'https://db.exemplo', ATHENES_SUPABASE_ANON_KEY: 'anon', APP_PUBLIC_URL: 'https://athenes.exemplo' };
+  const rotas = criarRotasIA({ env, fetchImpl });
+  const r = resposta();
+  await rotas['/api/ia']({ method: 'GET', query: { k: CHAVE, formato: 'json' } }, r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.corpo.comentarios.length, 1);
+  assert.equal(r.corpo.comentarios[0].bloco, 'b2');
+  assert.equal(r.corpo.comentarios[0].respostas.length, 1);
+  assert.equal(r.corpo.comentarios[0].respostas[0].autor, 'Orientadora');
+});
