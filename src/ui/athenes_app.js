@@ -27,6 +27,8 @@ import {sincronizarRelacoesBiblioteca,podeEditarRelacoes} from '../core/athenes_
 import { PainelExportarModal } from './athenes_painel_exportar.js';
 import { ReguasController } from './athenes_reguas.js';
 import { carregarFontesImportadas, hidratarFontesDoDocumento, sincronizarDeclaracaoDeFontes } from './athenes_fontes_ui.js';
+import { fontesUsadasNoDocumento } from '../core/athenes_fontes.js';
+import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
 
 import { mostrarAviso } from './athenes_aviso.js';
 import { baixarVersaoMaisNova } from '../core/athenes_versao_nuvem.js';
@@ -403,11 +405,16 @@ export class AthenesApp {
   /** Abrir documento/template: baixa e ativa as fontes dos estilos que esta máquina ainda não tem e redesenha com as métricas certas. */
   async hidratarFontes(doc) {
     try {
+      const antes = new Set(Object.keys(FONTES_SISTEMA));
       await this._fontesProntas;
       const { baixadas, falhas } = await hidratarFontesDoDocumento(doc);
       if (doc !== this.documentoAtivo || !this.editorView) return;
-      if (baixadas.length) {
+      const novasLocais = [...fontesUsadasNoDocumento(doc)].some(id => FONTES_SISTEMA[id]?.importada && !antes.has(id));
+      if (baixadas.length || novasLocais) {
         this.editorView.aposAlteracaoExterna?.(true);
+        if (this.painelProps && !this.painelProps._rascEstiloAtivo) this.painelProps.renderizar?.();
+      }
+      if (baixadas.length) {
         mostrarAviso?.(`Fontes baixadas e prontas offline: ${baixadas.join(', ')}.`, { tipo: 'ok', ms: 5000 });
       }
       if (falhas.length) mostrarAviso?.(`Fonte indisponível neste computador: ${falhas.map(f => f.nome).join(', ')}. O texto usa uma fonte parecida até você baixá-la ou importá-la.`);
@@ -418,7 +425,10 @@ export class AthenesApp {
   montarPainelProps(inspetorEl) {
     if (!inspetorEl) return;
     const editor = this.editorView;
-    this.painelProps = new PainelPropriedades(inspetorEl, editor ? editor.doc : this.documentoAtivo, {
+    const estiloAnteriorId = this.painelProps?.estiloSelecionado?.id || null;
+    this.painelProps?.aplicarRascunhoEstiloPendente?.();
+    const docAtivo = editor ? editor.doc : this.documentoAtivo;
+    this.painelProps = new PainelPropriedades(inspetorEl, docAtivo, {
       onAlterado: (doc, estrutural) => {
         if (this.editorView) {
           this.editorView.aposAlteracaoExterna(!!estrutural);
@@ -433,6 +443,10 @@ export class AthenesApp {
         this.abrirModalZotero();
       }
     });
+    if (estiloAnteriorId && !editor?.blocoSelecionado) {
+      const est = (docAtivo?.estilos || []).find(e => e.id === estiloAnteriorId);
+      if (est) { this.painelProps.setEstilo(est); return; }
+    }
     if (editor && editor.blocoSelecionado) {
       this.painelProps.setSelecao(editor.blocoSelecionado, null);
     }

@@ -131,6 +131,19 @@ test('documento: sincronizarDeclaracaoDeFontes grava só metadados, sem binário
   removerFonteImportada('fonte_meta');
 });
 
+test('documento: sincronizarDeclaracaoDeFontes preserva declarações usadas mesmo antes de carregar IndexedDB', () => {
+  const doc = criarDocumento({ titulo: 'D' });
+  doc.estilos.find(e => e.id === 'corpo').fonte = 'fonte_nao_carregada_ainda';
+  doc.fontes_declaradas = [
+    { id: 'fonte_nao_carregada_ainda', nome: 'Lato Custom', origem: 'catalogo', catalogoId: 'lato' },
+    { id: 'fonte_nao_usada', nome: 'Antiga', origem: 'catalogo', catalogoId: 'antiga' }
+  ];
+  sincronizarDeclaracaoDeFontes(doc);
+  assert.deepEqual(doc.fontes_declaradas, [
+    { id: 'fonte_nao_carregada_ainda', nome: 'Lato Custom', origem: 'catalogo', catalogoId: 'lato' }
+  ]);
+});
+
 test('busca no catálogo sem rede cai nas fontes populares', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = falsoFetch(() => null);

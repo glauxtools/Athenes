@@ -23,6 +23,7 @@ import {
 import { svgIcone } from './athenes_icones.js';
 import { colunasDoFluxoContinuo } from '../core/athenes_fluxo_continuo.js';
 import { criarSeletorFonte } from './athenes_seletor_fonte.js';
+import { sincronizarDeclaracaoDeFontes } from './athenes_fontes_ui.js';
 import { sanearHtmlTexto, cssDoEstiloDeTrecho } from '../core/athenes_estilo_exclusivo.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
 import { FORMATOS_NUMERO_FORMULA, idFormatoNumeroFormula } from '../core/athenes_documento.js';
@@ -101,9 +102,12 @@ export class PainelPropriedades {
     this._rascEstiloAtivo = null;
     const { est, rasc } = pend;
     if (!est || !rasc) return;
-    const antes = JSON.stringify(est);
-    gravarRascunhoNoEstilo(est, rasc);
-    if (JSON.stringify(est) !== antes) {
+    const alvo = (this.doc?.estilos || []).find(x => x.id === est.id) || est;
+    const antes = JSON.stringify(alvo);
+    gravarRascunhoNoEstilo(alvo, rasc);
+    if (alvo !== est) gravarRascunhoNoEstilo(est, rasc);
+    if (JSON.stringify(alvo) !== antes) {
+      sincronizarDeclaracaoDeFontes(this.doc);
       this.notificarMudanca(true);
     }
   }
@@ -1685,7 +1689,13 @@ export class PainelPropriedades {
     box.querySelector('#athBtnSalvarEstilo').addEventListener('click', (e) => {
       e.preventDefault();
       this._rascEstiloAtivo = null;
-      gravarRascunhoNoEstilo(est, rasc);
+      const alvo = (this.doc?.estilos || []).find(x => x.id === est.id) || est;
+      gravarRascunhoNoEstilo(alvo, rasc);
+      if (alvo !== est) {
+        gravarRascunhoNoEstilo(est, rasc);
+        this.estiloSelecionado = alvo;
+      }
+      sincronizarDeclaracaoDeFontes(this.doc);
       this.notificarMudanca(true);
       this.renderizar();
     });
