@@ -17,8 +17,12 @@ import {
   aplicarLayoutATodosBlocos,
   gerarCssMolduraBloco,
   bordaAtivaEfetiva,
-  rotuloDaFigura
+  rotuloDaFigura,
+  obterPrefixoNumeracao,
+  obterTextoPuroTitulo
 } from '../core/athenes_documento.js';
+import { dimensoesPapelMm } from '../core/athenes_grid.js';
+import { origemDoFragmento, sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
 import { criarSeletorSimbolosMatematica } from './athenes_simbolos_matematica.js';
 import { construirGradeFiguraDom, montarPainelFiguraVisual, montarPainelTipografiaBloco, papeisTipografiaFigura } from './athenes_figura_ui.js';
 import { estiloParaCssComAlinhamento, localizarEstilo } from '../core/athenes_estilos.js';
@@ -184,10 +188,10 @@ export class ModalLayoutBloco {
         <div style="background:#fff; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; overflow:hidden;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="rm-rot" style="margin:0;">Prévia em Tempo Real na Folha</span>
-            <span style="font-size:11px; color:#6B7585;">Fidelidade exata do layout aplicado</span>
+            <span id="athPreviaEscalaInfo" style="font-size:11px; color:#6B7585;">Fidelidade exata do layout aplicado</span>
           </div>
-          <div style="flex:1; min-height:0; background:#EFF2F6; border-radius:10px; border:1px solid #CBD5E1; padding:24px; display:block; overflow:auto;">
-            <div id="athPreviaFolhaSlot" style="width:100%; max-width:540px; background:#fff; border-radius:4px; box-shadow:0 3px 12px rgba(0,0,0,0.08); padding:20px; margin:0 auto;"></div>
+          <div id="athPreviaViewport" style="flex:1; min-height:0; background:#EFF2F6; border-radius:10px; border:1px solid #CBD5E1; padding:16px; display:block; overflow:auto;">
+            <div id="athPreviaFolhaSlot" style="width:100%; background:#fff; border-radius:4px; box-shadow:0 3px 12px rgba(0,0,0,0.08); padding:20px; box-sizing:border-box; margin:0 auto;"></div>
           </div>
         </div>
       </div>
@@ -212,6 +216,40 @@ export class ModalLayoutBloco {
     this.montarControlesTabela();
     this.atualizarPrevia();
     this.ligarEventos();
+    const vp = this.backdrop.querySelector('#athPreviaViewport');
+    if (vp && typeof ResizeObserver !== 'undefined') {
+      this._roPrevia = new ResizeObserver(() => this.ajustarEscalaPrevia());
+      this._roPrevia.observe(vp);
+    }
+    requestAnimationFrame(() => this.ajustarEscalaPrevia());
+  }
+
+  obterMetricasFolhaPrevia() {
+    const idAlvo = origemDoFragmento(this.blocoOriginal)?.id || this.blocoOriginal?.id;
+    const sec = (this.doc?.secoes || []).find(s => (s.blocos || []).some(x => x.id === idAlvo)) || this.doc?.secoes?.[0];
+    const mestra = (this.doc?.mestras || []).find(m => m.id === sec?.mestraId) || this.doc?.mestras?.[0] || {};
+    const dim = dimensoesPapelMm(mestra.formato || 'A4', mestra.orientacao || 'retrato', mestra.dimensoes_personalizadas);
+    const m = mestra.margens_mm || { l: 25, r: 20 };
+    const largUtilMm = Math.max(80, dim.largura_mm - (Number(m.l) || 0) - (Number(m.r) || 0));
+    const span = Math.max(1, Math.min(12, Number(this.rascunho.colunasSpan) || 12));
+    const largBlocoMm = largUtilMm * (span / 12);
+    const largSlotPx = Math.round(largBlocoMm * 3.7795) + 40; // +40px de padding interno da folha prévia (20px cada lado)
+    const rotuloOrient = mestra.orientacao === 'paisagem' ? 'Paisagem' : 'Retrato';
+    return { largSlotPx, largBlocoMm: Math.round(largBlocoMm), rotuloOrient };
+  }
+
+  ajustarEscalaPrevia() {
+    const vp = this.backdrop?.querySelector('#athPreviaViewport');
+    const slot = this.backdrop?.querySelector('#athPreviaFolhaSlot');
+    if (!vp || !slot) return;
+    const { largSlotPx, largBlocoMm, rotuloOrient } = this.obterMetricasFolhaPrevia();
+    slot.style.width = `${largSlotPx}px`;
+    slot.style.maxWidth = 'none';
+    const disp = Math.max(240, vp.clientWidth - 36);
+    const esc = Math.min(1, Math.round((disp / largSlotPx) * 1000) / 1000);
+    slot.style.zoom = String(esc);
+    const info = this.backdrop.querySelector('#athPreviaEscalaInfo');
+    if (info) info.textContent = `${rotuloOrient} · ${largBlocoMm} mm (${Math.round(esc * 100)}%)`;
   }
 
   ehTabelaOuQuadro() {
@@ -734,7 +772,9 @@ export class ModalLayoutBloco {
       const posTit = this.rascunho.posicao_titulo || 'topo';
       const cssTitTab = estiloParaCssComAlinhamento(localizarEstilo(this.doc.estilos, this.rascunho.titulo_estilo_id), this.rascunho.titulo_alinhamento);
       const cssFonTab = estiloParaCssComAlinhamento(localizarEstilo(this.doc.estilos, this.rascunho.fonte_estilo_id), this.rascunho.fonte_alinhamento);
-      const titHtml = `<strong style="display:block; font-size:12px; font-weight:800; color:#1F2733; margin-bottom:4px; ${cssTitTab}">${this.rascunho.titulo || `${rotuloTab} 1 — Dados Apresentados`}</strong>`;
+      const prefixo = obterPrefixoNumeracao(this.rascunho);
+      const textoTit = obterTextoPuroTitulo(this.rascunho) || 'Dados Apresentados';
+      const titHtml = `<strong style="display:block; font-size:12px; font-weight:800; color:#1F2733; margin-bottom:4px; ${cssTitTab}">${prefixo}${textoTit}</strong>`;
       const tabHtml = '<div data-mount-tabela></div>';
       const fonteHtml = `<small style="font-size:10px; color:#64748B; margin-top:4px; display:block; ${cssFonTab}">${this.rascunho.fonte || 'Fonte: IBGE / Autores.'}</small>`;
 
@@ -761,6 +801,7 @@ export class ModalLayoutBloco {
       if (rectAnterior) this._selTabela.selecionar(rectAnterior);
       this._barraTabela?.atualizar();
     }
+    this.ajustarEscalaPrevia();
   }
 
   ligarEventos() {
@@ -835,12 +876,15 @@ export class ModalLayoutBloco {
     // Salvar e aplicar no bloco atual
     this.backdrop.querySelector('#athBtnSalvar')?.addEventListener('click', () => {
       Object.assign(this.blocoOriginal, this.rascunho);
+      if (this.ehTabelaOuQuadro()) sincronizarTabelaOrigem(this.blocoOriginal, { limparAlturas: true });
       this.onSalvar(this.blocoOriginal);
       this.fechar();
     });
   }
 
   fechar() {
+    this._roPrevia?.disconnect();
+    this._roPrevia = null;
     if (this.backdrop && this.backdrop.parentNode) {
       this.backdrop.parentNode.removeChild(this.backdrop);
     }
