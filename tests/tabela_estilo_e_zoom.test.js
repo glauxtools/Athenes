@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarDocumento, criarNovoBloco, gerarCssMolduraBloco, bordaAtivaEfetiva } from '../src/core/athenes_documento.js';
+import { criarDocumento, criarNovoBloco, gerarCssMolduraBloco, bordaAtivaEfetiva, repaginarDocumento } from '../src/core/athenes_documento.js';
+import { definirAlturasLinhasTabela } from '../src/core/athenes_fragmentos.js';
 import {
   obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula,
   aplicarPresetBorda, aplicarCamadaSelecao, sanitizarEstiloTabela, celulaParaCss, celulaParaDocx,
@@ -406,4 +407,23 @@ test('Largura personalizada por coluna (proporcional, arraste entre vizinhas, ig
   // Igualar colunas volta para 25% cada
   const iguais = igualarLargurasColunas(b);
   assert.deepEqual(iguais, [25, 25, 25, 25]);
+});
+
+test('Tabela/Quadro alto com alturas reais medidas por linha quebra entre páginas sem estourar a folha', () => {
+  const doc = criarDocumento({ titulo: 'Tabela longa' });
+  const sec = doc.secoes.find(s => s.mestraId !== 'capa');
+  const mestra = doc.mestras.find(m => m.id === sec.mestraId);
+  mestra.orientacao = 'paisagem'; // altura útil ~450pt
+  const tab = criarNovoBloco('quadro', {
+    colunas: ['Etapa', 'M1', 'M2', 'M3'],
+    linhas: Array.from({ length: 6 }, (_, i) => [`Linha longa ${i + 1}`, 'x', 'y', 'z'])
+  });
+  sec.blocos = [tab];
+  // Cada linha tem 110pt reais (6 × 110 = 660pt > altura útil da folha paisagem)
+  definirAlturasLinhasTabela(tab, { cab: 30, linhas: [110, 110, 110, 110, 110, 110] });
+  repaginarDocumento(doc);
+  const pags = doc.paginas.filter(p => p.secaoId === sec.id);
+  assert.ok(pags.length >= 2, `quadro de 660pt em folha paisagem deve quebrar em 2+ páginas (deu ${pags.length})`);
+  const totalLinhas = pags.reduce((s, p) => s + p.blocos.reduce((a, b) => a + (b.linhas?.length || 0), 0), 0);
+  assert.equal(totalLinhas, 6, 'todas as 6 linhas devem ser preservadas sem perda');
 });

@@ -235,8 +235,56 @@ const ALT_TITULO = 28; const ALT_CONTINUACAO = 16; const ALT_FONTE = 22; const A
  * um pedaço de tabela dividida passava da margem inferior. Guardada pelo bloco de origem, vale para todos os pedaços.
  */
 const ESCALA_TABELA = new Map();
+const ALTURAS_LINHAS_TABELA = new Map();
 const idTabela = (b) => b?._frag?.origemId || b?.id;
 const escalaTabela = (b) => ESCALA_TABELA.get(idTabela(b)) || 1;
+
+/**
+ * Registra as alturas reais (pt) medidas linha a linha no DOM de uma tabela/quadro (ou fragmento).
+ * Devolve true se alguma altura mudou o bastante para exigir repaginação.
+ */
+export function definirAlturasLinhasTabela(bloco, { cab = 0, linhas = [], fixa = null } = {}) {
+  const id = idTabela(bloco);
+  if (!id || !Array.isArray(linhas)) return false;
+  const linhaIni = bloco?._frag?.linhaInicial || 0;
+  const reg = ALTURAS_LINHAS_TABELA.get(id) || { cab: 0, linhas: [], fixa: null };
+  let mudou = false;
+  if (Number.isFinite(cab) && cab > 0 && Math.abs((reg.cab || 0) - cab) > 1.5) {
+    reg.cab = cab;
+    mudou = true;
+  }
+  if (Number.isFinite(fixa) && fixa >= 0 && (!Number.isFinite(reg.fixa) || Math.abs(reg.fixa - fixa) > 2)) {
+    reg.fixa = fixa;
+    mudou = true;
+  }
+  for (let i = 0; i < linhas.length; i++) {
+    const h = linhas[i];
+    if (!Number.isFinite(h) || h <= 0) continue;
+    const idxReal = linhaIni + i;
+    if (Math.abs((reg.linhas[idxReal] || 0) - h) > 1.5) {
+      reg.linhas[idxReal] = h;
+      mudou = true;
+    }
+  }
+  if (ALTURAS_LINHAS_TABELA.size > 200) ALTURAS_LINHAS_TABELA.clear();
+  ALTURAS_LINHAS_TABELA.set(id, reg);
+  return mudou;
+}
+
+function alturaCabecalhoTabelaPt(bloco, larguraPt) {
+  if (bloco.com_cabecalho === false) return 0;
+  const reg = ALTURAS_LINHAS_TABELA.get(idTabela(bloco));
+  if (reg?.cab > 0) return reg.cab;
+  return alturaLinhaTabelaPt(bloco.colunas || [], bloco, larguraPt) * escalaTabela(bloco);
+}
+
+function alturaLinhaRealOuEstimadaPt(bloco, linha, idxNoBloco, larguraPt) {
+  const reg = ALTURAS_LINHAS_TABELA.get(idTabela(bloco));
+  const idxReal = (bloco?._frag?.linhaInicial || 0) + idxNoBloco;
+  if (reg?.linhas?.[idxReal] > 0) return reg.linhas[idxReal];
+  return alturaLinhaTabelaPt(linha, bloco, larguraPt) * escalaTabela(bloco);
+}
+
 /** Partes da altura estimada: fixa (título/continua/fonte) e das linhas (cabeçalho + corpo, sem escala). */
 function partesTabelaPt(bloco, larguraPt) {
   const f = bloco._frag || {};
@@ -249,7 +297,7 @@ export function definirAlturaTabela(bloco, pt) {
   const id = idTabela(bloco);
   const est = bloco?._partesAltura;
   if (!id || !est || !(est.linhas > 0) || !Number.isFinite(pt) || pt <= 0) return false;
-  const nova = Math.min(1.6, Math.max(0.6, (pt - est.fixa) / est.linhas));
+  const nova = Math.min(3.5, Math.max(0.6, (pt - est.fixa) / est.linhas));
   const atual = escalaTabela(bloco);
   if (Math.abs(nova - atual) * est.linhas < 2) return false;
   if (ESCALA_TABELA.size > 200) ESCALA_TABELA.clear();
@@ -262,6 +310,12 @@ export function alturaTabelaPt(bloco, larguraPt) {
   const partes = partesTabelaPt(bloco, larguraPt);
   // fica no objeto (fora do JSON salvo: só pedaços/cópias da paginação passam por aqui) para o editor comparar com a medida
   Object.defineProperty(bloco, '_partesAltura', { value: partes, configurable: true, writable: true, enumerable: false });
+  const reg = ALTURAS_LINHAS_TABELA.get(idTabela(bloco));
+  if (reg && (reg.cab > 0 || reg.linhas.length > 0)) {
+    const cab = alturaCabecalhoTabelaPt(bloco, larguraPt);
+    const corpo = (bloco.linhas || []).reduce((t, l, i) => t + alturaLinhaRealOuEstimadaPt(bloco, l, i, larguraPt), 0);
+    return partes.fixa + cab + corpo;
+  }
   return partes.fixa + partes.linhas * escalaTabela(bloco);
 }
 
@@ -326,7 +380,7 @@ export function alturaReferenciasPt(b, ctx) {
 export function podeDividir(b, fluxoColunas = false) {
   if (!b || (!fluxoColunas && (b.grupo || (b.span && b.span < 12)))) return false;
   if (b.tipo === 'paragrafo' || b.tipo === 'citacao') return !/<\s*(table|h[1-6])\b/i.test(b.texto || ''); // quebras de linha, divs e listas dentro do texto também podem continuar na página seguinte
-  if (b.tipo === 'tabela' || b.tipo === 'quadro') return (b.linhas || []).length >= 3;
+  if (b.tipo === 'tabela' || b.tipo === 'quadro') return (b.linhas || []).length >= 2;
   if (b.tipo === 'referencias') return true;
   return false;
 }
@@ -389,13 +443,12 @@ function dividirTabela(b, livrePt, ctx, topoDePagina) {
   const linhas = b.linhas || [];
   const f = b._frag || {};
   const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : ctx.larguraPt;
-  const esc = escalaTabela(b);
-  const cab = b.com_cabecalho !== false ? alturaLinhaTabelaPt(b.colunas || [], b, largura) * esc : 0;
-  // folga de 10 pt: a estimativa das linhas de tabela nunca pode passar da margem inferior
+  const cab = alturaCabecalhoTabelaPt(b, largura);
+  // folga de 10 pt: a altura das linhas da tabela nunca deve ultrapassar a margem inferior
   let restante = livrePt - 10 - (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) - cab - ALT_CONTINUA;
   let k = 0;
-  for (const l of linhas) {
-    const h = alturaLinhaTabelaPt(l, b, largura) * esc;
+  for (let i = 0; i < linhas.length; i++) {
+    const h = alturaLinhaRealOuEstimadaPt(b, linhas[i], i, largura);
     if (restante - h < 0) break;
     restante -= h; k++;
   }

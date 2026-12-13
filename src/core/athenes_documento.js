@@ -542,12 +542,12 @@ function alturaTextoPorEstilo(bloco, ctx) {
 
 export function estimarAlturaBlocoPt(bloco, ctx = null) {
   if (!bloco) return 20;
-  const medida = alturaMedidaDoBloco(bloco) || alturaMedidaDoFragmento(bloco); // a altura medida na folha vale mais que a estimativa
-  if (medida) return medida;
   if (ctx?.larguraPt && (bloco.tipo === 'tabela' || bloco.tipo === 'quadro')) {
     const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(bloco, ctx) : ctx.larguraPt;
     return alturaTabelaPt(bloco, largura);
   }
+  const medida = alturaMedidaDoBloco(bloco) || alturaMedidaDoFragmento(bloco); // a altura medida na folha vale mais que a estimativa
+  if (medida) return medida;
   if (ctx?.estilos && (bloco.tipo === 'paragrafo' || bloco.tipo === 'titulo' || bloco.tipo === 'citacao')) {
     const h = alturaTextoPorEstilo(bloco, ctx);
     if (h !== null) return h;

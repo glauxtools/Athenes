@@ -63,7 +63,7 @@ import { montarCitacao, montarCitacaoMultipla, indiceNaLista, formatarCitacaoTex
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
-import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
+import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, definirAlturasLinhasTabela, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
 import { ModalEditorMestra } from './athenes_editor_mestra.js';
@@ -3413,9 +3413,22 @@ export class EditorView {
       itens.forEach(el => { el.style.alignSelf = ''; });
       for (const [el, pt] of medidas) {
         const b = achar(el);
-        if (!b || el.classList.contains('sel')) continue; // o selecionado tem a barra rápida no fluxo
+        if (!b) continue;
+        // tabela/quadro: mede as linhas reais direto no <table> (mesmo quando selecionado, ignorando a barra rápida)
+        if (b.tipo === 'tabela' || b.tipo === 'quadro') {
+          const tabEl = el.querySelector('table');
+          if (tabEl) {
+            const cabTr = tabEl.tHead?.rows?.[0];
+            const cabPt = cabTr ? (cabTr.getBoundingClientRect().height / k) * 0.75 : 0;
+            const linhasPt = Array.from(tabEl.tBodies?.[0]?.rows || []).map(tr => (tr.getBoundingClientRect().height / k) * 0.75);
+            if (definirAlturasLinhasTabela(b, { cab: cabPt, linhas: linhasPt })) mudou = true;
+          }
+          if (!el.classList.contains('sel') && definirAlturaTabela(b, pt)) mudou = true;
+          if (!el.classList.contains('sel') && !b._frag && definirAlturaMedida(b, pt)) mudou = true;
+          continue;
+        }
+        if (el.classList.contains('sel')) continue; // o selecionado tem a barra rápida no fluxo
         if (b._frag && ['paragrafo', 'citacao'].includes(b.tipo)) { if (definirAlturaFragmento(b, pt)) mudou = true; continue; } // pedaço de texto dividido: altura real
-        if (b.tipo === 'tabela' || b.tipo === 'quadro') { if (definirAlturaTabela(b, pt)) mudou = true; } // escala real das linhas (vale também para os pedaços)
         if (b._frag || !TIPOS_COM_ALTURA_MEDIDA.has(b.tipo)) continue;
         if (definirAlturaMedida(b, pt)) mudou = true;
       }
