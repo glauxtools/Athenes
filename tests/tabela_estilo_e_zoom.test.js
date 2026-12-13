@@ -11,7 +11,7 @@ import { renderizarBlocoHtml } from '../src/core/athenes_export_pdf.js';
 import {
   exportarPacoteEstilo, validarPacoteEstilo, aplicarPacoteEstilo, obterPromptIaParaExtracaoDeLayout
 } from '../src/core/athenes_pacote_estilo.js';
-import { calcularNovoZoom, scrollAncorado, limitarZoom, ZOOM_MIN, ZOOM_MAX } from '../src/ui/athenes_zoom_canvas.js';
+import { calcularNovoZoom, scrollAncorado, limitarZoom, aplicarZoomAncorado, ZOOM_MIN, ZOOM_MAX } from '../src/ui/athenes_zoom_canvas.js';
 
 const pincel = { largura_pt: 2, estilo: 'tracejada', cor: '#FF0000' };
 const novaTabela = (extra = {}) => criarNovoBloco('tabela', {
@@ -242,6 +242,45 @@ test('Zoom do canvas: clamp 25%–400%, suavidade e ancoragem no cursor', () => 
   const scroll = 300, offset = 200, z0 = 1, z1 = 2;
   const novoScroll = scrollAncorado(scroll, offset, z0, z1);
   assert.equal((novoScroll + offset) / z1, (scroll + offset) / z0);
+});
+
+test('Zoom ancorado na folha mantém a mesma página e linha visíveis mesmo com gaps fixos entre folhas', () => {
+  let z = 1;
+  const gapFixo = 40; // não escala com o zoom
+  const hBase = 1000;
+  const wBase = 700;
+  const palco = {
+    scrollTop: 4500, // visualizando a página 5 (índice 4)
+    scrollLeft: 0,
+    clientWidth: 900,
+    clientHeight: 800,
+    style: { setProperty() {} },
+    getBoundingClientRect: () => ({ left: 100, top: 60, width: 900, height: 800 }),
+    querySelectorAll: () => Array.from({ length: 6 }, (_, i) => ({
+      indice: i,
+      getBoundingClientRect: () => {
+        const h = hBase * z;
+        const w = wBase * z;
+        const topConteudo = 30 + i * (h + gapFixo);
+        return { left: 100 + Math.max(0, (900 - w) / 2) - palco.scrollLeft, top: 60 + topConteudo - palco.scrollTop, width: w, height: h, bottom: 60 + topConteudo - palco.scrollTop + h };
+      }
+    }))
+  };
+  const centroY = 60 + 400; // centro vertical do palco
+  const folhaAntes = palco.querySelectorAll()[4];
+  const rAntes = folhaAntes.getBoundingClientRect();
+  const fracAntes = (centroY - rAntes.top) / rAntes.height;
+
+  aplicarZoomAncorado(palco, 1.5, { obter: () => z, definir: (nz) => { z = nz; } });
+  const rDepois = folhaAntes.getBoundingClientRect();
+  const fracDepois = (centroY - rDepois.top) / rDepois.height;
+  assert.ok(Math.abs(fracDepois - fracAntes) < 0.001, `esperava mesma posição na página 5 (${fracAntes} vs ${fracDepois})`);
+
+  // E ao diminuir zoom de volta para 0.75, continua na mesma página e linha
+  aplicarZoomAncorado(palco, 0.75, { obter: () => z, definir: (nz) => { z = nz; } });
+  const rMenor = folhaAntes.getBoundingClientRect();
+  const fracMenor = (centroY - rMenor.top) / rMenor.height;
+  assert.ok(Math.abs(fracMenor - fracAntes) < 0.001, `esperava mesma posição ao diminuir zoom (${fracAntes} vs ${fracMenor})`);
 });
 
 test('Formatação de texto por célula: fonte, tamanho, B/I/S, cor, quebra e rotação (CSS, PDF e DOCX)', () => {

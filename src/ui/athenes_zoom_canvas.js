@@ -34,6 +34,72 @@ export function scrollAncorado(scroll, offset, zoomAntigo, zoomNovo) {
 }
 
 /**
+ * Localiza a folha (`.ath-folha-a4`) mais próxima do ponto vertical `clientY` e mede a fração
+ * `(fracX, fracY)` do ponto dentro dessa folha. Assim, espaços/gaps fixos entre folhas e padding
+ * do palco (que não escalam com `zoom`) nunca deslocam a página em foco.
+ */
+export function capturarAncoraFolha(palco, clientX, clientY) {
+  const folhas = palco?.querySelectorAll?.('.ath-folha-a4');
+  if (!folhas || !folhas.length) return null;
+  let melhor = null;
+  let melhorDist = Infinity;
+  for (const f of folhas) {
+    const r = f.getBoundingClientRect();
+    if (!r || r.height <= 0 || r.width <= 0) continue;
+    const dist = clientY < r.top ? (r.top - clientY) : (clientY > r.bottom ? (clientY - r.bottom) : 0);
+    if (dist < melhorDist) {
+      melhorDist = dist;
+      melhor = { folha: f, r };
+      if (dist === 0) break;
+    }
+  }
+  if (!melhor) return null;
+  return {
+    folha: melhor.folha,
+    fracX: (clientX - melhor.r.left) / melhor.r.width,
+    fracY: (clientY - melhor.r.top) / melhor.r.height
+  };
+}
+
+/**
+ * Aplica um novo zoom mantendo o ponto `(clientX, clientY)` (ou o centro do palco) fixo
+ * exatamente na mesma posição da mesma folha.
+ */
+export function aplicarZoomAncorado(palco, novoZoom, { obter, definir, clientX = null, clientY = null }) {
+  const antigo = obter();
+  const novo = limitarZoom(novoZoom);
+  if (novo === antigo) return novo;
+
+  const caixa = palco.getBoundingClientRect();
+  const cx = clientX ?? (caixa.left + (palco.clientWidth || caixa.width || 0) / 2);
+  const cy = clientY ?? (caixa.top + (palco.clientHeight || caixa.height || 0) / 2);
+  const ox = cx - caixa.left;
+  const oy = cy - caixa.top;
+
+  const scrollLeftAntes = palco.scrollLeft;
+  const scrollTopAntes = palco.scrollTop;
+  const ancora = capturarAncoraFolha(palco, cx, cy);
+
+  palco.style.setProperty('--ath-zoom', String(novo));
+  definir(novo);
+
+  if (ancora) {
+    const rDepois = ancora.folha.getBoundingClientRect();
+    if (rDepois && rDepois.height > 0 && rDepois.width > 0) {
+      const alvoX = rDepois.left + ancora.fracX * rDepois.width;
+      const alvoY = rDepois.top + ancora.fracY * rDepois.height;
+      palco.scrollLeft = Math.max(0, palco.scrollLeft + (alvoX - cx));
+      palco.scrollTop = Math.max(0, palco.scrollTop + (alvoY - cy));
+      return novo;
+    }
+  }
+
+  palco.scrollLeft = Math.max(0, scrollAncorado(scrollLeftAntes, ox, antigo, novo));
+  palco.scrollTop = Math.max(0, scrollAncorado(scrollTopAntes, oy, antigo, novo));
+  return novo;
+}
+
+/**
  * Instala o listener no palco. `obter`/`definir` isolam o estado (vive no EditorView).
  * Retorna função de desinstalação.
  */
@@ -50,29 +116,21 @@ export function instalarZoomCanvas(palco, { obter, definir }) {
     const antigo = obter();
     const novo = calcularNovoZoom(antigo, e.deltaY, e.deltaMode);
     if (novo === antigo) return;
-
-    const caixa = palco.getBoundingClientRect();
-    const ox = e.clientX - caixa.left;
-    const oy = e.clientY - caixa.top;
-    aplicar(novo);
-    // `zoom` CSS altera o layout de forma síncrona; reposiciona o scroll para ancorar no cursor
-    palco.scrollLeft = scrollAncorado(palco.scrollLeft, ox, antigo, novo);
-    palco.scrollTop = scrollAncorado(palco.scrollTop, oy, antigo, novo);
+    aplicarZoomAncorado(palco, novo, { obter, definir, clientX: e.clientX, clientY: e.clientY });
   };
 
   // Suporte a Pinch-to-Zoom touch com 2 dedos em tablets
   palco.style.touchAction = 'pan-x pan-y';
   let distIni = 0;
   let zoomBaseTouch = 1;
-  let centroIniX = 0;
-  let centroIniY = 0;
+  let centroClientX = 0;
+  let centroClientY = 0;
   const aoTouchStart = (e) => {
     if (e.touches && e.touches.length >= 2) {
       distIni = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       zoomBaseTouch = obter();
-      const caixa = palco.getBoundingClientRect();
-      centroIniX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - caixa.left;
-      centroIniY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - caixa.top;
+      centroClientX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      centroClientY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
     }
   };
   const aoTouchMove = (e) => {
@@ -83,9 +141,7 @@ export function instalarZoomCanvas(palco, { obter, definir }) {
       const antigo = obter();
       const novo = limitarZoom(zoomBaseTouch * ratio);
       if (novo !== antigo) {
-        aplicar(novo);
-        palco.scrollLeft = scrollAncorado(palco.scrollLeft, centroIniX, antigo, novo);
-        palco.scrollTop = scrollAncorado(palco.scrollTop, centroIniY, antigo, novo);
+        aplicarZoomAncorado(palco, novo, { obter, definir, clientX: centroClientX, clientY: centroClientY });
       }
     }
   };

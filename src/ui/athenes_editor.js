@@ -69,7 +69,7 @@ import { cssAvancadoDosEstilos, removerPalavrasIniciais } from '../core/athenes_
 import { ModalEditorMestra } from './athenes_editor_mestra.js';
 import { ModalLayoutBloco } from './athenes_editor_layout_bloco.js';
 import { abrirPopoverEstiloTabela } from './athenes_tabela_ui.js';
-import { instalarZoomCanvas } from './athenes_zoom_canvas.js';
+import { instalarZoomCanvas, aplicarZoomAncorado } from './athenes_zoom_canvas.js';
 import { ContadorEditor } from './athenes_contador_ui.js';
 import { ligarBarraDoTeclado } from './athenes_teclado_celular.js';
 import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
@@ -908,10 +908,15 @@ export class EditorView {
         this._fluxoBlocos?.redesenhar();
       };
 
-      const aplicarNovoZoom = (novoZ) => {
+      const aplicarNovoZoom = (novoZ, { ancorar = true } = {}) => {
         const lim = Math.max(0.4, Math.min(3, Math.round(novoZ * 100) / 100));
-        palcoNovo.style.setProperty('--ath-zoom', String(lim));
-        definir(lim);
+        if (ancorar) {
+          aplicarZoomAncorado(palcoNovo, lim, { obter: () => this.zoomCanvas || 1, definir });
+          this._fluxoBlocos?.redesenhar();
+        } else {
+          palcoNovo.style.setProperty('--ath-zoom', String(lim));
+          definir(lim);
+        }
       };
 
       root.querySelector('#athBtnZoomMenosEditor')?.addEventListener('click', () => {
@@ -934,15 +939,14 @@ export class EditorView {
         const larguraFolha = folha?.offsetWidth || 0;
         const larguraPalco = palcoNovo.clientWidth || 0;
         if (larguraFolha > 0 && larguraPalco > 0 && larguraFolha + 48 > larguraPalco) {
-          aplicarNovoZoom(Math.floor(((larguraPalco - 48) / larguraFolha) * 100) / 100);
+          aplicarNovoZoom(Math.floor(((larguraPalco - 48) / larguraFolha) * 100) / 100, { ancorar: false });
         }
       }
       ind?.addEventListener('click', () => {
         const escalas = [1, 1.25, 1.5, 0.8];
         const zAtual = this.zoomCanvas || 1;
         const prox = escalas.find(z => z > zAtual + 0.05) || escalas[0];
-        palcoNovo.style.setProperty('--ath-zoom', String(prox));
-        definir(prox);
+        aplicarNovoZoom(prox);
       });
     }
     const esqNovo = root.querySelector('#rmColEsq');
