@@ -785,18 +785,18 @@ export class PainelPropriedades {
 
         <!-- Modo de Apresentação: Com Rótulos (ABNT) vs Só Imagem (Sem Marca) -->
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <span>Apresentação da Imagem</span>
-            <span style="font-size:10.5px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
-              ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '🖼️ Só a imagem' : '📋 Com rótulos'}
+            <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:10.5px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
+              ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? `${svgIcone('imagem', 12)} Só a imagem` : `${svgIcone('documento', 12)} Com rótulos`}
             </span>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
-            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo !== false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoCompletoFig" style="height:28px; justify-content:center; font-weight:750; font-size:11px;">
-              📋 Com Rótulos
+            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo !== false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoCompletoFig" style="height:28px; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-weight:750; font-size:11px;">
+              ${svgIcone('documento', 13)} Com Rótulos
             </button>
-            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoSoImagemFig" style="height:28px; justify-content:center; font-weight:750; font-size:11px;">
-              🖼️ Só Imagem
+            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoSoImagemFig" style="height:28px; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-weight:750; font-size:11px;">
+              ${svgIcone('imagem', 13)} Só Imagem
             </button>
           </div>
           <div style="display:flex; flex-direction:column; gap:5px; font-size:11.5px; padding-top:4px; border-top:1px dashed #E2E8F0;">
