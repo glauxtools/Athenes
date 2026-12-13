@@ -3268,9 +3268,9 @@ export class EditorView {
     this.onAlterado(this.doc);
   }
 
-  /** Assinatura da paginação: blocos por página e onde cada fragmento de texto termina (muda quando o texto passa para outra página). */
+  /** Assinatura da paginação: blocos por página e onde cada fragmento (texto, tabela/quadro ou referências) termina. */
   assinaturaPaginacao() {
-    return (this.doc.paginas || []).map(p => (p.blocos || []).map(b => `${b.id}:${b._frag ? `${b._frag.indice}/${b._frag.total}:${String(b.texto || '').length}` : ''}`).join(',')).join('|');
+    return (this.doc.paginas || []).map(p => (p.blocos || []).map(b => `${b.id}:${b._frag ? `${b._frag.indice}/${b._frag.total}:${String(b.texto || '').length}:${b.linhas?.length || 0}:${b._refIni ?? ''}-${b._refFim ?? ''}` : ''}`).join(',')).join('|');
   }
 
   /**

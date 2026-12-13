@@ -469,8 +469,10 @@ function dividirTabela(b, livrePt, ctx, topoDePagina) {
   const f = b._frag || {};
   const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : ctx.larguraPt;
   const cab = alturaCabecalhoTabelaPt(b, largura);
-  // folga de 10 pt: a altura das linhas da tabela nunca deve ultrapassar a margem inferior
-  let restante = livrePt - 10 - (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) - cab - ALT_CONTINUA;
+  const temMedidaReal = !!ALTURAS_LINHAS_TABELA.get(idTabela(b))?.linhas?.length;
+  // folga menor quando já temos alturas reais medidas no DOM; maior na estimativa inicial
+  const folga = temMedidaReal ? 4 : 10;
+  let restante = livrePt - folga - (f.continuaDaAnterior ? ALT_CONTINUACAO : ALT_TITULO) - cab - ALT_CONTINUA;
   let k = 0;
   for (let i = 0; i < linhas.length; i++) {
     const h = alturaLinhaRealOuEstimadaPt(b, linhas[i], i, largura);
