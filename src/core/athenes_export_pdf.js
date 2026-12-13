@@ -590,7 +590,7 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-paragrafo:not(.ath-com-texto-inicial) > :is(div, p):first-child { margin-top: 0; }
     .ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
     .ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
-    .ath-frag-justifica-fim:not(:has(> div, > p)), .ath-frag-justifica-fim > :is(div, p):last-child { text-align-last: justify !important; }
+    .ath-frag-justifica-fim:not(:has(> div, > p, > ul, > ol)), .ath-frag-justifica-fim > :is(div, p):last-child, .ath-frag-justifica-fim > :is(ul, ol):last-child > li:last-child { text-align-last: justify !important; }
     blockquote.ath-bloco { margin-left: 0; margin-right: 0; } /* o recuo vem do estilo; sem a margem padrão do navegador (40px) o texto fica na mesma largura do editor */
     .ath-num-secao { margin-right: .4em; }
     .ath-toc-item { break-inside: avoid; }
