@@ -180,6 +180,18 @@ export function rotuloMarcadorHierarquico(cfg, valoresPorNivel) {
   return aplicarSeparadorNumero(numTexto, cfg.separador);
 }
 
+/** Largura mínima em mm para o recuo do marcador/sequência, proporcional ao tamanho e peso da fonte do bloco. */
+export function larguraTabMarcadorMm(rotulo, tabMm = 7, estilo = null) {
+  const base = Math.max(3, Number(tabMm) || 7);
+  const txt = String(rotulo || '');
+  if (!txt) return base;
+  const tamPt = Math.max(8, Number(estilo?.tamanho_pt) || 12);
+  const negrito = Number(estilo?.peso) >= 600 || !!estilo?.negrito;
+  const fatorCharMm = tamPt * (negrito ? 0.26 : 0.23);
+  const chars = Array.from(txt).reduce((acc, ch) => acc + (/[.,:;()[\]\s]/.test(ch) ? 0.45 : 1), 0);
+  return Math.max(base, Math.ceil((chars * fatorCharMm + 3.0) * 10) / 10);
+}
+
 /** Chave do bloco no mapa: fragmentos de um mesmo bloco compartilham a do bloco de origem. */
 export const chaveMarcador = (bloco) => String(bloco?._frag?.origemId || bloco?.id || '');
 

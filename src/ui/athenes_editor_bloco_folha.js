@@ -10,7 +10,7 @@ import { svgIcone } from './athenes_icones.js';
 import { referenciaDoBlocoCitacao } from '../core/athenes_citacao.js';
 import { estiloDaBibliografia, ordenarReferencias } from '../core/athenes_bibliografia_estilos.js';
 import { formatarReferenciaCompleta } from '../core/athenes_bibliografia.js';
-import { chaveMarcador, separarItensDoMarcador, numeroDoPrimeiroItem } from '../core/athenes_marcadores.js';
+import { chaveMarcador, separarItensDoMarcador, numeroDoPrimeiroItem, larguraTabMarcadorMm } from '../core/athenes_marcadores.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
 import { hifenizarHtml, removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { classesAvancadasDoBloco, aplicarPalavrasIniciais, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
@@ -133,11 +133,11 @@ export const metodosBlocoNaFolha = {
       if (marcT) {
         // marcadores e numeração do título: o rótulo é CSS (data-marc), como o número de seção, e fica fora do texto
         const ind = (marcT.cfg.nivel - 1) * 6;
-        const tabEfetivo = Math.max(marcT.cfg.tabMm, String(marcT.rotulo || '').length * 2.1 + 2.5);
+        const tabEfetivo = larguraTabMarcadorMm(marcT.rotulo, marcT.cfg.tabMm, estiloMesclado);
         heading.classList.add('ath-titulo-marcado');
         heading.style.paddingLeft = `${ind + tabEfetivo}mm`;
         heading.style.setProperty('--ath-marc-esq', `${ind}mm`);
-        heading.style.setProperty('--ath-marc-larg', `${tabEfetivo - 1.5}mm`);
+        heading.style.setProperty('--ath-marc-larg', `${Math.max(3, tabEfetivo - 2)}mm`);
         heading.style.setProperty('--ath-marc-alin', marcT.cfg.alinhamento);
         if (marcT.cfg.cor) heading.style.setProperty('--ath-marc-cor', marcT.cfg.cor);
         if (!b._frag?.continuaDaAnterior) heading.dataset.marc = marcT.rotulo;

@@ -16,7 +16,7 @@ import { estiloParaCss, estiloParaCssComAlinhamento, estiloParaCssTipografia, es
 import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
 import { ancoraDaReferencia, referenciaDoBlocoCitacao } from './athenes_citacao.js';
-import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador } from './athenes_marcadores.js';
+import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador, larguraTabMarcadorMm } from './athenes_marcadores.js';
 import { latexParaHtml } from './athenes_formula.js';
 import { hifenizarHtml } from './athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, classesAvancadasDoBloco, aplicarPalavrasIniciais } from './athenes_estilo_avancado.js';
@@ -128,14 +128,14 @@ function gerarTabelaHtmlEstilizada(bloco, classe, estilosMap = {}) {
 }
 
 /** Marcador/numeração do bloco para o PDF: estilo do bloco em recuo suspenso + o rótulo posicionado à esquerda (só no 1º fragmento). */
-function marcadorDoBlocoPdf(bloco, opcoes) {
+function marcadorDoBlocoPdf(bloco, opcoes, est = null) {
   const m = opcoes.marcadores?.get(chaveMarcador(bloco));
-  const tabEfetivo = m ? Math.max(m.cfg.tabMm, String(m.rotulo || '').length * 2.1 + 2.5) : 0;
+  const tabEfetivo = m ? larguraTabMarcadorMm(m.rotulo, m.cfg.tabMm, est) : 0;
   if (!m || bloco._frag?.continuaDaAnterior) return { estilo: m ? `padding-left:${(m.cfg.nivel - 1) * 6 + tabEfetivo}mm;position:relative;` : '', html: '' };
   const ind = (m.cfg.nivel - 1) * 6;
   return {
     estilo: `padding-left:${ind + tabEfetivo}mm;position:relative;`,
-    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${tabEfetivo - 1.5}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
+    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${Math.max(3, tabEfetivo - 2)}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
   };
 }
 
@@ -155,7 +155,7 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       const num = marcT?.cfg?.tipo === 'numero' ? null : opcoes.prefixosSecoes?.get(bloco.id);
       const corpoTitulo = (num || marcT?.cfg?.tipo === 'numero') ? removerNumeroManual(textoFormatado) || textoFormatado : textoFormatado;
       const prefixo = num ? `<span class="ath-num-secao">${num.prefixo}</span> ` : '';
-      const mk = marcadorDoBlocoPdf(bloco, opcoes);
+      const mk = marcadorDoBlocoPdf(bloco, opcoes, est);
       return `<${tag} id="ath-b-${bloco.id}" class="ath-bloco ath-titulo ath-nivel-${nivel}" ${nivel > 6 ? `role="heading" aria-level="${nivel}" ` : ''}style="${estiloCss}${mk.estilo}" data-id="${bloco.id}">${mk.html}${prefixo}${corpoTitulo}</${tag}>`;
     }
 
@@ -179,7 +179,7 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
           : `<div style="position:relative;padding-left:${ind + cfg.tabMm}mm;text-indent:0;"><span class="ath-marc" style="position:absolute;left:${ind}mm;width:${cfg.tabMm - 1.5}mm;text-align:${cfg.alinhamento};white-space:nowrap;${cfg.cor ? `color:${cfg.cor};` : ''}">${escaparHtml(sg.rotulo)}</span>${sg.html}</div>`).join('');
         return `<div class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}" style="${estiloCss}${cssColunasTexto(bloco)}" data-id="${bloco.id}">${partes}</div>`;
       }
-      const mk = marcadorDoBlocoPdf(bloco, opcoes);
+      const mk = marcadorDoBlocoPdf(bloco, opcoes, est);
       // parágrafos internos (Enter = <div>) não podem ficar dentro de <p>: o navegador fecha o <p> no 1º <div> e eles saíam sem a fonte, o recuo e a entrelinha do estilo
       const tagP = /<(?:div|p)\b/i.test(texto) ? 'div' : 'p';
       const rec = recuoInternoDoFragmento(bloco);
