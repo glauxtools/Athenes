@@ -59,7 +59,7 @@ import { svgIcone, svgLogo } from './athenes_icones.js';
 
 import { modosPermitidos, modoInicialDoPapel } from '../core/athenes_compartilhamento.js';
 import { escapeHtml } from '../core/athenes_seguranca.js';
-import { montarCitacao, indiceNaLista, formatarCitacaoTexto, urlExternaDaReferencia, ancoraDaReferencia, destinoLinkCitacao } from '../core/athenes_citacao.js';
+import { montarCitacao, montarCitacaoMultipla, indiceNaLista, formatarCitacaoTexto, urlExternaDaReferencia, ancoraDaReferencia, destinoLinkCitacao } from '../core/athenes_citacao.js';
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
@@ -3070,21 +3070,28 @@ export class EditorView {
   }
 
   inserirCitacaoNoCursor(ref, formato = 'parentese', opcoes = {}, posicao = null) {
-    if (!ref) return;
+    if (!ref || (Array.isArray(ref) && !ref.length)) return;
     if (!posicao?.blocoId && !this.capturarPosicaoCitacao() && typeof this.blocoSelecionado?.texto !== 'string') {
       alert('Selecione um bloco de texto ou posicione o cursor no relatório antes de inserir a citação.');
       return;
     }
 
-    // Garante que a referência bibliográfica seja incluída na lista do documento
+    // Garante que todas as referências bibliográficas sejam incluídas na lista do documento
     if (!this.doc.referencias) this.doc.referencias = [];
-    if (!this.doc.referencias.some(r => (r.id && r.id === ref.id) || (r.chaveZotero && r.chaveZotero === ref.chaveZotero))) {
-      this.doc.referencias.push(ref);
+    const listaRefs = Array.isArray(ref) ? ref : [ref];
+    for (const item of listaRefs) {
+      const r = item?.ref || item;
+      if (!r) continue;
+      if (!this.doc.referencias.some(x => (x.id && x.id === r.id) || (x.chaveZotero && x.chaveZotero === r.chaveZotero))) {
+        this.doc.referencias.push(r);
+      }
     }
 
     // Mesmo sem hyperlink de exportação, a citação continua identificável e editável no editor.
     const destinoLink = opcoes.destinoLink || destinoLinkCitacao(this.doc);
-    const { html: citacaoHtml } = montarCitacao(ref, { estilo: 'abnt', ...opcoes, destinoLink, linkar: true, formato, indice: indiceNaLista(this.doc, ref) });
+    const { html: citacaoHtml } = Array.isArray(ref)
+      ? montarCitacaoMultipla(ref, { estilo: 'abnt', ...opcoes, destinoLink, linkar: true, formato, doc: this.doc })
+      : montarCitacao(ref, { estilo: 'abnt', ...opcoes, destinoLink, linkar: true, formato, indice: indiceNaLista(this.doc, ref) });
     const html = opcoes.linkar === false ? citacaoHtml.replace(/\s+(?:href|target|rel)="[^"]*"/g, '') : citacaoHtml;
     const tagHtml = ` ${html}`;
 

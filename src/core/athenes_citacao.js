@@ -146,6 +146,48 @@ export function montarCitacao(ref, opcoes = {}) {
   return { texto, html: `<a class="ath-citacao-link" href="${escaparHtml(href)}" data-ref-id="${escaparHtml(String(ref?.id || ref?.chaveZotero || ''))}" data-cit-estilo="${estilo}" data-cit-formato="${formato}" data-cit-pagina="${escaparHtml(String(opcoes.pagina || ''))}"${attrsExterno} style="color:inherit;text-decoration:none;">${escaparHtml(texto)}</a>` };
 }
 
+/**
+ * Citação múltipla (2+ obras numa única citação):
+ *  - parentese: (BISTAFA, 2022; SILVA, 2020) ou [1, 2] — cada obra mantém seu próprio link (DOI/URL ou âncora).
+ *  - narrativa: Bistafa (2022) e Silva (2020) / Bistafa (2022), Silva (2020) e Santos (2025).
+ * Aceita lista de referências ou de `{ ref, pagina }`.
+ */
+export function montarCitacaoMultipla(lista, opcoes = {}) {
+  const itens = (Array.isArray(lista) ? lista : []).map(it => (it?.ref ? it : { ref: it, pagina: '' })).filter(it => it.ref);
+  if (!itens.length) return { texto: '', html: '' };
+  if (itens.length === 1) {
+    const unico = itens[0];
+    const indice = opcoes.doc ? indiceNaLista(opcoes.doc, unico.ref) : (opcoes.indice || 1);
+    return montarCitacao(unico.ref, { ...opcoes, pagina: unico.pagina || opcoes.pagina || '', indice });
+  }
+  const estilo = ESTILOS_CITACAO.some(e => e.id === opcoes.estilo) ? opcoes.estilo : 'abnt';
+  const numerico = eEstiloNumerico(estilo);
+  const narrativa = !numerico && opcoes.formato === 'narrativa';
+
+  const partes = itens.map((it, idx) => {
+    const indice = opcoes.doc ? indiceNaLista(opcoes.doc, it.ref) : (idx + 1);
+    const bruto = formatarCitacaoTexto(it.ref, { estilo, formato: narrativa ? 'narrativa' : 'parentese', pagina: it.pagina || '', indice });
+    const miolo = narrativa ? bruto : bruto.replace(/^[\(\[]/, '').replace(/[\)\]]$/, '');
+    const montada = montarCitacao(it.ref, { ...opcoes, estilo, formato: narrativa ? 'narrativa' : 'parentese', pagina: it.pagina || '', indice, textoPronto: miolo });
+    return { texto: miolo, html: montada.html };
+  });
+
+  if (narrativa) {
+    const juntar = (arr) => arr.length === 2 ? `${arr[0]} e ${arr[1]}` : `${arr.slice(0, -1).join(', ')} e ${arr[arr.length - 1]}`;
+    return {
+      texto: juntar(partes.map(p => p.texto)),
+      html: juntar(partes.map(p => p.html))
+    };
+  }
+  const abre = (estilo === 'vancouver' || estilo === 'ieee') ? '[' : '(';
+  const fecha = (estilo === 'vancouver' || estilo === 'ieee') ? ']' : ')';
+  const sep = numerico ? ', ' : '; ';
+  return {
+    texto: `${abre}${partes.map(p => p.texto).join(sep)}${fecha}`,
+    html: `${abre}${partes.map(p => p.html).join(sep)}${fecha}`
+  };
+}
+
 /** Posição (1-based) da obra na lista de referências do documento (estilos numéricos). */
 export function indiceNaLista(doc, ref) {
   const i = (doc?.referencias || []).findIndex(r => (r.id && r.id === ref.id) || (chaveDoZoteroDe(r) && chaveDoZoteroDe(r) === chaveDoZoteroDe(ref)));

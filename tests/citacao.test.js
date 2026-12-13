@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatarCitacaoTexto, montarCitacao, referenciaDoArtigo, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, ancoraDaReferencia, nomeMarcadorWord, indiceNaLista, ESTILOS_CITACAO, intervaloDePaginas, validarPaginas, referenciaDoBlocoCitacao } from '../src/core/athenes_citacao.js';
+import { formatarCitacaoTexto, montarCitacao, montarCitacaoMultipla, referenciaDoArtigo, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, ancoraDaReferencia, nomeMarcadorWord, indiceNaLista, ESTILOS_CITACAO, intervaloDePaginas, validarPaginas, referenciaDoBlocoCitacao } from '../src/core/athenes_citacao.js';
 import { ZoteroClient } from '../src/core/athenes_zotero.js';
 
 const dois = { id: 'a1', ano: '2025', autores: [{ sobrenome: 'Santos', prenome: 'Milton' }, { sobrenome: 'Ribeiro', prenome: 'Ana' }] };
@@ -177,4 +177,23 @@ test('exportarParaDocx exporta citações com DOI/URL como hyperlink externo no 
   const textoZip = Buffer.from(bytes).toString('utf8');
   assert.match(textoZip, /<w:hyperlink r:id="rIdLink1" w:history="1">/);
   assert.match(textoZip, /Id="rIdLink1" Type="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/relationships\/hyperlink" Target="https:\/\/doi\.org\/10\.1000\/teste-docx" TargetMode="External"/);
+});
+
+test('montarCitacaoMultipla agrupa várias referências mantendo links individuais (DOI/URL) em parêntese, narrativa e numérico', () => {
+  const r1 = { id: 'r1', ano: '2022', autores: [{ sobrenome: 'Bistafa' }], doi: '10.1000/bistafa' };
+  const r2 = { id: 'r2', ano: '2020', autores: [{ sobrenome: 'Silva' }], url: 'https://exemplo.org/silva' };
+  const r3 = { id: 'r3', ano: '2025', autores: [{ sobrenome: 'Santos' }, { sobrenome: 'Ribeiro' }] };
+
+  const abntPar = montarCitacaoMultipla([{ ref: r1, pagina: '12' }, { ref: r2 }, { ref: r3 }], { estilo: 'abnt', formato: 'parentese', linkar: true });
+  assert.equal(abntPar.texto, '(BISTAFA, 2022, p. 12; SILVA, 2020; SANTOS; RIBEIRO, 2025)');
+  assert.match(abntPar.html, /^\(<a class="ath-citacao-link" href="https:\/\/doi\.org\/10\.1000\/bistafa"/);
+  assert.match(abntPar.html, /; <a class="ath-citacao-link" href="https:\/\/exemplo\.org\/silva"/);
+  assert.match(abntPar.html, /; <a class="ath-citacao-link" href="#ref-r3"/);
+
+  const abntNar = montarCitacaoMultipla([r1, r2, r3], { estilo: 'abnt', formato: 'narrativa', linkar: true });
+  assert.equal(abntNar.texto, 'Bistafa (2022), Silva (2020) e Santos e Ribeiro (2025)');
+
+  const ieee = montarCitacaoMultipla([r1, r2], { estilo: 'ieee', linkar: true, doc: { referencias: [r1, r2] } });
+  assert.equal(ieee.texto, '[1, 2]');
+  assert.match(ieee.html, /^\[<a [^>]*>1<\/a>, <a [^>]*>2<\/a>\]$/);
 });
