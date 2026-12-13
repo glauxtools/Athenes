@@ -170,6 +170,9 @@ export class EditorView {
   constructor(containerEl, documento, opcoes = {}) {
     this.container = containerEl;
     this.doc = sanearDocumentoEstilos(documento); // qualquer porta de entrada (abrir, importar, template): blocos de texto só com estilo
+    // Desliga a numeração global legada de seções: agora a numeração de títulos vem exclusivamente da Sequência do Estilo
+    if (this.doc.numeracao_secoes?.ativa) this.doc.numeracao_secoes = { ...this.doc.numeracao_secoes, ativa: false };
+    for (const s of this.doc.secoes || []) for (const b of s.blocos || []) if (b && b.numerar_secao !== undefined) delete b.numerar_secao;
     this.blocoSelecionado = null;
     this.secaoAtivaId = documento.secoes?.[0]?.id || null;
     this.estiloSelecionadoId = documento.estilos?.[0]?.id || 'titulo1';

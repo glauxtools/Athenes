@@ -268,18 +268,10 @@ export function montarPainelSumario(doc, bloco, aoMudar) {
         </div>
       `),
 
-      // Seção 4: Numeração das seções
+      // Seção 4: Numeração das seções (agora controlada pela Sequência do Estilo)
       secao('numeracao', 'Numeração das seções', `
-        <label class="ath-sum-switch-linha ${numeracao.ativa ? 'on' : ''}">
-          <span>Numerar títulos do documento (1, 1.1, 1.1.1…)</span>
-          <span class="interruptor">
-            <input type="checkbox" data-k="num_ativa" ${numeracao.ativa ? 'checked' : ''}>
-          </span>
-        </label>
-        ${campo('Numerar até o nível', sel('num_ate', Array.from({ length: NIVEL_MAX }, (_, i) => [i + 1, `Nível ${i + 1}`]), numeracao.ate_nivel))}
-        ${campo('Formato do número', sel('num_formato', [['.', '1  ·  1.1  ·  1.1.1 (ABNT)'], ['.|ponto', '1.  ·  1.1.  ·  1.1.1. (Elsevier, revistas)'], ['-', '1  ·  1-1  ·  1-1-1'], ['', '1  ·  11  ·  111']], numeracao.separador + (numeracao.ponto_final ? '|ponto' : '')))}
-        <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">
-          Configuração global do documento. Se ativa, números digitados manualmente no início de títulos são tratados de forma limpa pelo gerador editorial.
+        <p style="margin:0; font-size:11.5px; color:#475569; line-height:1.45;">
+          A numeração dos títulos agora é controlada diretamente pela opção <strong>Sequência</strong> dentro do <strong>Estilo</strong> aplicado a cada título (barra superior). Títulos cujo estilo não tem sequência aparecem no sumário sem número.
         </p>
       `)
     ].join('');
