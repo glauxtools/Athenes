@@ -1357,8 +1357,20 @@ export class PainelPropriedades {
     }
     else if (b.tipo === 'referencias') {
       const efetivo = estiloDaBibliografia(this.doc, b);
+      const estiloTextoId = b.estiloId || ((this.doc.estilos || []).some(e => e.id === 'referencias') ? 'referencias' : (this.doc.estilos?.[0]?.id || 'corpo'));
       box.innerHTML = `
-        <label style="font:700 12px var(--glx-font); display:block;">Estilo da lista de referências
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="font:700 12px var(--glx-font); margin:0;">Estilo de texto (fonte, cor, tamanho)</label>
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnEditarEstiloRef" title="Editar fonte, tamanho, cor, entrelinha e recuo deste estilo" style="display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; font-weight:700;">
+              ${svgIcone('lapis', 12)} Editar estilo
+            </button>
+          </div>
+          <select id="rmEstiloTextoRef" class="glx-select" style="width:100%; margin-top:4px;">
+            ${(this.doc.estilos || []).map(e => `<option value="${e.id}" ${e.id === estiloTextoId ? 'selected' : ''}>${escapeHtml(e.nome)}</option>`).join('')}
+          </select>
+        </div>
+        <label style="font:700 12px var(--glx-font); display:block; margin-top:10px;">Norma da lista de referências
           <select id="rmEstiloBibliografia" class="glx-select" style="width:100%; margin-top:4px;">
             <option value="" ${!b.estilo_bibliografia ? 'selected' : ''}>Seguir a citação do documento (${(ESTILOS_BIBLIOGRAFIA.find(e => e.id === efetivo) || {}).rotulo || efetivo})</option>
             ${ESTILOS_BIBLIOGRAFIA.map(e => `<option value="${e.id}" ${b.estilo_bibliografia === e.id ? 'selected' : ''}>${e.rotulo}</option>`).join('')}
@@ -1370,8 +1382,19 @@ export class PainelPropriedades {
             ${normalizarCorLinks(this.doc.cor_links) && !COR_LINKS_SUGERIDAS.some(([v]) => v === normalizarCorLinks(this.doc.cor_links)) ? `<option value="${normalizarCorLinks(this.doc.cor_links)}" selected>Personalizada (${normalizarCorLinks(this.doc.cor_links)})</option>` : ''}
           </select>
         </label>
-        <div style="font-size:11px; color:#64748B; margin-top:6px; line-height:1.4;">A lista é montada sozinha com as obras citadas pelo Zotero. Autor-data: ordem alfabética; numérico: ordem de citação. O formato muda conforme o tipo da obra (artigo, livro, capítulo, congresso, tese, relatório, página web).</div>
+        <div style="font-size:11px; color:#64748B; margin-top:6px; line-height:1.4;">A fonte, o tamanho, a cor e o recuo vêm do estilo de texto escolhido acima; negritos e itálicos exigidos pela norma (títulos de obras/periódicos) são preservados automaticamente.</div>
       `;
+      box.querySelector('#rmEstiloTextoRef')?.addEventListener('change', e => {
+        b.estiloId = e.target.value;
+        this.notificarMudanca(true);
+        this.renderizar?.();
+      });
+      box.querySelector('#athBtnEditarEstiloRef')?.addEventListener('click', e => {
+        e.preventDefault();
+        const idAlvo = box.querySelector('#rmEstiloTextoRef')?.value || estiloTextoId;
+        const est = (this.doc.estilos || []).find(x => x.id === idAlvo) || this.doc.estilos?.[0];
+        if (est) this.setEstilo(est);
+      });
       box.querySelector('#rmEstiloBibliografia')?.addEventListener('change', e => { if (e.target.value) b.estilo_bibliografia = e.target.value; else delete b.estilo_bibliografia; this.notificarMudanca(true); });
       box.querySelector('#rmCorLinks')?.addEventListener('change', e => { const c = normalizarCorLinks(e.target.value); if (c) this.doc.cor_links = c; else delete this.doc.cor_links; this.notificarMudanca(true); });
     }

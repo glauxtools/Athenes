@@ -604,13 +604,29 @@ export const metodosBlocoNaFolha = {
     else if (b.tipo === 'referencias') {
       const estiloRef = estiloDaBibliografia(this.doc, b);
       const refs = ordenarReferencias(this.doc.referencias || [], estiloRef);
+      const estTextoRef = (this.doc.estilos || []).find(e => e.id === (b.estiloId || 'referencias'))
+        || (this.doc.estilos || []).find(e => e.id === 'referencias')
+        || estiloMesclado;
+      const cssItemRef = estiloParaCss(estTextoRef);
       const caixa = document.createElement('div');
       caixa.className = 'ath-ref-lista';
-      if (b.titulo) { const h = document.createElement('h2'); h.style.cssText = 'margin:0 0 8px;'; h.textContent = b.titulo; caixa.appendChild(h); }
+      if (b.titulo) {
+        const estTit = (this.doc.estilos || []).find(e => e.id === 'titulo1');
+        const h = document.createElement('h2');
+        h.style.cssText = `${estTit ? estiloParaCss(estTit) + ';' : ''} margin:0 0 8px;`;
+        h.textContent = b.titulo;
+        caixa.appendChild(h);
+      }
       if (!refs.length) {
         const v = document.createElement('p'); v.style.cssText = 'color:#64748B; font-style:italic; margin:0;'; v.textContent = 'Nenhuma referência inserida no documento. Cite uma obra pelo Zotero e ela entra aqui.'; caixa.appendChild(v);
       }
-      refs.forEach((r, i) => { const it = document.createElement('div'); it.className = 'ath-ref-item'; it.style.cssText = 'margin:0 0 8px; text-align:left;'; it.innerHTML = formatarReferenciaCompleta(r, estiloRef, i + 1); caixa.appendChild(it); });
+      refs.forEach((r, i) => {
+        const it = document.createElement('div');
+        it.className = 'ath-ref-item';
+        it.style.cssText = cssItemRef || 'margin:0 0 8px; text-align:left;';
+        it.innerHTML = formatarReferenciaCompleta(r, estiloRef, i + 1);
+        caixa.appendChild(it);
+      });
       el.appendChild(caixa);
     }
 

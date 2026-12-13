@@ -1187,12 +1187,25 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         }
         const norma = estiloDaBibliografia(documento, b);
         const refs = ordenarReferencias(documento.referencias || [], norma); // autor-data: ordem alfabética; numérico: ordem de citação
+        const estRef = (documento.estilos || []).find(e => e.id === (b.estiloId || 'referencias'))
+          || (documento.estilos || []).find(e => e.id === 'referencias')
+          || {};
+        const jcRef = String(estRef.alinhamento || 'esquerda').startsWith('justificado') ? 'both'
+          : estRef.alinhamento === 'centro' ? 'center'
+          : estRef.alinhamento === 'direita' ? 'right' : 'left';
+        const lineRef = Math.round((Number(estRef.entrelinha) || 1.0) * 240);
+        const afterRef = Math.round((Number(estRef.espaco_depois_pt ?? 8)) * 20);
+        const beforeRef = Math.round((Number(estRef.espaco_antes_pt ?? 0)) * 20);
+        const recDesl = Number(estRef.recuo_deslocado_mm) || 0;
+        const indRef = recDesl > 0
+          ? `<w:ind w:left="${Math.round(recDesl * 56.7)}" w:hanging="${Math.round(recDesl * 56.7)}"/>`
+          : `<w:ind w:firstLine="0"/>`;
         for (let i = 0; i < refs.length; i++) {
           const htmlRef = formatarReferenciaCompleta(refs[i], norma, i + 1);
-          const runs = htmlParaRunsDocx(htmlRef);
+          const runs = htmlParaRunsDocx(htmlRef, { cor: estRef.cor, tamanhoPt: estRef.tamanho_pt });
           const marcador = nomeMarcadorWord(ancoraDaReferencia(refs[i])); // alvo das citações linkadas no texto
           const idMarcador = 7000 + i;
-          bodyXmlParts.push(`<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto" w:after="160"/><w:ind w:firstLine="0"/></w:pPr><w:bookmarkStart w:id="${idMarcador}" w:name="${marcador}"/>${runs.join('')}<w:bookmarkEnd w:id="${idMarcador}"/></w:p>`);
+          bodyXmlParts.push(`<w:p><w:pPr><w:jc w:val="${jcRef}"/><w:spacing w:before="${beforeRef}" w:after="${afterRef}" w:line="${lineRef}" w:lineRule="auto"/>${indRef}</w:pPr><w:bookmarkStart w:id="${idMarcador}" w:name="${marcador}"/>${runs.join('')}<w:bookmarkEnd w:id="${idMarcador}"/></w:p>`);
         }
       }
     }

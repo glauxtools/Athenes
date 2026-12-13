@@ -376,9 +376,11 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
     case 'referencias': {
       const norma = estiloDaBibliografia(documento, bloco);
       const refs = ordenarReferencias(documento.referencias || [], norma); // autor-data: ordem alfabética; numérico: ordem de citação
+      const estRef = estilosMap[bloco.estiloId || 'referencias'] || estilosMap.referencias || estilosMap.corpo;
+      const cssRef = estiloParaCss(estRef);
       const refsFormatadas = refs.map((r, i) => {
         const html = formatarReferenciaCompleta(r, norma, i + 1);
-        return `<div class="ath-ref-item" id="${ancoraDaReferencia(r)}" style="${estiloParaCss(estilosMap.referencias)}">${html}</div>`;
+        return `<div class="ath-ref-item" id="${ancoraDaReferencia(r)}" style="${cssRef}">${html}</div>`;
       }).join('\n');
 
       return `<div class="ath-bloco ath-referencias" data-id="${bloco.id}">

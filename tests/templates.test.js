@@ -26,7 +26,7 @@ test('galeria nativa: artigo ABNT, relatório e IEEE em 2 colunas', () => {
   const ieee = n.find(t => t.id === 'nativo_paper_ieee');
   assert.ok(ieee.config.mestras.some(m => m.grade.colunas === 2));
   const rel = n.find(t => t.categoria === 'report');
-  assert.ok(rel.config.numeracao_secoes?.ativa);
+  assert.ok(rel.config.estilos.some(e => e.id === 'titulo1' && e.marcador_tipo === 'numero'));
   n.forEach(t => assert.match(miniaturaSvg(t), /^<svg/));
 });
 
