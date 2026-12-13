@@ -9,7 +9,8 @@
  */
 
 import {
-  obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula, celulaParaCss,
+  obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, dimensoesTabelaGlobal, linhaGlobalTabela,
+  resolverCelula, celulaParaCss,
   tabelaParaCss, aplicarPresetBorda, aplicarCamadaSelecao, retanguloSelecao, normalizarBorda,
   ajustarCasasDecimais, formatarNumeroPtBr, TAMANHO_MIN_PT, TAMANHO_MAX_PT,
   PADDINGS_CELULA, PRESETS_BORDA, corValida, obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas,
@@ -40,16 +41,17 @@ export function aplicarLargurasTabelaDom(table, bloco) {
 /** Reaplica o estilo declarativo do bloco a uma <table> existente (um único passe). */
 export function aplicarEstiloTabelaDom(table, bloco, estilos = table._estilos) {
   const estilo = obterEstiloTabela(bloco);
-  const dim = dimensoesTabela(bloco);
+  const dimGlobal = dimensoesTabelaGlobal(bloco);
   // tipografia dos DADOS: estilo de texto escolhido no bloco aplicado à tabela (as células herdam;
   // ajustes por célula, como tamanho/negrito da barra de formatação, continuam valendo por cima)
   table.style.cssText = tabelaParaCss() + ';' + estiloParaCssTipografia(localizarEstilo(estilos, bloco.dados_estilo_id));
   aplicarLargurasTabelaDom(table, bloco);
   const linhas = table.rows;
   for (let r = 0; r < linhas.length; r++) {
+    const rGlob = linhaGlobalTabela(bloco, r);
     const cels = linhas[r].cells;
     for (let c = 0; c < cels.length; c++) {
-      cels[c].style.cssText = celulaParaCss(resolverCelula(estilo, dim, r, c), estilo);
+      cels[c].style.cssText = celulaParaCss(resolverCelula(estilo, dimGlobal, rGlob, c), estilo);
     }
   }
 }
@@ -434,7 +436,8 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     const sel = ctx.obterSelecao?.();
     const f = sel ? sel.obterCelulaFoco() : { r: 0, c: 0 };
     const dim = dimensoesTabela(ctx.bloco);
-    return resolverCelula(obterEstiloTabela(ctx.bloco), dim, Math.min(f.r, dim.nLinhas - 1), Math.min(f.c, dim.nCols - 1));
+    const rLoc = Math.min(f.r, dim.nLinhas - 1);
+    return resolverCelula(obterEstiloTabela(ctx.bloco), dimensoesTabelaGlobal(ctx.bloco), linhaGlobalTabela(ctx.bloco, rLoc), Math.min(f.c, dim.nCols - 1));
   };
 
   const estiloDados = () => {

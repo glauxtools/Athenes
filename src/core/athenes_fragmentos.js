@@ -351,8 +351,10 @@ function renumerar(irmaos) {
     f._frag = { ...(f._frag || {}), origemId: f._frag?.origemId, indice: i, total: irmaos.length, continuaDaAnterior: i > 0, continuaNaProxima: i < irmaos.length - 1 };
   });
   // nas tabelas, a numeração das linhas continua de onde o fragmento anterior parou
+  let totalDados = 0;
+  irmaos.forEach(f => { if (Array.isArray(f.linhas)) totalDados += f.linhas.length; });
   let acc = 0;
-  irmaos.forEach(f => { if (Array.isArray(f.linhas)) { f._frag.linhaInicial = acc; acc += f.linhas.length; } });
+  irmaos.forEach(f => { if (Array.isArray(f.linhas)) { f._frag.linhaInicial = acc; f._frag.totalLinhasDados = totalDados; acc += f.linhas.length; } });
 }
 
 function criarFragmentoTexto(origem, irmaos, html, extra) {

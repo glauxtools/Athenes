@@ -30,7 +30,7 @@ import { recuoInternoDoFragmento, origemDoFragmento, fragmentosAnteriores } from
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
-import { obterEstiloTabela, dimensoesTabela, resolverCelula, celulaParaCss, tabelaParaCss } from './athenes_tabela_estilo.js';
+import { obterEstiloTabela, dimensoesTabelaGlobal, linhaGlobalTabela, resolverCelula, celulaParaCss, tabelaParaCss } from './athenes_tabela_estilo.js';
 import { rotuloDaFigura, gerarSumarioDinamico, modeloDaPagina, formatarNumeroPagina, gerarCssMolduraBloco, repaginarDocumento, colapsoEntreBlocosPt, margensTextoPt, obterTituloCompletoComNumeracao, obterPrefixoNumeracao, recalcularNumeracaoAutomatica } from './athenes_documento.js';
 
 export function escaparHtml(texto) {
@@ -110,13 +110,13 @@ function tituloComNumeracaoHtml(bloco, estilosMap) {
 /** Tabela/quadro com estilo declarativo (bordas, zebra, fundos, alinhamento) resolvido por célula. */
 function gerarTabelaHtmlEstilizada(bloco, classe, estilosMap = {}) {
   const estilo = obterEstiloTabela(bloco);
-  const dim = dimensoesTabela(bloco);
+  const dimGlobal = dimensoesTabelaGlobal(bloco);
   const temCab = bloco.com_cabecalho !== false;
   const larg = bloco.larguras_relativas;
   const colgroup = Array.isArray(larg) && larg.length === (bloco.colunas || []).length
     ? '<colgroup>' + larg.map(w => '<col style="width:' + (Number(w) * 100 / (larg.reduce((x, y) => x + Number(y), 0) || 1)).toFixed(2) + '%">').join('') + '</colgroup>'
     : '';
-  const css = (r, c) => celulaParaCss(resolverCelula(estilo, dim, r, c), estilo);
+  const css = (r, c) => celulaParaCss(resolverCelula(estilo, dimGlobal, linhaGlobalTabela(bloco, r), c), estilo);
   const cab = temCab
     ? '<thead><tr>' + (bloco.colunas || []).map((col, c) => '<th style="' + css(0, c) + '">' + escaparHtml(col) + '</th>').join('') + '</tr></thead>'
     : '';

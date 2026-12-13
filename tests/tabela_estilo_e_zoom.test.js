@@ -441,3 +441,36 @@ test('Tabela/Quadro alto com alturas reais medidas por linha quebra entre págin
   const totalLinhas = pags.reduce((s, p) => s + p.blocos.reduce((a, b) => a + (b.linhas?.length || 0), 0), 0);
   assert.equal(totalLinhas, 6, 'todas as 6 linhas devem ser preservadas sem perda');
 });
+
+test('Continuação de tabela/quadro dividido preserva cores e alinhamento das células pelo índice global da linha', () => {
+  const doc = criarDocumento({ titulo: 'Cronograma dividido' });
+  const sec = doc.secoes.find(s => s.mestraId !== 'capa');
+  const mestra = doc.mestras.find(m => m.id === sec.mestraId);
+  mestra.orientacao = 'paisagem';
+  const tab = criarNovoBloco('quadro', {
+    colunas: ['Atividade', 'M1', 'M2', 'M3'],
+    linhas: [
+      ['Revisão sistemática', '', '', ''],
+      ['Etapa 2', '', '', ''],
+      ['Etapa 3', '', '', ''],
+      ['Etapa 4', '', '', ''],
+      ['Revisão final', '', '', ''],
+      ['Defesa', '', '', '★']
+    ]
+  });
+  // Linha 1 (Revisão sistemática): azul na col 1; Linha 5 (Revisão final): amarelo na col 2; Linha 6 (Defesa): amarelo + centro na col 3
+  aplicarCamadaSelecao(tab, { r0: 1, c0: 1, r1: 1, c1: 1 }, { fundo: '#DBEAFE' });
+  aplicarCamadaSelecao(tab, { r0: 5, c0: 2, r1: 5, c1: 2 }, { fundo: '#FEF3C7' });
+  aplicarCamadaSelecao(tab, { r0: 6, c0: 3, r1: 6, c1: 3 }, { fundo: '#FEF3C7', h: 'centro' });
+  sec.blocos = [tab];
+  definirAlturasLinhasTabela(tab, { cab: 30, linhas: [110, 110, 110, 110, 110, 110] });
+  repaginarDocumento(doc);
+
+  const pags = doc.paginas.filter(p => p.secaoId === sec.id);
+  assert.ok(pags.length >= 2);
+  const fragUlt = pags[pags.length - 1].blocos.find(b => b.tipo === 'quadro');
+  const htmlUlt = renderizarBlocoHtml(fragUlt, doc, {});
+  assert.ok(!htmlUlt.includes('#DBEAFE'), 'continuação não pode herdar a cor azul da 1ª linha da página anterior');
+  assert.ok(htmlUlt.includes('#FEF3C7'), 'continuação deve preservar o amarelo das linhas finais');
+  assert.ok(htmlUlt.includes('text-align:center'), 'estrela da Defesa deve manter centralização na continuação');
+});

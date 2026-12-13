@@ -39,7 +39,7 @@ import { normalizarColunasTexto } from '../core/athenes_colunas_texto.js';
 import { criarSeletorSimbolosMatematica } from './athenes_simbolos_matematica.js';
 import { escapeHtml, registrarListenerSelecaoSegura, obterOuRestaurarSelecaoDoBloco } from '../core/athenes_seguranca.js';
 import {
-  obterEstiloTabela, dimensoesTabela, resolverCelula, aplicarCamadaSelecao,
+  obterEstiloTabela, dimensoesTabela, dimensoesTabelaGlobal, linhaGlobalTabela, resolverCelula, aplicarCamadaSelecao,
   obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas,
   larguraMinimaColunaPct, destacarPrimeiraColuna
 } from '../core/athenes_tabela_estilo.js';
@@ -1274,7 +1274,7 @@ export class PainelPropriedades {
         const foco = sel ? sel.obterCelulaFoco() : { r: 0, c: 0 };
         const rIdx = Math.min(foco.r, dim.nLinhas - 1);
         const cIdx = Math.min(foco.c, dim.nCols - 1);
-        const res = resolverCelula(obterEstiloTabela(b), dim, rIdx, cIdx);
+        const res = resolverCelula(obterEstiloTabela(b), dimensoesTabelaGlobal(b), linhaGlobalTabela(b, rIdx), cIdx);
         const info = box.querySelector('#rmTabSelInfo');
         if (info) {
           const nR = rect.r1 - rect.r0 + 1;
@@ -1331,7 +1331,8 @@ export class PainelPropriedades {
         const k = bt.dataset.tabFmt;
         const dim = dimensoesTabela(b);
         const f = this.obterSelecaoTabela(b.id)?.obterCelulaFoco() || { r: 0, c: 0 };
-        const res = resolverCelula(obterEstiloTabela(b), dim, Math.min(f.r, dim.nLinhas - 1), Math.min(f.c, dim.nCols - 1));
+        const rLoc = Math.min(f.r, dim.nLinhas - 1);
+        const res = resolverCelula(obterEstiloTabela(b), dimensoesTabelaGlobal(b), linhaGlobalTabela(b, rLoc), Math.min(f.c, dim.nCols - 1));
         aplicarNaSelecao({ [k]: !res[k] });
       }));
       box.querySelector('#rmTabAlinH')?.addEventListener('change', e => aplicarNaSelecao({ h: e.target.value }));

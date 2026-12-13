@@ -223,6 +223,24 @@ export function dimensoesTabela(bloco) {
   return { nLinhas: Math.max(nLinhas, 1), nCols, temCab };
 }
 
+/** Converte o índice de linha local de um fragmento (`r`) no índice global da tabela original. */
+export function linhaGlobalTabela(bloco, r) {
+  const offset = bloco?._frag?.linhaInicial || 0;
+  if (!offset) return r;
+  const temCab = bloco?.com_cabecalho !== false;
+  return (temCab && r === 0) ? 0 : r + offset;
+}
+
+/** Dimensões lógicas globais da tabela (quando `bloco` é um fragmento, preserva o total de linhas da tabela inteira). */
+export function dimensoesTabelaGlobal(bloco) {
+  const dim = dimensoesTabela(bloco);
+  const offset = bloco?._frag?.linhaInicial || 0;
+  const totalDados = bloco?._frag?.totalLinhasDados;
+  if (!offset && !totalDados) return dim;
+  const nLinhas = totalDados ? (totalDados + (dim.temCab ? 1 : 0)) : (dim.nLinhas + offset);
+  return { ...dim, nLinhas: Math.max(dim.nLinhas, nLinhas) };
+}
+
 export const LARGURA_COL_MIN_PCT = 6;
 
 /**
@@ -581,11 +599,14 @@ export function aplicarCamadaSelecao(bloco, rect, props) {
   const linhasInteiras = rect.c0 === 0 && rect.c1 === dim.nCols - 1;
   const colunasInteiras = rect.r0 === 0 && rect.r1 === dim.nLinhas - 1;
   if (linhasInteiras) {
-    for (let r = rect.r0; r <= rect.r1; r++) gravar(e.camadas.linhas, String(r));
+    for (let r = rect.r0; r <= rect.r1; r++) gravar(e.camadas.linhas, String(linhaGlobalTabela(bloco, r)));
   } else if (colunasInteiras) {
     for (let c = rect.c0; c <= rect.c1; c++) gravar(e.camadas.colunas, String(c));
   } else {
-    for (let r = rect.r0; r <= rect.r1; r++) for (let c = rect.c0; c <= rect.c1; c++) gravar(e.camadas.celulas, `${r}:${c}`);
+    for (let r = rect.r0; r <= rect.r1; r++) {
+      const rGlob = linhaGlobalTabela(bloco, r);
+      for (let c = rect.c0; c <= rect.c1; c++) gravar(e.camadas.celulas, `${rGlob}:${c}`);
+    }
   }
   return e;
 }
