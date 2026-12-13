@@ -175,7 +175,7 @@ export const metodosBlocoNaFolha = {
       };
       const recInt = recuoInternoDoFragmento(b);
       if (recInt) { p.className += ` ${recInt.classes}`; p.style.setProperty('--ath-recuo-paragrafos', `${recInt.mm}mm`); }
-      if (b._frag?.continuaNaProxima && estiloMesclado.alinhamento === 'justificado') p.className += ' ath-frag-justifica-fim'; // a linha antes da quebra de página sai cheia (justificada), como no Word
+      if (b._frag?.continuaNaProxima && String(estiloMesclado.alinhamento || '').startsWith('justificado')) p.className += ' ath-frag-justifica-fim'; // a linha antes da quebra de página sai cheia (justificada), como no Word
 
       let conteudoHtml = this.comEstilosDeTrecho(b.texto || 'Escreva diretamente neste bloco...');
       let marcP = this.mapaMarc?.get(chaveMarcador(b));

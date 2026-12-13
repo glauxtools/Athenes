@@ -3402,12 +3402,12 @@ export class EditorView {
         if (k > 0 && !prox) { const atual = calibracaoDoTexto(b._frag.origemId); definirCalibracaoTexto(b._frag.origemId, atual * linhasAqui.length / Math.max(2, linhasAqui.length + k)); mudou = true; }
         return;
       }
-      // nem sobra nem transborda, mas a última linha antes da quebra está quase vazia ("ção"): o corte passou do fim da linha
+      // nem sobra nem transborda, mas a última linha antes da quebra está incompleta (corte no meio da linha): recua para fechar na linha cheia
       if (linhasAqui.length >= 3 && !/<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''))) {
         const meio = linhasAqui.slice(1, -1);
         const media = meio.reduce((t, x) => t + x, 0) / meio.length;
         const ultima = linhasAqui[linhasAqui.length - 1];
-        if (ultima < media * 0.6) corrigir(ultima);
+        if (ultima < media * 0.78) corrigir(ultima);
       }
     });
     if (!mudou) { this._calibN = 0; return; }

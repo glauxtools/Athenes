@@ -182,7 +182,7 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       const tagP = /<(?:div|p)\b/i.test(texto) ? 'div' : 'p';
       const rec = recuoInternoDoFragmento(bloco);
       const gapInt = bloco.espaco_paragrafos_pt ?? est.espaco_paragrafos_pt ?? 6;
-      const justFim = bloco._frag?.continuaNaProxima && est.alinhamento === 'justificado' ? ' ath-frag-justifica-fim' : '';
+      const justFim = bloco._frag?.continuaNaProxima && String(est.alinhamento || '').startsWith('justificado') ? ' ath-frag-justifica-fim' : '';
       const idxBlocoInt = texto.search(/<(?:div|p)\b/i);
       const comTextoIni = idxBlocoInt > 0 && texto.slice(0, idxBlocoInt).replace(/<[^>]+>/g, '').trim() !== '' ? ' ath-com-texto-inicial' : '';
       return `<${tagP} class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}${rec ? ' ' + rec.classes : ''}${justFim}${comTextoIni}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}--ath-paragrafo-gap:${gapInt}pt;${rec ? `--ath-recuo-paragrafos:${rec.mm}mm;` : ''}" data-id="${bloco.id}">${mk.html}${texto}</${tagP}>`;
@@ -590,7 +590,7 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-paragrafo:not(.ath-com-texto-inicial) > :is(div, p):first-child { margin-top: 0; }
     .ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
     .ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
-    .ath-frag-justifica-fim:not(:has(> div, > p)), .ath-frag-justifica-fim > :is(div, p):last-child { text-align-last: justify; }
+    .ath-frag-justifica-fim:not(:has(> div, > p)), .ath-frag-justifica-fim > :is(div, p):last-child { text-align-last: justify !important; }
     blockquote.ath-bloco { margin-left: 0; margin-right: 0; } /* o recuo vem do estilo; sem a margem padrão do navegador (40px) o texto fica na mesma largura do editor */
     .ath-num-secao { margin-right: .4em; }
     .ath-toc-item { break-inside: avoid; }
