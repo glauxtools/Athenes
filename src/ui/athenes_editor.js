@@ -63,7 +63,7 @@ import { montarCitacao, montarCitacaoMultipla, indiceNaLista, formatarCitacaoTex
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
-import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, definirAlturasLinhasTabela, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
+import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, definirAlturasLinhasTabela, definirAlturasReferencias, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
 import { ModalEditorMestra } from './athenes_editor_mestra.js';
@@ -3425,6 +3425,15 @@ export class EditorView {
           }
           if (!el.classList.contains('sel') && definirAlturaTabela(b, pt)) mudou = true;
           if (!el.classList.contains('sel') && !b._frag && definirAlturaMedida(b, pt)) mudou = true;
+          continue;
+        }
+        // referências: mede a altura real (incluindo margens) de cada item na folha para quebrar antes da margem inferior
+        if (b.tipo === 'referencias') {
+          const itensRef = Array.from(el.querySelectorAll('.ath-ref-item')).map(it => {
+            const cs = getComputedStyle(it);
+            return (it.getBoundingClientRect().height / k) * 0.75 + (parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) * 0.75;
+          });
+          if (itensRef.length && definirAlturasReferencias(b, itensRef)) mudou = true;
           continue;
         }
         if (el.classList.contains('sel')) continue; // o selecionado tem a barra rápida no fluxo

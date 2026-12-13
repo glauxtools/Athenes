@@ -370,17 +370,85 @@ function criarFragmentoTexto(origem, irmaos, html, extra) {
  * O bloco pode ser dividido entre páginas? Texto: parágrafo/citação de HTML inline simples (sem <br>, listas
  * ou blocos internos) e fora de linhas lado a lado. Tabela/quadro: 3+ linhas.
  */
+const ALTURAS_REFS = new Map();
+
+/**
+ * Registra as alturas reais (pt) medidas item a item no DOM de um bloco/fragmento de `referencias`.
+ * Devolve true se alguma altura mudou o bastante para exigir repaginação.
+ */
+export function definirAlturasReferencias(bloco, alturasItens = []) {
+  const id = idTabela(bloco);
+  if (!id || !Array.isArray(alturasItens)) return false;
+  const ini = bloco?._refIni ?? 0;
+  const reg = ALTURAS_REFS.get(id) || [];
+  let mudou = false;
+  for (let i = 0; i < alturasItens.length; i++) {
+    const h = alturasItens[i];
+    if (!Number.isFinite(h) || h <= 0) continue;
+    const idxReal = ini + i;
+    if (Math.abs((reg[idxReal] || 0) - h) > 1.5) {
+      reg[idxReal] = h;
+      mudou = true;
+    }
+  }
+  if (ALTURAS_REFS.size > 200) ALTURAS_REFS.clear();
+  ALTURAS_REFS.set(id, reg);
+  return mudou;
+}
+
+/** Estima quantas linhas um texto ocupa respeitando quebras de palavra e URLs/DOIs longos sem espaços. */
+function contarLinhasComUrls(texto, porLinha) {
+  const palavras = String(texto || '').trim().split(/\s+/).filter(Boolean);
+  if (!palavras.length) return 1;
+  let linhas = 1;
+  let col = 0;
+  for (const p of palavras) {
+    const len = p.length;
+    if (col === 0) {
+      if (len <= porLinha) {
+        col = len;
+      } else {
+        linhas += Math.ceil(len / porLinha) - 1;
+        col = len % porLinha || porLinha;
+      }
+    } else if (col + 1 + len <= porLinha) {
+      col += 1 + len;
+    } else {
+      linhas += 1;
+      if (len <= porLinha) {
+        col = len;
+      } else {
+        linhas += Math.ceil(len / porLinha) - 1;
+        col = len % porLinha || porLinha;
+      }
+    }
+  }
+  return linhas;
+}
+
 /** Altura estimada (pt) de um item individual da lista de referências. */
 export function alturaItemReferenciaPt(htmlRef, estRef = {}, larguraPt = 450) {
   const tam = Number(estRef.tamanho_pt) || 11;
-  const ent = Number(estRef.entrelinha) || 1.25;
+  const ent = entrelinhaEfetiva({
+    entrelinha: estRef.entrelinha ?? 1.25,
+    fonte: estRef.fonte,
+    tamanho_pt: tam,
+    entrelinha_tipo: estRef.entrelinha_tipo,
+    entrelinha_pt: estRef.entrelinha_pt
+  }, 1.25);
   const depois = Number(estRef.espaco_depois_pt ?? 8);
   const antes = Number(estRef.espaco_antes_pt ?? 0);
   const recuoPt = ((Number(estRef.recuo_esquerdo_mm) || 0) + (Number(estRef.recuo_direito_mm) || 0)) * PT_POR_MM;
   const largUtil = Math.max(80, larguraPt - recuoPt);
-  const porLinha = Math.max(20, Math.floor(largUtil / (tam * 0.45)));
-  const linhas = Math.max(1, Math.ceil(textoPlano(htmlRef).length / porLinha));
+  const porLinha = Math.max(18, Math.floor(largUtil / (tam * 0.54)));
+  const linhas = contarLinhasComUrls(textoPlano(htmlRef), porLinha);
   return antes + linhas * (tam * ent) + depois;
+}
+
+function alturaRefRealOuEstimadaPt(bloco, idxReal, htmlRef, estRef, larguraPt) {
+  const reg = ALTURAS_REFS.get(idTabela(bloco));
+  if (reg?.[idxReal] > 0) return reg[idxReal];
+  return alturaItemReferenciaPt(htmlRef, estRef, larguraPt);
 }
 
 /** Altura total estimada (pt) de um bloco ou fragmento de `referencias`. */
@@ -397,7 +465,7 @@ export function alturaReferenciasPt(b, ctx) {
   if (!fatia.length) return altTit + 24;
   let total = altTit;
   for (let i = 0; i < fatia.length; i++) {
-    total += alturaItemReferenciaPt(formatarReferenciaCompleta(fatia[i], norma, ini + i + 1), estRef, larguraPt);
+    total += alturaRefRealOuEstimadaPt(b, ini + i, formatarReferenciaCompleta(fatia[i], norma, ini + i + 1), estRef, larguraPt);
   }
   return Math.ceil(total);
 }
@@ -496,11 +564,11 @@ function dividirReferencias(b, livrePt, ctx) {
   const estRef = ctx.estilos?.[b.estiloId || 'referencias'] || ctx.estilos?.referencias || ctx.estilos?.corpo || {};
   const larguraPt = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : (ctx.larguraPt || 450);
   const altTit = (b.titulo && !b._frag?.continuaDaAnterior) ? 28 : 0;
-  // folga de 4 pt para aproveitar bem a página sem cortar a última linha na margem inferior
-  let restante = livrePt - 4 - altTit;
+  // folga de 8 pt para nunca invadir o rodapé/número de página na margem inferior
+  let restante = livrePt - 8 - altTit;
   let k = 0;
   for (let i = ini; i < fim; i++) {
-    const h = alturaItemReferenciaPt(formatarReferenciaCompleta(refs[i], norma, i + 1), estRef, larguraPt);
+    const h = alturaRefRealOuEstimadaPt(b, i, formatarReferenciaCompleta(refs[i], norma, i + 1), estRef, larguraPt);
     if (restante - h < 0) break;
     restante -= h;
     k++;
