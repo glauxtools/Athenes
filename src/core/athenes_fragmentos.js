@@ -25,6 +25,31 @@ import { normalizarColunasTexto } from './athenes_colunas_texto.js';
 import { larguraDoBlocoNoFluxo } from './athenes_fluxo_colunas.js';
 export const ehFragmento = (b) => !!b?._frag;
 export const origemDoFragmento = (b) => REGISTRO.get(b)?.origem || null;
+export const irmaosDoFragmento = (b) => REGISTRO.get(b)?.irmaos || (b ? [b] : []);
+
+/** Remove o cache de alturas medidas das linhas de uma tabela (ex.: após mudar larguras de coluna). */
+export function limparAlturasLinhasTabela(bloco) {
+  const id = bloco?._frag?.origemId || bloco?.id;
+  if (!id) return;
+  ALTURAS_LINHAS_TABELA.delete(id);
+  ESCALA_TABELA.delete(id);
+}
+
+/**
+ * Propaga `larguras_relativas` e `estilo_tabela` de um fragmento de tabela/quadro de volta ao bloco
+ * de origem e a todos os fragmentos irmãos (continuações em outras páginas).
+ */
+export function sincronizarTabelaOrigem(bloco, { limparAlturas = false } = {}) {
+  if (!bloco) return;
+  const origem = origemDoFragmento(bloco);
+  const alvos = new Set([bloco, ...(origem ? [origem] : []), ...irmaosDoFragmento(bloco)]);
+  for (const a of alvos) {
+    if (!a || a === bloco) continue;
+    if (Array.isArray(bloco.larguras_relativas)) a.larguras_relativas = [...bloco.larguras_relativas];
+    if (bloco.estilo_tabela) a.estilo_tabela = bloco.estilo_tabela;
+  }
+  if (limparAlturas) limparAlturasLinhasTabela(bloco);
+}
 /** Pedaços do mesmo bloco que vêm antes deste (nas páginas anteriores), em ordem. */
 export function fragmentosAnteriores(b) {
   const irmaos = REGISTRO.get(b)?.irmaos || [];

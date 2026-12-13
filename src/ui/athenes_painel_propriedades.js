@@ -42,7 +42,8 @@ import {
   obterEstiloTabela, dimensoesTabela, resolverCelula, aplicarCamadaSelecao,
   obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas
 } from '../core/athenes_tabela_estilo.js';
-import { aplicarEstiloTabelaDom } from './athenes_tabela_ui.js';
+import { aplicarEstiloTabelaDom, aplicarLargurasTabelaDom } from './athenes_tabela_ui.js';
+import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
 
 function rotuloAlinhamento(id) {
   const map = {
@@ -1245,11 +1246,22 @@ export class PainelPropriedades {
         if (sel) return sel.obterRetangulo();
         return { r0: 0, c0: 0, r1: 0, c1: 0, nLinhas: dim.nLinhas, nCols: dim.nCols };
       };
-      const reaplicarTab = () => {
-        const tDom = this.obterTabelaDom(b.id);
-        if (tDom) aplicarEstiloTabelaDom(tDom, b, this.doc.estilos);
-        if (this.onAlteradoRapido) this.onAlteradoRapido();
-        else this.notificarMudanca();
+      const reaplicarTab = ({ repaginar = false, apenasLarguras = false } = {}) => {
+        sincronizarTabelaOrigem(b, { limparAlturas: repaginar || apenasLarguras });
+        const todas = (typeof document !== 'undefined' && b.id)
+          ? Array.from(document.querySelectorAll(`table[data-bloco-id="${b.id}"]`))
+          : [this.obterTabelaDom(b.id)].filter(Boolean);
+        todas.forEach(tDom => {
+          if (apenasLarguras) aplicarLargurasTabelaDom(tDom, b);
+          else aplicarEstiloTabelaDom(tDom, b, this.doc.estilos);
+        });
+        if (repaginar) {
+          this.notificarMudanca(true);
+        } else if (this.onAlteradoRapido) {
+          this.onAlteradoRapido();
+        } else {
+          this.notificarMudanca();
+        }
       };
       const atualizarPainelCelula = () => {
         const dim = dimensoesTabela(b);
@@ -1332,7 +1344,7 @@ export class PainelPropriedades {
             <input type="number" data-pcol-num="${i}" min="6" max="94" step="1" value="${Math.round(p)}" style="width:48px; height:24px; font-size:11px; padding:2px 4px;"><span>%</span>
           </div>
         `).join('');
-        const ajustar = (idx, val) => {
+        const ajustar = (idx, val, { repaginar = false } = {}) => {
           const novas = ajustarLarguraColuna(b, idx, val);
           novas.forEach((np, j) => {
             const rEl = cont.querySelector(`[data-pcol-range="${j}"]`);
@@ -1340,28 +1352,34 @@ export class PainelPropriedades {
             if (rEl && j !== idx) rEl.value = String(Math.round(np));
             if (nEl && j !== idx) nEl.value = String(Math.round(np));
           });
-          reaplicarTab();
+          reaplicarTab({ repaginar, apenasLarguras: !repaginar });
         };
-        cont.querySelectorAll('[data-pcol-range]').forEach(inp => inp.addEventListener('input', () => {
-          const i = Number(inp.dataset.pcolRange);
-          const v = Number(inp.value);
-          const nEl = cont.querySelector(`[data-pcol-num="${i}"]`);
-          if (nEl) nEl.value = String(Math.round(v));
-          ajustar(i, v);
-        }));
+        cont.querySelectorAll('[data-pcol-range]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const i = Number(inp.dataset.pcolRange);
+            const v = Number(inp.value);
+            const nEl = cont.querySelector(`[data-pcol-num="${i}"]`);
+            if (nEl) nEl.value = String(Math.round(v));
+            ajustar(i, v, { repaginar: false });
+          });
+          inp.addEventListener('change', () => {
+            const i = Number(inp.dataset.pcolRange);
+            ajustar(i, Number(inp.value), { repaginar: true });
+          });
+        });
         cont.querySelectorAll('[data-pcol-num]').forEach(inp => inp.addEventListener('change', () => {
           const i = Number(inp.dataset.pcolNum);
           const v = Number(inp.value);
           const rEl = cont.querySelector(`[data-pcol-range="${i}"]`);
           if (rEl) rEl.value = String(Math.round(v));
-          ajustar(i, v);
+          ajustar(i, v, { repaginar: true });
         }));
       };
       renderizarLargurasPainel();
       box.querySelector('#rmTabIgualarCols')?.addEventListener('click', () => {
         igualarLargurasColunas(b);
         renderizarLargurasPainel();
-        reaplicarTab();
+        reaplicarTab({ repaginar: true });
       });
 
       box.querySelector('#athBtnConfigLayoutBloco')?.addEventListener('click', () => {

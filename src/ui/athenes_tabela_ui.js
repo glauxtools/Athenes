@@ -15,6 +15,7 @@ import {
   PADDINGS_CELULA, PRESETS_BORDA, corValida, obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas
 } from '../core/athenes_tabela_estilo.js';
 import { FONTES_SISTEMA, estiloParaCssTipografia, localizarEstilo } from '../core/athenes_estilos.js';
+import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
 import { csvParaTabela, aplicarCsvAoBloco, decodificarCsv, SEPARADORES } from '../core/athenes_csv.js';
 
 // ───────────────────────────── DOM ─────────────────────────────
@@ -163,7 +164,9 @@ function instalarRedimensionamentoColunas(table, bloco, aoAlterar) {
     const aoMover = (ev) => {
       const deltaPct = ((ev.clientX - xIni) / larguraTotalPx) * 100;
       ajustarLarguraColuna(bloco, colIdx, pctIni + deltaPct, { vizinha: colIdx + 1 });
-      aplicarLargurasTabelaDom(table, bloco);
+      sincronizarTabelaOrigem(bloco, { limparAlturas: true });
+      const todas = bloco.id ? document.querySelectorAll(`table[data-bloco-id="${bloco.id}"]`) : [table];
+      todas.forEach(t => aplicarLargurasTabelaDom(t, bloco));
     };
     const aoSoltar = () => {
       delete table.dataset.redimensionando;
@@ -171,7 +174,8 @@ function instalarRedimensionamentoColunas(table, bloco, aoAlterar) {
       document.body.style.cursor = '';
       document.removeEventListener('mousemove', aoMover);
       document.removeEventListener('mouseup', aoSoltar);
-      aoAlterar?.();
+      sincronizarTabelaOrigem(bloco, { limparAlturas: true });
+      aoAlterar?.(true);
     };
     document.addEventListener('mousemove', aoMover);
     document.addEventListener('mouseup', aoSoltar);
