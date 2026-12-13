@@ -3197,6 +3197,29 @@ export class EditorView {
     return b;
   }
 
+  /** Sincroniza imediatamente o texto do bloco editável focado antes de recarregar/fechar a aba. */
+  sincronizarBlocoFocado() {
+    const ativo = typeof document !== 'undefined' ? document.activeElement : null;
+    if (!ativo || !this.container?.contains(ativo)) return;
+    const editavel = ativo.closest?.('.ath-texto-editable, .ath-titulo-editable');
+    if (!editavel) return;
+    const folha = editavel.closest('.ath-bloco-folha');
+    const blocoId = folha?.dataset?.blocoId;
+    const fragIdx = folha?.dataset?.fragmento;
+    if (!blocoId) return;
+    let alvo = null;
+    if (fragIdx !== undefined) {
+      alvo = (this.doc?.paginas || []).flatMap(p => p.blocos || []).find(x => String(x.id) === String(blocoId) && String(x._frag?.indice) === String(fragIdx)) || null;
+    }
+    if (!alvo) alvo = this.buscarBlocoPorId(blocoId);
+    if (!alvo || typeof alvo.texto !== 'string') return;
+    const limpo = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+    if (limpo !== alvo.texto) {
+      alvo.texto = limpo;
+      this.doc.dataModificacao = new Date().toISOString();
+    }
+  }
+
   notificarMudanca() {
     this.salvarSnapshot();
     this.contador?.agendar();

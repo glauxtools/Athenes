@@ -12,6 +12,7 @@ import { irParaComentario } from './athenes_comentarios_ui.js';
 import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { ModalConfigPagina } from './athenes_config_pagina_modal.js';
 import { abrirSalvarTemplateModal } from './athenes_novo_documento_modal.js';
+import { abrirModalHistoricoVersoes } from './athenes_historico_versoes_modal.js';
 import { salvarPerfilColaborador, garantirEstruturaSugestoes, aceitarSugestaoNoDocumento, rejeitarSugestaoNoDocumento, salvarDocumentoNoSupabase, listarDocumentosDoSupabase, carregarDocumentoDoSupabase, obterConfigGoogleDrive, autenticarGoogleDrive, salvarArquivoNoGoogleDrive, listarArquivosDoGoogleDrive, baixarArquivoDoGoogleDrive, obterInfoUsuarioGoogle, obterOuCriarEstruturaPastasAthenes } from '../core/athenes_colaboracao.js';
 
 import { alinhamentoCss } from './athenes_editor_comum.js';
@@ -149,8 +150,21 @@ export const metodosMenusTopo = {
         </button>
       </div>
       <span class="rm-dica">Dentro das margens a folha tem 12 colunas: cada bloco escolhe onde começa e quantas ocupa.</span>
-      <button type="button" class="glx-btn" id="rmSalvarTemplate" style="margin-top:8px;width:100%;">Salvar como Template…</button>
+      <button type="button" class="glx-btn" id="rmHistoricoVersoes" style="margin-top:8px;width:100%;">Histórico de versões…</button>
+      <button type="button" class="glx-btn" id="rmSalvarTemplate" style="margin-top:6px;width:100%;">Salvar como Template…</button>
     `;
+
+    popArquivo.querySelector('#rmHistoricoVersoes').addEventListener('click', () => {
+      popArquivo.querySelector('[data-fechar-popover]')?.click();
+      abrirModalHistoricoVersoes(this.doc, {
+        aoRestaurar: (docRestaurado) => {
+          Object.assign(this.doc, docRestaurado);
+          repaginarDocumento(this.doc);
+          this.notificarMudanca();
+          this.renderizar();
+        }
+      });
+    });
 
     popArquivo.querySelector('#rmSalvarTemplate').addEventListener('click', () => {
       popArquivo.querySelector('[data-fechar-popover]')?.click();
