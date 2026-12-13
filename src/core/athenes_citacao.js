@@ -104,17 +104,46 @@ export const ancoraDaReferencia = (ref) => `ref-${String(ref?.id || ref?.chaveZo
 /** Nome do marcador (bookmark) do Word equivalente à âncora: só letras, números e sublinhado, até 40 caracteres. */
 export const nomeMarcadorWord = (ancora) => `_${String(ancora).replace(/[^A-Za-z0-9_]/g, '_')}`.slice(0, 40);
 
+/** Resolve a URL externa segura (DOI -> https://doi.org/... ou URL http/https) vinculada à referência. */
+export function urlExternaDaReferencia(ref) {
+  if (!ref || typeof ref !== 'object') return '';
+  const doiBruto = String(ref.doi || ref.DOI || ref.camposZotero?.DOI || '').trim();
+  if (doiBruto) {
+    const doiLimpo = doiBruto
+      .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
+      .replace(/^doi:\s*/i, '')
+      .trim();
+    if (doiLimpo && !/[\s<>"]/.test(doiLimpo)) {
+      return `https://doi.org/${doiLimpo}`;
+    }
+  }
+  const candidatos = [ref.url, ref.camposZotero?.url, ref.link, ref.pdfUrl];
+  for (const cand of candidatos) {
+    const u = String(cand || '').trim();
+    if (/^https?:\/\/[^\s<>"]+$/i.test(u)) return u;
+  }
+  return '';
+}
+
+/** Destino padrão do link nas citações do documento: 'externo' (DOI/URL quando houver) ou 'referencia' (lista no fim). */
+export function destinoLinkCitacao(doc) {
+  return doc?.estiloCitacao?.destinoLink === 'referencia' ? 'referencia' : 'externo';
+}
+
 /**
- * Citação pronta para inserir: { texto, html }. Com `linkar`, o `html` é um link interno para a referência na lista
- * (sem aparência de link: herda cor e sem sublinhado, para não mudar a tipografia da página).
+ * Citação pronta para inserir: { texto, html }. Com `linkar`, o `html` é um link para o DOI/URL da obra (quando
+ * disponível e `destinoLink !== 'referencia'`) ou para a referência na lista (sem aparência de link: herda cor e sem sublinhado).
  */
 export function montarCitacao(ref, opcoes = {}) {
   const texto = opcoes.textoPronto || formatarCitacaoTexto(ref, opcoes);
   if (!opcoes.linkar) return { texto, html: escaparHtml(texto) };
   const ancora = ancoraDaReferencia(ref);
+  const urlExterna = opcoes.destinoLink === 'referencia' ? '' : urlExternaDaReferencia(ref);
+  const href = urlExterna || `#${ancora}`;
+  const attrsExterno = urlExterna ? ' target="_blank" rel="noopener noreferrer"' : '';
   const estilo = ESTILOS_CITACAO.some(e => e.id === opcoes.estilo) ? opcoes.estilo : 'abnt';
   const formato = opcoes.formato === 'narrativa' ? 'narrativa' : 'parentese';
-  return { texto, html: `<a class="ath-citacao-link" href="#${ancora}" data-ref-id="${escaparHtml(String(ref?.id || ref?.chaveZotero || ''))}" data-cit-estilo="${estilo}" data-cit-formato="${formato}" data-cit-pagina="${escaparHtml(String(opcoes.pagina || ''))}" style="color:inherit;text-decoration:none;">${escaparHtml(texto)}</a>` };
+  return { texto, html: `<a class="ath-citacao-link" href="${escaparHtml(href)}" data-ref-id="${escaparHtml(String(ref?.id || ref?.chaveZotero || ''))}" data-cit-estilo="${estilo}" data-cit-formato="${formato}" data-cit-pagina="${escaparHtml(String(opcoes.pagina || ''))}"${attrsExterno} style="color:inherit;text-decoration:none;">${escaparHtml(texto)}</a>` };
 }
 
 /** Posição (1-based) da obra na lista de referências do documento (estilos numéricos). */
@@ -160,7 +189,9 @@ export function referenciaDoArtigo(a) {
     autores: autores.length ? autores : [{ sobrenome: 'Autor', prenome: '' }],
     ano: String(a?.ano || ''),
     publicacao: a?.publicacao || a?.periodico || a?.categoria || '',
-    volume: a?.volume || '', numero: a?.numero || '', paginas: a?.paginas || '', doi: a?.doi || '',
+    volume: a?.volume || '', numero: a?.numero || '', paginas: a?.paginas || '',
+    doi: a?.doi || a?.DOI || a?.camposZotero?.DOI || '',
+    url: a?.url || a?.camposZotero?.url || a?.link || (/^https?:\/\//i.test(String(a?.pdfUrl || '').trim()) ? String(a.pdfUrl).trim() : ''),
     tipo: 'artigo',
     temPdf: Boolean(a?.pdfUrl || a?.driveFileId || a?.driveArquivoId),
     fichamento: ficha ? a.fichamento : '',
@@ -203,5 +234,8 @@ export function validarPaginas(valor, intervalo) {
 export function referenciaDoBlocoCitacao(b) {
   const texto = b?.ref_texto || `(${b?.autor || 'AUTOR'}, ${b?.ano || 's.d.'}${b?.pagina_citada ? ', p. ' + b.pagina_citada : ''})`;
   if (!b?.ref_texto || !b.ref_linkar || !b.ref_id) return { texto, html: escaparHtml(texto) };
-  return { texto, html: `<a class="ath-citacao-link" href="#${ancoraDaReferencia({ id: b.ref_id })}" data-ref-id="${escaparHtml(String(b.ref_id))}" style="color:inherit;text-decoration:none;">${escaparHtml(texto)}</a>` };
+  const urlExterna = b.ref_destino === 'referencia' ? '' : (/^https?:\/\/[^\s<>"]+$/i.test(String(b.ref_url || '').trim()) ? String(b.ref_url).trim() : '');
+  const href = urlExterna || `#${ancoraDaReferencia({ id: b.ref_id })}`;
+  const attrsExterno = urlExterna ? ' target="_blank" rel="noopener noreferrer"' : '';
+  return { texto, html: `<a class="ath-citacao-link" href="${escaparHtml(href)}" data-ref-id="${escaparHtml(String(b.ref_id))}"${attrsExterno} style="color:inherit;text-decoration:none;">${escaparHtml(texto)}</a>` };
 }

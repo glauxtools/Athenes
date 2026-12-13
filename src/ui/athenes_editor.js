@@ -59,7 +59,7 @@ import { svgIcone, svgLogo } from './athenes_icones.js';
 
 import { modosPermitidos, modoInicialDoPapel } from '../core/athenes_compartilhamento.js';
 import { escapeHtml } from '../core/athenes_seguranca.js';
-import { montarCitacao, indiceNaLista, formatarCitacaoTexto } from '../core/athenes_citacao.js';
+import { montarCitacao, indiceNaLista, formatarCitacaoTexto, urlExternaDaReferencia, ancoraDaReferencia, destinoLinkCitacao } from '../core/athenes_citacao.js';
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
@@ -1007,19 +1007,58 @@ export class EditorView {
 
     // Card de decisão: clique em uma marca de sugestão (ou cursor posicionado sobre ela) abre Aceitar/Rejeitar
     root.addEventListener('click', ev => {
-      if (modoSomenteLeitura(this.modoTrabalho)) return;
       const citacao = ev.target.closest?.('a.ath-citacao-link[data-ref-id]');
       if (!citacao || !root.contains(citacao)) return;
+      const referencia = (this.doc.referencias || []).find(ref => String(ref.id || ref.chaveZotero) === citacao.dataset.refId);
+      const hrefAtual = String(citacao.getAttribute('href') || '').trim();
+      const urlExterna = /^https?:\/\//i.test(hrefAtual) ? hrefAtual : urlExternaDaReferencia(referencia);
+      // Em modo somente leitura (Leitura Fiel / Revisão) ou com Ctrl/Cmd+Clique no editor, abre o link vinculado (DOI/URL) direto
+      if (modoSomenteLeitura(this.modoTrabalho) || ev.ctrlKey || ev.metaKey) {
+        if (urlExterna) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.open(urlExterna, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (modoSomenteLeitura(this.modoTrabalho)) return;
+        const ancora = hrefAtual.startsWith('#') ? hrefAtual.slice(1) : (referencia ? ancoraDaReferencia(referencia) : '');
+        if (ancora) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const alvoRef = root.querySelector(`#${CSS.escape(ancora)}`);
+          if (alvoRef) this.rolarNoPalco(alvoRef, 'center', true);
+        }
+        return;
+      }
       ev.preventDefault();
       ev.stopPropagation();
-      const referencia = (this.doc.referencias || []).find(ref => String(ref.id || ref.chaveZotero) === citacao.dataset.refId);
       if (!referencia) return;
-      abrirPopoverCitacao({ ancora: citacao, referencia, doc: this.doc, aoAplicar: ({ estilo, formato, pagina }) => {
+      abrirPopoverCitacao({ ancora: citacao, referencia, doc: this.doc, aoAplicar: ({ estilo, formato, pagina, destinoLink }) => {
         const texto = formatarCitacaoTexto(referencia, { estilo, formato, pagina, indice: indiceNaLista(this.doc, referencia) });
         citacao.textContent = texto;
         citacao.dataset.citEstilo = estilo;
         citacao.dataset.citFormato = formato;
         citacao.dataset.citPagina = pagina;
+        if (destinoLink === 'nenhum') {
+          citacao.removeAttribute('href');
+          citacao.removeAttribute('target');
+          citacao.removeAttribute('rel');
+        } else if (destinoLink === 'referencia') {
+          citacao.setAttribute('href', `#${ancoraDaReferencia(referencia)}`);
+          citacao.removeAttribute('target');
+          citacao.removeAttribute('rel');
+        } else {
+          const urlDest = urlExternaDaReferencia(referencia);
+          if (urlDest) {
+            citacao.setAttribute('href', urlDest);
+            citacao.setAttribute('target', '_blank');
+            citacao.setAttribute('rel', 'noopener noreferrer');
+          } else {
+            citacao.setAttribute('href', `#${ancoraDaReferencia(referencia)}`);
+            citacao.removeAttribute('target');
+            citacao.removeAttribute('rel');
+          }
+        }
         const editavel = citacao.closest('.ath-texto-editable, .ath-titulo-editable');
         const bloco = this.buscarBlocoPorId(citacao.closest('.ath-bloco-folha')?.dataset.blocoId);
         if (!editavel || !bloco) return;
@@ -3036,8 +3075,9 @@ export class EditorView {
     }
 
     // Mesmo sem hyperlink de exportação, a citação continua identificável e editável no editor.
-    const { html: citacaoHtml } = montarCitacao(ref, { estilo: 'abnt', ...opcoes, linkar: true, formato, indice: indiceNaLista(this.doc, ref) });
-    const html = opcoes.linkar === false ? citacaoHtml.replace(/\s+href="#[^"]*"/, '') : citacaoHtml;
+    const destinoLink = opcoes.destinoLink || destinoLinkCitacao(this.doc);
+    const { html: citacaoHtml } = montarCitacao(ref, { estilo: 'abnt', ...opcoes, destinoLink, linkar: true, formato, indice: indiceNaLista(this.doc, ref) });
+    const html = opcoes.linkar === false ? citacaoHtml.replace(/\s+(?:href|target|rel)="[^"]*"/g, '') : citacaoHtml;
     const tagHtml = ` ${html}`;
 
     let inserido = false;
@@ -3118,7 +3158,7 @@ export class EditorView {
   }
 
   /** Insere uma citação direta longa (bloco recuado, fonte menor) depois do bloco selecionado. */
-  inserirCitacaoLonga(ref, { texto, pagina = '', refTexto, linkar = true } = {}) {
+  inserirCitacaoLonga(ref, { texto, pagina = '', refTexto, linkar = true, refUrl } = {}) {
     if (!ref || !String(texto || '').trim()) return null;
     if (modoSomenteLeitura(this.modoTrabalho)) {
       alert('O documento está em um modo somente leitura (Leitura ou Comparar). Mude para Edição ou Sugestão no topo para inserir blocos.');
@@ -3130,7 +3170,8 @@ export class EditorView {
     if (!this.doc.referencias.some(r => (r.id && r.id === ref.id) || (r.chaveZotero && r.chaveZotero === ref.chaveZotero))) this.doc.referencias.push(ref);
     const sobrenome = ref.autores?.[0]?.sobrenome || ref.autor || 'AUTOR';
     const html = escapeHtml(String(texto).trim()).replace(/\s*[\r\n]+\s*/g, ' ');
-    const b = criarNovoBloco('citacao', { texto: html, autor: String(sobrenome).toUpperCase(), ano: ref.ano, pagina_citada: pagina, ref_texto: refTexto, ref_id: ref.id, ref_linkar: linkar });
+    const urlResolvida = refUrl !== undefined ? refUrl : (destinoLinkCitacao(this.doc) === 'referencia' ? '' : urlExternaDaReferencia(ref));
+    const b = criarNovoBloco('citacao', { texto: html, autor: String(sobrenome).toUpperCase(), ano: ref.ano, pagina_citada: pagina, ref_texto: refTexto, ref_id: ref.id, ref_linkar: linkar, ref_url: urlResolvida || undefined });
     const idxSel = this.blocoSelecionado ? (sec.blocos || []).findIndex(x => x.id === this.blocoSelecionado.id) : -1;
     if (idxSel >= 0) { sec.blocos.splice(idxSel + 1, 0, b); repaginarDocumento(this.doc); }
     else adicionarBlocoNaSecao(this.doc, sec.id, b);

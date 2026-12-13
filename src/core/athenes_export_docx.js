@@ -133,8 +133,9 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
     let sobrescrito = false;
     let destaque = null; // <span class="ath-pi" style="..."> de palavras iniciais
     const pilhaFmtSpan = []; // <span class="ath-fmt-span" data-fmt="negrito|italico|sublinhado">
-    let inicioLink = -1; // <a class="ath-citacao-link">: link interno para a referência na lista
+    let inicioLink = -1; // <a class="ath-citacao-link">: link interno (#ref) ou externo (DOI/URL)
     let alvoLink = '';
+    let tipoLink = '';
 
     for (const token of tokens) {
       if (!token) continue;
@@ -165,14 +166,36 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
       } else if (lower.startsWith('</em') || lower.startsWith('</i')) {
         italico = false;
       } else if (lower.startsWith('<a ') && lower.includes('ath-citacao-link')) {
-        alvoLink = /href="#([^"]+)"/.exec(token)?.[1] || '';
-        inicioLink = alvoLink ? runs.length : -1;
+        const hrefBruto = (/href="([^"]+)"/i.exec(token)?.[1] || '').replace(/&amp;/g, '&').trim();
+        if (hrefBruto.startsWith('#') && hrefBruto.length > 1) {
+          alvoLink = hrefBruto.slice(1);
+          tipoLink = 'ancora';
+          inicioLink = runs.length;
+        } else if (/^https?:\/\/[^\s<>"]+$/i.test(hrefBruto) && ctxDocx?.linksExternos) {
+          let rId = ctxDocx.mapaLinksExternos.get(hrefBruto);
+          if (!rId) {
+            rId = `rIdLink${ctxDocx.linksExternos.length + 1}`;
+            ctxDocx.mapaLinksExternos.set(hrefBruto, rId);
+            ctxDocx.linksExternos.push({ id: rId, url: hrefBruto });
+          }
+          alvoLink = rId;
+          tipoLink = 'externo';
+          inicioLink = runs.length;
+        } else {
+          alvoLink = '';
+          tipoLink = '';
+          inicioLink = -1;
+        }
       } else if (lower.startsWith('</a')) {
         if (inicioLink >= 0 && runs.length > inicioLink) {
           const dentro = runs.splice(inicioLink).map(r => pintarRunLink(r));
-          runs.push(`<w:hyperlink w:anchor="${nomeMarcadorWord(alvoLink)}" w:history="1">${dentro.join('')}</w:hyperlink>`);
+          const attrAlvo = tipoLink === 'externo'
+            ? `r:id="${alvoLink}"`
+            : `w:anchor="${nomeMarcadorWord(alvoLink)}"`;
+          runs.push(`<w:hyperlink ${attrAlvo} w:history="1">${dentro.join('')}</w:hyperlink>`);
         }
         inicioLink = -1;
+        tipoLink = '';
       } else if (lower.startsWith('<span') && lower.includes('ath-fmt-span')) {
         const fmt = /data-fmt=["'](negrito|italico|sublinhado)["']/i.exec(token)?.[1]?.toLowerCase() || '';
         pilhaFmtSpan.push(fmt);
@@ -458,7 +481,7 @@ export async function exportarParaDocx(documento, opcoes = {}) {
     const mestraHf = mestrasMapDoc.get(id) || mestrasMapDoc.get('corpo') || [...mestrasMapDoc.values()][0];
     if (mestraHf && !hfs.has(mestraHf.id)) hfs.set(mestraHf.id, construirHfDaMestra(documento, mestraHf, hfCtx));
   }
-  ctxDocx = { documento, notas: new Map(), hfs, evenAndOdd: [...hfs.values()].some(h => h.evenAndOdd) };
+  ctxDocx = { documento, notas: new Map(), hfs, evenAndOdd: [...hfs.values()].some(h => h.evenAndOdd), linksExternos: [], mapaLinksExternos: new Map() };
   const zip = new ZipBuilder();
   const imagens = [];
   let contadorImagens = 0;
@@ -1196,6 +1219,9 @@ export async function exportarParaDocx(documento, opcoes = {}) {
 
   for (const img of imagens) {
     relsEntries += `\n  <Relationship Id="${img.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${img.nome}"/>`;
+  }
+  for (const link of (ctxDocx?.linksExternos || [])) {
+    relsEntries += `\n  <Relationship Id="${link.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escaparXml(link.url)}" TargetMode="External"/>`;
   }
 
   const documentRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

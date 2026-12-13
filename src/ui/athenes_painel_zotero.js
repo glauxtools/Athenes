@@ -10,7 +10,7 @@ import { gravarConfigZotero } from '../core/athenes_zotero_config.js';
 import { ZoteroClient } from '../core/athenes_zotero.js';
 import * as bib from '../core/athenes_biblioteca_artigos.js';
 import { svgIcone } from './athenes_icones.js';
-import { ESTILOS_CITACAO, ESTILOS_CSL, eEstiloNumerico, estiloDoDocumento, referenciaDoArtigo, chaveDoZoteroDe, formatarCitacaoTexto, indiceNaLista, intervaloDePaginas, validarPaginas } from '../core/athenes_citacao.js';
+import { ESTILOS_CITACAO, ESTILOS_CSL, eEstiloNumerico, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, referenciaDoArtigo, chaveDoZoteroDe, formatarCitacaoTexto, indiceNaLista, intervaloDePaginas, validarPaginas } from '../core/athenes_citacao.js';
 
 export function classificarTipoRef(ref) {
   if (!ref) return { id: 'outro', label: 'Outro', bg: '#F1F5F9', cor: '#475569' };
@@ -135,8 +135,14 @@ export class PainelZotero {
             ${ESTILOS_CSL.map(e => `<option value="${e.id}" ${est.csl === e.id ? 'selected' : ''}>${e.rotulo}</option>`).join('')}
           </select>
         </label>
-        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="A citação leva ao item correspondente na lista de referências (no editor, no PDF e no Word)">
-          <input type="checkbox" id="athCitLinkar" ${est.linkar ? 'checked' : ''}> Linkar à referência
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="A citação vira um link clicável no editor, no PDF e no Word">
+          <input type="checkbox" id="athCitLinkar" ${est.linkar ? 'checked' : ''}> Linkar citação
+        </label>
+        <label id="athCitDestinoBox" style="display:${est.linkar ? 'flex' : 'none'}; align-items:center; gap:5px; font-weight:700;" title="Para onde a citação aponta ao clicar (ou no PDF/Word)">Destino
+          <select id="athCitDestinoLink" class="glx-select" style="height:26px; font-size:11px;">
+            <option value="externo" ${destinoLinkCitacao(this.doc) === 'externo' ? 'selected' : ''}>DOI / Link da obra</option>
+            <option value="referencia" ${destinoLinkCitacao(this.doc) === 'referencia' ? 'selected' : ''}>Lista de referências</option>
+          </select>
         </label>
       </div>
 
@@ -242,16 +248,20 @@ export class PainelZotero {
     });
 
     const guardarEstilo = () => {
+      const linkar = root.querySelector('#athCitLinkar').checked;
       this.doc.estiloCitacao = {
         estilo: root.querySelector('#athCitEstilo').value,
-        linkar: root.querySelector('#athCitLinkar').checked,
-        csl: root.querySelector('#athCitCsl').value
+        linkar,
+        csl: root.querySelector('#athCitCsl').value,
+        destinoLink: root.querySelector('#athCitDestinoLink')?.value || 'externo'
       };
       root.querySelector('#athCitCslBox').style.display = this.doc.estiloCitacao.estilo === 'zotero' ? 'flex' : 'none';
+      const boxDest = root.querySelector('#athCitDestinoBox');
+      if (boxDest) boxDest.style.display = linkar ? 'flex' : 'none';
       this.onAlterado();
       this.atualizarListaItens();
     };
-    ['#athCitEstilo', '#athCitCsl', '#athCitLinkar'].forEach(q => root.querySelector(q)?.addEventListener('change', guardarEstilo));
+    ['#athCitEstilo', '#athCitCsl', '#athCitLinkar', '#athCitDestinoLink'].forEach(q => root.querySelector(q)?.addEventListener('change', guardarEstilo));
     const inputBib = root.querySelector('#athInputBibtex');
     inputBib?.addEventListener('change', e => this.processarArquivoBibtex(e.target.files[0]));
 
@@ -606,7 +616,8 @@ export class PainelZotero {
       if (!String(texto).trim()) return;
       const est = estiloDoDocumento(this.doc);
       const refTexto = await this.textoDaCitacao(ref, v.valor);
-      this.onInserirCitacaoLonga(ref, { texto, pagina: v.valor, refTexto, linkar: est.linkar });
+      const refUrl = destinoLinkCitacao(this.doc) === 'referencia' ? '' : urlExternaDaReferencia(ref);
+      this.onInserirCitacaoLonga(ref, { texto, pagina: v.valor, refTexto, linkar: est.linkar, refUrl });
     };
     caixa.querySelectorAll('.ath-longa-item').forEach(item => {
       const c = marcadas[Number(item.dataset.i)];
@@ -632,7 +643,8 @@ export class PainelZotero {
       if (!this.doc.referencias) this.doc.referencias = [];
       const est = estiloDoDocumento(this.doc);
       const refTexto = await this.textoDaCitacao(ref, v.valor);
-      this.onInserirCitacaoLonga(ref, { texto: txt.value, pagina: v.valor, refTexto, linkar: est.linkar });
+      const refUrl = destinoLinkCitacao(this.doc) === 'referencia' ? '' : urlExternaDaReferencia(ref);
+      this.onInserirCitacaoLonga(ref, { texto: txt.value, pagina: v.valor, refTexto, linkar: est.linkar, refUrl });
     });
   }
 
@@ -645,7 +657,7 @@ export class PainelZotero {
     const est = estiloDoDocumento(this.doc);
     const pag = this.paginaDaObra(ref);
     if (!pag.ok) return;
-    const opcoes = { estilo: est.estilo, linkar: est.linkar, pagina: pag.valor };
+    const opcoes = { estilo: est.estilo, linkar: est.linkar, destinoLink: destinoLinkCitacao(this.doc), pagina: pag.valor };
     if (est.estilo === 'zotero') {
       // O Zotero formata (CSL); sem conexão ou sem a obra lá, cai no formato ABNT local
       const texto = await this.client.obterCitacaoFormatada(chaveDoZoteroDe(ref), est.csl);

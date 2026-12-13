@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatarCitacaoTexto, montarCitacao, referenciaDoArtigo, estiloDoDocumento, ancoraDaReferencia, nomeMarcadorWord, indiceNaLista, ESTILOS_CITACAO, intervaloDePaginas, validarPaginas, referenciaDoBlocoCitacao } from '../src/core/athenes_citacao.js';
+import { formatarCitacaoTexto, montarCitacao, referenciaDoArtigo, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, ancoraDaReferencia, nomeMarcadorWord, indiceNaLista, ESTILOS_CITACAO, intervaloDePaginas, validarPaginas, referenciaDoBlocoCitacao } from '../src/core/athenes_citacao.js';
 import { ZoteroClient } from '../src/core/athenes_zotero.js';
 
 const dois = { id: 'a1', ano: '2025', autores: [{ sobrenome: 'Santos', prenome: 'Milton' }, { sobrenome: 'Ribeiro', prenome: 'Ana' }] };
@@ -128,4 +128,53 @@ test('achado Qodo 2: a chave do Zotero vem de chave (API), chaveZotero (document
   assert.equal(chaveDoZoteroDe({ zoteroKey: 'LIB1' }), 'LIB1');
   assert.equal(chaveDoZoteroDe({}), '');
   assert.equal(referenciaDoArtigo({ id: 'x', zoteroKey: 'LIB1' }).chaveZotero, 'LIB1');
+});
+
+test('urlExternaDaReferencia resolve DOI e URLs seguras e bloqueia esquemas perigosos', () => {
+  assert.equal(urlExternaDaReferencia({ doi: '10.1000/xyz123' }), 'https://doi.org/10.1000/xyz123');
+  assert.equal(urlExternaDaReferencia({ doi: 'doi: 10.1016/j.buildenv.2024.111234' }), 'https://doi.org/10.1016/j.buildenv.2024.111234');
+  assert.equal(urlExternaDaReferencia({ doi: 'https://dx.doi.org/10.1000/abc' }), 'https://doi.org/10.1000/abc');
+  assert.equal(urlExternaDaReferencia({ camposZotero: { DOI: '10.5555/zot' } }), 'https://doi.org/10.5555/zot');
+  assert.equal(urlExternaDaReferencia({ url: 'https://scielo.br/artigo/123' }), 'https://scielo.br/artigo/123');
+  assert.equal(urlExternaDaReferencia({ camposZotero: { url: 'http://exemplo.edu.br/doc' } }), 'http://exemplo.edu.br/doc');
+  assert.equal(urlExternaDaReferencia({ pdfUrl: 'https://drive.google.com/file/d/abc/view' }), 'https://drive.google.com/file/d/abc/view');
+  assert.equal(urlExternaDaReferencia({ url: 'javascript:alert(1)' }), '');
+  assert.equal(urlExternaDaReferencia({ pdfUrl: 'blob:https://athenes.app/123' }), '');
+  assert.equal(urlExternaDaReferencia({}), '');
+});
+
+test('montarCitacao e referenciaDoBlocoCitacao linkam para DOI/URL por padrão e respeitam destinoLink=referencia', () => {
+  const comDoi = { id: 'r1', ano: '2024', autores: [{ sobrenome: 'Silva' }], doi: '10.1000/182' };
+  const { html } = montarCitacao(comDoi, { estilo: 'abnt', linkar: true });
+  assert.match(html, /href="https:\/\/doi\.org\/10\.1000\/182"/);
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+
+  const paraLista = montarCitacao(comDoi, { estilo: 'abnt', linkar: true, destinoLink: 'referencia' });
+  assert.match(paraLista.html, /href="#ref-r1"/);
+  assert.doesNotMatch(paraLista.html, /target="_blank"/);
+
+  assert.equal(destinoLinkCitacao({}), 'externo');
+  assert.equal(destinoLinkCitacao({ estiloCitacao: { destinoLink: 'referencia' } }), 'referencia');
+
+  const art = referenciaDoArtigo({ id: 'a1', doi: '10.1000/art', url: 'https://exemplo.org/art' });
+  assert.equal(art.doi, '10.1000/art');
+  assert.equal(art.url, 'https://exemplo.org/art');
+
+  const longa = referenciaDoBlocoCitacao({ ref_texto: '(SILVA, 2024)', ref_id: 'r1', ref_linkar: true, ref_url: 'https://doi.org/10.1000/182' });
+  assert.match(longa.html, /href="https:\/\/doi\.org\/10\.1000\/182"/);
+  assert.match(longa.html, /target="_blank" rel="noopener noreferrer"/);
+});
+
+test('exportarParaDocx exporta citações com DOI/URL como hyperlink externo no Word (TargetMode=External)', async () => {
+  const { criarDocumento } = await import('../src/core/athenes_documento.js');
+  const { exportarParaDocx } = await import('../src/core/athenes_export_docx.js');
+  const doc = criarDocumento({ titulo: 'Teste DOI' });
+  const ref = { id: 'ref_doi', ano: '2025', titulo: 'Artigo Teste', autores: [{ sobrenome: 'Silva', prenome: 'João' }], doi: '10.1000/teste-docx' };
+  doc.referencias = [ref];
+  const { html } = montarCitacao(ref, { estilo: 'abnt', linkar: true });
+  doc.secoes[0].blocos = [{ id: 'b1', tipo: 'paragrafo', texto: `Conforme ${html}, funciona.` }];
+  const bytes = await exportarParaDocx(doc);
+  const textoZip = Buffer.from(bytes).toString('utf8');
+  assert.match(textoZip, /<w:hyperlink r:id="rIdLink1" w:history="1">/);
+  assert.match(textoZip, /Id="rIdLink1" Type="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/relationships\/hyperlink" Target="https:\/\/doi\.org\/10\.1000\/teste-docx" TargetMode="External"/);
 });
