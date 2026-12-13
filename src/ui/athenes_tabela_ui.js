@@ -390,6 +390,7 @@ const FONTES_BARRA = Object.values(FONTES_SISTEMA);
  */
 export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {}) {
   garantirCss();
+  const fontesBarra = Object.values(FONTES_SISTEMA);
   el.classList.add('ath-tb-tab');
   el.classList.toggle('quebra', !linhaUnica);
   const opt = (v, t) => `<option value="${v}">${t}</option>`;
@@ -402,7 +403,7 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     <button type="button" class="tb" data-a="dec+" title="Aumentar casas decimais">.00&#8594;</button>
     <select id="tbFmt" title="Formato numérico">${opt('', '123 ▾')}${opt('automatico', 'Automático')}${opt('numero', 'Número')}${opt('porcentagem', 'Porcentagem')}${opt('moeda', 'Moeda (R$)')}</select>
     <span class="sep"></span>
-    <select id="tbFonte" title="Fonte" style="max-width:130px">${FONTES_BARRA.map(f => opt(f.id, f.rotulo.replace(/ \(.*\)/, ''))).join('')}</select>
+    <select id="tbFonte" title="Fonte" style="max-width:130px">${fontesBarra.map(f => opt(f.id, f.rotulo.replace(/ \(.*\)/, ''))).join('')}</select>
     <span class="sep"></span>
     <button type="button" class="tb" data-a="tam-" title="Diminuir fonte">&minus;</button>
     <input type="number" id="tbTam" min="${TAMANHO_MIN_PT}" max="${TAMANHO_MAX_PT}" step="0.5" title="Tamanho da fonte (pt)">
@@ -431,15 +432,22 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     return resolverCelula(obterEstiloTabela(ctx.bloco), dim, Math.min(f.r, dim.nLinhas - 1), Math.min(f.c, dim.nCols - 1));
   };
 
+  const estiloDados = () => {
+    const lista = ctx.estilos || ctx.obterTabela?.()?._estilos || [];
+    return localizarEstilo(lista, ctx.bloco?.dados_estilo_id);
+  };
+
   function atualizar() {
     const res = celulaFoco();
-    const nomeFonte = res.fonte || FONTES_BARRA[0].id;
-    $('#tbFonte').value = FONTES_BARRA.some(f => f.id === nomeFonte) ? nomeFonte : FONTES_BARRA[0].id;
-    $('#tbTam').value = res.tamanho_pt || 9;
+    const estDados = estiloDados();
+    const nomeFonte = res.fonte || estDados?.fonte || fontesBarra[0]?.id || 'nunito';
+    const tamEfetivo = res.tamanho_pt || estDados?.tamanho_pt || 9;
+    $('#tbFonte').value = fontesBarra.some(f => f.id === nomeFonte) ? nomeFonte : (fontesBarra[0]?.id || 'nunito');
+    $('#tbTam').value = tamEfetivo;
     el.querySelector('[data-a="negrito"]').classList.toggle('on', !!res.negrito);
     el.querySelector('[data-a="italico"]').classList.toggle('on', !!res.italico);
     el.querySelector('[data-a="riscado"]').classList.toggle('on', !!res.riscado);
-    $('#tbCorTexto').value = res.cor_texto || '#1F2733';
+    $('#tbCorTexto').value = res.cor_texto || estDados?.cor || '#1F2733';
     $('#tbH').value = res.h; $('#tbV').value = res.v;
     $('#tbWrap').value = res.wrap; $('#tbRot').value = res.rotacao;
     $('#tbFundoBarra').style.background = res.fundo || '#FFFFFF';
@@ -468,7 +476,8 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     } else if (a === 'dec+' || a === 'dec-') {
       if (transformarTextoSelecao(ctx, t => ajustarCasasDecimais(t, a === 'dec+' ? 1 : -1))) ctx.aoAlterar?.();
     } else if (a === 'tam+' || a === 'tam-') {
-      const novo = Math.max(TAMANHO_MIN_PT, Math.min(TAMANHO_MAX_PT, (res.tamanho_pt || 9) + (a === 'tam+' ? 1 : -1)));
+      const baseTam = res.tamanho_pt || estiloDados()?.tamanho_pt || 9;
+      const novo = Math.max(TAMANHO_MIN_PT, Math.min(TAMANHO_MAX_PT, baseTam + (a === 'tam+' ? 1 : -1)));
       camada({ tamanho_pt: novo });
     } else if (a === 'negrito' || a === 'italico' || a === 'riscado') {
       camada({ [a]: !res[a] });
@@ -754,7 +763,7 @@ function fecharForaHandler(e) {
 }
 
 /** Popover rápido (barra do bloco): mesmas seções do modal, com a barra de formatação no topo. */
-export function abrirPopoverEstiloTabela({ bloco, ancora, obterTabela, obterSelecao, aoAlterar, aoReconstruir }) {
+export function abrirPopoverEstiloTabela({ bloco, estilos = null, ancora, obterTabela, obterSelecao, aoAlterar, aoReconstruir }) {
   fecharPopoverEstiloTabela();
   garantirCss();
 
@@ -768,7 +777,7 @@ export function abrirPopoverEstiloTabela({ bloco, ancora, obterTabela, obterSele
   popoverAtivo = pop;
   tabelaDoPopover = obterTabela;
 
-  const ctx = { bloco, obterTabela, obterSelecao, aoAlterar, aoReconstruir, estado: { escopo: 'selecao' } };
+  const ctx = { bloco, estilos, obterTabela, obterSelecao, aoAlterar, aoReconstruir, estado: { escopo: 'selecao' } };
   montarBarraFormatacaoTabela(pop.querySelector('#popBarra'), ctx, { linhaUnica: false });
   montarSecoesEstiloTabela(pop.querySelector('#popSecoes'), ctx);
 

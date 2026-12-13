@@ -2968,6 +2968,7 @@ export class EditorView {
           e.stopPropagation();
           abrirPopoverEstiloTabela({
             bloco: b,
+            estilos: this.doc.estilos || [],
             ancora: btnEstilo,
             obterTabela: () => this.container.querySelector(`table[data-bloco-id="${b.id}"]`),
             obterSelecao: () => this._selTabelas.get(b.id) || null,
