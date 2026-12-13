@@ -359,3 +359,27 @@ test('Tema — paginação e notas viajam no athenes-tema-v1, com sanitização 
     assert.ok(prompt.includes(chave), `prompt deve documentar "${chave}"`);
   }
 });
+
+test('Paginação — legado ABNT com cabeçalho desligado e rodapé ativo exibe número no rodapé', () => {
+  const doc = criarDocumento({ titulo: 'Artigo ABNT' });
+  secCorpo(doc).blocos = [criarNovoBloco('paragrafo', { texto: 'Conteúdo da página 2.' })];
+  const m = corpo(doc);
+  m.cabecalho.ativo = false;
+  m.rodape.ativo = true;
+  m.rodape.texto = '';
+  m.rodape.numeracao = true;
+  m.rodape.formato = 'hifen';
+  m.rodape.posicao_numero = 'superior_direita';
+  repaginarDocumento(doc);
+
+  const n = normalizarNumeracao(doc, m);
+  assert.equal(n.ativo, true);
+  assert.equal(n.local, 'rodape');
+  assert.equal(n.horizontal, 'direita');
+
+  const pagCorpo = doc.paginas.find(p => p.mestraId === 'corpo');
+  const r = resolverAreasPagina(doc, m, pagCorpo, pagCorpo.numeroExibido, doc.paginas.length);
+  assert.equal(r.cabecalho, null);
+  assert.ok(r.rodape, 'rodapé deve ser renderizado');
+  assert.equal(r.rodape.zonas.direita, `- ${pagCorpo.numeroExibido} -`);
+});

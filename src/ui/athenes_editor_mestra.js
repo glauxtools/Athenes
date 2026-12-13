@@ -15,6 +15,7 @@ import { abrirCanvasMestra } from './athenes_mestra_canvas_ui.js';
 import { normalizarMestraCanvas } from '../core/athenes_mestra_canvas.js';
 import { elementosMestraHtml, renderizadoPeloCanvas } from '../core/athenes_mestra_render.js';
 import { repaginarDocumento, formatarNumeroPagina, criarElementoMestra, removerMestra } from '../core/athenes_documento.js';
+import { normalizarNumeracao, sanitizarNumeracao } from '../core/athenes_paginacao.js';
 
 export class ModalEditorMestra {
   constructor(documento, mestraId, opcoes = {}) {
@@ -39,9 +40,32 @@ export class ModalEditorMestra {
     }
 
     normalizarMestraCanvas(this.rascunho);
+    this._sincronizarCamposRodapeParaUi();
+    this._cabTextoEditado = false;
+    this._rodTextoEditado = false;
+    this._rodNumEditado = false;
     this.elementoSelecionadoId = null;
     this.backdrop = null;
     this.montar();
+  }
+
+  _sincronizarCamposRodapeParaUi() {
+    if (!this.rascunho.rodape) this.rascunho.rodape = { ativo: false, texto: '', numeracao: false };
+    const numEfetiva = normalizarNumeracao(this.doc, this.rascunho);
+    const r = this.rascunho.rodape;
+    // Se existe numeracao_pagina ou doc.paginacao, reflete na UI o que realmente está valendo
+    if (!numEfetiva.legado) {
+      r.numeracao = !!numEfetiva.ativo;
+      r.formato = numEfetiva.formato || r.formato || 'n_de_total';
+      r.posicao_numero = numEfetiva.horizontal || 'direita';
+      r.prefixo = numEfetiva.prefixo || '';
+      r.sufixo = numEfetiva.sufixo || '';
+      r.mascara = numEfetiva.mascara || '{p} de {t}';
+      r.ocultar_na_capa = !!numEfetiva.ocultar_primeira;
+    } else if (typeof r.posicao_numero === 'string' && r.posicao_numero.startsWith('superior')) {
+      // Mestra legada (ex.: ABNT superior_direita): alinha valor do select ao lado real
+      r.posicao_numero = numEfetiva.horizontal || 'direita';
+    }
   }
 
   montar() {
@@ -736,6 +760,7 @@ export class ModalEditorMestra {
     });
     modal.querySelector('#athMestraCabTexto').addEventListener('input', e => {
       this.rascunho.cabecalho.texto = e.target.value;
+      this._cabTextoEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraCabAlin').addEventListener('change', e => {
@@ -753,44 +778,53 @@ export class ModalEditorMestra {
     chkRod.addEventListener('change', () => {
       if (!this.rascunho.rodape) this.rascunho.rodape = {};
       this.rascunho.rodape.ativo = chkRod.checked;
+      this._rodNumEditado = true;
       boxRod.style.display = chkRod.checked ? 'flex' : 'none';
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodTexto').addEventListener('input', e => {
       this.rascunho.rodape.texto = e.target.value;
+      this._rodTextoEditado = true;
       this.atualizarPreviaVisual();
     });
     const chkRodNum = modal.querySelector('#athMestraRodNum');
     const boxRodNumOpcoes = modal.querySelector('#athBoxRodNumOpcoes');
     chkRodNum.addEventListener('change', () => {
       this.rascunho.rodape.numeracao = chkRodNum.checked;
+      this._rodNumEditado = true;
       if (boxRodNumOpcoes) boxRodNumOpcoes.style.display = chkRodNum.checked ? 'flex' : 'none';
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodOcultarCapa')?.addEventListener('change', e => {
       this.rascunho.rodape.ocultar_na_capa = e.target.checked;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodFormato')?.addEventListener('change', e => {
       this.rascunho.rodape.formato = e.target.value;
+      this._rodNumEditado = true;
       const boxMascara = modal.querySelector('#athMestraBoxMascaraPers');
       if (boxMascara) boxMascara.style.display = e.target.value === 'personalizado' ? 'block' : 'none';
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodPos')?.addEventListener('change', e => {
       this.rascunho.rodape.posicao_numero = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodPrefixo')?.addEventListener('input', e => {
       this.rascunho.rodape.prefixo = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodSufixo')?.addEventListener('input', e => {
       this.rascunho.rodape.sufixo = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodMascara')?.addEventListener('input', e => {
       this.rascunho.rodape.mascara = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
 
@@ -872,6 +906,36 @@ export class ModalEditorMestra {
     });
 
     modal.querySelector('#athBtnSalvarMestra').addEventListener('click', () => {
+      if (this._cabTextoEditado && this.rascunho.cabecalho) delete this.rascunho.cabecalho.zonas;
+      if (this._rodTextoEditado && this.rascunho.rodape) delete this.rascunho.rodape.zonas;
+      if (this.rascunho.rodape) {
+        const rod = this.rascunho.rodape;
+        const posSel = modal.querySelector('#athMestraRodPos')?.value;
+        const fmtSel = modal.querySelector('#athMestraRodFormato')?.value;
+        if (posSel) rod.posicao_numero = posSel;
+        if (fmtSel) rod.formato = fmtSel;
+        const temNovaConfig = !!(this.rascunho.numeracao_pagina || this.doc?.paginacao);
+        if (temNovaConfig || this._rodNumEditado) {
+          const numAtual = normalizarNumeracao(this.doc, this.rascunho);
+          const ativoNum = !!rod.ativo && rod.numeracao !== false;
+          const formato = rod.formato || numAtual.formato || 'n_de_total';
+          const estilo = formato === 'romano_min' ? 'romano_min'
+            : formato === 'romano_mai' ? 'romano_mai'
+            : (numAtual.estilo && numAtual.estilo !== 'arabico' && formato === numAtual.formato ? numAtual.estilo : 'arabico');
+          this.rascunho.numeracao_pagina = sanitizarNumeracao({
+            ...numAtual,
+            ativo: ativoNum,
+            local: 'rodape',
+            horizontal: ['esquerda', 'centro', 'direita', 'alternado'].includes(rod.posicao_numero) ? rod.posicao_numero : 'direita',
+            formato,
+            mascara: rod.mascara || numAtual.mascara || '{p} de {t}',
+            prefixo: rod.prefixo ?? '',
+            sufixo: rod.sufixo ?? '',
+            estilo,
+            ocultar_primeira: rod.ocultar_na_capa !== false
+          });
+        }
+      }
       if (!('quadro_texto_id' in this.rascunho)) delete this.mestraOriginal.quadro_texto_id;
       if (!this.rascunho.espelhada) delete this.mestraOriginal.espelhada;
       Object.assign(this.mestraOriginal, this.rascunho);
@@ -1096,7 +1160,7 @@ export class ModalEditorMestra {
           display:flex; ${estiloFlex} align-items:center;
           border-top: 1px solid var(--ath-primary-line, #C8D7E6); padding-top: 2px; z-index:5;
         ">
-          <span>${r.rodape.texto || 'Athenes'}</span>
+          <span>${r.rodape.texto || ''}</span>
           ${numExemplo ? `<strong>${numExemplo}</strong>` : ''}
         </div>
       `;
