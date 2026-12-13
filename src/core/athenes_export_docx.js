@@ -125,10 +125,11 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
       runs.push('<w:r><w:br/></w:r>');
     }
 
-    const tokens = trecho.split(/(<\/?(?:strong|b|em|i|u|span|small|sup|a)[^>]*>)/gi);
+    const tokens = trecho.split(/(<\/?(?:strong|b|em|i|u|span|small|sup|sub|a)\b[^>]*>)/gi);
     let negrito = Boolean(estiloPadrao.negrito);
     let italico = Boolean(estiloPadrao.italico);
     let sublinhado = Boolean(estiloPadrao.sublinhado);
+    let vertical = ''; // <sup>/<sub> de texto (não de nota): sobrescrito/subscrito
     let destaque = null; // <span class="ath-pi" style="..."> de palavras iniciais
     let inicioLink = -1; // <a class="ath-citacao-link">: link interno para a referência na lista
     let alvoLink = '';
@@ -142,18 +143,22 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
         const idWord = idNota ? idFootnoteWord(idNota) : null;
         if (idWord) runs.push(`<w:r><w:rPr>${rPrMarcadorNota(obterConfigNotas(ctxDocx?.documento || {}).marcador_texto)}</w:rPr><w:footnoteReference w:id="${idWord}"/></w:r>`);
         pulandoMarcador = true;
-      } else if (lower.startsWith('</sup')) {
+      } else if (lower.startsWith('</sup') && pulandoMarcador) {
         pulandoMarcador = false;
       } else if (pulandoMarcador) {
         // texto visível do marcador (substituído pelo número nativo do Word)
-      } else if (lower.startsWith('<strong') || lower.startsWith('<b')) {
+      } else if (/^<(strong|b)\b/.test(lower)) {
         negrito = true;
-      } else if (lower.startsWith('</strong') || lower.startsWith('</b')) {
-        negrito = false;
-      } else if (lower.startsWith('<em') || lower.startsWith('<i')) {
+      } else if (/^<\/(strong|b)\b/.test(lower)) {
+        negrito = Boolean(estiloPadrao.negrito);
+      } else if (/^<(em|i)\b/.test(lower)) {
         italico = true;
-      } else if (lower.startsWith('</em') || lower.startsWith('</i')) {
-        italico = false;
+      } else if (/^<\/(em|i)\b/.test(lower)) {
+        italico = Boolean(estiloPadrao.italico);
+      } else if (/^<(sup|sub)\b/.test(lower)) {
+        vertical = lower.startsWith('<sup') ? 'superscript' : 'subscript';
+      } else if (/^<\/(sup|sub)\b/.test(lower)) {
+        vertical = '';
       } else if (lower.startsWith('<a ') && lower.includes('ath-citacao-link')) {
         alvoLink = /href="#([^"]+)"/.exec(token)?.[1] || '';
         inicioLink = alvoLink ? runs.length : -1;
@@ -171,10 +176,10 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
         };
       } else if (lower.startsWith('</span') && destaque) {
         destaque = null;
-      } else if (lower.startsWith('<u')) {
+      } else if (/^<u\b/.test(lower)) {
         sublinhado = true;
-      } else if (lower.startsWith('</u')) {
-        sublinhado = false;
+      } else if (/^<\/u\b/.test(lower)) {
+        sublinhado = Boolean(estiloPadrao.sublinhado);
       } else if (token.startsWith('<')) {
         // outras tags
       } else {
@@ -190,6 +195,7 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
           if (destaque?.versalete && !destaque?.caixaAlta) rPr.push('<w:smallCaps/>');
           if (destaque?.cor) rPr.push(`<w:color w:val="${destaque.cor}"/>`);
           if (sublinhado) rPr.push('<w:u w:val="single"/>');
+          if (vertical) rPr.push(`<w:vertAlign w:val="${vertical}"/>`);
 
           runs.push(`<w:r>${rPr.length ? `<w:rPr>${rPr.join('')}</w:rPr>` : ''}<w:t xml:space="preserve">${textoLimpo}</w:t></w:r>`);
         }

@@ -75,7 +75,7 @@ test('sanitizarDocumentoImportado higieniza títulos e blocos de documentos exte
   const limpo = sanitizarDocumentoImportado(doc);
   assert.equal(limpo.titulo.includes('<script>'), false);
   assert.equal(limpo.secoes[0].blocos[0].texto.includes('onerror='), false);
-  assert.equal(limpo.secoes[0].blocos[0].texto.includes('<i>'), false, 'sem formatação direta no texto');
+  assert.equal(limpo.secoes[0].blocos[0].texto.includes('<i>mundo</i>'), true, 'itálico é formatação de trecho permitida');
   assert.equal(limpo.secoes[0].blocos[0].texto.includes('mundo'), true);
 });
 

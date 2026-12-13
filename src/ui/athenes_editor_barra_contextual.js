@@ -45,7 +45,22 @@ export function clampPosicaoPilula(pos, rectBloco, areaVisivel, dimPill, margem 
   };
 }
 
+const FORMATOS_DE_TRECHO = new Set(['bold', 'italic', 'underline', 'superscript', 'subscript']);
+
 export const metodosBarraContextual = {
+  /** Negrito, itálico, sublinhado, sobrescrito ou subscrito no trecho selecionado (as únicas marcas fora do estilo). */
+  aplicarFormatacaoDeTrecho(cmd) {
+    if (!FORMATOS_DE_TRECHO.has(cmd)) return false;
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) return false;
+    const no = sel.getRangeAt(0).commonAncestorContainer;
+    const el = no.nodeType === Node.ELEMENT_NODE ? no : no.parentElement;
+    const editavel = el?.closest?.('[contenteditable="true"]');
+    if (!editavel || !this.container?.contains(editavel)) return false;
+    try { document.execCommand('styleWithCSS', false, false); } catch (_) {}
+    document.execCommand(cmd);
+    return true;
+  },
   aplicarMarcadorSemanticoAoTrecho(tagId, barraEl = null) {
     const anterior = this._ultimaSelecaoAtiva;
     if (anterior?.range && !anterior.range.collapsed && anterior.editable?.isConnected) {
@@ -109,6 +124,14 @@ export const metodosBarraContextual = {
           </div>
           <div id="athListaItensCtxEstilos" class="ath-rolagem-interna" style="display:flex; flex-direction:column; gap:2px; max-height:236px; overflow-y:auto; padding-right:4px;"></div>
         </div>
+      </div>
+      <span class="ath-pill-sep"></span>
+      <div class="ath-pill-fmt" role="group" aria-label="Formatação do trecho">
+        <button type="button" class="ath-pill-btn-circulo" data-fmt="bold" title="Negrito (Ctrl+B)" aria-label="Negrito" aria-pressed="false">${svgIcone('negrito', 14)}</button>
+        <button type="button" class="ath-pill-btn-circulo" data-fmt="italic" title="Itálico (Ctrl+I)" aria-label="Itálico" aria-pressed="false">${svgIcone('italico', 14)}</button>
+        <button type="button" class="ath-pill-btn-circulo" data-fmt="underline" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado" aria-pressed="false">${svgIcone('sublinhado', 14)}</button>
+        <button type="button" class="ath-pill-btn-circulo ath-pill-fmt-txt" data-fmt="superscript" title="Sobrescrito (m², 1º)" aria-label="Sobrescrito" aria-pressed="false">x<sup>2</sup></button>
+        <button type="button" class="ath-pill-btn-circulo ath-pill-fmt-txt" data-fmt="subscript" title="Subscrito (CO₂)" aria-label="Subscrito" aria-pressed="false">x<sub>2</sub></button>
       </div>
       <span class="ath-pill-sep"></span>
       <div class="ath-ctx-dropdown-wrap" id="athWrapCtxSemantica">
@@ -507,6 +530,22 @@ export const metodosBarraContextual = {
       if (this.comentarSelecao()) barra.style.display = 'none';
     });
 
+    // Formatação de trecho (negrito, itálico, sublinhado, sobrescrito, subscrito): o resto da aparência continua no estilo
+    const botoesFmt = [...barra.querySelectorAll('[data-fmt]')];
+    this.atualizarBotoesFormatacao = () => {
+      botoesFmt.forEach(b => {
+        let on = false;
+        try { on = document.queryCommandState(b.dataset.fmt); } catch (_) {}
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    };
+    botoesFmt.forEach(b => b.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.aplicarFormatacaoDeTrecho(b.dataset.fmt)) this.atualizarBotoesFormatacao();
+    }));
+
     barra.querySelector('#athBtnContextCitar').addEventListener('mousedown', e => {
       e.preventDefault();
       this.abrirPainelZotero();
@@ -607,6 +646,7 @@ export const metodosBarraContextual = {
       if (!estaVisivel(rect)) { barra.style.display = 'none'; return false; }
       const area = areaVisivel();
       barra.style.display = 'flex';
+      this.atualizarBotoesFormatacao?.();
 
       const bId = blocoEl?.dataset?.blocoId || this.blocoSelecionado?.id;
       const off = bId && this._pillOffsetPorBloco ? this._pillOffsetPorBloco[bId] : null;

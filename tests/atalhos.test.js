@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CATALOGO, normalizarEvento, normalizarAtalho, resolverAcao, construirIndice, conflitos, formatarAtalho, textoAtalhos,
-  tooltipComAtalho, filtrarCatalogo, localizarOcorrencias, substituirOcorrencias, detectarMac, acaoPorId, atalhosDaAcao, ehAtalhoDeFormatacaoDireta
+  tooltipComAtalho, filtrarCatalogo, localizarOcorrencias, substituirOcorrencias, detectarMac, acaoPorId, atalhosDaAcao, ehAtalhoDeFormatacaoDireta, comandoDeFormatacaoDeTrecho
 } from '../src/core/athenes_atalhos.js';
 
 const ev = (code, o = {}) => ({ code, key: o.key ?? (code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : code), ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o });
@@ -126,11 +126,14 @@ test('busca: ocorrências, maiúsculas, palavra inteira e substituição', () =>
   assert.deepEqual(substituirOcorrencias('abc', 'z', 'X'), { texto: 'abc', quantidade: 0 });
 });
 
-test('formatação direta: Ctrl/Cmd+B, I, U e Ctrl/Cmd+Shift+L/E/R/J são bloqueados; o resto não', () => {
-  for (const code of ['KeyB', 'KeyI', 'KeyU']) {
-    assert.equal(ehAtalhoDeFormatacaoDireta(ev(code, { ctrlKey: true })), true, code);
-    assert.equal(ehAtalhoDeFormatacaoDireta(ev(code, { metaKey: true })), true, `${code} Cmd`);
+test('formatação direta: só Ctrl/Cmd+Shift+L/E/R/J são bloqueados; Ctrl/Cmd+B, I e U são formatação de trecho', () => {
+  for (const [code, cmd] of [['KeyB', 'bold'], ['KeyI', 'italic'], ['KeyU', 'underline']]) {
+    assert.equal(ehAtalhoDeFormatacaoDireta(ev(code, { ctrlKey: true })), false, code);
+    assert.equal(comandoDeFormatacaoDeTrecho(ev(code, { ctrlKey: true })), cmd, code);
+    assert.equal(comandoDeFormatacaoDeTrecho(ev(code, { metaKey: true })), cmd, `${code} Cmd`);
   }
+  assert.equal(comandoDeFormatacaoDeTrecho(ev('KeyB', { ctrlKey: true, shiftKey: true })), null);
+  assert.equal(comandoDeFormatacaoDeTrecho(ev('KeyB', {})), null);
   for (const code of ['KeyL', 'KeyE', 'KeyR', 'KeyJ']) {
     assert.equal(ehAtalhoDeFormatacaoDireta(ev(code, { ctrlKey: true, shiftKey: true })), true, code);
     assert.equal(ehAtalhoDeFormatacaoDireta(ev(code, { metaKey: true, shiftKey: true })), true, `${code} Cmd`);

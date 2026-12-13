@@ -6,7 +6,7 @@
 
 import { GerenciadorAtalhos } from './athenes_atalhos_engine.js';
 import {
-  filtrarCatalogo, CATEGORIAS, localizarOcorrencias, ehAtalhoDeFormatacaoDireta, acaoPorId, atalhosDaAcao, formatarAtalho
+  filtrarCatalogo, CATEGORIAS, localizarOcorrencias, ehAtalhoDeFormatacaoDireta, comandoDeFormatacaoDeTrecho, acaoPorId, atalhosDaAcao, formatarAtalho
 } from '../core/athenes_atalhos.js';
 import { criarNovoBloco, dividirBlocoTexto, duplicarBlocoNaSecao, removerBlocoDaSecao, moverBlocoPorLinha, buscarSecaoDoBloco } from '../core/athenes_documento.js';
 import { modoSomenteLeitura } from '../core/athenes_colaboracao.js';
@@ -216,11 +216,13 @@ export class AtalhosDoEditor {
       document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || '');
       this.colarPuro = false;
     };
-    // formatação direta (Ctrl/Cmd+B, I, U e Ctrl/Cmd+Shift+L/E/R/J) não existe: o navegador não pode aplicá-la
+    // alinhamento direto (Ctrl/Cmd+Shift+L/E/R/J) não existe; Ctrl/Cmd+B, I e U são a formatação de trecho permitida
     const bloqueio = (e) => {
       const alvo = e.target;
       if (!(alvo instanceof Element) || !alvo.isContentEditable || !this.ed.container.contains(alvo)) return;
-      if (ehAtalhoDeFormatacaoDireta(e)) { e.preventDefault(); e.stopPropagation(); }
+      if (ehAtalhoDeFormatacaoDireta(e)) { e.preventDefault(); e.stopPropagation(); return; }
+      const cmd = comandoDeFormatacaoDeTrecho(e);
+      if (cmd && !this.somenteLeitura()) { e.preventDefault(); e.stopPropagation(); if (this.ed.aplicarFormatacaoDeTrecho?.(cmd)) this.ed.atualizarBotoesFormatacao?.(); }
     };
     document.addEventListener('paste', h, true);
     document.addEventListener('keydown', bloqueio, true);

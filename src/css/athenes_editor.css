@@ -3807,3 +3807,12 @@ body:has(.ath-modal-backdrop) .ath-indicador-pagina { display: none; }
 .ath-corretor-gram { color: #1D4ED8; }
 .ath-corretor-msg { padding: 0 12px 4px; font: 500 11.5px/1.35 var(--glx-font, system-ui); color: #475569; }
 html body .ath-at-contexto .ath-corretor-sug { font-weight: 800; color: var(--pen-ink, #22344F); }
+
+/* Formatação de trecho na barra da seleção (negrito, itálico, sublinhado, sobrescrito, subscrito) */
+.ath-pill-fmt { display: flex; align-items: center; gap: 3px; }
+.ath-pill-fmt .ath-pill-btn-circulo { width: 26px; height: 26px; }
+.ath-pill-fmt-txt { font: 700 12px/1 Georgia, 'Times New Roman', serif; }
+.ath-pill-fmt-txt sup, .ath-pill-fmt-txt sub { font-size: 8.5px; line-height: 0; position: relative; vertical-align: baseline; margin-left: 1px; }
+.ath-pill-fmt-txt sup { top: -5px; }
+.ath-pill-fmt-txt sub { top: 4px; }
+.ath-pill-fmt .ath-pill-btn-circulo.on { background: var(--ath-primary, #314F79); color: #fff; border-color: var(--ath-primary, #314F79); }

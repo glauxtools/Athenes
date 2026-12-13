@@ -14,7 +14,7 @@ const marca = (id, t) => `<span class="ath-coment-mark" data-comentario-id="${id
 
 test('a marca do comentário sobrevive à limpeza do texto (sem atributos estranhos)', () => {
   const html = `a <span class="ath-coment-mark" data-comentario-id="com_1" onclick="x()">b <b>c</b></span> d`;
-  assert.equal(sanearHtmlTexto(html), `a ${marca('com_1', 'b c')} d`);
+  assert.equal(sanearHtmlTexto(html), `a ${marca('com_1', 'b <b>c</b>')} d`);
   assert.equal(sanearHtmlTexto('<span class="ath-coment-mark" data-comentario-id="x y!">t</span>'), 't');
 });
 
