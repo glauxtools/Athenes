@@ -63,6 +63,7 @@ export function aplicarEstiloTabelaDom(table, bloco, estilos = table._estilos) {
 export function construirTabelaDom(b, classe, aoAlterarConteudo, estilos = []) {
   const table = document.createElement('table');
   table._estilos = estilos;
+  table._bloco = b;
   table.className = classe;
   table.dataset.blocoId = b.id;
 

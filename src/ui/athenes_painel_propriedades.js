@@ -1256,8 +1256,9 @@ export class PainelPropriedades {
           ? Array.from(document.querySelectorAll(`table[data-bloco-id="${b.id}"]`))
           : [this.obterTabelaDom(b.id)].filter(Boolean);
         todas.forEach(tDom => {
-          if (apenasLarguras) aplicarLargurasTabelaDom(tDom, b);
-          else aplicarEstiloTabelaDom(tDom, b, this.doc.estilos);
+          const blocoAlvo = tDom._bloco || b;
+          if (apenasLarguras) aplicarLargurasTabelaDom(tDom, blocoAlvo);
+          else aplicarEstiloTabelaDom(tDom, blocoAlvo, this.doc.estilos);
         });
         if (repaginar) {
           this.notificarMudanca(true);
