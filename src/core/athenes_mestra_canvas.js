@@ -54,8 +54,9 @@ export function criarElementoLivre(tipo, dados = {}) {
       borda_cor: dados.borda_cor || '#314F79', borda_mm: dados.borda_mm ?? 0.3, raio_mm: dados.raio_mm ?? 0, opacidade: dados.opacidade ?? 1 };
   }
   if (tipo === 'texto') {
+    const peso = Number(dados.peso) || (dados.negrito ? 700 : 400);
     return { ...base, titulo: dados.titulo || 'Texto', texto: dados.texto ?? 'Texto — use {pagina}, {total}, {secao}, {data}',
-      tamanho_pt: dados.tamanho_pt ?? 10, cor: dados.cor || '#314F79', negrito: !!dados.negrito,
+      tamanho_pt: dados.tamanho_pt ?? 10, cor: dados.cor || '#314F79', peso, negrito: peso >= 700,
       alinhamento: dados.alinhamento || 'esquerda', fonte: dados.fonte || '', opacidade: dados.opacidade ?? 1 };
   }
   if (tipo === 'quadro_texto') {

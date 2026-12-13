@@ -469,17 +469,21 @@ export class CanvasMestra {
   painelTipo(e) {
     const cor = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : d);
     if (e.tipo === 'texto') {
+      const pesoAtual = Number(e.peso) || (e.negrito ? 700 : 400);
+      const pesos = [[300, 'Fino (300)'], [400, 'Regular (400)'], [500, 'Médio (500)'], [600, 'Seminegrito (600)'], [700, 'Negrito (700)'], [800, 'Extranegrito (800)'], [900, 'Preto (900)']];
+      const alins = [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita'], ['justificado', 'Justificado']];
       return `<div class="ath-mc-sec"><h4>Texto</h4>
         <label>Conteúdo<textarea data-p="texto">${(e.texto || '').replace(/</g, '&lt;')}</textarea></label>
         <div class="ath-mc-vars"><div class="ath-mc-vars-tit">Inserir variável</div>${VARIAVEIS.map(([v, r]) => `<button type="button" data-var="${v}" title="Inserir ${v} no texto"><span class="mais">+</span><span class="r">${r}</span><code>${v}</code></button>`).join('')}</div>
-        <div class="ath-mc-g3"><label>Tamanho (pt)<input type="number" step="0.5" data-p="tamanho_pt" value="${e.tamanho_pt || 10}"></label>
-          <label>Cor<input type="color" data-p="cor" value="${cor(e.cor, '#314F79')}"></label>
-          <label>Alinhar<select data-p="alinhamento">${['esquerda', 'centro', 'direita', 'justificado'].map(a => `<option ${a === e.alinhamento ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
+        <div class="ath-mc-g2"><label>Tamanho (pt)<input type="number" step="0.5" data-p="tamanho_pt" value="${e.tamanho_pt || 10}"></label>
+          <label>Cor<input type="color" data-p="cor" value="${cor(e.cor, '#314F79')}"></label></div>
         <label>Fonte<select data-p="fonte"><option value="">Padrão do documento</option>${Object.values(FONTES_SISTEMA).map(f => `<option value="${f.id}" ${f.id === e.fonte ? 'selected' : ''}>${f.rotulo}</option>`).join('')}</select></label>
+        <div class="ath-mc-g2"><label>Peso<select data-p="peso">${pesos.map(([v, r]) => `<option value="${v}" ${v === pesoAtual ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+          <label>Alinhar<select data-p="alinhamento">${alins.map(([v, r]) => `<option value="${v}" ${v === (e.alinhamento || 'esquerda') ? 'selected' : ''}>${r}</option>`).join('')}</select></label></div>
         <div class="ath-mc-g2"><label>Espaço entre letras (pt)<input type="number" step="0.1" data-p="espacamento_pt" value="${e.espacamento_pt || 0}"></label>
           <label>Entrelinha<input type="number" min="0.8" max="3" step="0.05" data-p="entrelinha" value="${e.entrelinha || 1.25}"></label></div>
         <div class="ath-mc-estilos">
-          <label class="ath-mc-tg" title="Negrito"><input type="checkbox" data-pc="negrito" ${e.negrito ? 'checked' : ''}><b>N</b></label>
+          <label class="ath-mc-tg" title="Negrito"><input type="checkbox" data-pc="negrito" ${pesoAtual >= 700 ? 'checked' : ''}><b>N</b></label>
           <label class="ath-mc-tg" title="Itálico"><input type="checkbox" data-pc="italico" ${e.italico ? 'checked' : ''}><i>I</i></label>
           <label class="ath-mc-tg" title="Sublinhado"><input type="checkbox" data-pc="sublinhado" ${e.sublinhado ? 'checked' : ''}><u>S</u></label>
           <label class="ath-mc-tg" title="Tudo em maiúsculas"><input type="checkbox" data-pc="maiusculas" ${e.maiusculas ? 'checked' : ''}>AA</label>
@@ -745,8 +749,24 @@ export class CanvasMestra {
     else if (f === 'prop') { e.travar_proporcao = t.checked; }
     else if (f === 'bloq') { e.bloqueado = t.checked; this.atualizarTudo(); return; }
     else if (f === 'primario') { if (t.checked) this.r.quadro_texto_id = e.id; else if (this.r.quadro_texto_id === e.id) delete this.r.quadro_texto_id; this.atualizarTudo(); return; }
-    else if (t.dataset.p) { const k = t.dataset.p; e[k] = t.type === 'number' ? (parseFloat(t.value) || 0) : t.value; if (k === 'fundo') delete e._semFundo; }
-    else if (t.dataset.pc) { e[t.dataset.pc] = t.checked; }
+    else if (t.dataset.p) {
+      const k = t.dataset.p;
+      e[k] = (t.type === 'number' || k === 'peso') ? (parseFloat(t.value) || 0) : t.value;
+      if (k === 'fundo') delete e._semFundo;
+      if (k === 'peso') {
+        e.negrito = e.peso >= 700;
+        const chkNeg = this.painel.querySelector('input[data-pc="negrito"]');
+        if (chkNeg) chkNeg.checked = e.negrito;
+      }
+    }
+    else if (t.dataset.pc) {
+      e[t.dataset.pc] = t.checked;
+      if (t.dataset.pc === 'negrito') {
+        e.peso = t.checked ? 700 : 400;
+        const selPeso = this.painel.querySelector('select[data-p="peso"]');
+        if (selPeso) selPeso.value = String(e.peso);
+      }
+    }
     else if (t.hasAttribute('data-sem-fundo')) { e.fundo = t.checked ? 'transparent' : '#E8EEF6'; this.atualizarTudo(); return; }
     this.desenhar(); this.atualizarBarra();
     if (ev.type === 'change') { this.sincronizarCampos(); this.registrar(); }

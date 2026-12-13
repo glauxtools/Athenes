@@ -239,3 +239,17 @@ test('grade guia: malha, colunas com calha e ímã', () => {
   assert.ok(!alvosDeSnap({ larguraMm: 210, alturaMm: 297, grade: { ...g, snap: false } }).v.includes(50));
   assert.equal(normalizarMestraCanvas({ grade_guia: { passo_mm: 5 } }).grade_guia.passo_mm, 5);
 });
+
+test('elemento texto no canvas da mestra: aplica peso (300..900) e mantém retrocompatibilidade com negrito', () => {
+  const geo = { larguraMm: 210, alturaMm: 297, margens: { t: 20, r: 20, b: 20, l: 20 } };
+  const fino = criarElementoLivre('texto', { texto: 'PLANO', peso: 300 });
+  const semi = criarElementoLivre('texto', { texto: 'PLANO', peso: 600 });
+  const legadoNeg = { ...criarElementoLivre('texto', { texto: 'PLANO' }), peso: undefined, negrito: true };
+  assert.equal(fino.peso, 300);
+  assert.equal(fino.negrito, false);
+  assert.equal(semi.peso, 600);
+  const html = elementosMestraHtml({ elementos_recorrentes: [fino, semi, legadoNeg] }, { numero: 1 }, geo, {});
+  assert.ok(html.includes('font-weight:300;'), 'peso 300 deve aparecer no HTML');
+  assert.ok(html.includes('font-weight:600;'), 'peso 600 deve aparecer no HTML');
+  assert.ok(html.includes('font-weight:700;'), 'legado negrito:true sem peso deve renderizar 700');
+});
