@@ -181,3 +181,53 @@ test('link de IA inclui comentários abertos com respostas (Markdown e JSON) e o
   assert.equal(r.corpo.comentarios[0].respostas.length, 1);
   assert.equal(r.corpo.comentarios[0].respostas[0].autor, 'Orientadora');
 });
+
+test('sugestão e comentário da IA funcionam sobre trechos já comentados (sem cair em semTrecho)', () => {
+  const d = {
+    id: 'd2',
+    secoes: [{
+      id: 's1',
+      nome: 'Intro',
+      blocos: [{
+        id: 'b1',
+        tipo: 'paragrafo',
+        texto: 'A <span class="ath-coment-mark" data-comentario-id="c1">revisão preliminar da literatura</span> indica novas abordagens em acústica.'
+      }]
+    }],
+    comentarios: [{ id: 'c1', blocoId: 'b1', trecho: 'revisão preliminar da literatura', texto: 'Melhorar redação', autor: 'Jefferson', resolvido: false }]
+  };
+
+  // 1) Substituir trecho que engloba o comentário inteiro e cruza a borda
+  const r1 = aplicarPropostasNoDocumento(d, [
+    { tipo: 'substituir', bloco: 'b1', trecho: 'revisão preliminar da literatura indica', novo: 'análise inicial dos estudos aponta', motivo: 'mais objetivo' }
+  ]);
+  assert.equal(r1.sugestoes, 1);
+  assert.equal(r1.semTrecho, 0);
+  const html1 = d.secoes[0].blocos[0].texto;
+  assert.ok(html1.includes('data-comentario-id="c1"'), 'preserva o comentário original');
+  assert.ok(resolverSugestoesEmHtml(html1, 'aceitar').includes('análise inicial dos estudos aponta'));
+  assert.ok(resolverSugestoesEmHtml(html1, 'rejeitar').includes('revisão preliminar da literatura indica'));
+
+  // 2) Segundo comentário da IA cruzando a borda de outro comentário
+  const d2 = {
+    id: 'd3',
+    secoes: [{
+      id: 's1',
+      nome: 'Intro',
+      blocos: [{
+        id: 'b1',
+        tipo: 'paragrafo',
+        texto: 'A <span class="ath-coment-mark" data-comentario-id="c1">revisão preliminar</span> da literatura.'
+      }]
+    }],
+    comentarios: [{ id: 'c1', blocoId: 'b1', trecho: 'revisão preliminar', texto: 'Nota 1', autor: 'Jefferson', resolvido: false }]
+  };
+  const r2 = aplicarPropostasNoDocumento(d2, [
+    { tipo: 'comentar', bloco: 'b1', trecho: 'preliminar da literatura', texto: 'Nota 2 da IA' }
+  ]);
+  assert.equal(r2.comentarios, 1);
+  assert.equal(r2.semTrecho, 0);
+  assert.equal(d2.comentarios.length, 2);
+  assert.ok(d2.secoes[0].blocos[0].texto.includes('data-comentario-id="c1"'));
+  assert.ok(d2.secoes[0].blocos[0].texto.includes(`data-comentario-id="${d2.comentarios[1].id}"`));
+});

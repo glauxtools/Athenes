@@ -1079,11 +1079,19 @@ export class EditorView {
       const marca = ev.target.closest?.(SEL_MARCA);
       if (marca) abrirCardDaMarca(marca);
     }, true); // captura: os blocos da folha interrompem a propagação do clique
-    // Comentários: clicar no trecho marcado abre a conversa; Ctrl+Alt+M comenta o trecho selecionado
+    // Comentários: clicar no trecho marcado abre a conversa (se houver sugestão no mesmo ponto, prioriza a sugestão); Ctrl+Alt+M comenta o trecho selecionado
     root.addEventListener('click', (ev) => {
+      if (!modoSomenteLeitura(this.modoTrabalho) && ev.target.closest?.(SEL_MARCA)) return;
       const marca = ev.target.closest?.(SEL_MARCA_COMENTARIO);
       if (!marca || !root.contains(marca) || window.getSelection?.()?.isCollapsed === false) return;
-      abrirCardComentario(this, marca.dataset.comentarioId, marca);
+      const idsSobrepostos = [];
+      let cur = marca;
+      while (cur) {
+        const cid = cur.dataset?.comentarioId;
+        if (cid && !idsSobrepostos.includes(cid)) idsSobrepostos.push(cid);
+        cur = cur.parentElement?.closest?.(SEL_MARCA_COMENTARIO) || null;
+      }
+      abrirCardComentario(this, marca.dataset.comentarioId, marca, idsSobrepostos);
     }, true);
     root.addEventListener('keydown', (ev) => {
       if (!(ev.ctrlKey || ev.metaKey) || !ev.altKey || ev.key.toLowerCase() !== 'm') return;

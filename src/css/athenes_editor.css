@@ -3149,6 +3149,9 @@ a.ath-citacao-link { color: inherit; text-decoration: none; cursor: pointer; }
 .ath-citacao-popover-link-titulo { font-weight: 800; font-size: 12px; color: #314f79; }
 .ath-citacao-popover-link-url { font-size: 11px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ath-citacao-popover-sem-link { margin: 0 0 10px; padding: 6px 9px; border-radius: 8px; background: #f8fafc; color: #64748b; font-size: 11px; }
+.ath-com-sobrepostos { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; }
+.ath-com-sobreposto-bt { border: 1px solid #cbd5e1; border-radius: 999px; background: #f8fafc; color: #334155; font: 700 11px/1.2 var(--glx-font, Nunito, sans-serif); padding: 3px 8px; cursor: pointer; }
+.ath-com-sobreposto-bt.ativo { background: #314f79; border-color: #314f79; color: #fff; }
 .ath-citacao-popover form { display: grid; gap: 9px; }
 .ath-citacao-popover label { display: grid; gap: 3px; font-weight: 700; }
 .ath-citacao-popover select, .ath-citacao-popover input { width: 100%; height: 32px; padding: 0 9px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font: inherit; }

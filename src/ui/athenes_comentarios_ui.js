@@ -204,10 +204,13 @@ export function comentarSelecao(editor) {
   return true;
 }
 
-/** Cartão da conversa de um comentário (ver, responder, resolver, excluir). */
-export function abrirCardComentario(editor, id, ancora) {
+/** Cartão da conversa de um comentário (ver, responder, resolver, excluir). Se houver vários sobrepostos, mostra abas para alternar. */
+export function abrirCardComentario(editor, id, ancora, idsSobrepostos = null) {
   const c = buscarComentario(editor.doc, id);
   if (!c || c.resolvido || c.excluido) return null;
+  const listaIds = (Array.isArray(idsSobrepostos) ? idsSobrepostos : [id])
+    .filter((cid, i, arr) => cid && arr.indexOf(cid) === i)
+    .filter(cid => { const x = buscarComentario(editor.doc, cid); return x && !x.resolvido && !x.excluido; });
   const podeAgir = !modoSomenteLeitura(editor.modoTrabalho);
   const eu = quemSou(editor);
 
@@ -215,6 +218,19 @@ export function abrirCardComentario(editor, id, ancora) {
   card.dataset.comentarioId = id;
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', `Comentário de ${c.autor || 'colaborador'}`);
+
+  if (listaIds.length > 1) {
+    const abas = el('div', 'ath-com-sobrepostos');
+    listaIds.forEach((cid, idx) => {
+      const item = buscarComentario(editor.doc, cid);
+      const bt = el('button', `ath-com-sobreposto-bt${cid === id ? ' ativo' : ''}`, `${idx + 1}. ${(item?.autor || 'Comentário').split(' ')[0]}`);
+      bt.type = 'button';
+      bt.title = item?.texto || '';
+      bt.addEventListener('click', () => abrirCardComentario(editor, cid, ancora, listaIds));
+      abas.appendChild(bt);
+    });
+    card.appendChild(abas);
+  }
 
   const topo = el('div', 'ath-com-topo');
   topo.appendChild(linhaAutor(c));
