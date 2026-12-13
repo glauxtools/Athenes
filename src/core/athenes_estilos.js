@@ -18,42 +18,63 @@ export const FONTES_SISTEMA = {
   times: {
     id: 'times',
     rotulo: 'Times New Roman',
-    familia: "'Times New Roman', Times, serif",
+    familia: "'Times New Roman', 'Tinos', Times, serif",
     serif: true,
     incorporavel: true
   },
   arial: {
     id: 'arial',
     rotulo: 'Arial',
-    familia: 'Arial, Helvetica, sans-serif',
+    familia: "Arial, 'Arimo', Helvetica, sans-serif",
     serif: false,
     incorporavel: true
   },
   georgia: {
     id: 'georgia',
     rotulo: 'Georgia',
-    familia: 'Georgia, serif',
+    familia: "Georgia, 'Tinos', serif",
     serif: true,
     incorporavel: true
   },
   garamond: {
     id: 'garamond',
     rotulo: 'Garamond',
-    familia: "Garamond, 'Times New Roman', serif",
+    familia: "Garamond, 'EB Garamond', 'Times New Roman', 'Tinos', serif",
     serif: true,
     incorporavel: true
   },
   cambria: {
     id: 'cambria',
     rotulo: 'Cambria',
-    familia: "Cambria, 'Times New Roman', serif",
+    familia: "Cambria, 'Caladea', 'Times New Roman', 'Tinos', serif",
     serif: true,
     incorporavel: true
   },
   calibri: {
     id: 'calibri',
     rotulo: 'Calibri',
-    familia: "Calibri, Carlito, 'Segoe UI', sans-serif",
+    familia: "Calibri, 'Carlito', 'Segoe UI', sans-serif",
+    serif: false,
+    incorporavel: true
+  },
+  montserrat: {
+    id: 'montserrat',
+    rotulo: 'Montserrat',
+    familia: "'Montserrat', 'Arimo', sans-serif",
+    serif: false,
+    incorporavel: true
+  },
+  poppins: {
+    id: 'poppins',
+    rotulo: 'Poppins',
+    familia: "'Poppins', 'Arimo', sans-serif",
+    serif: false,
+    incorporavel: true
+  },
+  inter: {
+    id: 'inter',
+    rotulo: 'Inter',
+    familia: "'Inter', 'Arimo', sans-serif",
     serif: false,
     incorporavel: true
   },

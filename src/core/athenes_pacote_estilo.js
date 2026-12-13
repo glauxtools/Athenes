@@ -466,7 +466,7 @@ Sua missão é analisar minuciosamente o documento (PDF, imagem, texto ou manual
 
 INSTRUÇÕES DE ANÁLISE:
 1. TIPOGRAFIA & ESTILOS DE TEXTO:
-   - Identifique a família de fonte dominante (escolha entre as fontes padrão do Athenes: "nunito", "times", "arial", "georgia", "garamond", "cambria", "calibri" ou "consolas").
+   - Identifique a família de fonte dominante (escolha entre as fontes padrão do Athenes: "nunito", "times", "arial", "georgia", "garamond", "cambria", "calibri", "montserrat", "poppins", "inter" ou "consolas").
    - Identifique os tamanhos em pontos (pt), pesos numéricos (300, 400, 600, 700, 800), cores hexadecimais (#1F2733, #314F79, etc.), itálico, sublinhado e caixa alta.
    - Identifique os alinhamentos ("esquerda", "centro", "direita", "justificado_esquerda", "justificado", "justificado_centro", "justificado_direita").
    - Identifique entrelinha (ex: 1.0 simples, 1.25, 1.5), espaçamento antes/depois do bloco em pt, e recuo da 1ª linha em mm (ex: 12.5mm ABNT, ou 0mm).
@@ -507,7 +507,7 @@ INSTRUÇÕES DE ANÁLISE:
      {documento.titulo}, {documento.autor_principal}, {documento.instituicao}, {documento.ano}, {secao}, {pagina}, {total}, {data};
      "multilinha" (true = as quebras de linha dentro de cada zona viram linhas de verdade; ex.: número da página na 1ª linha à direita e o texto institucional na 2ª à esquerda: esquerda "\nTexto", direita "{pagina}"; false = quebras viram " · ");
      "pares_impares_diferentes" (true = páginas pares usam "zonas_par", ou espelham esquerda↔direita se vazio); "ocultar_primeira_pagina";
-     tipografia: "fonte" (id: nunito, times, arial, georgia, garamond, cambria, calibri, consolas), "tamanho_pt" (6-24), "peso" (300-800), "cor" (#RRGGBB), "entrelinha" (1-2.5);
+     tipografia: "fonte" (id: nunito, times, arial, georgia, garamond, cambria, calibri, montserrat, poppins, inter, consolas), "tamanho_pt" (6-24), "peso" (300-800), "cor" (#RRGGBB), "entrelinha" (1-2.5);
      "linha_divisoria", "linha_espessura_pt", "linha_cor"; "distancia_borda_mm" (da borda da folha) e "respiro_mm" (até o corpo do texto).
    - Paginação da mestra ("numeracao_pagina", ou "configuracaoGlobal.paginacao" para o padrão do documento): "ativo"; "local" ("cabecalho" | "rodape");
      "horizontal" ("esquerda" | "centro" | "direita" | "alternado" = lado externo, para frente e verso); "formato" ("apenas_numero" | "n_de_total" | "n_barra_total" |
@@ -574,7 +574,7 @@ INSTRUÇÕES DE ANÁLISE:
    - zebra { ativo, cor_impar, cor_par }: preenchimento alternado das linhas de dados.
    - padding: "compacto" (2pt) | "normal" (4pt) | "expandido" (8pt); quebra: "normal" | "forcada".
    - titulo_estilo_id / fonte_estilo_id / numeracao_estilo_id (prefixo "Tabela 1 —" / "Quadro 1 —") / dados_estilo_id (tipografia das células) são ids de itens de "estilos" (ou ""); titulo_alinhamento / fonte_alinhamento: "estilo" | "left" | "center" | "right" | "justify". Ficam ao lado de "estilo_tabela" em layout_padrao_figuras.tabela e .quadro.
-   - camadas.tabela { fundo, h: "esquerda"|"centro"|"direita"|"justificado", v: "topo"|"centro"|"base", fonte (id: "nunito"|"times"|"arial"|"georgia"|"garamond"|"cambria"|"calibri"|"consolas"), tamanho_pt (6-72), negrito, italico, riscado (booleanos), cor_texto (#RRGGBB), wrap: "quebrar"|"nao_quebrar", rotacao: "horizontal"|"cima"|"baixo" }: fundo, alinhamento e tipografia padrão das células.
+   - camadas.tabela { fundo, h: "esquerda"|"centro"|"direita"|"justificado", v: "topo"|"centro"|"base", fonte (id: "nunito"|"times"|"arial"|"georgia"|"garamond"|"cambria"|"calibri"|"montserrat"|"poppins"|"inter"|"consolas"), tamanho_pt (6-72), negrito, italico, riscado (booleanos), cor_texto (#RRGGBB), wrap: "quebrar"|"nao_quebrar", rotacao: "horizontal"|"cima"|"baixo" }: fundo, alinhamento e tipografia padrão das células.
 
 FORMATO EXATO DE RESPOSTA:
 Responda EXCLUSIVAMENTE com o bloco JSON válido abaixo, sem texto antes ou depois, pronto para ser colado no importador do Athenes:
