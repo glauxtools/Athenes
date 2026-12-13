@@ -95,7 +95,21 @@ export class PainelPropriedades {
         </div>`;
   }
 
+  aplicarRascunhoEstiloPendente() {
+    const pend = this._rascEstiloAtivo;
+    if (!pend) return;
+    this._rascEstiloAtivo = null;
+    const { est, rasc } = pend;
+    if (!est || !rasc) return;
+    const antes = JSON.stringify(est);
+    gravarRascunhoNoEstilo(est, rasc);
+    if (JSON.stringify(est) !== antes) {
+      this.notificarMudanca(true);
+    }
+  }
+
   setEstilo(estilo) {
+    if (this._rascEstiloAtivo?.est !== estilo) this.aplicarRascunhoEstiloPendente();
     this.estiloSelecionado = estilo;
     this.blocoSelecionado = null;
     this.paginaSelecionada = null;
@@ -103,6 +117,7 @@ export class PainelPropriedades {
   }
 
   setSelecao(bloco, pagina) {
+    this.aplicarRascunhoEstiloPendente();
     this.blocoSelecionado = bloco;
     this.paginaSelecionada = pagina;
     this.estiloSelecionado = null;
@@ -1485,6 +1500,7 @@ export class PainelPropriedades {
 
   renderizarEditorEstilo(wrapper, est) {
     const rasc = JSON.parse(JSON.stringify(est));
+    this._rascEstiloAtivo = { est, rasc };
     const alinAtivo = rasc.alinhamento || 'esquerda';
     const corAtiva = rasc.cor || '#1F2733';
 
@@ -1609,6 +1625,7 @@ export class PainelPropriedades {
     atualizarPrevia();
 
     box.querySelector('#athBtnVoltarPropsBloco').addEventListener('click', () => {
+      this.aplicarRascunhoEstiloPendente();
       this.estiloSelecionado = null;
       this.renderizar();
     });
@@ -1667,6 +1684,7 @@ export class PainelPropriedades {
 
     box.querySelector('#athBtnSalvarEstilo').addEventListener('click', (e) => {
       e.preventDefault();
+      this._rascEstiloAtivo = null;
       gravarRascunhoNoEstilo(est, rasc);
       this.notificarMudanca(true);
       this.renderizar();
@@ -1674,9 +1692,10 @@ export class PainelPropriedades {
 
     box.querySelector('#athBtnDuplicarEstilo').addEventListener('click', (e) => {
       e.preventDefault();
+      this.aplicarRascunhoEstiloPendente();
       const novoId = 'est_' + Date.now().toString(36);
       const novoEst = {
-        ...rasc,
+        ...JSON.parse(JSON.stringify(rasc)),
         id: novoId,
         nome: `${rasc.nome} (Cópia)`,
         personalizado: true
@@ -1694,6 +1713,7 @@ export class PainelPropriedades {
         ? `O estilo "${est.nome}" é usado em ${uso} bloco(s). Eles passarão para o título do mesmo nível ou para o Corpo do Texto. Excluir mesmo assim?`
         : `Excluir o estilo "${est.nome}"?`;
       if (!window.confirm(aviso)) return;
+      this._rascEstiloAtivo = null;
       if (!excluirEstilo(this.doc, est.id).ok) return;
       this.estiloSelecionado = null;
       this.notificarMudanca(true);
