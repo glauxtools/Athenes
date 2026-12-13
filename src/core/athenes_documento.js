@@ -7,7 +7,7 @@
 import { normalizarDivisor } from './athenes_divisor.js';
 import { extrairItensSumario, nivelDe } from './athenes_sumario.js';
 import { TIPOS_BLOCO_TEXTO, sanearHtmlTexto, ajusteDeFragmento } from './athenes_estilo_exclusivo.js';
-import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, alturaMedidaDoFragmento, larguraDoBlocoPt } from './athenes_fragmentos.js';
+import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, alturaReferenciasPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, alturaMedidaDoFragmento, larguraDoBlocoPt } from './athenes_fragmentos.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, larguraDaColunaPt, atravessaColunas, simularColunas, alturaEquilibradaPt, quebraEntreColunas, RESERVA_MANTER_COM_PROXIMO_PT } from './athenes_fluxo_continuo.js';
 import { normalizarColunasTexto } from './athenes_colunas_texto.js';
 import { criarFluxoDeColunas, fluxoColunasAtivo, intervaloDoBloco } from './athenes_fluxo_colunas.js';
@@ -631,7 +631,7 @@ export function estimarAlturaBlocoPt(bloco, ctx = null) {
       return Math.min(640, 70 + TITULOS_NO_DOC * 20); // cresce com o número de títulos (definido a cada repaginação)
 
     case 'referencias':
-      return 180;
+      return alturaReferenciasPt(bloco, ctx);
 
     case 'quebra_pagina':
       return 9999; // Força nova página
@@ -707,8 +707,8 @@ export function repaginarDocumento(doc) {
     // página seguinte; um bloco `atravessa_colunas` corta todas as colunas e o texto acima dele fica equilibrado.
     const nCols = colunasDoFluxoContinuo(mestra);
     const larguraColPt = nCols ? larguraDaColunaPt(larguraPt, nCols, espacoEntreColunasMm(mestra)) : larguraPt;
-    const ctxColuna = { estilos: estilosPorId, larguraPt: larguraColPt, larguraInteira: true, fluxoColunas: true, escalaFigura: larguraColPt / larguraPt };
-    const ctxLargo = { estilos: estilosPorId, larguraPt, larguraInteira: true, fluxoColunas: true };
+    const ctxColuna = { doc, estilos: estilosPorId, larguraPt: larguraColPt, larguraInteira: true, fluxoColunas: true, escalaFigura: larguraColPt / larguraPt };
+    const ctxLargo = { doc, estilos: estilosPorId, larguraPt, larguraInteira: true, fluxoColunas: true };
     let topoFaixasPt = 0; // altura das faixas já fechadas da página (colunas equilibradas + blocos que atravessam)
     let regiao = [];      // blocos da faixa em colunas em montagem: { h, divisivel, reserva, bloco }
     // figuras/tabelas largas que não couberam: "flutuam" para o topo da página seguinte e o texto que vem depois
@@ -768,7 +768,7 @@ export function repaginarDocumento(doc) {
     };
     // fila de trabalho: um parágrafo/tabela que não cabe vira fragmento e o restante volta para a fila
     const fila = [...blocosDaSecao];
-    const ctxAltura = { estilos: estilosPorId, larguraPt, fluxoColunas: encaixar, gapGradePt: 9 };
+    const ctxAltura = { doc, estilos: estilosPorId, larguraPt, fluxoColunas: encaixar, gapGradePt: 9 };
 
     for (let bIdx = 0; bIdx < fila.length; bIdx++) {
       const b = fila[bIdx];

@@ -378,14 +378,17 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
       const refs = ordenarReferencias(documento.referencias || [], norma); // autor-data: ordem alfabética; numérico: ordem de citação
       const estRef = estilosMap[bloco.estiloId || 'referencias'] || estilosMap.referencias || estilosMap.corpo;
       const cssRef = estiloParaCss(estRef);
-      const refsFormatadas = refs.map((r, i) => {
-        const html = formatarReferenciaCompleta(r, norma, i + 1);
+      const ini = bloco._refIni ?? 0;
+      const fim = bloco._refFim ?? refs.length;
+      const fatia = refs.slice(ini, fim);
+      const refsFormatadas = fatia.map((r, i) => {
+        const html = formatarReferenciaCompleta(r, norma, ini + i + 1);
         return `<div class="ath-ref-item" id="${ancoraDaReferencia(r)}" style="${cssRef}">${html}</div>`;
       }).join('\n');
 
       return `<div class="ath-bloco ath-referencias" data-id="${bloco.id}">
-        ${bloco.titulo ? `<h2 style="${estiloParaCss(estilosMap.titulo1)}">${bloco.titulo}</h2>` : ''}
-        <div class="ath-ref-lista">${refsFormatadas || '<p style="color:#64748B; font-style:italic;">Nenhuma referência inserida no documento.</p>'}</div>
+        ${bloco.titulo && !bloco._frag?.continuaDaAnterior ? `<h2 style="${estiloParaCss(estilosMap.titulo1)}">${bloco.titulo}</h2>` : ''}
+        <div class="ath-ref-lista">${refsFormatadas || (!refs.length ? '<p style="color:#64748B; font-style:italic;">Nenhuma referência inserida no documento.</p>' : '')}</div>
       </div>`;
     }
 
@@ -608,6 +611,10 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-colunas-fluxo { orphans: 2; widows: 2; } /* texto corrido em colunas: nada de linha sozinha no pé ou no topo da coluna */
     .ath-colunas-fluxo > .ath-bloco-grid:first-child > :first-child { margin-top: 0; }
     a.ath-citacao-link { color: inherit; text-decoration: none; } /* citação linkada: sem cara de link (a limpeza de estilos tira o style inline) */
+    a.ath-ref-link { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+    .ath-pdf-barra-dica { position: sticky; top: 0; z-index: 99; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: #1B2D47; color: #F8FAFC; font: 600 12.5px/1.4 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(15,23,42,.18); }
+    .ath-pdf-barra-dica button { border: 0; border-radius: 8px; padding: 6px 14px; background: #3B82F6; color: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .ath-pdf-barra-dica button:hover { background: #2563EB; }
     .ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
     .ath-fmt-span[data-fmt="italico"] { font-style: italic; }
     .ath-fmt-span[data-fmt="sublinhado"] { text-decoration: underline; text-underline-offset: 2px; }
@@ -620,6 +627,7 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
 
     @media print {
       body { background: #FFFFFF; }
+      .ath-pdf-barra-dica { display: none !important; }
       .ath-pagina {
         margin: 0 !important;
         box-shadow: none !important;
@@ -635,6 +643,10 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
   <style>${cssGeral}</style>
 </head>
 <body>
+  <div class="ath-pdf-barra-dica">
+    <span>Para manter o <strong>texto selecionável</strong> e os <strong>links clicáveis</strong>, escolha <strong>“Salvar como PDF”</strong> na janela de impressão (evite “Microsoft Print to PDF”, que converte o texto em imagem).</span>
+    <button type="button" id="athPdfBtnImprimir">Salvar como PDF</button>
+  </div>
   ${paginasHtml}
 </body>
 </html>`;

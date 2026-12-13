@@ -10,6 +10,9 @@
  * tabelas, as linhas são as MESMAS listas do original: editar uma célula edita a tabela.
  */
 
+import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
+import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
+
 const PT_POR_MM = 72 / 25.4;
 const VAZIOS = new Set(['br', 'img', 'hr', 'input', 'wbr']);
 
@@ -288,10 +291,43 @@ function criarFragmentoTexto(origem, irmaos, html, extra) {
  * O bloco pode ser dividido entre páginas? Texto: parágrafo/citação de HTML inline simples (sem <br>, listas
  * ou blocos internos) e fora de linhas lado a lado. Tabela/quadro: 3+ linhas.
  */
+/** Altura estimada (pt) de um item individual da lista de referências. */
+export function alturaItemReferenciaPt(htmlRef, estRef = {}, larguraPt = 450) {
+  const tam = Number(estRef.tamanho_pt) || 11;
+  const ent = Number(estRef.entrelinha) || 1.25;
+  const depois = Number(estRef.espaco_depois_pt ?? 8);
+  const antes = Number(estRef.espaco_antes_pt ?? 0);
+  const recuoPt = ((Number(estRef.recuo_esquerdo_mm) || 0) + (Number(estRef.recuo_direito_mm) || 0)) * PT_POR_MM;
+  const largUtil = Math.max(80, larguraPt - recuoPt);
+  const porLinha = Math.max(18, Math.floor(largUtil / (tam * 0.52)));
+  const linhas = Math.max(1, Math.ceil(textoPlano(htmlRef).length / porLinha));
+  return antes + linhas * (tam * ent) + depois;
+}
+
+/** Altura total estimada (pt) de um bloco ou fragmento de `referencias`. */
+export function alturaReferenciasPt(b, ctx) {
+  if (!ctx?.doc) return 180;
+  const norma = estiloDaBibliografia(ctx.doc, b);
+  const refs = ordenarReferencias(ctx.doc.referencias || [], norma);
+  const ini = b._refIni ?? 0;
+  const fim = b._refFim ?? refs.length;
+  const fatia = refs.slice(ini, fim);
+  const estRef = ctx.estilos?.[b.estiloId || 'referencias'] || ctx.estilos?.referencias || ctx.estilos?.corpo || {};
+  const larguraPt = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : (ctx.larguraPt || 450);
+  const altTit = (b.titulo && !b._frag?.continuaDaAnterior) ? 28 : 0;
+  if (!fatia.length) return altTit + 24;
+  let total = altTit;
+  for (let i = 0; i < fatia.length; i++) {
+    total += alturaItemReferenciaPt(formatarReferenciaCompleta(fatia[i], norma, ini + i + 1), estRef, larguraPt);
+  }
+  return Math.ceil(total);
+}
+
 export function podeDividir(b, fluxoColunas = false) {
   if (!b || (!fluxoColunas && (b.grupo || (b.span && b.span < 12)))) return false;
   if (b.tipo === 'paragrafo' || b.tipo === 'citacao') return !/<\s*(table|h[1-6])\b/i.test(b.texto || ''); // quebras de linha, divs e listas dentro do texto também podem continuar na página seguinte
   if (b.tipo === 'tabela' || b.tipo === 'quadro') return (b.linhas || []).length >= 3;
+  if (b.tipo === 'referencias') return true;
   return false;
 }
 
@@ -370,6 +406,29 @@ function dividirTabela(b, livrePt, ctx, topoDePagina) {
   return { k };
 }
 
+function dividirReferencias(b, livrePt, ctx) {
+  if (!ctx?.doc) return null;
+  const norma = estiloDaBibliografia(ctx.doc, b);
+  const refs = ordenarReferencias(ctx.doc.referencias || [], norma);
+  const ini = b._refIni ?? 0;
+  const fim = b._refFim ?? refs.length;
+  if (fim - ini < 2) return null;
+  const estRef = ctx.estilos?.[b.estiloId || 'referencias'] || ctx.estilos?.referencias || ctx.estilos?.corpo || {};
+  const larguraPt = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(b, ctx) : (ctx.larguraPt || 450);
+  const altTit = (b.titulo && !b._frag?.continuaDaAnterior) ? 28 : 0;
+  // folga de 12 pt para nunca cortar a última linha da referência na margem inferior
+  let restante = livrePt - 12 - altTit;
+  let k = 0;
+  for (let i = ini; i < fim; i++) {
+    const h = alturaItemReferenciaPt(formatarReferenciaCompleta(refs[i], norma, i + 1), estRef, larguraPt);
+    if (restante - h < 0) break;
+    restante -= h;
+    k++;
+  }
+  if (k < 1 || k >= fim - ini) return null;
+  return { ini, corte: ini + k, fim };
+}
+
 /**
  * Divide `b` para caber em `livrePt` (altura que resta na página). Retorna { primeiro, resto } com os dois
  * fragmentos (o `resto` pode ser dividido de novo) ou null quando não vale a pena dividir.
@@ -395,6 +454,11 @@ export function dividirParaPagina(b, livrePt, ctx, topoDePagina = false) {
     const cortesDeB = CORTES.get(b) || {};
     CORTES.set(primeiro, { abre: cortesDeB.abre || '', fecha: d.fecha || '' });
     CORTES.set(resto, { abre: d.abre || '', fecha: cortesDeB.fecha || '' });
+  } else if (b.tipo === 'referencias') {
+    const d = dividirReferencias(b, livrePt, ctx);
+    if (!d) return null;
+    primeiro = { ...b, _refIni: d.ini, _refFim: d.corte, _frag: { origemId: origem.id } };
+    resto = { ...b, _refIni: d.corte, _refFim: d.fim, _frag: { origemId: origem.id } };
   } else {
     const d = dividirTabela(b, livrePt, ctx, topoDePagina);
     if (!d) return null;

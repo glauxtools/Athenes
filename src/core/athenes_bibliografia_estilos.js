@@ -87,7 +87,13 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
   const pag = paginasLimpas(ref.paginas);
   const doi = String(ref.doi || '').trim();
   const url = String(ref.url || '').trim();
-  const doiUrl = doi ? `https://doi.org/${doi}` : '';
+  const doiUrl = doi ? (doi.startsWith('http') ? doi : `https://doi.org/${doi}`) : '';
+  const escAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const linkSeguro = (href, rotulo = href) => (/^https?:\/\//i.test(href)
+    ? `<a class="ath-ref-link" href="${escAttr(href)}" target="_blank" rel="noopener noreferrer">${escAttr(rotulo)}</a>`
+    : escAttr(rotulo));
+  const doiLink = doiUrl ? linkSeguro(doiUrl, doiUrl) : '';
+  const urlLink = url ? linkSeguro(url, url) : '';
   const periodico = tipo === 'artigo_periodico';
   const capitulo = tipo === 'capitulo_livro';
   const congresso = tipo === 'trabalho_conferencia';
@@ -100,7 +106,7 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
     case 'abnt': case 'abnt_numerico': {
       const a = aut;
       const imprenta = `${loc ? loc + ': ' : ''}${ed ? ed + ', ' : ''}${ano || 's.d.'}.`;
-      const disp = juntar(url ? `Disponível em: <${url}>.` : '', doi ? `DOI: ${doiUrl}.` : '');
+      const disp = juntar(urlLink ? `Disponível em: &lt;${urlLink}&gt;.` : '', doiLink ? `DOI: ${doiLink}.` : '');
       if (periodico) return R(`${sufixoPonto(a)} ${sufixoPonto(titulo)} <strong>${pub}</strong>${loc ? ', ' + loc : ''}${vol ? ', v. ' + vol : ''}${num ? ', n. ' + num : ''}${pag ? ', p. ' + pag : ''}, ${ano || 's.d.'}. ${disp}`);
       if (capitulo) return R(`${sufixoPonto(a)} ${sufixoPonto(titulo)} In: <strong>${livroTit || 'Livro'}</strong>. ${imprenta}${pag ? ' p. ' + pag + '.' : ''} ${disp}`);
       if (congresso) return R(`${sufixoPonto(a)} ${sufixoPonto(titulo)} In: <strong>${pub || 'Anais'}</strong>${ano ? ', ' + ano : ''}${loc ? ', ' + loc : ''}. ${ed ? ed + ', ' : ''}${ano || 's.d.'}.${pag ? ' p. ' + pag + '.' : ''} ${disp}`);
@@ -111,7 +117,7 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
     case 'apa': {
       const a = aut ? `${aut}` : `<em>${titulo}</em>`;
       const dt = `(${ano || 's.d.'}).`;
-      const fim = doiUrl || url;
+      const fim = doiLink || urlLink;
       const cab = aut ? `${sufixoPonto(a)} ${dt}` : `${a} ${dt}`;
       if (periodico) return R(`${cab} ${sufixoPonto(titulo)} <em>${pub}</em>${vol ? ', <em>' + vol + '</em>' : ''}${num ? '(' + num + ')' : ''}${pag ? ', ' + pag : ''}. ${fim}`);
       if (capitulo) return R(`${cab} ${sufixoPonto(titulo)} In <em>${livroTit || 'Livro'}</em>${pag ? ' (pp. ' + pag + ')' : ''}. ${sufixoPonto(ed)} ${fim}`);
@@ -122,7 +128,7 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
     }
     case 'harvard': {
       const cab = `${aut || titulo} (${ano || 's.d.'})`;
-      const fim = juntar(doiUrl ? `doi: ${doi}.` : '', !doi && url ? `Available at: ${url}.` : '');
+      const fim = juntar(doiLink ? `doi: ${linkSeguro(doiUrl, doi)}.` : '', !doi && urlLink ? `Available at: ${urlLink}.` : '');
       if (periodico) return R(`${cab} '${titulo}', <em>${pub}</em>${vol ? ', ' + vol : ''}${num ? '(' + num + ')' : ''}${pag ? ', pp. ' + pag : ''}. ${fim}`);
       if (capitulo) return R(`${cab} '${titulo}', in <em>${livroTit || 'Livro'}</em>. ${loc ? loc + ': ' : ''}${sufixoPonto(ed)}${pag ? ' pp. ' + pag + '.' : ''} ${fim}`);
       if (congresso) return R(`${cab} '${titulo}', <em>${pub || 'Proceedings'}</em>${loc ? ', ' + loc : ''}${pag ? ', pp. ' + pag : ''}. ${fim}`);
@@ -131,7 +137,7 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
     }
     case 'chicago': {
       const cab = `${sufixoPonto(aut || titulo)} ${sufixoPonto(ano || 's.d.')}`;
-      const fim = doiUrl || url;
+      const fim = doiLink || urlLink;
       if (periodico) return R(`${cab} “${sufixoPonto(titulo).replace(/\.$/, '.')}” <em>${pub}</em>${vol ? ' ' + vol : ''}${num ? ' (' + num + ')' : ''}${pag ? ': ' + pag : ''}. ${fim}`);
       if (capitulo) return R(`${cab} “${sufixoPonto(titulo)}” In <em>${livroTit || 'Livro'}</em>${pag ? ', ' + pag : ''}. ${loc ? loc + ': ' : ''}${sufixoPonto(ed)} ${fim}`);
       if (congresso) return R(`${cab} “${sufixoPonto(titulo)}” Paper presented at <em>${pub || 'conference'}</em>${loc ? ', ' + loc : ''}. ${fim}`);
@@ -140,7 +146,7 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
     }
     case 'mla': {
       const cab = aut ? sufixoPonto(aut) : '';
-      const fim = doiUrl || url;
+      const fim = doiLink || urlLink;
       if (periodico) return R(`${cab} “${sufixoPonto(titulo)}” <em>${pub}</em>${vol ? ', vol. ' + vol : ''}${num ? ', no. ' + num : ''}${ano ? ', ' + ano : ''}${pag ? ', pp. ' + pag : ''}. ${fim}`);
       if (capitulo) return R(`${cab} “${sufixoPonto(titulo)}” <em>${livroTit || 'Livro'}</em>${ed ? ', ' + ed : ''}${ano ? ', ' + ano : ''}${pag ? ', pp. ' + pag : ''}. ${fim}`);
       if (congresso) return R(`${cab} “${sufixoPonto(titulo)}” <em>${pub || 'Conference'}</em>${ano ? ', ' + ano : ''}${loc ? ', ' + loc : ''}. ${fim}`);
@@ -148,14 +154,14 @@ export function formatarReferenciaNoEstilo(ref, estilo = 'abnt', indice = 1) {
     }
     case 'vancouver': {
       const a = sufixoPonto(aut);
-      if (periodico) return R(`${a} ${sufixoPonto(titulo)} ${sufixoPonto(pub)} ${ano}${vol ? ';' + vol : ''}${num ? '(' + num + ')' : ''}${pag ? ':' + pag : ''}. ${doi ? 'doi:' + doi : ''}`);
+      if (periodico) return R(`${a} ${sufixoPonto(titulo)} ${sufixoPonto(pub)} ${ano}${vol ? ';' + vol : ''}${num ? '(' + num + ')' : ''}${pag ? ':' + pag : ''}. ${doiLink ? 'doi:' + linkSeguro(doiUrl, doi) : ''}`);
       if (capitulo) return R(`${a} ${sufixoPonto(titulo)} In: ${sufixoPonto(livroTit || 'Livro')} ${loc ? loc + ': ' : ''}${ed}${ano ? '; ' + ano : ''}${pag ? '. p. ' + pag : ''}.`);
-      if (web) return R(`${a} ${sufixoPonto(titulo)} ${sufixoPonto(pub)} ${ano ? ano + '. ' : ''}${url ? 'Available from: ' + url : ''}`);
+      if (web) return R(`${a} ${sufixoPonto(titulo)} ${sufixoPonto(pub)} ${ano ? ano + '. ' : ''}${urlLink ? 'Available from: ' + urlLink : ''}`);
       return R(`${a} ${sufixoPonto(titulo)} ${loc ? loc + ': ' : ''}${ed}${ano ? '; ' + ano : ''}.`);
     }
     case 'ieee': {
       const a = aut ? `${aut}, ` : '';
-      const fim = doi ? ` doi: ${doi}.` : (url ? ` [Online]. Available: ${url}` : '');
+      const fim = doiLink ? ` doi: ${linkSeguro(doiUrl, doi)}.` : (urlLink ? ` [Online]. Available: ${urlLink}` : '');
       if (periodico) return R(`${a}“${titulo},” <em>${pub}</em>${vol ? ', vol. ' + vol : ''}${num ? ', no. ' + num : ''}${pag ? ', pp. ' + pag : ''}${ano ? ', ' + ano : ''}.${fim}`);
       if (capitulo || congresso) return R(`${a}“${titulo},” in <em>${livroTit || pub || 'Proceedings'}</em>${loc ? ', ' + loc : ''}${ano ? ', ' + ano : ''}${pag ? ', pp. ' + pag : ''}.${fim}`);
       if (tese) return R(`${a}“${titulo},” Tese/Dissertação, ${ed || ''}${ano ? ', ' + ano : ''}.${fim}`);

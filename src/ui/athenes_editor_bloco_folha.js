@@ -608,9 +608,12 @@ export const metodosBlocoNaFolha = {
         || (this.doc.estilos || []).find(e => e.id === 'referencias')
         || estiloMesclado;
       const cssItemRef = estiloParaCss(estTextoRef);
+      const ini = b._refIni ?? 0;
+      const fim = b._refFim ?? refs.length;
+      const fatia = refs.slice(ini, fim);
       const caixa = document.createElement('div');
       caixa.className = 'ath-ref-lista';
-      if (b.titulo) {
+      if (b.titulo && !b._frag?.continuaDaAnterior) {
         const estTit = (this.doc.estilos || []).find(e => e.id === 'titulo1');
         const h = document.createElement('h2');
         h.style.cssText = `${estTit ? estiloParaCss(estTit) + ';' : ''} margin:0 0 8px;`;
@@ -620,11 +623,11 @@ export const metodosBlocoNaFolha = {
       if (!refs.length) {
         const v = document.createElement('p'); v.style.cssText = 'color:#64748B; font-style:italic; margin:0;'; v.textContent = 'Nenhuma referência inserida no documento. Cite uma obra pelo Zotero e ela entra aqui.'; caixa.appendChild(v);
       }
-      refs.forEach((r, i) => {
+      fatia.forEach((r, i) => {
         const it = document.createElement('div');
         it.className = 'ath-ref-item';
         it.style.cssText = cssItemRef || 'margin:0 0 8px; text-align:left;';
-        it.innerHTML = formatarReferenciaCompleta(r, estiloRef, i + 1);
+        it.innerHTML = formatarReferenciaCompleta(r, estiloRef, ini + i + 1);
         caixa.appendChild(it);
       });
       el.appendChild(caixa);
