@@ -504,10 +504,12 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
           return '<div style="position:absolute; top:0; bottom:0; left:0; width:' + (elem.altura_mm || 8) + 'mm; background:' + (elem.cor || '#314F79') + '; pointer-events:none;"></div>';
         }
         if (elem.tipo === 'marca_dagua') {
-          return '<div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-35deg); font-size:36pt; font-weight:900; letter-spacing:5mm; color:' + (elem.cor || '#314F79') + '; opacity:' + (elem.opacidade || 0.12) + '; text-transform:uppercase; white-space:nowrap; pointer-events:none; z-index:0;">' + escaparHtml(elem.texto || 'PRELIMINAR') + '</div>';
+          const fam = elem.fonte && FONTES_SISTEMA[elem.fonte] ? `font-family:${FONTES_SISTEMA[elem.fonte].familia.replace(/"/g, "'")}; ` : '';
+          return '<div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-35deg); ' + fam + 'font-size:36pt; font-weight:900; letter-spacing:5mm; color:' + (elem.cor || '#314F79') + '; opacity:' + (elem.opacidade || 0.12) + '; text-transform:uppercase; white-space:nowrap; pointer-events:none; z-index:0;">' + escaparHtml(elem.texto || 'PRELIMINAR') + '</div>';
         }
         if (elem.tipo === 'rotulo_estatico') {
-          return '<div style="position:absolute; top:' + (elem.y_mm || 12) + 'mm; left:' + m.l + 'mm; right:' + m.r + 'mm; text-align:center; font-size:' + (elem.tamanho_pt || 11) + 'pt; font-weight:800; color:' + (elem.cor || '#314F79') + '; pointer-events:none;">' + escaparHtml(elem.texto || '') + '</div>';
+          const fam = elem.fonte && FONTES_SISTEMA[elem.fonte] ? `font-family:${FONTES_SISTEMA[elem.fonte].familia.replace(/"/g, "'")}; ` : '';
+          return '<div style="position:absolute; top:' + (elem.y_mm || 12) + 'mm; left:' + m.l + 'mm; right:' + m.r + 'mm; text-align:center; ' + fam + 'font-size:' + (elem.tamanho_pt || 11) + 'pt; font-weight:800; color:' + (elem.cor || '#314F79') + '; pointer-events:none;">' + escaparHtml(elem.texto || '') + '</div>';
         }
         return '';
       }).join('\n');

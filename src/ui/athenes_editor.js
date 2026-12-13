@@ -2600,6 +2600,7 @@ export class EditorView {
             marcaEl.style.left = '50%';
             marcaEl.style.transform = 'translate(-50%, -50%) rotate(-35deg)';
             marcaEl.style.fontSize = '48px';
+            if (elem.fonte && FONTES_SISTEMA[elem.fonte]) marcaEl.style.fontFamily = FONTES_SISTEMA[elem.fonte].familia;
             marcaEl.style.fontWeight = '900';
             marcaEl.style.letterSpacing = '8px';
             marcaEl.style.color = elem.cor || '#314F79';
@@ -2616,6 +2617,7 @@ export class EditorView {
             rotEl.style.right = `${padRight}px`;
             rotEl.style.textAlign = 'center';
             rotEl.style.fontSize = `${(elem.tamanho_pt || 11) * 1.33}px`;
+            if (elem.fonte && FONTES_SISTEMA[elem.fonte]) rotEl.style.fontFamily = FONTES_SISTEMA[elem.fonte].familia;
             rotEl.style.fontWeight = '800';
             rotEl.style.color = elem.cor || '#314F79';
             rotEl.textContent = elem.texto || '';
