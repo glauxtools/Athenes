@@ -40,7 +40,8 @@ import { criarSeletorSimbolosMatematica } from './athenes_simbolos_matematica.js
 import { escapeHtml, registrarListenerSelecaoSegura, obterOuRestaurarSelecaoDoBloco } from '../core/athenes_seguranca.js';
 import {
   obterEstiloTabela, dimensoesTabela, resolverCelula, aplicarCamadaSelecao,
-  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas
+  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas,
+  larguraMinimaColunaPct, destacarPrimeiraColuna
 } from '../core/athenes_tabela_estilo.js';
 import { aplicarEstiloTabelaDom, aplicarLargurasTabelaDom } from './athenes_tabela_ui.js';
 import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
@@ -1162,7 +1163,7 @@ export class PainelPropriedades {
         </label>
         <div class="rm-linha2">
           <label>Colunas
-            <input type="number" id="rmTabCols" min="1" max="10" value="${b.colunas?.length || 3}">
+            <input type="number" id="rmTabCols" min="1" max="36" value="${b.colunas?.length || 3}">
           </label>
           <label>Linhas de Dados
             <input type="number" id="rmTabLins" min="1" max="50" value="${b.linhas?.length || 2}">
@@ -1224,9 +1225,12 @@ export class PainelPropriedades {
 
         <!-- Largura das colunas -->
         <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <span style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Largura das Colunas</span>
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabIgualarCols" style="height:22px; padding:0 8px; font-size:10.5px;">Igualar</button>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes (ideal para cronogramas)" style="height:22px; padding:0 7px; font-size:10.5px;">1ª larga</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabIgualarCols" style="height:22px; padding:0 8px; font-size:10.5px;">Igualar</button>
+            </div>
           </div>
           <div id="rmTabLargurasBox" style="display:flex; flex-direction:column; gap:5px;"></div>
           <span style="font-size:10px; color:#64748B;">Você também pode arrastar a divisória entre colunas direto na tabela.</span>
@@ -1337,11 +1341,15 @@ export class PainelPropriedades {
         const cont = box.querySelector('#rmTabLargurasBox');
         if (!cont) return;
         const pcts = obterLargurasColunas(b);
+        const minPct = larguraMinimaColunaPct(pcts.length);
+        const maxPct = Math.max(minPct + 1, Math.round((100 - minPct * (pcts.length - 1)) * 10) / 10);
+        const passo = pcts.length > 10 ? 0.5 : 1;
+        const fmtPct = (v) => (passo < 1 ? (Math.round(v * 10) / 10) : Math.round(v));
         cont.innerHTML = pcts.map((p, i) => `
           <div style="display:flex; align-items:center; gap:6px; font-size:11px;">
             <span style="min-width:38px; font-weight:700; color:#475569;">Col ${i + 1}</span>
-            <input type="range" data-pcol-range="${i}" min="6" max="${Math.max(10, Math.round(100 - 6 * (pcts.length - 1)))}" step="1" value="${Math.round(p)}" style="flex:1; margin:0;">
-            <input type="number" data-pcol-num="${i}" min="6" max="94" step="1" value="${Math.round(p)}" style="width:48px; height:24px; font-size:11px; padding:2px 4px;"><span>%</span>
+            <input type="range" data-pcol-range="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="flex:1; margin:0;">
+            <input type="number" data-pcol-num="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="width:52px; height:24px; font-size:11px; padding:2px 4px;"><span>%</span>
           </div>
         `).join('');
         const ajustar = (idx, val, { repaginar = false } = {}) => {
@@ -1349,8 +1357,8 @@ export class PainelPropriedades {
           novas.forEach((np, j) => {
             const rEl = cont.querySelector(`[data-pcol-range="${j}"]`);
             const nEl = cont.querySelector(`[data-pcol-num="${j}"]`);
-            if (rEl && j !== idx) rEl.value = String(Math.round(np));
-            if (nEl && j !== idx) nEl.value = String(Math.round(np));
+            if (rEl && j !== idx) rEl.value = String(fmtPct(np));
+            if (nEl && j !== idx) nEl.value = String(fmtPct(np));
           });
           reaplicarTab({ repaginar, apenasLarguras: !repaginar });
         };
@@ -1359,7 +1367,7 @@ export class PainelPropriedades {
             const i = Number(inp.dataset.pcolRange);
             const v = Number(inp.value);
             const nEl = cont.querySelector(`[data-pcol-num="${i}"]`);
-            if (nEl) nEl.value = String(Math.round(v));
+            if (nEl) nEl.value = String(fmtPct(v));
             ajustar(i, v, { repaginar: false });
           });
           inp.addEventListener('change', () => {
@@ -1371,11 +1379,16 @@ export class PainelPropriedades {
           const i = Number(inp.dataset.pcolNum);
           const v = Number(inp.value);
           const rEl = cont.querySelector(`[data-pcol-range="${i}"]`);
-          if (rEl) rEl.value = String(Math.round(v));
+          if (rEl) rEl.value = String(fmtPct(v));
           ajustar(i, v, { repaginar: true });
         }));
       };
       renderizarLargurasPainel();
+      box.querySelector('#rmTabPrimeiraLarga')?.addEventListener('click', () => {
+        destacarPrimeiraColuna(b, 28);
+        renderizarLargurasPainel();
+        reaplicarTab({ repaginar: true });
+      });
       box.querySelector('#rmTabIgualarCols')?.addEventListener('click', () => {
         igualarLargurasColunas(b);
         renderizarLargurasPainel();
@@ -1396,7 +1409,7 @@ export class PainelPropriedades {
         this.notificarMudanca();
       });
       box.querySelector('#rmTabCols')?.addEventListener('change', e => {
-        const nCols = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2));
+        const nCols = Math.max(1, Math.min(36, parseInt(e.target.value, 10) || 2));
         if (!Array.isArray(b.colunas)) b.colunas = ['Coluna 1', 'Coluna 2'];
         while (b.colunas.length < nCols) b.colunas.push(`Coluna ${b.colunas.length + 1}`);
         if (b.colunas.length > nCols) b.colunas.length = nCols;

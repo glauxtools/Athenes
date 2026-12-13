@@ -73,7 +73,10 @@ export function htmlParaTexto(html) {
     .replace(/<ins\b[^>]*\bath-sug-mark\b[^>]*>[\s\S]*?<\/ins>/gi, '')
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(div|p|li)>/gi, '\n')
+    .replace(/<\/(div|p|h[1-6]|blockquote)>/gi, '\n\n')
+    .replace(/<(div|p|h[1-6]|blockquote)\b[^>]*>/gi, '\n\n')
+    .replace(/<\/li>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z0-9#]+);/gi, (m, e) => {
       if (ENTIDADES[e.toLowerCase()] != null) return ENTIDADES[e.toLowerCase()];

@@ -225,6 +225,16 @@ export function dimensoesTabela(bloco) {
 
 export const LARGURA_COL_MIN_PCT = 6;
 
+/**
+ * Largura mínima (%) por coluna: 6% em tabelas comuns e reduz proporcionalmente em quadros largos
+ * (ex.: 25 colunas = 1,8% mín., permitindo ampliar a 1ª coluna até ~56% mantendo as 24 colunas uniformes).
+ */
+export function larguraMinimaColunaPct(nCols) {
+  const n = Math.max(1, Number(nCols) || 1);
+  if (n <= 1) return 100;
+  return Math.min(LARGURA_COL_MIN_PCT, Math.max(1.5, Math.round((45 / n) * 100) / 100));
+}
+
 /** Retorna as larguras das colunas em porcentagem (soma = 100), preservando `larguras_relativas` quando válido. */
 export function obterLargurasColunas(bloco) {
   const { nCols } = dimensoesTabela(bloco);
@@ -259,7 +269,7 @@ export function ajustarLarguraColuna(bloco, indiceCol, novaLarguraPct, { vizinha
   const pcts = obterLargurasColunas(bloco);
   const n = pcts.length;
   if (n <= 1 || indiceCol < 0 || indiceCol >= n) return pcts;
-  const min = Math.min(LARGURA_COL_MIN_PCT, 100 / n);
+  const min = larguraMinimaColunaPct(n);
 
   if (vizinha !== null && vizinha >= 0 && vizinha < n && vizinha !== indiceCol) {
     const somaPar = pcts[indiceCol] + pcts[vizinha];
@@ -283,6 +293,20 @@ export function ajustarLarguraColuna(bloco, indiceCol, novaLarguraPct, { vizinha
   const idxAjuste = indiceCol === n - 1 ? n - 2 : n - 1;
   novas[idxAjuste] = Math.max(min, Math.round((novas[idxAjuste] + dif) * 100) / 100);
   return gravarLargurasPct(bloco, novas);
+}
+
+/** Define a 1ª coluna mais larga (ex.: atividades em cronograma) e todas as demais uniformes. */
+export function destacarPrimeiraColuna(bloco, pctPrimeira = 28) {
+  const { nCols } = dimensoesTabela(bloco);
+  if (nCols <= 1) return obterLargurasColunas(bloco);
+  const min = larguraMinimaColunaPct(nCols);
+  const maxPrimeira = Math.max(min, 100 - min * (nCols - 1));
+  const p0 = Math.round(Math.max(min, Math.min(maxPrimeira, Number(pctPrimeira) || 28)) * 100) / 100;
+  const cadaOutra = Math.round(((100 - p0) / (nCols - 1)) * 100) / 100;
+  const pcts = [p0, ...Array(nCols - 1).fill(cadaOutra)];
+  const resto = Math.round((100 - pcts.reduce((a, b) => a + b, 0)) * 100) / 100;
+  pcts[nCols - 1] = Math.round((pcts[nCols - 1] + resto) * 100) / 100;
+  return gravarLargurasPct(bloco, pcts);
 }
 
 /** Iguala todas as colunas da tabela/quadro. */

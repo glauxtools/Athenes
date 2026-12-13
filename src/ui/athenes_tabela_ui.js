@@ -12,7 +12,8 @@ import {
   obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula, celulaParaCss,
   tabelaParaCss, aplicarPresetBorda, aplicarCamadaSelecao, retanguloSelecao, normalizarBorda,
   ajustarCasasDecimais, formatarNumeroPtBr, TAMANHO_MIN_PT, TAMANHO_MAX_PT,
-  PADDINGS_CELULA, PRESETS_BORDA, corValida, obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas
+  PADDINGS_CELULA, PRESETS_BORDA, corValida, obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas,
+  larguraMinimaColunaPct, destacarPrimeiraColuna
 } from '../core/athenes_tabela_estilo.js';
 import { FONTES_SISTEMA, estiloParaCssTipografia, localizarEstilo } from '../core/athenes_estilos.js';
 import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
@@ -557,7 +558,10 @@ export function montarSecoesEstiloTabela(el, ctx) {
     <div class="sec">
       <div class="lin" style="justify-content:space-between;margin-bottom:4px;">
         <h4 style="margin:0;">Largura das colunas</h4>
-        <button type="button" class="bt" id="tpIgualarCols" style="padding:0 8px;width:auto;height:24px;font-size:11px;">Igualar</button>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="bt" id="tpPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes" style="padding:0 8px;width:auto;height:24px;font-size:11px;">1ª larga</button>
+          <button type="button" class="bt" id="tpIgualarCols" style="padding:0 8px;width:auto;height:24px;font-size:11px;">Igualar</button>
+        </div>
       </div>
       <div id="tpLargurasCols" style="display:flex;flex-direction:column;gap:5px;"></div>
     </div>
@@ -642,11 +646,15 @@ export function montarSecoesEstiloTabela(el, ctx) {
     const boxLarg = $('#tpLargurasCols');
     if (!boxLarg) return;
     const pcts = obterLargurasColunas(ctx.bloco);
+    const minPct = larguraMinimaColunaPct(pcts.length);
+    const maxPct = Math.max(minPct + 1, Math.round((100 - minPct * (pcts.length - 1)) * 10) / 10);
+    const passo = pcts.length > 10 ? 0.5 : 1;
+    const fmtPct = (v) => (passo < 1 ? (Math.round(v * 10) / 10) : Math.round(v));
     boxLarg.innerHTML = pcts.map((p, i) => `
       <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
         <span style="min-width:40px;font-weight:700;color:#475569;">Col ${i + 1}</span>
-        <input type="range" data-col-range="${i}" min="6" max="${Math.max(10, Math.round(100 - 6 * (pcts.length - 1)))}" step="1" value="${Math.round(p)}" style="flex:1;margin:0;">
-        <input type="number" data-col-num="${i}" min="6" max="94" step="1" value="${Math.round(p)}" style="width:48px;height:24px;font-size:11px;"><span>%</span>
+        <input type="range" data-col-range="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="flex:1;margin:0;">
+        <input type="number" data-col-num="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="width:52px;height:24px;font-size:11px;"><span>%</span>
       </div>
     `).join('');
     const sincronizar = (idx, val) => {
@@ -654,8 +662,8 @@ export function montarSecoesEstiloTabela(el, ctx) {
       novas.forEach((np, j) => {
         const rEl = boxLarg.querySelector(`[data-col-range="${j}"]`);
         const nEl = boxLarg.querySelector(`[data-col-num="${j}"]`);
-        if (rEl && j !== idx) rEl.value = String(Math.round(np));
-        if (nEl && j !== idx) nEl.value = String(Math.round(np));
+        if (rEl && j !== idx) rEl.value = String(fmtPct(np));
+        if (nEl && j !== idx) nEl.value = String(fmtPct(np));
       });
       reaplicar(ctx);
     };
@@ -663,18 +671,23 @@ export function montarSecoesEstiloTabela(el, ctx) {
       const i = Number(inp.dataset.colRange);
       const v = Number(inp.value);
       const nEl = boxLarg.querySelector(`[data-col-num="${i}"]`);
-      if (nEl) nEl.value = String(Math.round(v));
+      if (nEl) nEl.value = String(fmtPct(v));
       sincronizar(i, v);
     }));
     boxLarg.querySelectorAll('[data-col-num]').forEach(inp => inp.addEventListener('change', () => {
       const i = Number(inp.dataset.colNum);
       const v = Number(inp.value);
       const rEl = boxLarg.querySelector(`[data-col-range="${i}"]`);
-      if (rEl) rEl.value = String(Math.round(v));
+      if (rEl) rEl.value = String(fmtPct(v));
       sincronizar(i, v);
     }));
   };
   renderizarLargurasCols();
+  $('#tpPrimeiraLarga')?.addEventListener('click', () => {
+    destacarPrimeiraColuna(ctx.bloco, 28);
+    renderizarLargurasCols();
+    reaplicar(ctx);
+  });
   $('#tpIgualarCols')?.addEventListener('click', () => {
     igualarLargurasColunas(ctx.bloco);
     renderizarLargurasCols();

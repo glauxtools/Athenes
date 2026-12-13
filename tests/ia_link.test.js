@@ -136,11 +136,12 @@ test('aplicar: vira sugestão/comentário; aceitar ou rejeitar dá o texto certo
 });
 
 test('texto para copiar sem link: pede o bloco athenes-propostas e não cita endereço', async () => {
-  const { documentoParaTextoIA: paraTexto } = await import('../src/core/athenes_ia_formato.js');
+  const { documentoParaTextoIA: paraTexto, htmlParaTexto } = await import('../src/core/athenes_ia_formato.js');
   const t = paraTexto({ titulo: 'Doc', conteudo: { secoes: [{ nome: 'S', blocos: [{ id: 'b1', tipo: 'paragrafo', texto: '<p>Olá &amp; mundo</p>' }] }] } });
   assert.match(t, /\[b:b1\] Olá & mundo/);
   assert.match(t, /```athenes-propostas/);
   assert.doesNotMatch(t, /POST|\/api\/ia/);
+  assert.equal(htmlParaTexto('faz parte dessa adequação.<div>O tempo de reverberação...</div><div>Terceiro parágrafo.</div>'), 'faz parte dessa adequação.\n\nO tempo de reverberação...\n\nTerceiro parágrafo.');
 });
 
 test('link de IA inclui comentários abertos com respostas (Markdown e JSON) e oculta resolvidos/excluídos', async () => {

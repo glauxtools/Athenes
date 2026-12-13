@@ -7,7 +7,8 @@ import {
   obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula,
   aplicarPresetBorda, aplicarCamadaSelecao, sanitizarEstiloTabela, celulaParaCss, celulaParaDocx,
   lerNumeroPtBr, ajustarCasasDecimais, formatarNumeroPtBr,
-  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas
+  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas,
+  larguraMinimaColunaPct, destacarPrimeiraColuna
 } from '../src/core/athenes_tabela_estilo.js';
 import { renderizarBlocoHtml } from '../src/core/athenes_export_pdf.js';
 import {
@@ -407,6 +408,19 @@ test('Largura personalizada por coluna (proporcional, arraste entre vizinhas, ig
   // Igualar colunas volta para 25% cada
   const iguais = igualarLargurasColunas(b);
   assert.deepEqual(iguais, [25, 25, 25, 25]);
+
+  // Quadro largo (25 colunas = 1 atividade + 24 meses): permite ampliar a 1ª coluna e manter as 24 uniformes
+  const cron = criarNovoBloco('quadro', {
+    colunas: ['Atividade', ...Array.from({ length: 24 }, (_, i) => String(i + 1))],
+    linhas: [['Etapa 1', ...Array(24).fill('')]]
+  });
+  assert.ok(larguraMinimaColunaPct(25) < 2.5, 'mínimo dinâmico para 25 colunas permite colunas estreitas');
+  const aposCron = ajustarLarguraColuna(cron, 0, 28);
+  assert.equal(Math.round(aposCron[0]), 28, '1ª coluna amplia para 28% mesmo com 25 colunas');
+  assert.ok(Math.abs(aposCron.reduce((a, x) => a + x, 0) - 100) < 0.1);
+  const dest = destacarPrimeiraColuna(cron, 28);
+  assert.equal(dest[0], 28);
+  assert.equal(dest[1], 3, '24 colunas restantes ficam uniformes em 3% cada');
 });
 
 test('Tabela/Quadro alto com alturas reais medidas por linha quebra entre páginas sem estourar a folha', () => {

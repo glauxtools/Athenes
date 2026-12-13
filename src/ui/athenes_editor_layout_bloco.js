@@ -32,12 +32,16 @@ import { construirTabelaDom, instalarSelecaoCelulas, montarBarraFormatacaoTabela
 export class ModalLayoutBloco {
   constructor(documento, bloco, opcoes = {}) {
     this.doc = documento;
-    this.blocoOriginal = bloco;
+    // Se o usuário clicou "Editar" ou "Personalizar" a partir de um fragmento dividido entre páginas,
+    // abre e edita SEMPRE o bloco inteiro original (nunca apenas um pedaço isolado).
+    const blocoCompleto = origemDoFragmento(bloco) || bloco;
+    this.blocoOriginal = blocoCompleto;
     this.onSalvar = opcoes.onSalvar || (() => {});
     this.onFechar = opcoes.onFechar || (() => {});
 
     // Clone profundo para edição no rascunho
-    this.rascunho = JSON.parse(JSON.stringify(bloco));
+    this.rascunho = JSON.parse(JSON.stringify(blocoCompleto));
+    delete this.rascunho._frag;
     if (!this.rascunho.moldura_tipo) this.rascunho.moldura_tipo = 'limpo';
     if (!this.rascunho.linha_estilo) this.rascunho.linha_estilo = 'solida';
     if (this.rascunho.padding_pt === undefined) this.rascunho.padding_pt = 8;

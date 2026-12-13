@@ -96,7 +96,7 @@ export const PAPEIS_SEMANTICOS = Object.freeze([
   { id: 'figure', rotulo: 'Figura / Imagem', subtipo: 'figura', prefixo: 'Figura', lista: 'Lista de Figuras', proporcao: 'livre', fontePadrao: 'image_url', desc: 'Fotografia, ilustração ou imagem enviada' },
   { id: 'diagram', rotulo: 'Diagrama / Fluxograma', subtipo: 'diagrama', prefixo: 'Diagrama', lista: 'Lista de Diagramas', proporcao: '16/9', fontePadrao: 'mermaid_code', desc: 'Processos, relações e estruturas entre elementos' },
   { id: 'scheme', rotulo: 'Esquema / Representação técnica', subtipo: 'esquema', prefixo: 'Esquema', lista: 'Lista de Esquemas', proporcao: '4/3', fontePadrao: 'svg_code', desc: 'Desenho técnico vetorial, croqui ou esquema conceitual' },
-  { id: 'frame', rotulo: 'Quadro', subtipo: 'quadro', prefixo: 'Quadro', lista: 'Lista de Quadros', proporcao: '16/9', fontePadrao: 'html_code', desc: 'Quadro visual em HTML+CSS (numeração compartilhada com os quadros de texto)' }
+  { id: 'frame', rotulo: 'Quadro', subtipo: 'quadro', prefixo: 'Quadro', lista: 'Lista de Quadros', proporcao: 'livre', fontePadrao: 'html_code', desc: 'Quadro visual em HTML+CSS (numeração compartilhada com os quadros de texto)' }
 ]);
 const PAPEL_POR_ID = new Map(PAPEIS_SEMANTICOS.map(p => [p.id, p]));
 export const PAPEIS_VALIDOS = Object.freeze([...PAPEL_POR_ID.keys(), 'other']);
