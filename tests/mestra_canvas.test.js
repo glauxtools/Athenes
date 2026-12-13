@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   converterUnidade, criarElementoLivre, redimensionar, redimensionarComSnap, calcularSnap, alvosDeSnap, alinharElementos, distribuirElementos,
-  mudarOrdemZ, ordemDeEmpilhamento, resolverMestraDaPagina, normalizarRegrasMestra,
+  mudarOrdemZ, reordenarCamadaParaIndice, ordemDeEmpilhamento, resolverMestraDaPagina, normalizarRegrasMestra,
   elementosEfetivosDaPagina, sobrescreverElemento, restaurarElemento, margensEfetivasMm, caixaEnvolvente, travarAngulo,
   anguloPeloPonteiro, posicionarPorAncora, pontoDeAncora, resolverVariaveisTexto, espelharElemento, normalizarMestraCanvas,
   paraReferencia, deReferencia, linhasDeGrade, normalizarGradeGuia
@@ -252,4 +252,20 @@ test('elemento texto no canvas da mestra: aplica peso (300..900) e mantém retro
   assert.ok(html.includes('font-weight:300;'), 'peso 300 deve aparecer no HTML');
   assert.ok(html.includes('font-weight:600;'), 'peso 600 deve aparecer no HTML');
   assert.ok(html.includes('font-weight:700;'), 'legado negrito:true sem peso deve renderizar 700');
+});
+
+test('reordenarCamadaParaIndice: sobe, desce e atravessa fronteira entre fundo e frente', () => {
+  const img = { id: 'img', tipo: 'foto_capa', camada: 'fundo', z: 0 };
+  const t1 = { id: 't1', tipo: 'texto', camada: 'frente', z: 0 };
+  const t2 = { id: 't2', tipo: 'texto', camada: 'frente', z: 1 };
+  const lista = [img, t1, t2];
+  // Visual inicial (topo → base): [t2, t1, img]
+  assert.deepEqual(ordemDeEmpilhamento(lista).reverse().map(e => e.id), ['t2', 't1', 'img']);
+  // Sobe img para o topo (índice 0): passa para frente
+  reordenarCamadaParaIndice(lista, 'img', 0);
+  assert.deepEqual(ordemDeEmpilhamento(lista).reverse().map(e => e.id), ['img', 't2', 't1']);
+  assert.equal(img.camada, 'frente');
+  // Desce t2 para a base (índice 2)
+  reordenarCamadaParaIndice(lista, 't2', 2);
+  assert.deepEqual(ordemDeEmpilhamento(lista).reverse().map(e => e.id), ['img', 't1', 't2']);
 });

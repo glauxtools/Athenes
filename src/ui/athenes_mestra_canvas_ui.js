@@ -8,7 +8,7 @@
 
 import {
   ANCORAS, normalizarElemento, criarElementoLivre, redimensionar, redimensionarComSnap, anguloPeloPonteiro, calcularSnap, alvosDeSnap, criarGuia,
-  alinharElementos, distribuirElementos, mudarOrdemZ, ordemDeEmpilhamento, converterUnidade, pontoDeAncora, posicionarPorAncora,
+  alinharElementos, distribuirElementos, mudarOrdemZ, reordenarCamadaParaIndice, ordemDeEmpilhamento, converterUnidade, pontoDeAncora, posicionarPorAncora,
   paraReferencia, deReferencia, normalizarMestraCanvas, normalizarGradeGuia, linhasDeGrade, normalizarRegrasMestra, quadroTextoPrimario, caixaEnvolvente
 } from '../core/athenes_mestra_canvas.js';
 import { elementosMestraHtml, renderizadoPeloCanvas, contextoVariaveisPagina } from '../core/athenes_mestra_render.js';
@@ -65,9 +65,9 @@ const CSS = `
 .ath-mc textarea{height:64px;padding:7px 9px;resize:vertical}.ath-mc input[type=color]{height:34px;width:100%;padding:2px;border:1.5px solid #C8D7E6;border-radius:8px}
 .ath-mc-chk{flex-direction:row!important;align-items:center;gap:8px!important;font:600 13px var(--glx-font,inherit)!important;color:#22344F!important}.ath-mc-chk input{width:16px!important;height:16px!important;accent-color:#314F79}
 .ath-mc-anc{display:grid;grid-template-columns:repeat(3,14px);gap:3px}.ath-mc-anc button{width:14px;height:14px;border:1px solid #9AB0C8;background:#fff;border-radius:3px;padding:0;cursor:pointer}.ath-mc-anc button.on{background:#314F79;border-color:#314F79}
-.ath-mc-cam{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid transparent;border-radius:7px;cursor:pointer}.ath-mc-cam:hover{background:#F1F5F9}.ath-mc-cam.on{background:#EAF1FA;border-color:#9DB9DA}
+.ath-mc-cam{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid transparent;border-radius:7px;cursor:grab}.ath-mc-cam:hover{background:#F1F5F9}.ath-mc-cam.on{background:#EAF1FA;border-color:#9DB9DA}.ath-mc-cam.arrastando{opacity:.45}.ath-mc-cam.alvo-cima{border-top:2px solid #314F79}.ath-mc-cam.alvo-baixo{border-bottom:2px solid #314F79}
 .ath-mc-cam .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ath-mc-cam .t{color:#64748B;font-size:10px}
-.ath-mc-cam button{border:0;background:none;cursor:pointer;color:#64748B;font-size:12px;padding:0 3px}
+.ath-mc-cam button{border:0;background:none;cursor:pointer;color:#64748B;font-size:12px;padding:0 2px;line-height:1}.ath-mc-cam button:hover:not(:disabled){color:#1E293B}.ath-mc-cam button:disabled{opacity:.3;cursor:default}
 .ath-mc-regra{display:grid;grid-template-columns:1fr 46px 46px 20px;gap:4px;align-items:center}
 .ath-mc-zoom{position:absolute;right:22px;bottom:16px;z-index:7;display:flex;align-items:center;gap:2px;padding:3px;background:#fff;border:1.5px solid #22344F;border-radius:10px}
 .ath-mc-zoom button{height:30px;min-width:30px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#22344F;font:700 18px/1 var(--glx-font,'Nunito',sans-serif);cursor:pointer}
@@ -519,10 +519,17 @@ export class CanvasMestra {
   camadasHtml() {
     const lista = ordemDeEmpilhamento(this.elementos()).reverse();
     if (!lista.length) return '<div class="ath-mc-dica">Sem elementos. Use a barra superior para adicionar.</div>';
-    return lista.map(e => `<div class="ath-mc-cam ${this.sel.has(e.id) ? 'on' : ''}" data-cam="${e.id}">
-      <span class="n">${(e.titulo || e.tipo).replace(/</g, '&lt;')}</span><span class="t">${e.camada === 'fundo' ? 'fundo' : e.tipo}${e.grupo ? ' · grupo' : ''}</span>
+    return lista.map((e, idx) => {
+      const resumoTxt = e.tipo === 'texto' && (!e.titulo || e.titulo === 'Texto') && e.texto
+        ? e.texto.replace(/\s+/g, ' ').trim().slice(0, 22) : '';
+      const rotulo = resumoTxt || e.titulo || e.tipo;
+      return `<div class="ath-mc-cam ${this.sel.has(e.id) ? 'on' : ''}" data-cam="${e.id}" data-cam-idx="${idx}" draggable="true">
+      <span class="n" title="${String(rotulo).replace(/"/g, '&quot;')}">${String(rotulo).replace(/</g, '&lt;')}</span><span class="t">${e.camada === 'fundo' ? 'fundo' : e.tipo}${e.grupo ? ' · grupo' : ''}</span>
+      <button type="button" data-cam-up="${e.id}" title="Subir camada (trazer para frente)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+      <button type="button" data-cam-down="${e.id}" title="Descer camada (enviar para trás)" ${idx === lista.length - 1 ? 'disabled' : ''}>↓</button>
       <button type="button" data-vis="${e.id}" title="Mostrar/ocultar">${e.visivel === false ? IC.olho_off : IC.olho}</button>
-      <button type="button" data-lock="${e.id}" title="Bloquear">${e.bloqueado ? IC.trancado : IC.aberto}</button></div>`).join('');
+      <button type="button" data-lock="${e.id}" title="Bloquear">${e.bloqueado ? IC.trancado : IC.aberto}</button></div>`;
+    }).join('');
   }
 
   regrasHtml() {
@@ -567,6 +574,48 @@ export class CanvasMestra {
     this.lateral.addEventListener('change', (ev) => this.aoEditarPainel(ev));
     this.lateral.addEventListener('click', (ev) => this.aoClicarPainel(ev));
     this.lateral.addEventListener('focusout', (ev) => { this._taFocada = ev.target.matches?.('textarea[data-p="texto"]') ? ev.target : null; });
+    this._camArrastada = null;
+    this.lateral.addEventListener('dragstart', (ev) => {
+      const item = ev.target.closest?.('[data-cam]');
+      if (!item) return;
+      this._camArrastada = item.dataset.cam;
+      item.classList.add('arrastando');
+      if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', item.dataset.cam); }
+    });
+    this.lateral.addEventListener('dragover', (ev) => {
+      if (!this._camArrastada) return;
+      const item = ev.target.closest?.('[data-cam]');
+      if (!item || item.dataset.cam === this._camArrastada) return;
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+      const r = item.getBoundingClientRect();
+      const acima = ev.clientY < r.top + r.height / 2;
+      this.lateral.querySelectorAll('.ath-mc-cam').forEach(el => el.classList.remove('alvo-cima', 'alvo-baixo'));
+      item.classList.add(acima ? 'alvo-cima' : 'alvo-baixo');
+    });
+    this.lateral.addEventListener('drop', (ev) => {
+      if (!this._camArrastada) return;
+      const item = ev.target.closest?.('[data-cam]');
+      const origemId = this._camArrastada;
+      this._camArrastada = null;
+      this.lateral.querySelectorAll('.ath-mc-cam').forEach(el => el.classList.remove('arrastando', 'alvo-cima', 'alvo-baixo'));
+      if (!item || item.dataset.cam === origemId) return;
+      ev.preventDefault();
+      const r = item.getBoundingClientRect();
+      const acima = ev.clientY < r.top + r.height / 2;
+      const visual = ordemDeEmpilhamento(this.elementos()).reverse();
+      const idxOrig = visual.findIndex(e => e.id === origemId);
+      const idxAlvo = visual.findIndex(e => e.id === item.dataset.cam);
+      if (idxOrig < 0 || idxAlvo < 0) return;
+      let dest = acima ? idxAlvo : idxAlvo + 1;
+      if (idxOrig < dest) dest -= 1;
+      reordenarCamadaParaIndice(this.elementos(), origemId, dest);
+      this.atualizarTudo();
+    });
+    this.lateral.addEventListener('dragend', () => {
+      this._camArrastada = null;
+      this.lateral.querySelectorAll('.ath-mc-cam').forEach(el => el.classList.remove('arrastando', 'alvo-cima', 'alvo-baixo'));
+    });
   }
 
   aoTeclar(ev) {
@@ -795,6 +844,21 @@ export class CanvasMestra {
     if (t.closest('[data-rm-foto]')) { const e = this.primario(); if (e) { e.url = ''; this.atualizarTudo(); } return; }
     const anc = t.closest('[data-anc]'); if (anc) { this.ancora = anc.dataset.anc; this.painel(); return; }
     const rot = t.closest('[data-rot]'); if (rot) { const e = this.primario(); if (e && !e.bloqueado) { e.rotacao_graus = Number(rot.dataset.rot); this.atualizarTudo(); } return; }
+    const camUp = t.closest('[data-cam-up]');
+    if (camUp) {
+      const id = camUp.dataset.camUp;
+      const idx = ordemDeEmpilhamento(this.elementos()).reverse().findIndex(e => e.id === id);
+      if (idx > 0) { reordenarCamadaParaIndice(this.elementos(), id, idx - 1); this.atualizarTudo(); }
+      return;
+    }
+    const camDown = t.closest('[data-cam-down]');
+    if (camDown) {
+      const id = camDown.dataset.camDown;
+      const visual = ordemDeEmpilhamento(this.elementos()).reverse();
+      const idx = visual.findIndex(e => e.id === id);
+      if (idx >= 0 && idx < visual.length - 1) { reordenarCamadaParaIndice(this.elementos(), id, idx + 1); this.atualizarTudo(); }
+      return;
+    }
     const cam = t.closest('[data-cam]');
     const vis = t.closest('[data-vis]'); if (vis) { const e = this.porId(vis.dataset.vis); e.visivel = e.visivel === false; this.atualizarTudo(); return; }
     const lock = t.closest('[data-lock]'); if (lock) { const e = this.porId(lock.dataset.lock); e.bloqueado = !e.bloqueado; this.atualizarTudo(); return; }

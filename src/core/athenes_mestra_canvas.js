@@ -331,6 +331,26 @@ export function mudarOrdemZ(lista, id, acao) {
   return lista;
 }
 
+/**
+ * Reordena um elemento para o índice visual `novoIndiceTopo` (0 = topo/frente, n-1 = base/fundo).
+ * Se atravessar a fronteira entre 'fundo' e 'frente', ajusta `camada` para a do destino.
+ */
+export function reordenarCamadaParaIndice(lista, id, novoIndiceTopo) {
+  const visual = ordemDeEmpilhamento(lista).reverse();
+  const atual = visual.findIndex(e => e.id === id);
+  if (atual < 0) return lista;
+  const dest = Math.max(0, Math.min(visual.length - 1, Math.round(novoIndiceTopo)));
+  if (dest === atual) return lista;
+  const [alvo] = visual.splice(atual, 1);
+  visual.splice(dest, 0, alvo);
+  const acima = dest > 0 ? visual[dest - 1] : null;
+  const abaixo = dest < visual.length - 1 ? visual[dest + 1] : null;
+  if (alvo.camada === 'fundo' && abaixo && abaixo.camada !== 'fundo') alvo.camada = 'frente';
+  else if (alvo.camada !== 'fundo' && acima && acima.camada === 'fundo') alvo.camada = 'fundo';
+  visual.slice().reverse().forEach((e, k) => { e.z = k; });
+  return lista;
+}
+
 // ───────────────────────────── Variáveis dinâmicas ─────────────────────────────
 
 /** Substitui {pagina}, {total}, {secao}, {data}, {documento.*} em textos de elementos da mestra. */
