@@ -12,6 +12,7 @@ import {
 } from '../core/athenes_contador.js';
 import { estiloDaBibliografia, ordenarReferencias } from '../core/athenes_bibliografia_estilos.js';
 import { formatarReferenciaCompleta } from '../core/athenes_bibliografia.js';
+import { svgIcone } from './athenes_icones.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PALAVRAS_POR_MINUTO = 200;
@@ -190,7 +191,7 @@ export class ContadorEditor {
     painel.innerHTML = `
       <header>
         <h3>Contagem</h3>
-        <button type="button" class="ath-contador-bt" data-acao="regras" title="Editar o jeito de contar">⚙ Regras</button>
+        <button type="button" class="ath-contador-bt" data-acao="regras" title="Editar o jeito de contar" style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('config', 12)} Regras</button>
         <button type="button" class="ath-contador-bt ath-contador-x" data-acao="fechar" aria-label="Fechar">×</button>
       </header>
       ${sel ? `<p class="ath-contador-sel">Seleção: <b>${plural(sel.palavras, 'palavra', 'palavras')}</b> · ${fmt(sel.caracteresComEspacos)} caracteres com espaços · ${fmt(sel.caracteresSemEspacos)} sem espaços</p>` : ''}

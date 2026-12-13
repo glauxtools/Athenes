@@ -6,6 +6,7 @@
 
 import { obterConfigNotas, sanitizarHtmlNota, obterNota } from '../core/athenes_notas_rodape.js';
 import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
+import { svgIcone } from './athenes_icones.js';
 
 const CSS = `
 .ath-pg-area{position:absolute;z-index:3;display:flex;align-items:flex-start;gap:8px;box-sizing:border-box;pointer-events:none}
@@ -147,19 +148,21 @@ export function abrirEditorNota({ doc, id, ancora, aoSalvar, aoExcluir }) {
   cab.append(Object.assign(document.createElement('span'), { textContent: 'Nota de rodapé' }));
   const barra = document.createElement('div');
   barra.className = 'barra';
-  const cmd = (rot, titulo, fn) => {
+  const cmd = (rot, titulo, fn, html = false) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = rot; b.title = titulo;
+    b.type = 'button';
+    if (html) b.innerHTML = rot; else b.textContent = rot;
+    b.title = titulo;
     b.addEventListener('mousedown', e => e.preventDefault());
     b.addEventListener('click', fn);
     barra.appendChild(b);
   };
   cmd('N', 'Negrito', () => document.execCommand('bold'));
   cmd('I', 'Itálico', () => document.execCommand('italic'));
-  cmd('🔗', 'Inserir link', () => {
+  cmd(svgIcone('elo', 12), 'Inserir link', () => {
     const url = window.prompt('Endereço do link (https://…):', 'https://');
     if (url && /^(https?:\/\/|mailto:)/i.test(url.trim())) document.execCommand('createLink', false, url.trim());
-  });
+  }, true);
   cmd('⌫', 'Remover formatação', () => document.execCommand('removeFormat'));
   cab.appendChild(barra);
 

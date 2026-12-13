@@ -11,6 +11,7 @@ import {
 import { criarNovoBloco, dividirBlocoTexto, duplicarBlocoNaSecao, removerBlocoDaSecao, moverBlocoPorLinha, buscarSecaoDoBloco } from '../core/athenes_documento.js';
 import { modoSomenteLeitura } from '../core/athenes_colaboracao.js';
 import { PainelFlutuanteIa } from './athenes_assistente_ia_ui.js';
+import { svgIcone } from './athenes_icones.js';
 
 const MAPA_TOOLTIPS = [
   ['#rmDesfazer', 'desfazer'], ['#rmRefazer', 'refazer'], ['#rmSalvar', 'salvar'], ['#rmAddNota', 'nota_rodape'],
@@ -261,7 +262,7 @@ export class AtalhosDoEditor {
         <button type="button" role="menuitem" data-cm="copiar" ${!temTrecho ? 'disabled' : ''}>Copiar <span>Ctrl+C</span></button>
         <button type="button" role="menuitem" data-cm="colar" ${leitura ? 'disabled' : ''}>Colar texto <span>Ctrl+V</span></button>
         <hr>
-        <button type="button" role="menuitem" data-cm="ia_assistente">✨ Assistente de IA… <span>${this.mac ? '⌘J' : 'Ctrl+J'}</span></button>
+        <button type="button" role="menuitem" data-cm="ia_assistente"><span style="display:inline-flex;align-items:center;gap:6px;">${svgIcone('ia', 13)} Assistente de IA…</span> <span>${this.mac ? '⌘J' : 'Ctrl+J'}</span></button>
         <hr>
         <button type="button" role="menuitem" data-cm="link" ${leitura ? 'disabled' : ''}>Inserir link <span>Ctrl+K</span></button>
         <button type="button" role="menuitem" data-cm="limpar" ${!temTrecho || leitura ? 'disabled' : ''}>Limpar formatação</button>
@@ -438,7 +439,7 @@ export class AtalhosDoEditor {
     if (!el || !b || !['paragrafo', 'titulo'].includes(b.tipo)) return false;
     if ((el.textContent || '').replace(/​/g, '').trim() !== '') return false; // só no início de linha vazia
     const itens = [
-      ['✨ Assistente de IA (/ia)', () => this.abrirAssistenteIa()],
+      ['Assistente de IA (/ia)', () => this.abrirAssistenteIa()],
       ['Título 1', () => this.converterBloco('titulo', 1)], ['Título 2', () => this.converterBloco('titulo', 2)], ['Título 3', () => this.converterBloco('titulo', 3)],
       ['Texto normal', () => this.converterBloco('paragrafo', 0)],
       ['Tabela', () => this.inserirAposVazio('tabela', { titulo: 'Tabela — Dados quantitativos' })], ['Fórmula', () => this.inserirAposVazio('formula', { latex: 'E = m \\cdot c^2' })],

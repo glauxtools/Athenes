@@ -1173,7 +1173,7 @@ export class ModalEditorMestra {
               <img src="${imgUrl}" style="width:100%; height:100%; object-fit:${elem.ajuste || 'cover'}; opacity:${elem.opacidade !== undefined ? elem.opacidade : 1}; display:block;" onerror="this.style.display='none';"/>
             ` : `
               <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(135deg, #EEF4FA, #D5E3F0); color:#314F79; font-size:9px; font-weight:700; text-align:center; padding:8px; box-sizing:border-box;">
-                <span style="font-size:16px; margin-bottom:2px;">🖼</span>
+                <span style="display:inline-flex; margin-bottom:2px;">${svgIcone('imagem', 16)}</span>
                 <span>Foto de Capa Livre</span>
                 <span style="font-size:7.5px; opacity:0.8;">${sangria ? 'Sangria Total (Folha Inteira)' : `${elem.largura_mm || 210} × ${elem.altura_mm || 140} mm`}</span>
               </div>

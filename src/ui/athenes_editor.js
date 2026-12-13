@@ -2569,7 +2569,7 @@ export class EditorView {
               fotoEl.style.color = '#314F79';
               fotoEl.style.fontSize = '12px';
               fotoEl.style.fontWeight = '700';
-              fotoEl.innerHTML = `<span>🖼 Foto de Capa Livre</span><span style="font-size:10px; opacity:0.8;">${sangria ? 'Sangria Total' : `${elem.largura_mm || 210} × ${elem.altura_mm || 140} mm`}</span>`;
+              fotoEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${svgIcone('imagem', 14)} Foto de Capa Livre</span><span style="font-size:10px; opacity:0.8;">${sangria ? 'Sangria Total' : `${elem.largura_mm || 210} × ${elem.altura_mm || 140} mm`}</span>`;
             }
             wrapElemMestra.appendChild(fotoEl);
           } else if (elem.tipo === 'tarja') {
