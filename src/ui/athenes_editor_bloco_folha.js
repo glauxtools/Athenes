@@ -133,10 +133,11 @@ export const metodosBlocoNaFolha = {
       if (marcT) {
         // marcadores e numeração do título: o rótulo é CSS (data-marc), como o número de seção, e fica fora do texto
         const ind = (marcT.cfg.nivel - 1) * 6;
+        const tabEfetivo = Math.max(marcT.cfg.tabMm, String(marcT.rotulo || '').length * 2.1 + 2.5);
         heading.classList.add('ath-titulo-marcado');
-        heading.style.paddingLeft = `${ind + marcT.cfg.tabMm}mm`;
+        heading.style.paddingLeft = `${ind + tabEfetivo}mm`;
         heading.style.setProperty('--ath-marc-esq', `${ind}mm`);
-        heading.style.setProperty('--ath-marc-larg', `${marcT.cfg.tabMm - 1.5}mm`);
+        heading.style.setProperty('--ath-marc-larg', `${tabEfetivo - 1.5}mm`);
         heading.style.setProperty('--ath-marc-alin', marcT.cfg.alinhamento);
         if (marcT.cfg.cor) heading.style.setProperty('--ath-marc-cor', marcT.cfg.cor);
         if (!b._frag?.continuaDaAnterior) heading.dataset.marc = marcT.rotulo;

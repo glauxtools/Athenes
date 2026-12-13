@@ -130,11 +130,12 @@ function gerarTabelaHtmlEstilizada(bloco, classe, estilosMap = {}) {
 /** Marcador/numeração do bloco para o PDF: estilo do bloco em recuo suspenso + o rótulo posicionado à esquerda (só no 1º fragmento). */
 function marcadorDoBlocoPdf(bloco, opcoes) {
   const m = opcoes.marcadores?.get(chaveMarcador(bloco));
-  if (!m || bloco._frag?.continuaDaAnterior) return { estilo: m ? `padding-left:${(m.cfg.nivel - 1) * 6 + m.cfg.tabMm}mm;position:relative;` : '', html: '' };
+  const tabEfetivo = m ? Math.max(m.cfg.tabMm, String(m.rotulo || '').length * 2.1 + 2.5) : 0;
+  if (!m || bloco._frag?.continuaDaAnterior) return { estilo: m ? `padding-left:${(m.cfg.nivel - 1) * 6 + tabEfetivo}mm;position:relative;` : '', html: '' };
   const ind = (m.cfg.nivel - 1) * 6;
   return {
-    estilo: `padding-left:${ind + m.cfg.tabMm}mm;position:relative;`,
-    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${m.cfg.tabMm - 1.5}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
+    estilo: `padding-left:${ind + tabEfetivo}mm;position:relative;`,
+    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${tabEfetivo - 1.5}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
   };
 }
 
