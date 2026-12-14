@@ -23,13 +23,13 @@ test('criarNovoBloco: bloco de texto nasce sem nenhuma sobrescrita visual', () =
   assert.equal(criarNovoBloco('figura', { fonte: 'Fonte: IBGE' }).fonte, 'Fonte: IBGE');
 });
 
-test('sanearHtmlTexto: saem style/cor/fonte/tachado; ficam negrito/itálico/sublinhado, links, sup/sub, br e trechos de estilo cadastrado', () => {
+test('sanearHtmlTexto: sai negrito/itálico/sublinhado/style/cor, ficam links, sup/sub, br e trechos de estilo cadastrado', () => {
   const sujo = 'A <b>forte</b> <strong>x</strong> <i>it</i><em>e</em> <u>sub</u> <s>t</s> <font color="red">c</font> <span style="color:red;font-weight:700">s</span>'
     + '<br><a href="https://x.org" style="color:red">link</a> H<sub>2</sub>O<sup class="ath-nota-ref" data-nota="n1" contenteditable="false">1</sup>'
     + '<span class="ath-estilo-span" data-estilo-id="destaque" style="font-weight:900;color:red">ok</span>';
   const l = sanearHtmlTexto(sujo);
-  assert.doesNotMatch(l, /<(strong|em|s|font)\b|style=|color=/i);
-  assert.match(l, /A <b>forte<\/b> <b>x<\/b> <i>it<\/i><i>e<\/i> <u>sub<\/u> t c s<br>/);
+  assert.doesNotMatch(l, /<(b|strong|i|em|u|s|font)\b|style=|color=/i);
+  assert.match(l, /A forte x ite sub t c s<br>/);
   assert.match(l, /<a href="https:\/\/x\.org">link<\/a>/);
   assert.match(l, /H<sub>2<\/sub>O<sup class="ath-nota-ref" data-nota="n1" contenteditable="false">1<\/sup>/);
   assert.match(l, /<span class="ath-estilo-span" data-estilo-id="destaque">ok<\/span>/);
@@ -44,16 +44,16 @@ test('metadados da citação editável sobrevivem ao salvamento sem levar cor à
   assert.equal(sanearHtmlTexto(limpo), limpo);
 });
 
-test('migração: documento antigo perde overrides e cor/estilo inline (negrito e itálico ficam); sem estiloId usa corpo', () => {
+test('migração: documento antigo perde overrides e formatação inline; sem estiloId usa corpo', () => {
   const doc = criarDocumento({ titulo: 'Antigo' });
   const velho = { id: 'velho', tipo: 'paragrafo', texto: 'Oi <b>mundo</b> <span style="color:red">x</span>', ...LIXO };
   const titulo = { id: 'tv', tipo: 'titulo', nivel: 1, estiloId: 'titulo1', texto: '<i>T</i>', alinhamento: 'direita' };
   doc.secoes[0].blocos.push(velho, titulo);
   sanitizarDocumentoImportado(doc);
-  assert.equal(velho.texto, 'Oi <b>mundo</b> x');
+  assert.equal(velho.texto, 'Oi mundo x');
   for (const k of CAMPOS_FORMATACAO_DIRETA) { assert.equal(k in velho, false, k); assert.equal(k in titulo, false, k); }
   assert.equal(velho.estiloId, 'corpo');
-  assert.equal(titulo.texto, '<i>T</i>');
+  assert.equal(titulo.texto, 'T');
 });
 
 test('migração: marcador antigo (override ou <ul>/<ol>) vira ESTILO derivado, não override', () => {
@@ -131,11 +131,11 @@ test('templates antigos (do usuário e de pacote) são saneados; documento novo 
   esq.secoes[0].blocos.push({ id: 'z', tipo: 'paragrafo', texto: '<b>velho</b>', estiloId: 'corpo', ...LIXO });
   const tpl = sanitizarTemplate({ id: 'tpl_x', titulo: 'Antigo', config: esq.config, secoes: esq.secoes });
   const z = tpl.secoes[0].blocos.find(b => b.id === 'z');
-  assert.equal(z.texto, '<b>velho</b>');
+  assert.equal(z.texto, 'velho');
   for (const k of CAMPOS_FORMATACAO_DIRETA) assert.equal(k in z, false, k);
   const novo = criarDocumentoDeTemplate({ ...tpl, secoes: [{ nome: 'S', mestraId: tpl.config.mestras[0].id, blocos: [{ id: 'w', tipo: 'paragrafo', texto: '<i>w</i>', ...LIXO }] }] }, { titulo: 'N' });
   const w = novo.secoes[0].blocos[0];
-  assert.equal(w.texto, '<i>w</i>');
+  assert.equal(w.texto, 'w');
   assert.equal(w.estiloId, 'corpo');
   assert.equal('cor' in w, false);
 });
@@ -153,7 +153,7 @@ test('achado Qodo 1: sugestões pendentes sobrevivem à limpeza, mas só com os 
   const limpo = sanearHtmlTexto(`Texto ${marca} fim`);
   assert.match(limpo, /<del class="ath-sug-mark ath-sug-del" data-sugestao-id="s1" data-autor="Ana" data-autor-id="u1" data-criado="2026-11-03" style="--ath-sug-cor:#10B981">velho<\/del>/);
   assert.match(limpo, /<ins class="ath-sug-mark ath-sug-ins" data-sugestao-id="s1"[^>]*>novo<\/ins>/);
-  assert.equal(sanearHtmlTexto('a <ins>b</ins> <del>c</del> <b>d</b>'), 'a b c <b>d</b>');
+  assert.equal(sanearHtmlTexto('a <ins>b</ins> <del>c</del> <b>d</b>'), 'a b c d');
   // atributos perigosos de outro colaborador não passam
   const ataque = sanearHtmlTexto('<ins data-sugestao-id="s9" onmouseover="alert(1)" style="position:fixed" data-autor="x&quot; onclick=&quot;y">t</ins>');
   assert.doesNotMatch(ataque, /onmouseover|position:fixed/);
@@ -162,10 +162,3 @@ test('achado Qodo 1: sugestões pendentes sobrevivem à limpeza, mas só com os 
   // o fechamento de um <ins> solto não rouba o de uma sugestão aberta antes
   assert.match(sanearHtmlTexto('<ins data-sugestao-id="s3">x<ins>y</ins>z</ins>'), /^<ins [^>]*>xyz<\/ins>$/);
 });
-
-test('marcas de trecho: <b style="font-weight:normal"> some, fechamentos órfãos saem e aberturas sem fim são fechadas', () => {
-  assert.equal(sanearHtmlTexto('<b style="font-weight:normal;" id="docs-x">a <b>b</b> c</b>'), 'a <b>b</b> c');
-  assert.equal(sanearHtmlTexto('a</i> <em>b</em>'), 'a <i>b</i>');
-  assert.equal(sanearHtmlTexto('x <b>a'), 'x <b>a</b>');
-});
-

@@ -23,11 +23,6 @@ export const CAMPOS_FORMATACAO_DIRETA = Object.freeze([
 export const ehBlocoDeTexto = (b) => !!b && TIPOS_BLOCO_TEXTO.includes(b.tipo);
 
 const TAGS_FORMATACAO = 'b|strong|i|em|u|s|strike|del|ins|font|mark|big|small|center|span';
-/** Marcas de trecho permitidas fora do estilo (negrito, itálico, sublinhado); sobrescrito e subscrito também ficam (<sup>/<sub>). */
-const MARCAS_DE_TRECHO = { b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u' };
-/** Abertura que não marca nada (ex.: <b style="font-weight:normal"> do Google Docs). */
-const marcaNeutra = (t, attrs) => (t === 'b' || t === 'strong') ? /font-weight\s*:\s*(normal|[1-5]00)\b/i.test(attrs)
-  : (t === 'i' || t === 'em') ? /font-style\s*:\s*normal\b/i.test(attrs) : (t === 'u' && /text-decoration\s*:\s*none\b/i.test(attrs));
 const RE_ABRE_SPAN_ESTILO = /^<span\b[^>]*\b(?:ath-estilo-span|ath-semantic-span|ath-coment-mark)\b[^>]*>$/i;
 
 /**
@@ -53,7 +48,6 @@ export function sanearHtmlTexto(html) {
   let h = html.replace(/<(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/<(script|style|iframe|object|embed)\b[^>]*\/?>/gi, '');
   // listas HTML (<ul>/<ol>/<li>) viram parágrafos (um <div> por item): o marcador é do estilo e sai em cada parágrafo
   h = h.replace(/<li\b[^>]*>/gi, '<div>').replace(/<\/li>/gi, '</div>').replace(/<\/?(ul|ol)\b[^>]*>/gi, '');
-  const marcasTrecho = []; // pilha de b/strong/i/em/u: o fechamento segue a abertura (mantida ou descartada)
   const marcasSugestao = []; // <ins>/<del> de sugestões pendentes (data-sugestao-id) são revisão, não formatação: ficam
   h = h.replace(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi, (m, fecha, tag, attrs) => {
     const t = tag.toLowerCase();
@@ -80,14 +74,6 @@ export function sanearHtmlTexto(html) {
       }
       return '<span>'; // span solto sem estilo cadastrado: só perde o visual (é removido abaixo)
     }
-    if (MARCAS_DE_TRECHO[t]) {
-      const m2 = MARCAS_DE_TRECHO[t];
-      if (!fecha) { const manter = !marcaNeutra(t, attrs); marcasTrecho.push({ m: m2, manter }); return manter ? `<${m2}>` : ''; }
-      const i = marcasTrecho.map(x => x.m).lastIndexOf(m2);
-      if (i < 0) return '';
-      const [topo] = marcasTrecho.splice(i, 1);
-      return topo.manter ? `</${m2}>` : '';
-    }
     if (new RegExp(`^(${TAGS_FORMATACAO})$`, 'i').test(t)) return ''; // b, i, u, s, font, mark… → descarta a tag, fica o texto
     if (fecha) return m;
     if (t === 'a') {
@@ -111,8 +97,6 @@ export function sanearHtmlTexto(html) {
     if (/^(div|p)$/.test(t)) return `<${t}>`;
     return m;
   });
-  // marcas de trecho abertas e nunca fechadas: fecha no fim (senão o resto do texto herdaria a marca)
-  for (let k = marcasTrecho.length - 1; k >= 0; k--) if (marcasTrecho[k].manter) h += `</${marcasTrecho[k].m}>`;
   // </span> órfãos de spans removidos e <span> sem estilo → desembrulha
   h = unwrapSpansSemEstilo(h);
   return h;

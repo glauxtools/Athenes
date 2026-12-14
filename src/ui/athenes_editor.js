@@ -3365,8 +3365,7 @@ export class EditorView {
     this.restaurarCursorNoBloco(cursor);
   }
 
-  /** Posição do cursor como (bloco, nº de caracteres desde o início do bloco inteiro, somando os fragmentos anteriores).
-   *  Com um trecho selecionado dentro do mesmo bloco, guarda também o fim (`fim`), para a seleção sobreviver ao redesenho. */
+  /** Posição do cursor como (bloco, nº de caracteres desde o início do bloco inteiro, somando os fragmentos anteriores). */
   guardarCursorNoBloco() {
     const sel = window.getSelection();
     const no = sel?.anchorNode;
@@ -3375,29 +3374,21 @@ export class EditorView {
     if (!el || !folha || !this.container.contains(el)) return null;
     const id = folha.dataset.blocoId;
     const irmaos = [...this.container.querySelectorAll(`.ath-bloco-folha[data-bloco-id="${id}"]`)];
-    const posDe = (noAlvo, offset) => {
-      const elAlvo = (noAlvo?.nodeType === 3 ? noAlvo.parentElement : noAlvo)?.closest?.('.ath-texto-editable, .ath-titulo-editable');
-      const folhaAlvo = elAlvo?.closest('.ath-bloco-folha');
-      if (!elAlvo || !irmaos.includes(folhaAlvo)) return null;
-      let antes = 0;
-      for (const f of irmaos) {
-        if (f === folhaAlvo) break;
-        antes += (f.querySelector('.ath-texto-editable, .ath-titulo-editable')?.textContent || '').length;
-      }
-      const r = document.createRange();
-      r.selectNodeContents(elAlvo);
-      r.setEnd(noAlvo, offset);
-      return antes + r.toString().length;
-    };
-    const pos = posDe(sel.anchorNode, sel.anchorOffset);
-    const fim = sel.isCollapsed ? null : posDe(sel.focusNode, sel.focusOffset);
-    return fim === null || fim === pos ? { id, pos } : { id, pos, fim };
+    let antes = 0;
+    for (const f of irmaos) {
+      if (f === folha) break;
+      antes += (f.querySelector('.ath-texto-editable, .ath-titulo-editable')?.textContent || '').length;
+    }
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.setEnd(sel.anchorNode, sel.anchorOffset);
+    return { id, pos: antes + r.toString().length };
   }
 
-  /** Nó de texto e deslocamento do caractere `pos` do bloco (contado como em guardarCursorNoBloco). */
-  pontoNoBloco(id, pos) {
-    const editaveis = [...this.container.querySelectorAll(`.ath-bloco-folha[data-bloco-id="${id}"] .ath-texto-editable, .ath-bloco-folha[data-bloco-id="${id}"] .ath-titulo-editable`)];
-    let resta = pos;
+  restaurarCursorNoBloco(cursor) {
+    if (!cursor) return;
+    const editaveis = [...this.container.querySelectorAll(`.ath-bloco-folha[data-bloco-id="${cursor.id}"] .ath-texto-editable, .ath-bloco-folha[data-bloco-id="${cursor.id}"] .ath-titulo-editable`)];
+    let resta = cursor.pos;
     for (let i = 0; i < editaveis.length; i++) {
       const el = editaveis[i];
       const tam = (el.textContent || '').length;
@@ -3409,26 +3400,17 @@ export class EditorView {
         resta -= n.data.length;
         alvo = n; off = n.data.length;
       }
-      return { el, alvo, off };
+      try {
+        el.focus({ preventScroll: true });
+        const sel = window.getSelection();
+        const r = document.createRange();
+        if (alvo) { r.setStart(alvo, off); } else { r.selectNodeContents(el); }
+        r.collapse(alvo ? true : false);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      } catch (_) {}
+      return;
     }
-    return null;
-  }
-
-  restaurarCursorNoBloco(cursor) {
-    if (!cursor) return;
-    const a = this.pontoNoBloco(cursor.id, cursor.pos);
-    if (!a) return;
-    try {
-      a.el.focus({ preventScroll: true });
-      const sel = window.getSelection();
-      const r = document.createRange();
-      if (a.alvo) { r.setStart(a.alvo, a.off); } else { r.selectNodeContents(a.el); }
-      r.collapse(Boolean(a.alvo));
-      sel.removeAllRanges();
-      sel.addRange(r);
-      const b = cursor.fim != null ? this.pontoNoBloco(cursor.id, cursor.fim) : null;
-      if (b?.alvo && a.alvo) sel.extend(b.alvo, b.off); // trecho selecionado: volta inteiro (na mesma direção)
-    } catch (_) {}
   }
 
   agendarSnapshot() {

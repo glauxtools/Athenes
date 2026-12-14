@@ -71,14 +71,7 @@ export const CATALOGO = [
 export function ehAtalhoDeFormatacaoDireta(e) {
   if (!(e?.ctrlKey || e?.metaKey) || e.altKey) return false;
   const k = String(e.code || '').replace(/^Key/, '').toUpperCase() || String(e.key || '').toUpperCase();
-  return e.shiftKey ? ['L', 'E', 'R', 'J'].includes(k) : false;
-}
-
-/** Ctrl/Cmd+B, I ou U: comando de formatação de trecho correspondente ('bold' | 'italic' | 'underline'), senão null. */
-export function comandoDeFormatacaoDeTrecho(e) {
-  if (!(e?.ctrlKey || e?.metaKey) || e.altKey || e.shiftKey) return null;
-  const k = String(e.code || '').replace(/^Key/, '').toUpperCase() || String(e.key || '').toUpperCase();
-  return { B: 'bold', I: 'italic', U: 'underline' }[k] || null;
+  return e.shiftKey ? ['L', 'E', 'R', 'J'].includes(k) : ['B', 'I', 'U'].includes(k);
 }
 
 export function detectarMac(nav = (typeof navigator !== 'undefined' ? navigator : null)) {

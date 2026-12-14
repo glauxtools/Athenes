@@ -115,15 +115,3 @@ test('cor do marcador: PDF pinta o rótulo e o Word põe w:color na corrida do r
   const xml = new TextDecoder('utf-8').decode(await exportarParaDocx(doc));
   assert.match(xml, /<w:r><w:rPr><w:color w:val="B91C1C"\/><\/w:rPr><w:t xml:space="preserve">2\.<\/w:t>/);
 });
-
-test('Word: negrito, itálico, sublinhado, sobrescrito e subscrito do trecho viram propriedades da corrida', async () => {
-  const { doc, livre } = docComMarcadores();
-  livre.texto = 'A <b>forte</b> <i>sp.</i> <u>sub</u> m<sup>2</sup> CO<sub>2</sub>';
-  const xml = new TextDecoder('utf-8').decode(await exportarParaDocx(doc));
-  assert.match(xml, /<w:b\/>(?:(?!<\/w:r>).)*>forte</);
-  assert.match(xml, /<w:i\/>(?:(?!<\/w:r>).)*>sp\.</);
-  assert.match(xml, /<w:u w:val="single"\/>(?:(?!<\/w:r>).)*>sub</);
-  assert.match(xml, /<w:vertAlign w:val="superscript"\/><\/w:rPr><w:t xml:space="preserve">2</);
-  assert.match(xml, /<w:vertAlign w:val="subscript"\/><\/w:rPr><w:t xml:space="preserve">2</);
-  assert.match(xml, /<w:t xml:space="preserve"> CO<\/w:t>/, 'o texto depois do </sup> não fica sobrescrito nem sumido');
-});
