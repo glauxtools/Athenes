@@ -2636,8 +2636,8 @@ html:not(.ath-teclado) :focus,
 html:not(.ath-teclado) :focus-visible { outline: none !important; }
 html:not(.ath-teclado) :is(button, a, [role="button"], [tabindex], .ath-livro-3d, .ath-caderno-3d, summary, label):focus { box-shadow: none; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-:is(input, textarea, [contenteditable]:not([contenteditable="false"]), .ath-folha-a4, .ath-pdf-folha-container, .ath-livro-folha-interna, .ath-fichamento-resumo-orig, .ath-citacao-pdf-texto, .ath-citacao-pdf-card, .ath-pdf-local, code, pre, .ath-texto-copiavel),
-:is([contenteditable]:not([contenteditable="false"]), .ath-folha-a4, .ath-pdf-folha-container, .ath-livro-folha-interna, .ath-fichamento-resumo-orig, .ath-citacao-pdf-card, .ath-pdf-local, .ath-texto-copiavel) * {
+:is(input, textarea, [contenteditable]:not([contenteditable="false"]), .ath-folha-a4, .ath-pdf-folha-container, .ath-livro-folha-interna, .ath-fichamento-resumo-orig, .ath-citacao-pdf-texto, .ath-citacao-pdf-card, .ath-pdf-local, code, pre, .ath-texto-copiavel, .ath-traducao-original, .ath-traducao-resultado, .ath-pdf-traducao-corpo),
+:is([contenteditable]:not([contenteditable="false"]), .ath-folha-a4, .ath-pdf-folha-container, .ath-livro-folha-interna, .ath-fichamento-resumo-orig, .ath-citacao-pdf-card, .ath-pdf-local, .ath-texto-copiavel, .ath-traducao-original, .ath-traducao-resultado, .ath-pdf-traducao-corpo) * {
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;
