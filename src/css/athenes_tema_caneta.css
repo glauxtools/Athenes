@@ -1464,13 +1464,13 @@ hr { border: 0; border-top: var(--pen-dash); }
 /* ── Zoom na própria página (todas as telas) ─────────────────────────────── */
 .ath-zoom-flutuante {
   position: absolute;
-  right: calc(var(--ath-margem-dir, 0px) + 22px); /* --ath-margem-*: régua e barra de rolagem, medidas no editor */
-  bottom: 16px;
+  right: calc(var(--ath-margem-dir, 0px) + 18px); /* --ath-margem-*: régua e barra de rolagem, medidas no editor */
+  bottom: 12px;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  gap: 1px;
+  padding: 2px;
   background: var(--pen-sheet);
   background-clip: padding-box;
   border: 1.5px solid var(--pen-ink);
@@ -1478,56 +1478,72 @@ hr { border: 0; border-top: var(--pen-dash); }
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador {
   position: static;
-  min-width: 48px;
-  padding: 4px 6px;
+  min-width: 38px;
+  padding: 2px 4px;
   border: 0;
   border-image: none;
   background: transparent;
   box-shadow: none;
-  font-size: 13px;
+  font-size: 11.5px;
   text-align: center;
 }
 .ath-zoom-flutuante-bt {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: var(--pen-ink);
-  font: 700 18px/1 var(--pen-font);
+  font: 700 15px/1 var(--pen-font);
   cursor: pointer;
 }
 .ath-zoom-flutuante-bt:hover,
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
 .rm-editor.ath-modo-revisao .ath-zoom-flutuante { display: none !important; }
 @media (max-width: 640px) {
-  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 12px); bottom: 12px; }
-  .ath-zoom-flutuante-bt { width: 34px; height: 34px; }
+  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 8px); bottom: 8px; padding: 1px 3px; border-image: none; border-radius: 999px; border: 1px solid var(--pen-ink); }
+  .ath-zoom-flutuante-bt { width: 20px; height: 20px; font-size: 13px; }
+  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 30px; font-size: 10.5px; padding: 1px 2px; }
+  .rm-editor.ath-barra-no-teclado .ath-zoom-flutuante,
+  .rm-editor.ath-barra-no-teclado .ath-contador-flutuante { display: none !important; }
 }
 
 /* ── Contador de palavras e caracteres (canto de baixo à esquerda da página) ─────────────────────────── */
 .ath-contador-flutuante {
   position: absolute;
-  left: calc(var(--ath-margem-esq, 0px) + 22px);
-  bottom: 16px;
+  left: calc(var(--ath-margem-esq, 0px) + 18px);
+  bottom: 12px;
   z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 38px;
-  max-width: calc(100% - 210px);
-  padding: 0 12px;
+  height: 28px;
+  max-width: calc(100% - 170px);
+  padding: 0 9px;
   background: var(--pen-sheet);
   background-clip: padding-box;
   border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
   color: var(--pen-ink-soft);
-  font: 400 13px/1 var(--pen-font);
+  font: 400 11.5px/1 var(--pen-font);
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
+}
+@media (max-width: 640px) {
+  .ath-contador-flutuante {
+    left: calc(var(--ath-margem-esq, 0px) + 8px);
+    bottom: 8px;
+    height: 24px;
+    padding: 0 8px;
+    font-size: 10.5px;
+    border-image: none;
+    border-radius: 999px;
+    border: 1px solid var(--pen-ink);
+    max-width: calc(100% - 110px);
+  }
 }
 .ath-contador-flutuante b { color: var(--pen-ink); font-weight: 700; margin-right: 3px; }
 .ath-contador-flutuante:hover,
@@ -1651,7 +1667,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-contador-modal-acoes { display: flex; gap: 8px; margin-left: auto; }
 
 @media (max-width: 640px) {
-  .ath-contador-flutuante { left: calc(var(--ath-margem-esq, 0px) + 12px); bottom: 12px; height: 40px; max-width: calc(100% - 170px); }
+  .ath-contador-flutuante { left: calc(var(--ath-margem-esq, 0px) + 8px); bottom: 8px; height: 24px; max-width: calc(100% - 110px); }
   .ath-contador-flutuante .ath-contador-car { display: none; }
   .ath-contador-painel { left: 10px; right: 10px; width: auto; bottom: 60px; }
   .ath-contador-modal-corpo { padding: 2px 12px 12px; }
@@ -1805,13 +1821,103 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circu
   border: 1.5px solid var(--pen-ink);
   color: var(--pen-ink);
 }
-html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover { background: var(--pen-orange-1); }
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover {
+  background: var(--pen-orange-1);
+  color: var(--pen-ink);
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:hover svg {
+  color: var(--pen-ink) !important;
+  stroke: var(--pen-ink) !important;
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]),
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]):hover {
+  background: var(--pen-ink) !important;
+  border-color: var(--pen-ink) !important;
+  color: #FFFFFF !important;
+}
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]) svg,
+html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-btn-circulo:is(.ativo, [aria-pressed="true"]):hover svg {
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt { color: var(--pen-ink); font-family: var(--pen-font); font-size: 12.5px; }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-bt:hover { background: var(--pen-orange-1); }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-drag-handle { color: var(--pen-ink-faint); }
 html body .ath-barra-contextual .ath-ctx-dropdown-btn { font-family: var(--pen-font); color: var(--pen-ink); background: var(--pen-orange-1); border: 1.5px solid var(--pen-ink); }
 html body .ath-barra-contextual .ath-ctx-dropdown-menu { background: var(--pen-sheet); border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-panel); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
 html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { background: var(--pen-ink-faint); }
+
+/* Popover de edição de citação no Tema Caneta */
+html body .ath-citacao-popover {
+  background: var(--pen-sheet);
+  background-clip: padding-box;
+  border: 1.5px solid var(--pen-ink);
+  border-image: var(--pen-frame-panel);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(34, 52, 79, .16);
+  color: var(--pen-ink);
+  font: 400 13px/1.35 var(--pen-font);
+}
+html body .ath-citacao-popover-topo strong {
+  font: 700 16px/1.1 var(--pen-font);
+  color: var(--pen-ink);
+  background: linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 64px 2px no-repeat;
+  padding-bottom: 4px;
+}
+html body .ath-citacao-popover-fechar {
+  color: var(--pen-ink);
+  font-family: var(--pen-font);
+}
+html body .ath-citacao-popover-fechar:hover { color: #A4521B; }
+html body .ath-citacao-popover-obra { color: var(--pen-ink-soft); font-size: 12.5px; }
+html body .ath-citacao-popover-link {
+  background: var(--pen-blue-1);
+  border: 1.5px solid var(--pen-ink);
+  border-image: var(--pen-frame-btn);
+  border-radius: 10px;
+  color: var(--pen-ink);
+}
+html body .ath-citacao-popover-link:hover { background: var(--pen-orange-1); }
+html body .ath-citacao-popover-link-titulo { color: var(--pen-ink); font-family: var(--pen-font); font-size: 13px; }
+html body .ath-citacao-popover-link-url { color: var(--pen-ink-soft); font-size: 11.5px; }
+html body .ath-citacao-popover-sem-link {
+  background: var(--pen-sheet-2);
+  border: var(--pen-dash);
+  color: var(--pen-ink-soft);
+  font-size: 12px;
+}
+html body .ath-citacao-popover label { color: var(--pen-ink); font-family: var(--pen-font); font-size: 12.5px; }
+html body .ath-citacao-popover select,
+html body .ath-citacao-popover input {
+  background: var(--pen-sheet);
+  border: 1.5px solid var(--pen-ink);
+  border-image: var(--pen-frame-field);
+  color: var(--pen-ink);
+  font-family: var(--pen-font);
+  font-size: 13px;
+}
+html body .ath-citacao-popover-estilo-doc {
+  font-size: 12px;
+  color: var(--pen-ink-soft);
+  padding: 2px 2px 0;
+}
+html body .ath-citacao-popover-estilo-doc b { color: var(--pen-ink); }
+html body .ath-citacao-popover-previa {
+  background: var(--pen-sheet-2);
+  border: var(--pen-dash);
+  color: var(--pen-ink);
+  font-family: var(--pen-font);
+  font-weight: 700;
+}
+html body .ath-citacao-popover-aplicar {
+  background: var(--pen-ink);
+  border: 1.5px solid var(--pen-ink);
+  border-image: var(--pen-frame-btn);
+  color: #fff;
+  font: 700 13px/1 var(--pen-font);
+  padding: 8px 16px;
+}
+html body .ath-citacao-popover-aplicar:hover { background: var(--pen-blue-3); }
 
 /* Citar / Dividir na faixa acima do teclado (só aparecem enquanto se escreve no celular) */
 .ath-teclado-acao, .ath-teclado-sep { display: none !important; }
@@ -1881,41 +1987,11 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { bac
   }
   .ath-grupo-exibir-lista > .rm-ic-bt[aria-pressed="true"]::before { content: 'ligado'; color: var(--pen-ink); font-weight: 700; }
 
-  /* Topo: logo · Zotero · Exportar · ⋯ (o ⋯ abre os menus do documento com nome) */
-  .ath-menus-celular-bt { display: inline-grid !important; place-items: center; order: 10; width: 36px; min-width: 36px; padding: 0 !important; }
-  .ath-menus-celular-bt[aria-expanded="true"] { background-color: var(--pen-orange-2) !important; }
+  /* Topo no celular: logo · Engrenagem · Exportar (a engrenagem já reúne todos os menus) */
+  .ath-menus-celular-bt { display: none !important; }
   .ath-topo-shell { position: relative; }
-  .ath-topo-shell .rm-prev-menus-topo { display: none !important; }
-  .ath-topo-shell .rm-prev-menus-topo.aberto {
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    position: fixed;
-    top: 54px;
-    right: 8px;
-    z-index: 1060;
-    width: min(270px, calc(100vw - 16px));
-    padding: 8px;
-    background: var(--pen-sheet);
-    background-clip: padding-box;
-    border: 1.5px solid var(--pen-ink);
-    border-image: var(--pen-frame-panel);
-    box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
-  }
-  .rm-prev-menus-topo.aberto > .rm-menu-topo-item { position: static; display: block; }
-  .rm-prev-menus-topo.aberto .rm-btn-menu-topo {
-    width: 100%;
-    height: 42px;
-    justify-content: flex-start !important;
-    gap: 10px;
-    padding: 0 12px !important;
-  }
-  .rm-prev-menus-topo.aberto .rm-btn-menu-topo > span { display: inline !important; font: 700 14px/1 var(--pen-font); }
-  .rm-prev-menus-topo.aberto #athBtnMenuConfig::after { content: 'Configurações'; font: 700 14px/1 var(--pen-font); }
-  .rm-prev-menus-topo.aberto .rm-btn-menu-topo .rm-seta-dropdown-icone { display: none !important; }
-  /* o popover de cada menu abre do tamanho da tela, logo abaixo do topo, por cima da lista */
-  .rm-prev-menus-topo.aberto .rm-topo-popover:not([hidden]) {
+  .ath-topo-shell .rm-prev-menus-topo { display: inline-flex !important; align-items: center; }
+  .ath-topo-shell .rm-prev-menus-topo .rm-topo-popover:not([hidden]) {
     position: fixed !important;
     top: 54px !important;
     left: 8px !important;
@@ -1924,10 +2000,8 @@ html body :is(.ath-pill-cursor-acoes, .ath-barra-contextual) .ath-pill-sep { bac
     max-width: none !important;
     max-height: calc(100dvh - 70px);
     overflow: auto;
-    z-index: 1070;
+    z-index: 1300 !important;
   }
-  .rm-prev-menus-topo.aberto:has(.rm-topo-popover:not([hidden])) { visibility: hidden; }
-  .rm-prev-menus-topo.aberto .rm-topo-popover:not([hidden]) { visibility: visible; }
 }
 @media (max-width: 640px) {
   .ath-grupo-exibir-lista > .rm-ic-bt:is([aria-pressed="true"], .on) { background-color: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }

@@ -202,7 +202,8 @@ export function normalizarNumeracao(doc, mestra) {
   const r = mestra?.rodape || {};
   const pos = String(r.posicao_numero || 'direita');
   const horizontal = pos.includes('alternado') ? 'alternado' : pos.includes('esquerda') ? 'esquerda' : pos.includes('centro') ? 'centro' : 'direita';
-  const local = pos.startsWith('superior') ? 'cabecalho' : 'rodape';
+  const querCabecalho = pos.startsWith('superior');
+  const local = querCabecalho && (mestra?.cabecalho?.ativo || !r.ativo) ? 'cabecalho' : 'rodape';
   const ativo = local === 'cabecalho' ? !!mestra?.cabecalho?.ativo && r.numeracao !== false : !!r.ativo && r.numeracao !== false;
   return {
     ...sanitizarNumeracao({

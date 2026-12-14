@@ -11,7 +11,7 @@
 
 import { COR_LINKS_SUGERIDAS, normalizarCorLinks } from '../core/athenes_cor_links.js';
 import { contarUsoDoEstilo, excluirEstilo } from '../core/athenes_estilos.js';
-import { marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
+import { marcadorEfetivo, rotuloMarcador, normalizarFamiliaSequencia, listarFamiliasSequencia } from '../core/athenes_marcadores.js';
 import { secaoAvancadaHtml, ligarCamposAvancados, gravarRascunhoNoEstilo } from './athenes_editor_estilo_modal.js';
 import { ptParaMm, mmParaPt, FONTES_SISTEMA, PESOS_FONTE, estiloParaCss, alinhamentoCss, ALINHAMENTOS } from '../core/athenes_estilos.js';
 import {
@@ -23,6 +23,7 @@ import {
 import { svgIcone } from './athenes_icones.js';
 import { colunasDoFluxoContinuo } from '../core/athenes_fluxo_continuo.js';
 import { criarSeletorFonte } from './athenes_seletor_fonte.js';
+import { sincronizarDeclaracaoDeFontes } from './athenes_fontes_ui.js';
 import { sanearHtmlTexto, cssDoEstiloDeTrecho } from '../core/athenes_estilo_exclusivo.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
 import { FORMATOS_NUMERO_FORMULA, idFormatoNumeroFormula } from '../core/athenes_documento.js';
@@ -37,6 +38,13 @@ import { abrirEditorCodigoFigura } from './athenes_figura_codigo_ui.js';
 import { normalizarColunasTexto } from '../core/athenes_colunas_texto.js';
 import { criarSeletorSimbolosMatematica } from './athenes_simbolos_matematica.js';
 import { escapeHtml, registrarListenerSelecaoSegura, obterOuRestaurarSelecaoDoBloco } from '../core/athenes_seguranca.js';
+import {
+  obterEstiloTabela, dimensoesTabela, dimensoesTabelaGlobal, linhaGlobalTabela, resolverCelula, aplicarCamadaSelecao,
+  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas,
+  larguraMinimaColunaPct, destacarPrimeiraColuna
+} from '../core/athenes_tabela_estilo.js';
+import { aplicarEstiloTabelaDom, aplicarLargurasTabelaDom } from './athenes_tabela_ui.js';
+import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
 
 function rotuloAlinhamento(id) {
   const map = {
@@ -59,8 +67,12 @@ export class PainelPropriedades {
     this.paginaSelecionada = null;
     this.estiloSelecionado = null;
     this.onAlterado = opcoes.onAlterado || (() => {});
+    this.onAlteradoRapido = opcoes.onAlteradoRapido || null;
     this.onAbrirZotero = opcoes.onAbrirZotero || (() => {});
     this.onDividirBloco = opcoes.onDividirBloco || (() => {});
+    this.obterTabelaDom = opcoes.obterTabelaDom || (() => null);
+    this.obterSelecaoTabela = opcoes.obterSelecaoTabela || (() => null);
+    this._atualizarCelulaTabelaFn = null;
 
     registrarListenerSelecaoSegura();
     this.renderizar();
@@ -69,6 +81,12 @@ export class PainelPropriedades {
   setDocumento(doc) {
     this.doc = doc;
     this.renderizar();
+  }
+
+  atualizarCelulaTabela(blocoId) {
+    if (this.blocoSelecionado?.id === blocoId && typeof this._atualizarCelulaTabelaFn === 'function') {
+      this._atualizarCelulaTabelaFn();
+    }
   }
 
   /**
@@ -95,7 +113,24 @@ export class PainelPropriedades {
         </div>`;
   }
 
+  aplicarRascunhoEstiloPendente() {
+    const pend = this._rascEstiloAtivo;
+    if (!pend) return;
+    this._rascEstiloAtivo = null;
+    const { est, rasc } = pend;
+    if (!est || !rasc) return;
+    const alvo = (this.doc?.estilos || []).find(x => x.id === est.id) || est;
+    const antes = JSON.stringify(alvo);
+    gravarRascunhoNoEstilo(alvo, rasc);
+    if (alvo !== est) gravarRascunhoNoEstilo(est, rasc);
+    if (JSON.stringify(alvo) !== antes) {
+      sincronizarDeclaracaoDeFontes(this.doc);
+      this.notificarMudanca(true);
+    }
+  }
+
   setEstilo(estilo) {
+    if (this._rascEstiloAtivo?.est !== estilo) this.aplicarRascunhoEstiloPendente();
     this.estiloSelecionado = estilo;
     this.blocoSelecionado = null;
     this.paginaSelecionada = null;
@@ -103,6 +138,7 @@ export class PainelPropriedades {
   }
 
   setSelecao(bloco, pagina) {
+    this.aplicarRascunhoEstiloPendente();
     this.blocoSelecionado = bloco;
     this.paginaSelecionada = pagina;
     this.estiloSelecionado = null;
@@ -159,12 +195,64 @@ export class PainelPropriedades {
     }
 
     if (!this.blocoSelecionado) {
+      const estilos = this.doc?.estilos || [];
+      const resumoFonte = (id) => (FONTES_SISTEMA[id]?.rotulo || id || 'Nunito').replace(/ \(.*\)$/, '');
+      const itensHtml = estilos.map(est => {
+        const famCss = (FONTES_SISTEMA[est.fonte]?.familia || FONTES_SISTEMA.nunito.familia).replace(/"/g, "'");
+        const tagSeq = est.marcador_tipo === 'numero'
+          ? `<span style="font-size:10px; font-weight:700; color:#314F79; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:999px; padding:1px 6px; white-space:nowrap;">${escapeHtml(est.marcador_familia ? `Seq · ${est.marcador_familia}` : 'Sequência')}</span>`
+          : (est.marcador_tipo && est.marcador_tipo !== 'nenhum'
+            ? `<span style="font-size:10px; font-weight:700; color:#475569; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:999px; padding:1px 6px; white-space:nowrap;">Marcador</span>`
+            : '');
+        return `
+          <button type="button" data-abrir-estilo="${escapeHtml(est.id)}" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; cursor:pointer; transition:border-color .12s, background .12s;">
+            <div style="min-width:0; flex:1; display:flex; flex-direction:column; gap:2px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-family:${famCss}; font-weight:${Number(est.peso) || 600}; font-style:${est.italico ? 'italic' : 'normal'}; font-size:13px; color:${escapeHtml(est.cor || '#1F2733')}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(est.nome || est.id)}</span>
+                ${tagSeq}
+              </div>
+              <span style="font-size:11px; color:#64748B;">${escapeHtml(resumoFonte(est.fonte))} · ${est.tamanho_pt || 12} pt · entrelinha ${est.entrelinha || 1.5}</span>
+            </div>
+            <span style="color:#64748B; flex-shrink:0; display:inline-flex;">${svgIcone('lapis', 13)}</span>
+          </button>
+        `;
+      }).join('');
+
       wrapper.innerHTML = `
-        <div class="rm-vazio-cartao" style="padding:28px 16px; text-align:center;">
-          <h3 class="ath-vazio-titulo-centro" style="margin:0 0 6px 0; font:800 15px var(--glx-font);">Nenhum bloco selecionado</h3>
-          <p style="margin:0; font-size:12.5px; color:var(--glx-muted); text-align:center;">Clique diretamente em qualquer bloco na folha para ajustar sua linha, largura nas 12 colunas, estilo e conteúdo composto.</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div>
+              <h3 style="margin:0; font:800 14.5px var(--glx-font); color:var(--ath-text, #1F2733);">Estilos do documento</h3>
+              <p style="margin:2px 0 0; font-size:11.5px; color:var(--glx-muted, #64748B); line-height:1.35;">Clique em um estilo para editar, ou clique em um bloco na folha.</p>
+            </div>
+            <button type="button" id="athBtnNovoEstiloVazio" class="glx-btn glx-btn-xs glx-btn-soft" style="white-space:nowrap; font-weight:700;">+ Novo</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${itensHtml || '<p style="margin:0; font-size:12px; color:#64748B;">Nenhum estilo cadastrado.</p>'}
+          </div>
         </div>
       `;
+
+      wrapper.querySelectorAll('[data-abrir-estilo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const est = estilos.find(e => e.id === btn.dataset.abrirEstilo);
+          if (est) this.setEstilo(est);
+        });
+      });
+
+      wrapper.querySelector('#athBtnNovoEstiloVazio')?.addEventListener('click', () => {
+        const base = estilos.find(e => e.id === 'corpo') || estilos[0] || { fonte: 'nunito', tamanho_pt: 12, peso: 400, cor: '#1F2733', entrelinha: 1.5, alinhamento: 'justificado', espaco_antes_pt: 0, espaco_depois_pt: 6 };
+        const novo = {
+          ...JSON.parse(JSON.stringify(base)),
+          id: 'estilo_' + Date.now().toString(36),
+          nome: `Novo estilo ${estilos.length + 1}`
+        };
+        if (!Array.isArray(this.doc.estilos)) this.doc.estilos = [];
+        this.doc.estilos.push(novo);
+        this.notificarMudanca(true);
+        this.setEstilo(novo);
+      });
+
       this.container.appendChild(wrapper);
       return;
     }
@@ -505,80 +593,49 @@ export class PainelPropriedades {
 
     // 1. TÍTULO / SUBTÍTULO
     if (b.tipo === 'titulo' || b.tipo === 'subtitulo') {
-      const estiloDoTitulo = (b.tipo === 'titulo' ? estilos.find(e => e.id === estiloIdDoTitulo(Object.fromEntries(estilos.map(x => [x.id, x])), b)) : null) || estiloAtivo;
-
+      const estTitulo = (b.estiloId && (this.doc.estilos || []).find(e => e.id === b.estiloId)) || estiloAtivo;
+      const famHerdada = normalizarFamiliaSequencia(estTitulo?.marcador_familia) || 'Texto';
+      const familias = listarFamiliasSequencia(this.doc);
       box.innerHTML = `
         <label style="font:700 12px var(--glx-font); width:100%; display:block;">Texto
           <textarea id="rmCampoTexto" class="glx-input" rows="2" style="width:100%; min-height:48px; margin-top:4px; resize:vertical; font-family:var(--glx-font); font-size:12.5px; line-height:1.45; padding:8px 12px; border-radius:12px; box-sizing:border-box;">${escapeHtml(b.texto || '')}</textarea>
         </label>
-        <div class="rm-linha2">
-          <label style="font:700 12px var(--glx-font);">Nível
-            <select id="rmCampoNivel" class="glx-select" style="width:100%; margin-top:4px;">
-              ${Array.from({ length: NIVEL_MAX }, (_, i) => `<option value="${i + 1}" ${nivelDe(b) === i + 1 ? 'selected' : ''}>${i + 1} (${['Seção primária', 'Seção secundária', 'Seção terciária', 'Seção quaternária', 'Seção quinária', 'Seção senária', 'Nível 7', 'Nível 8', 'Nível 9'][i]})</option>`).join('')}
-            </select>
-          </label>
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label style="font:700 12px var(--glx-font); margin:0;">Estilo</label>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnEditarEstiloDoBloco" title="Abrir o painel completo deste estilo: fonte, entrelinha, recuos, espaçamentos e decorações" style="display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; font-weight:700;">
-                ${svgIcone('lapis', 12)} Editar estilo
-              </button>
-            </div>
-            <select id="rmCampoEstilo" class="glx-select" style="width:100%; margin-top:4px;">
-              ${this.doc.estilos.map(e => `<option value="${e.id}" ${e.id === b.estiloId ? 'selected' : ''}>${e.nome}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-
+        <label style="font:700 12px var(--glx-font); width:100%; display:block;">Nível no documento e no sumário
+          <select id="rmCampoNivel" class="glx-select" style="width:100%; margin-top:4px;">
+            ${Array.from({ length: NIVEL_MAX }, (_, i) => `<option value="${i + 1}" ${nivelDe(b) === i + 1 ? 'selected' : ''}>${i + 1} (${['Seção primária', 'Seção secundária', 'Seção terciária', 'Seção quaternária', 'Seção quinária', 'Seção senária', 'Nível 7', 'Nível 8', 'Nível 9'][i]})</option>`).join('')}
+          </select>
+        </label>
+        ${b.tipo === 'titulo' ? `
+        <label style="font:700 12px var(--glx-font); width:100%; display:block;">Família da sequência
+          <input type="text" id="rmCampoFamiliaSeq" class="glx-input" list="athListaFamiliasSeq" maxlength="40" value="${escapeHtml(b.familia_sequencia || '')}" placeholder="${escapeHtml(famHerdada)} (padrão do estilo)" style="width:100%; margin-top:4px; box-sizing:border-box;">
+          <datalist id="athListaFamiliasSeq">${familias.map(f => `<option value="${escapeHtml(f)}"></option>`).join('')}</datalist>
+        </label>` : ''}
         <label class="rm-chk" style="font-size:12px; margin-top:4px;">
           <input type="checkbox" id="rmCampoManter" ${b.manterComProximo ? 'checked' : ''}>
           Manter título com o parágrafo seguinte (evitar órfão)
         </label>
         ${b.tipo === 'titulo' ? `
-        <div style="display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC;">
-          <strong style="font:800 10.5px var(--glx-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ath-primary,#314F79);">Numeração e sumário</strong>
-          <label style="font:700 11px var(--glx-font); color:#475569;">Numeração desta seção
-            <select id="rmCampoNumerar" class="glx-select" style="width:100%; margin-top:3px;">
-              <option value="" ${b.numerar_secao === undefined ? 'selected' : ''}>Seguir o documento (${normalizarNumeracaoSecoes(this.doc.numeracao_secoes).ativa ? 'automática' : 'manual'})</option>
-              <option value="sim" ${b.numerar_secao === true ? 'selected' : ''}>Automática (1.1.1…)</option>
-              <option value="nao" ${b.numerar_secao === false ? 'selected' : ''}>Manual / sem número automático</option>
-            </select>
-          </label>
-          <label class="rm-chk" style="font-size:12px;"><input type="checkbox" id="rmCampoNumDoc" ${normalizarNumeracaoSecoes(this.doc.numeracao_secoes).ativa ? 'checked' : ''}> Numerar todas as seções do documento automaticamente</label>
-          <label class="rm-chk" style="font-size:12px;"><input type="checkbox" id="rmCampoForaSumario" ${b.ocultar_no_sumario ? 'checked' : ''}> Ocultar este título do sumário</label>
-          ${blocoNumerado(this.doc, b) && REGEX_NUMERO_MANUAL.test((b.texto || '').replace(/<[^>]*>/g, '')) ? '<button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="rmBtnTirarNumeroManual">Remover o número digitado à mão no início do texto</button>' : ''}
-        </div>` : ''}
+        <label class="rm-chk" style="font-size:12px;">
+          <input type="checkbox" id="rmCampoForaSumario" ${b.ocultar_no_sumario ? 'checked' : ''}>
+          Ocultar este título do sumário
+        </label>
+        <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">Famílias diferentes (ex.: Texto, Etapas, Apêndices) têm contagens independentes entre si.</p>` : ''}
       `;
 
       box.querySelector('#rmCampoTexto').addEventListener('input', e => { b.texto = sanearHtmlTexto(e.target.value); this.notificarMudanca(); });
       box.querySelector('#rmCampoNivel').addEventListener('change', e => {
         b.nivel = parseInt(e.target.value, 10);
-        if (/^titulo\d$/.test(b.estiloId || '')) b.estiloId = `titulo${Math.min(6, b.nivel)}`; // o estilo acompanha o nível
         this.notificarMudanca(true);
         this.renderizar?.();
       });
-      box.querySelector('#rmCampoNumerar')?.addEventListener('change', e => {
-        if (e.target.value === '') delete b.numerar_secao; else b.numerar_secao = e.target.value === 'sim';
-        this.notificarMudanca(true); this.renderizar?.();
-      });
-      box.querySelector('#rmCampoNumDoc')?.addEventListener('change', e => {
-        this.doc.numeracao_secoes = normalizarNumeracaoSecoes({ ...(this.doc.numeracao_secoes || {}), ativa: e.target.checked });
-        this.notificarMudanca(true); this.renderizar?.();
+      box.querySelector('#rmCampoFamiliaSeq')?.addEventListener('change', e => {
+        const fam = normalizarFamiliaSequencia(e.target.value);
+        if (fam) b.familia_sequencia = fam; else delete b.familia_sequencia;
+        this.notificarMudanca(true);
+        this.renderizar?.();
       });
       box.querySelector('#rmCampoForaSumario')?.addEventListener('change', e => { if (e.target.checked) b.ocultar_no_sumario = true; else delete b.ocultar_no_sumario; this.notificarMudanca(true); });
-      box.querySelector('#rmBtnTirarNumeroManual')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        b.texto = String(b.texto || '').replace(REGEX_NUMERO_MANUAL, '');
-        this.notificarMudanca(true); this.renderizar?.();
-      });
-      box.querySelector('#rmCampoEstilo').addEventListener('change', e => { b.estiloId = e.target.value; this.notificarMudanca(); });
       box.querySelector('#rmCampoManter').addEventListener('change', e => { b.manterComProximo = e.target.checked; this.notificarMudanca(); });
-
-      box.querySelector('#athBtnEditarEstiloDoBloco')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        const est = (this.doc.estilos || []).find(e => e.id === b.estiloId) || this.doc.estilos?.[0];
-        if (est) this.setEstilo(est);
-      });
 
       box.querySelectorAll('[data-estilo-no-texto]').forEach(btn => btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -673,8 +730,18 @@ export class PainelPropriedades {
           // trecho com estilo cadastrado: guarda só o id do estilo (o CSS vem do estilo, e muda junto com ele)
           const cssInline = cssDoEstiloDeTrecho(est, FONTES_SISTEMA[est.fonte]?.familia || 'inherit').replace(/"/g, "'");
           document.execCommand('insertHTML', false, `<span class="ath-estilo-span" data-estilo-id="${escapeHtml(est.id)}" style="${cssInline}">${escapeHtml(selInfo.texto)}</span>`);
-          const elBlocoEditable = document.querySelector(`.ath-bloco-folha[data-bloco-id="${b.id}"] .ath-texto-editable`);
-          if (elBlocoEditable) b.texto = sanearHtmlTexto(elBlocoEditable.innerHTML.replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+          const selAtual = window.getSelection?.();
+          const noSel = selAtual?.anchorNode;
+          const elDaSel = (noSel?.nodeType === 1 ? noSel : noSel?.parentElement)?.closest?.('.ath-texto-editable, .ath-titulo-editable');
+          const elBlocoEditable = elDaSel || document.querySelector(`.ath-bloco-folha[data-bloco-id="${b.id}"] .ath-texto-editable`);
+          if (elBlocoEditable) {
+            const folhaDom = elBlocoEditable.closest('.ath-bloco-folha');
+            const fragIdx = folhaDom?.dataset?.fragmento;
+            const alvo = (fragIdx !== undefined && fragIdx !== '')
+              ? ((this.doc?.paginas || []).flatMap(p => p.blocos || []).find(x => String(x._frag?.origemId || x.id) === String(b.id) && String(x._frag?.indice) === String(fragIdx)) || b)
+              : b;
+            alvo.texto = sanearHtmlTexto(elBlocoEditable.innerHTML.replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+          }
           this.notificarMudanca();
         } else if (selId) {
           b.estiloId = selId;
@@ -719,18 +786,18 @@ export class PainelPropriedades {
 
         <!-- Modo de Apresentação: Com Rótulos (ABNT) vs Só Imagem (Sem Marca) -->
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <span>Apresentação da Imagem</span>
-            <span style="font-size:10.5px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
-              ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '🖼️ Só a imagem' : '📋 Com rótulos'}
+            <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:10.5px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
+              ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? `${svgIcone('imagem', 12)} Só a imagem` : `${svgIcone('documento', 12)} Com rótulos`}
             </span>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
-            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo !== false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoCompletoFig" style="height:28px; justify-content:center; font-weight:750; font-size:11px;">
-              📋 Com Rótulos
+            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo !== false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoCompletoFig" style="height:28px; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-weight:750; font-size:11px;">
+              ${svgIcone('documento', 13)} Com Rótulos
             </button>
-            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoSoImagemFig" style="height:28px; justify-content:center; font-weight:750; font-size:11px;">
-              🖼️ Só Imagem
+            <button type="button" class="glx-btn glx-btn-xs ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? 'glx-btn-primario' : 'glx-btn-soft'}" id="athBtnModoSoImagemFig" style="height:28px; display:inline-flex; align-items:center; justify-content:center; gap:5px; font-weight:750; font-size:11px;">
+              ${svgIcone('imagem', 13)} Só Imagem
             </button>
           </div>
           <div style="display:flex; flex-direction:column; gap:5px; font-size:11.5px; padding-top:4px; border-top:1px dashed #E2E8F0;">
@@ -1096,15 +1163,79 @@ export class PainelPropriedades {
         </label>
         <div class="rm-linha2">
           <label>Colunas
-            <input type="number" id="rmTabCols" min="1" max="10" value="${b.colunas?.length || 3}">
+            <input type="number" id="rmTabCols" min="1" max="36" value="${b.colunas?.length || 3}">
           </label>
           <label>Linhas de Dados
             <input type="number" id="rmTabLins" min="1" max="50" value="${b.linhas?.length || 2}">
           </label>
         </div>
-        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:8px; font-size:11.5px; color:#475569;">
-          <strong>Padrão ${isQuadro ? 'Quadro' : 'Tabela'}:</strong> ${isQuadro ? 'Caixa totalmente fechada por bordas horizontais e verticais.' : 'Norma ABNT/IBGE: laterais verticais abertas (sem bordas nas extremidades).'}
+
+        <!-- Célula / Seleção: cor, texto, alinhamento e seleção rápida de linha/coluna -->
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span id="rmTabSelInfo" style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Célula L1 · C1</span>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelLinha" title="Selecionar toda a linha atual" style="height:22px; padding:0 7px; font-size:10.5px;">Linha</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelCol" title="Selecionar toda a coluna atual" style="height:22px; padding:0 7px; font-size:10.5px;">Coluna</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelTudo" title="Selecionar todas as células" style="height:22px; padding:0 7px; font-size:10.5px;">Tudo</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <span style="font:700 11px var(--glx-font); color:#475569;">Cor da célula</span>
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <input type="color" id="rmTabCorFundo" value="#EEF4FA" title="Escolher cor personalizada" style="width:26px; height:24px; padding:1px; border:1px solid #CBD5E1; border-radius:6px; cursor:pointer; background:#fff;">
+              ${['#EEF4FA', '#FEF3C7', '#DCFCE7', '#FEE2E2', '#F3E8FF', '#E2E8F0', '#314F79', '#1F2733'].map(c =>
+                `<button type="button" data-tab-cor="${c}" title="Colorir com ${c}" style="width:20px; height:20px; padding:0; border:1px solid #CBD5E1; border-radius:5px; background:${c}; cursor:pointer;"></button>`
+              ).join('')}
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabLimparFundo" title="Remover cor da célula" style="height:22px; padding:0 7px; font-size:10.5px;">Limpar</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:5px; font:700 11px var(--glx-font); color:#475569; margin:0;">
+              Texto <input type="color" id="rmTabCorTexto" value="#1F2733" title="Cor do texto na célula" style="width:24px; height:22px; padding:1px; border:1px solid #CBD5E1; border-radius:5px; cursor:pointer;">
+            </label>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="negrito" title="Negrito" style="min-width:26px; height:24px; font-weight:800;">B</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="italico" title="Itálico" style="min-width:26px; height:24px; font-style:italic;">I</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="riscado" title="Tachado" style="min-width:26px; height:24px; text-decoration:line-through;">S</button>
+            </div>
+          </div>
+
+          <div class="rm-linha2" style="gap:6px;">
+            <label style="font:700 11px var(--glx-font); color:#475569; margin:0;">Alinhamento H
+              <select id="rmTabAlinH" class="glx-select" style="height:28px; font-size:11.5px; margin-top:3px;">
+                <option value="esquerda">Esquerda</option>
+                <option value="centro">Centralizado</option>
+                <option value="direita">Direita</option>
+                <option value="justificado">Justificado</option>
+              </select>
+            </label>
+            <label style="font:700 11px var(--glx-font); color:#475569; margin:0;">Alinhamento V
+              <select id="rmTabAlinV" class="glx-select" style="height:28px; font-size:11.5px; margin-top:3px;">
+                <option value="topo">Topo</option>
+                <option value="centro">Meio</option>
+                <option value="base">Base</option>
+              </select>
+            </label>
+          </div>
+          <span style="font-size:10px; color:#64748B;">Dica: clique em uma célula, arraste ou use Shift+clique para selecionar várias.</span>
         </div>
+
+        <!-- Largura das colunas -->
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Largura das Colunas</span>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes (ideal para cronogramas)" style="height:22px; padding:0 7px; font-size:10.5px;">1ª larga</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabIgualarCols" style="height:22px; padding:0 8px; font-size:10.5px;">Igualar</button>
+            </div>
+          </div>
+          <div id="rmTabLargurasBox" style="display:flex; flex-direction:column; gap:5px;"></div>
+          <span style="font-size:10px; color:#64748B;">Você também pode arrastar a divisória entre colunas direto na tabela.</span>
+        </div>
+
         <label>Notas Explicativas
           <textarea id="rmTabNotas" rows="1">${escapeHtml(b.notas || '')}</textarea>
         </label>
@@ -1112,6 +1243,159 @@ export class PainelPropriedades {
           <input type="text" id="rmTabFonte" value="${escapeHtml(b.fonte || '')}">
         </label>
       `;
+
+      const obterRectAtual = () => {
+        const sel = this.obterSelecaoTabela(b.id);
+        const dim = dimensoesTabela(b);
+        if (sel) return sel.obterRetangulo();
+        return { r0: 0, c0: 0, r1: 0, c1: 0, nLinhas: dim.nLinhas, nCols: dim.nCols };
+      };
+      const reaplicarTab = ({ repaginar = false, apenasLarguras = false } = {}) => {
+        sincronizarTabelaOrigem(b, { limparAlturas: repaginar || apenasLarguras });
+        const todas = (typeof document !== 'undefined' && b.id)
+          ? Array.from(document.querySelectorAll(`table[data-bloco-id="${b.id}"]`))
+          : [this.obterTabelaDom(b.id)].filter(Boolean);
+        todas.forEach(tDom => {
+          const blocoAlvo = tDom._bloco || b;
+          if (apenasLarguras) aplicarLargurasTabelaDom(tDom, blocoAlvo);
+          else aplicarEstiloTabelaDom(tDom, blocoAlvo, this.doc.estilos);
+        });
+        if (repaginar) {
+          this.notificarMudanca(true);
+        } else if (this.onAlteradoRapido) {
+          this.onAlteradoRapido();
+        } else {
+          this.notificarMudanca();
+        }
+      };
+      const atualizarPainelCelula = () => {
+        const dim = dimensoesTabela(b);
+        const sel = this.obterSelecaoTabela(b.id);
+        const rect = sel ? sel.obterRetangulo() : { r0: 0, c0: 0, r1: 0, c1: 0 };
+        const foco = sel ? sel.obterCelulaFoco() : { r: 0, c: 0 };
+        const rIdx = Math.min(foco.r, dim.nLinhas - 1);
+        const cIdx = Math.min(foco.c, dim.nCols - 1);
+        const res = resolverCelula(obterEstiloTabela(b), dimensoesTabelaGlobal(b), linhaGlobalTabela(b, rIdx), cIdx);
+        const info = box.querySelector('#rmTabSelInfo');
+        if (info) {
+          const nR = rect.r1 - rect.r0 + 1;
+          const nC = rect.c1 - rect.c0 + 1;
+          if (nR === dim.nLinhas && nC === dim.nCols) info.textContent = 'Tabela inteira';
+          else if (nR === 1 && nC === dim.nCols && dim.nCols > 1) info.textContent = `Linha ${rect.r0 + 1} inteira`;
+          else if (nC === 1 && nR === dim.nLinhas && dim.nLinhas > 1) info.textContent = `Coluna ${rect.c0 + 1} inteira`;
+          else if (nR === 1 && nC === 1) info.textContent = `Célula L${rIdx + 1} · C${cIdx + 1}`;
+          else info.textContent = `Seleção ${nR}×${nC} células`;
+        }
+        const cf = box.querySelector('#rmTabCorFundo');
+        if (cf && res.fundo) cf.value = res.fundo;
+        const ct = box.querySelector('#rmTabCorTexto');
+        if (ct) ct.value = res.cor_texto || '#1F2733';
+        const ah = box.querySelector('#rmTabAlinH');
+        if (ah) ah.value = res.h || 'esquerda';
+        const av = box.querySelector('#rmTabAlinV');
+        if (av) av.value = res.v || 'topo';
+        box.querySelectorAll('[data-tab-fmt]').forEach(bt => {
+          bt.classList.toggle('glx-btn-primary', !!res[bt.dataset.tabFmt]);
+        });
+      };
+      this._atualizarCelulaTabelaFn = atualizarPainelCelula;
+      atualizarPainelCelula();
+
+      const aplicarNaSelecao = (props) => {
+        aplicarCamadaSelecao(b, obterRectAtual(), props);
+        reaplicarTab();
+        atualizarPainelCelula();
+      };
+      const selecionarModo = (modo) => {
+        const sel = this.obterSelecaoTabela(b.id);
+        if (!sel) return;
+        const dim = dimensoesTabela(b);
+        const f = sel.obterCelulaFoco();
+        if (modo === 'linha') sel.selecionar({ r0: f.r, c0: 0, r1: f.r, c1: dim.nCols - 1 });
+        else if (modo === 'coluna') sel.selecionar({ r0: 0, c0: f.c, r1: dim.nLinhas - 1, c1: f.c });
+        else sel.selecionar({ r0: 0, c0: 0, r1: dim.nLinhas - 1, c1: dim.nCols - 1 });
+        atualizarPainelCelula();
+      };
+      box.querySelector('#rmTabSelLinha')?.addEventListener('click', () => selecionarModo('linha'));
+      box.querySelector('#rmTabSelCol')?.addEventListener('click', () => selecionarModo('coluna'));
+      box.querySelector('#rmTabSelTudo')?.addEventListener('click', () => selecionarModo('tudo'));
+      box.querySelector('#rmTabCorFundo')?.addEventListener('input', e => aplicarNaSelecao({ fundo: e.target.value }));
+      box.querySelectorAll('[data-tab-cor]').forEach(bt => bt.addEventListener('click', () => {
+        const cor = bt.dataset.tabCor;
+        const cf = box.querySelector('#rmTabCorFundo');
+        if (cf) cf.value = cor;
+        aplicarNaSelecao({ fundo: cor });
+      }));
+      box.querySelector('#rmTabLimparFundo')?.addEventListener('click', () => aplicarNaSelecao({ fundo: null }));
+      box.querySelector('#rmTabCorTexto')?.addEventListener('input', e => aplicarNaSelecao({ cor_texto: e.target.value }));
+      box.querySelectorAll('[data-tab-fmt]').forEach(bt => bt.addEventListener('click', () => {
+        const k = bt.dataset.tabFmt;
+        const dim = dimensoesTabela(b);
+        const f = this.obterSelecaoTabela(b.id)?.obterCelulaFoco() || { r: 0, c: 0 };
+        const rLoc = Math.min(f.r, dim.nLinhas - 1);
+        const res = resolverCelula(obterEstiloTabela(b), dimensoesTabelaGlobal(b), linhaGlobalTabela(b, rLoc), Math.min(f.c, dim.nCols - 1));
+        aplicarNaSelecao({ [k]: !res[k] });
+      }));
+      box.querySelector('#rmTabAlinH')?.addEventListener('change', e => aplicarNaSelecao({ h: e.target.value }));
+      box.querySelector('#rmTabAlinV')?.addEventListener('change', e => aplicarNaSelecao({ v: e.target.value }));
+
+      const renderizarLargurasPainel = () => {
+        const cont = box.querySelector('#rmTabLargurasBox');
+        if (!cont) return;
+        const pcts = obterLargurasColunas(b);
+        const minPct = larguraMinimaColunaPct(pcts.length);
+        const maxPct = Math.max(minPct + 1, Math.round((100 - minPct * (pcts.length - 1)) * 10) / 10);
+        const passo = pcts.length > 10 ? 0.5 : 1;
+        const fmtPct = (v) => (passo < 1 ? (Math.round(v * 10) / 10) : Math.round(v));
+        cont.innerHTML = pcts.map((p, i) => `
+          <div style="display:flex; align-items:center; gap:6px; font-size:11px;">
+            <span style="min-width:38px; font-weight:700; color:#475569;">Col ${i + 1}</span>
+            <input type="range" data-pcol-range="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="flex:1; margin:0;">
+            <input type="number" data-pcol-num="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="width:52px; height:24px; font-size:11px; padding:2px 4px;"><span>%</span>
+          </div>
+        `).join('');
+        const ajustar = (idx, val, { repaginar = false } = {}) => {
+          const novas = ajustarLarguraColuna(b, idx, val);
+          novas.forEach((np, j) => {
+            const rEl = cont.querySelector(`[data-pcol-range="${j}"]`);
+            const nEl = cont.querySelector(`[data-pcol-num="${j}"]`);
+            if (rEl && j !== idx) rEl.value = String(fmtPct(np));
+            if (nEl && j !== idx) nEl.value = String(fmtPct(np));
+          });
+          reaplicarTab({ repaginar, apenasLarguras: !repaginar });
+        };
+        cont.querySelectorAll('[data-pcol-range]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const i = Number(inp.dataset.pcolRange);
+            const v = Number(inp.value);
+            const nEl = cont.querySelector(`[data-pcol-num="${i}"]`);
+            if (nEl) nEl.value = String(fmtPct(v));
+            ajustar(i, v, { repaginar: false });
+          });
+          inp.addEventListener('change', () => {
+            const i = Number(inp.dataset.pcolRange);
+            ajustar(i, Number(inp.value), { repaginar: true });
+          });
+        });
+        cont.querySelectorAll('[data-pcol-num]').forEach(inp => inp.addEventListener('change', () => {
+          const i = Number(inp.dataset.pcolNum);
+          const v = Number(inp.value);
+          const rEl = cont.querySelector(`[data-pcol-range="${i}"]`);
+          if (rEl) rEl.value = String(fmtPct(v));
+          ajustar(i, v, { repaginar: true });
+        }));
+      };
+      renderizarLargurasPainel();
+      box.querySelector('#rmTabPrimeiraLarga')?.addEventListener('click', () => {
+        destacarPrimeiraColuna(b, 28);
+        renderizarLargurasPainel();
+        reaplicarTab({ repaginar: true });
+      });
+      box.querySelector('#rmTabIgualarCols')?.addEventListener('click', () => {
+        igualarLargurasColunas(b);
+        renderizarLargurasPainel();
+        reaplicarTab({ repaginar: true });
+      });
 
       box.querySelector('#athBtnConfigLayoutBloco')?.addEventListener('click', () => {
         new ModalLayoutBloco(this.doc, b, {
@@ -1127,7 +1411,7 @@ export class PainelPropriedades {
         this.notificarMudanca();
       });
       box.querySelector('#rmTabCols')?.addEventListener('change', e => {
-        const nCols = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 2));
+        const nCols = Math.max(1, Math.min(36, parseInt(e.target.value, 10) || 2));
         if (!Array.isArray(b.colunas)) b.colunas = ['Coluna 1', 'Coluna 2'];
         while (b.colunas.length < nCols) b.colunas.push(`Coluna ${b.colunas.length + 1}`);
         if (b.colunas.length > nCols) b.colunas.length = nCols;
@@ -1136,7 +1420,9 @@ export class PainelPropriedades {
           while (row.length < nCols) row.push('—');
           if (row.length > nCols) row.length = nCols;
         });
-        this.notificarMudanca();
+        sincronizarLargurasComColunas(b, nCols);
+        renderizarLargurasPainel();
+        this.notificarMudanca(true);
       });
       box.querySelector('#rmTabLins')?.addEventListener('change', e => {
         const nLins = Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 2));
@@ -1378,8 +1664,20 @@ export class PainelPropriedades {
     }
     else if (b.tipo === 'referencias') {
       const efetivo = estiloDaBibliografia(this.doc, b);
+      const estiloTextoId = b.estiloId || ((this.doc.estilos || []).some(e => e.id === 'referencias') ? 'referencias' : (this.doc.estilos?.[0]?.id || 'corpo'));
       box.innerHTML = `
-        <label style="font:700 12px var(--glx-font); display:block;">Estilo da lista de referências
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="font:700 12px var(--glx-font); margin:0;">Estilo de texto (fonte, cor, tamanho)</label>
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnEditarEstiloRef" title="Editar fonte, tamanho, cor, entrelinha e recuo deste estilo" style="display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; font-weight:700;">
+              ${svgIcone('lapis', 12)} Editar estilo
+            </button>
+          </div>
+          <select id="rmEstiloTextoRef" class="glx-select" style="width:100%; margin-top:4px;">
+            ${(this.doc.estilos || []).map(e => `<option value="${e.id}" ${e.id === estiloTextoId ? 'selected' : ''}>${escapeHtml(e.nome)}</option>`).join('')}
+          </select>
+        </div>
+        <label style="font:700 12px var(--glx-font); display:block; margin-top:10px;">Norma da lista de referências
           <select id="rmEstiloBibliografia" class="glx-select" style="width:100%; margin-top:4px;">
             <option value="" ${!b.estilo_bibliografia ? 'selected' : ''}>Seguir a citação do documento (${(ESTILOS_BIBLIOGRAFIA.find(e => e.id === efetivo) || {}).rotulo || efetivo})</option>
             ${ESTILOS_BIBLIOGRAFIA.map(e => `<option value="${e.id}" ${b.estilo_bibliografia === e.id ? 'selected' : ''}>${e.rotulo}</option>`).join('')}
@@ -1391,8 +1689,19 @@ export class PainelPropriedades {
             ${normalizarCorLinks(this.doc.cor_links) && !COR_LINKS_SUGERIDAS.some(([v]) => v === normalizarCorLinks(this.doc.cor_links)) ? `<option value="${normalizarCorLinks(this.doc.cor_links)}" selected>Personalizada (${normalizarCorLinks(this.doc.cor_links)})</option>` : ''}
           </select>
         </label>
-        <div style="font-size:11px; color:#64748B; margin-top:6px; line-height:1.4;">A lista é montada sozinha com as obras citadas pelo Zotero. Autor-data: ordem alfabética; numérico: ordem de citação. O formato muda conforme o tipo da obra (artigo, livro, capítulo, congresso, tese, relatório, página web).</div>
+        <div style="font-size:11px; color:#64748B; margin-top:6px; line-height:1.4;">A fonte, o tamanho, a cor e o recuo vêm do estilo de texto escolhido acima; negritos e itálicos exigidos pela norma (títulos de obras/periódicos) são preservados automaticamente.</div>
       `;
+      box.querySelector('#rmEstiloTextoRef')?.addEventListener('change', e => {
+        b.estiloId = e.target.value;
+        this.notificarMudanca(true);
+        this.renderizar?.();
+      });
+      box.querySelector('#athBtnEditarEstiloRef')?.addEventListener('click', e => {
+        e.preventDefault();
+        const idAlvo = box.querySelector('#rmEstiloTextoRef')?.value || estiloTextoId;
+        const est = (this.doc.estilos || []).find(x => x.id === idAlvo) || this.doc.estilos?.[0];
+        if (est) this.setEstilo(est);
+      });
       box.querySelector('#rmEstiloBibliografia')?.addEventListener('change', e => { if (e.target.value) b.estilo_bibliografia = e.target.value; else delete b.estilo_bibliografia; this.notificarMudanca(true); });
       box.querySelector('#rmCorLinks')?.addEventListener('change', e => { const c = normalizarCorLinks(e.target.value); if (c) this.doc.cor_links = c; else delete this.doc.cor_links; this.notificarMudanca(true); });
     }
@@ -1431,6 +1740,7 @@ export class PainelPropriedades {
 
   renderizarEditorEstilo(wrapper, est) {
     const rasc = JSON.parse(JSON.stringify(est));
+    this._rascEstiloAtivo = { est, rasc };
     const alinAtivo = rasc.alinhamento || 'esquerda';
     const corAtiva = rasc.cor || '#1F2733';
 
@@ -1555,6 +1865,7 @@ export class PainelPropriedades {
     atualizarPrevia();
 
     box.querySelector('#athBtnVoltarPropsBloco').addEventListener('click', () => {
+      this.aplicarRascunhoEstiloPendente();
       this.estiloSelecionado = null;
       this.renderizar();
     });
@@ -1613,16 +1924,24 @@ export class PainelPropriedades {
 
     box.querySelector('#athBtnSalvarEstilo').addEventListener('click', (e) => {
       e.preventDefault();
-      gravarRascunhoNoEstilo(est, rasc);
+      this._rascEstiloAtivo = null;
+      const alvo = (this.doc?.estilos || []).find(x => x.id === est.id) || est;
+      gravarRascunhoNoEstilo(alvo, rasc);
+      if (alvo !== est) {
+        gravarRascunhoNoEstilo(est, rasc);
+        this.estiloSelecionado = alvo;
+      }
+      sincronizarDeclaracaoDeFontes(this.doc);
       this.notificarMudanca(true);
       this.renderizar();
     });
 
     box.querySelector('#athBtnDuplicarEstilo').addEventListener('click', (e) => {
       e.preventDefault();
+      this.aplicarRascunhoEstiloPendente();
       const novoId = 'est_' + Date.now().toString(36);
       const novoEst = {
-        ...rasc,
+        ...JSON.parse(JSON.stringify(rasc)),
         id: novoId,
         nome: `${rasc.nome} (Cópia)`,
         personalizado: true
@@ -1640,6 +1959,7 @@ export class PainelPropriedades {
         ? `O estilo "${est.nome}" é usado em ${uso} bloco(s). Eles passarão para o título do mesmo nível ou para o Corpo do Texto. Excluir mesmo assim?`
         : `Excluir o estilo "${est.nome}"?`;
       if (!window.confirm(aviso)) return;
+      this._rascEstiloAtivo = null;
       if (!excluirEstilo(this.doc, est.id).ok) return;
       this.estiloSelecionado = null;
       this.notificarMudanca(true);

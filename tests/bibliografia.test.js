@@ -79,4 +79,47 @@ describe('Athenes — Bibliografia e Citações', () => {
     assert.equal(itens[0].autores[0].sobrenome, 'Silva');
     assert.equal(itens[0].doi, '10.1234/rbc.2023.01');
   });
+
+  it('gera links clicáveis para URL e DOI na ABNT (sem esconder <url> como tag HTML)', () => {
+    const art = {
+      tipo: 'artigo_periodico',
+      autores: [{ nome: 'João', sobrenome: 'Silva' }],
+      titulo: 'Acústica de salas',
+      publicacao: 'Building Acoustics',
+      ano: '2025',
+      url: 'https://exemplo.org/artigo',
+      doi: '10.1000/xyz'
+    };
+    const html = formatarReferenciaCompleta(art, 'abnt');
+    assert.ok(html.includes('&lt;<a class="ath-ref-link" href="https://exemplo.org/artigo"'), 'URL deve ser link clicável entre &lt;...&gt;');
+    assert.ok(html.includes('DOI: <a class="ath-ref-link" href="https://doi.org/10.1000/xyz"'), 'DOI deve ser link clicável');
+  });
+
+  it('divide automaticamente bloco de referências longo entre múltiplas páginas sem cortar itens', async () => {
+    const { criarDocumento, criarNovoBloco, repaginarDocumento } = await import('../src/core/athenes_documento.js');
+    const { gerarDocumentoHtmlPdf } = await import('../src/core/athenes_export_pdf.js');
+    const doc = criarDocumento({ titulo: 'Tese' });
+    const sec = doc.secoes.find(s => s.mestraId === 'corpo');
+    sec.blocos = [criarNovoBloco('referencias', { titulo: 'Referências' })];
+    doc.secoes = [sec];
+    doc.referencias = Array.from({ length: 28 }, (_, i) => ({
+      id: `r${i}`,
+      tipo: 'artigo_periodico',
+      autores: [{ nome: 'Autor', sobrenome: `Sobrenome${String(i).padStart(2, '0')}` }],
+      titulo: `Estudo experimental sobre absorção sonora e modelagem acústica número ${i + 1}`,
+      publicacao: 'Journal of Applied Acoustics',
+      volume: '42',
+      numero: '3',
+      paginas: '100-125',
+      ano: '2024',
+      doi: `10.1000/acoustics.${i}`
+    }));
+    repaginarDocumento(doc);
+    const fragsRef = doc.paginas.flatMap(p => p.blocos || []).filter(b => b.tipo === 'referencias');
+    assert.ok(fragsRef.length >= 2, `esperava referências divididas em 2+ páginas, veio ${fragsRef.length}`);
+    const totalFatiado = fragsRef.reduce((acc, f) => acc + ((f._refFim ?? 0) - (f._refIni ?? 0)), 0);
+    assert.equal(totalFatiado, 28, 'nenhuma referência pode se perder na divisão entre páginas');
+    const pdf = gerarDocumentoHtmlPdf(doc);
+    assert.ok(pdf.includes('SOBRENOME00') && pdf.includes('SOBRENOME27'), 'primeira e última referência devem constar no PDF');
+  });
 });

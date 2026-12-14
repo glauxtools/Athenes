@@ -75,6 +75,62 @@ function tagsEquilibradas(pedaco) {
   return pilha.length === 0;
 }
 
+const ehAberturaComentario = (tag) => new RegExp(`^<span\\b[^>]*\\b${CLASSE_MARCA_COMENTARIO}\\b[^>]*>$`, 'i').test(tag);
+
+/**
+ * Analisa se `pedaco` (slice [inicio, fim] de `html`) contém apenas texto e tags de comentário (`ath-coment-mark`).
+ * Devolve `{ ok, fechadasAntes, abertasDentro, internas, textoLimpo }` ou `{ ok: false }` se houver outra tag (citação, link, sugestão, estilo).
+ */
+function analisarComentariosNoTrecho(html, inicio, fim) {
+  const pedaco = html.slice(inicio, fim);
+  const pilhaAntes = [];
+  const reTag = /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi;
+  let m;
+  const antes = html.slice(0, inicio);
+  while ((m = reTag.exec(antes))) {
+    const nome = m[1].toLowerCase();
+    if (/^(br|img|wbr)$/.test(nome) || m[0].endsWith('/>')) continue;
+    if (m[0][1] === '/') { pilhaAntes.pop(); }
+    else { pilhaAntes.push({ nome, ehComent: nome === 'span' && ehAberturaComentario(m[0]), tag: m[0] }); }
+  }
+
+  const pilhaLocal = [];
+  const fechadasAntes = [];
+  const internas = [];
+  reTag.lastIndex = 0;
+  while ((m = reTag.exec(pedaco))) {
+    const tag = m[0];
+    const nome = m[1].toLowerCase();
+    if (tag[1] !== '/') {
+      if (nome !== 'span' || !ehAberturaComentario(tag)) return { ok: false };
+      pilhaLocal.push(tag);
+    } else {
+      if (nome !== 'span') return { ok: false };
+      if (pilhaLocal.length) {
+        internas.push(pilhaLocal.pop());
+      } else {
+        const topo = pilhaAntes.pop();
+        if (!topo || !topo.ehComent) return { ok: false };
+        fechadasAntes.push(topo.tag);
+      }
+    }
+  }
+  const abertasDentro = pilhaLocal;
+  const textoLimpo = pedaco
+    .replace(/<\/?span\b[^>]*>/gi, '')
+    .replace(/&(#\d+|#x[0-9a-f]+|[a-z0-9]+);/gi, (ent, e) => ENT[e.toLowerCase()] ?? ent)
+    .replace(/\u00AD/g, '');
+  return { ok: true, fechadasAntes, abertasDentro, internas, textoLimpo };
+}
+
+/** Envolve cada segmento de texto dentro de `pedaco` com uma marca de comentário (quando cruza fronteira de outro comentário). */
+function envolverSegmentosComComentario(pedaco, id) {
+  return pedaco.split(/(<\/?span\b[^>]*>)/gi).map((parte) => {
+    if (!parte || /^<\/?span\b/i.test(parte)) return parte;
+    return `<span class="${CLASSE_MARCA_COMENTARIO}" data-comentario-id="${id}">${parte}</span>`;
+  }).join('');
+}
+
 /** Posição do trecho no HTML do bloco: { inicio, fim, texto } ou null (não achou, ou achou mais de uma vez). */
 export function acharTrechoNoHtml(html, trecho) {
   const alvo = normalizar(trecho);
@@ -119,9 +175,17 @@ export function aplicarPropostasNoDocumento(doc, propostas, autoria = AUTOR_IA) 
 
     if (p.tipo === 'comentar') {
       const achou = acharTrechoNoHtml(html, p.trecho);
-      if (!achou || !tagsEquilibradas(html.slice(achou.inicio, achou.fim))) { comoComentarioSolto(p, bloco); continue; }
+      if (!achou) { comoComentarioSolto(p, bloco); continue; }
+      const pedaco = html.slice(achou.inicio, achou.fim);
       const id = gerarIdComentario();
-      bloco.texto = `${html.slice(0, achou.inicio)}<span class="${CLASSE_MARCA_COMENTARIO}" data-comentario-id="${id}">${html.slice(achou.inicio, achou.fim)}</span>${html.slice(achou.fim)}`;
+      if (tagsEquilibradas(pedaco)) {
+        bloco.texto = `${html.slice(0, achou.inicio)}<span class="${CLASSE_MARCA_COMENTARIO}" data-comentario-id="${id}">${pedaco}</span>${html.slice(achou.fim)}`;
+      } else if (analisarComentariosNoTrecho(html, achou.inicio, achou.fim).ok) {
+        bloco.texto = `${html.slice(0, achou.inicio)}${envolverSegmentosComComentario(pedaco, id)}${html.slice(achou.fim)}`;
+      } else {
+        comoComentarioSolto(p, bloco);
+        continue;
+      }
       criarComentario(doc, { id, blocoId: bloco.id, trecho: achou.texto, texto: p.texto + (p.motivo ? `\n${p.motivo}` : ''), ...autoria });
       out.comentarios += 1;
       alterados.add(bloco);
@@ -145,10 +209,17 @@ export function aplicarPropostasNoDocumento(doc, propostas, autoria = AUTOR_IA) 
       continue;
     }
 
-    // substituir / excluir: o trecho precisa ser só texto (sem citação, link ou marca no meio), senão rejeitar perderia isso
+    // substituir / excluir: aceita texto puro ou texto com marcas de comentário (mantendo os comentários válidos),
+    // mas recusa cruzar citações, links ou outras sugestões (para não perdê-los ao rejeitar).
     const achou = acharTrechoNoHtml(html, p.trecho);
-    if (!achou || /</.test(html.slice(achou.inicio, achou.fim))) { comoComentarioSolto(p, bloco); continue; }
-    const original = html.slice(achou.inicio, achou.fim).replace(/&(#\d+|#x[0-9a-f]+|[a-z0-9]+);/gi, (m, e) => ENT[e.toLowerCase()] ?? m).replace(/\u00AD/g, '');
+    if (!achou) { comoComentarioSolto(p, bloco); continue; }
+    const pedaco = html.slice(achou.inicio, achou.fim);
+    const temTag = /</.test(pedaco);
+    const analise = temTag ? analisarComentariosNoTrecho(html, achou.inicio, achou.fim) : null;
+    if (temTag && !analise.ok) { comoComentarioSolto(p, bloco); continue; }
+    const original = temTag
+      ? analise.textoLimpo
+      : pedaco.replace(/&(#\d+|#x[0-9a-f]+|[a-z0-9]+);/gi, (m, e) => ENT[e.toLowerCase()] ?? m).replace(/\u00AD/g, '');
     const sug = registrarSugestao(doc, {
       blocoId: bloco.id,
       tipo: p.tipo === 'excluir' ? 'exclusao' : 'substituicao',
@@ -157,7 +228,17 @@ export function aplicarPropostasNoDocumento(doc, propostas, autoria = AUTOR_IA) 
       comentario: p.motivo || '',
       ...autoria
     });
-    bloco.texto = html.slice(0, achou.inicio) + gerarHtmlMarcacaoSugestao(sug) + html.slice(achou.fim);
+    let sugHtml = gerarHtmlMarcacaoSugestao(sug);
+    if (temTag) {
+      // Preserva comentários totalmente internos envolvendo a sugestão e mantém o HTML balanceado nas fronteiras
+      for (const tagInterna of analise.internas) {
+        sugHtml = `${tagInterna}${sugHtml}</span>`;
+      }
+      const fechosAntes = '</span>'.repeat(analise.fechadasAntes.length);
+      const aberturasDepois = analise.abertasDentro.join('');
+      sugHtml = `${sugHtml}${fechosAntes}${aberturasDepois}`;
+    }
+    bloco.texto = html.slice(0, achou.inicio) + sugHtml + html.slice(achou.fim);
     out.sugestoes += 1;
     alterados.add(bloco);
   }

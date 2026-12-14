@@ -121,10 +121,17 @@ export function cssFontesImportadas(doc) {
 
 /** Metadados (sem binários) das fontes importadas que o documento usa: viajam no arquivo/tema para a outra máquina baixar de novo. */
 export function declaracaoDeFontes(doc) {
-  return [...fontesUsadasNoDocumento(doc)].map(id => IMPORTADAS.get(id)).filter(Boolean).map(f => ({
-    id: f.id, nome: f.nome, origem: f.origem === 'pendente' ? 'catalogo' : (f.origem || 'arquivo'),
-    ...(f.catalogoId ? { catalogoId: f.catalogoId } : {}), ...(f.categoria ? { categoria: f.categoria } : {})
-  }));
+  const existentes = new Map(sanearDeclaracaoDeFontes(doc?.fontes_declaradas).map(f => [f.id, f]));
+  return [...fontesUsadasNoDocumento(doc)].map(id => {
+    const f = IMPORTADAS.get(id);
+    if (f) {
+      return {
+        id: f.id, nome: f.nome, origem: f.origem === 'pendente' ? 'catalogo' : (f.origem || 'arquivo'),
+        ...(f.catalogoId ? { catalogoId: f.catalogoId } : {}), ...(f.categoria ? { categoria: f.categoria } : {})
+      };
+    }
+    return existentes.get(id) || null;
+  }).filter(Boolean);
 }
 
 /** Declarações de fontes (de documento ou tema) saneadas: só dados curtos e conhecidos. */

@@ -99,4 +99,87 @@ describe('Athenes — Divisão de Bloco de Texto e Novo Logo Coruja-Lápis', () 
       'PalavraUm PalavraDois PalavraTres PalavraQuatro'
     );
   });
+
+  it('gravarHtmlDoEditavel em bloco dividido entre páginas preserva os demais fragmentos (sem perda de texto)', async () => {
+    const { repaginarDocumento } = await import('../src/core/athenes_documento.js');
+    const { EditorView } = await import('../src/ui/athenes_editor.js');
+
+    const doc = criarDocumento({ titulo: 'Teste Fragmento' });
+    const sec = doc.secoes.find(s => s.mestraId === 'corpo') || doc.secoes[0];
+    const inicioMarcador = 'INICIO_UNICO com (SILVA, 2020) antes da quebra.';
+    const miolo = ' Texto longo de preenchimento academico para forcar quebra entre paginas.'.repeat(90);
+    const fimMarcador = 'FIM_UNICO preservado na pagina seguinte.';
+    const origem = criarNovoBloco('paragrafo', { texto: `${inicioMarcador}${miolo} ${fimMarcador}` });
+    sec.blocos = [origem];
+    repaginarDocumento(doc);
+
+    const frags = doc.paginas.flatMap(p => p.blocos || []).filter(b => b._frag?.origemId === origem.id);
+    assert.ok(frags.length >= 2, `esperava bloco dividido em 2+ fragmentos, veio ${frags.length}`);
+
+    const editorFake = {
+      doc,
+      buscarBlocoPorId: (id) => (id === origem.id ? origem : null),
+      buscarAlvoDoEditavel: EditorView.prototype.buscarAlvoDoEditavel,
+      gravarHtmlDoEditavel: EditorView.prototype.gravarHtmlDoEditavel
+    };
+
+    // Simula editar citação no fragmento 0 (página 1)
+    const folha0 = { dataset: { blocoId: origem.id, fragmento: '0' } };
+    const editavel0 = {
+      innerHTML: frags[0].texto.replace('(SILVA, 2020)', '<a class="ath-citacao-link">(SILVA, 2020, p. 12)</a>'),
+      closest: (sel) => (sel === '.ath-bloco-folha' ? folha0 : null)
+    };
+    editorFake.gravarHtmlDoEditavel(editavel0);
+
+    assert.ok(origem.texto.includes('(SILVA, 2020, p. 12)'), 'edição na página 1 deve ser salva');
+    assert.ok(origem.texto.includes('FIM_UNICO preservado na pagina seguinte.'), 'trecho da página 2 NÃO pode ser perdido');
+
+    // Simula editar trecho no último fragmento (página seguinte)
+    const ultIdx = frags.length - 1;
+    const folhaUlt = { dataset: { blocoId: origem.id, fragmento: String(ultIdx) } };
+    const editavelUlt = {
+      innerHTML: frags[ultIdx].texto.replace('FIM_UNICO preservado', 'FIM_UNICO editado'),
+      closest: (sel) => (sel === '.ath-bloco-folha' ? folhaUlt : null)
+    };
+    editorFake.gravarHtmlDoEditavel(editavelUlt);
+
+    assert.ok(origem.texto.includes('(SILVA, 2020, p. 12)'), 'trecho da página 1 NÃO pode ser perdido');
+    assert.ok(origem.texto.includes('FIM_UNICO editado na pagina seguinte.'), 'edição na página seguinte deve ser salva');
+  });
+
+  it('sincronizarBlocoNoDom + duplicarBlocoNaSecao preserva negrito, itálico, sublinhado, subscrito e sobrescrito em títulos', async () => {
+    const { duplicarBlocoNaSecao, repaginarDocumento } = await import('../src/core/athenes_documento.js');
+    const { EditorView } = await import('../src/ui/athenes_editor.js');
+
+    const doc = criarDocumento({ titulo: 'Teste Duplicar' });
+    const sec = doc.secoes.find(s => s.mestraId === 'corpo') || doc.secoes[0];
+    const tit = criarNovoBloco('titulo', { nivel: 3, texto: 'Etapa 1 — H2O m2' });
+    sec.blocos = [tit];
+    repaginarDocumento(doc);
+
+    const htmlFormatado = '<span class="ath-fmt-span" data-fmt="negrito">Etapa 1</span> — <span class="ath-fmt-span" data-fmt="italico">H<sub>2</sub>O</span> <span class="ath-fmt-span" data-fmt="sublinhado">m<sup>2</sup></span>';
+    const folha = {
+      dataset: { blocoId: tit.id },
+      querySelector: () => editavel
+    };
+    const editavel = {
+      innerHTML: htmlFormatado,
+      closest: (sel) => (sel === '.ath-bloco-folha' ? folha : null)
+    };
+
+    const editorFake = {
+      doc,
+      container: { querySelectorAll: () => [folha] },
+      buscarBlocoPorId: (id) => (id === tit.id ? tit : null),
+      buscarAlvoDoEditavel: EditorView.prototype.buscarAlvoDoEditavel,
+      gravarHtmlDoEditavel: EditorView.prototype.gravarHtmlDoEditavel,
+      sincronizarBlocoNoDom: EditorView.prototype.sincronizarBlocoNoDom
+    };
+
+    editorFake.sincronizarBlocoNoDom(tit.id);
+    const copia = duplicarBlocoNaSecao(doc, tit.id);
+
+    assert.strictEqual(tit.texto, htmlFormatado);
+    assert.strictEqual(copia.texto, htmlFormatado);
+  });
 });

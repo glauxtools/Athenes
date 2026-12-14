@@ -102,7 +102,9 @@ export function abrirNovoDocumentoModal(opcoes) {
   const q = (s) => modal.querySelector(s);
   const fechar = () => modal.remove();
   modal.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', fechar));
-  modal.addEventListener('click', (e) => { if (e.target === modal) fechar(); });
+  let clicouNoFundoNovo = false;
+  modal.addEventListener('pointerdown', (e) => { clicouNoFundoNovo = e.target === modal; });
+  modal.addEventListener('click', (e) => { if (clicouNoFundoNovo && e.target === modal) fechar(); clicouNoFundoNovo = false; });
 
   const card = (t, extra = '') => `
     <div class="ath-ntpl-card ${estado.escolhido?.id === t.id ? 'on' : ''}" role="button" tabindex="0" data-tpl="${escapeHtml(t.id)}">
@@ -234,7 +236,9 @@ export function abrirSalvarTemplateModal(doc, { storage, onSalvo } = {}) {
   document.body.appendChild(modal);
   const fechar = () => modal.remove();
   modal.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', fechar));
-  modal.addEventListener('click', (e) => { if (e.target === modal) fechar(); });
+  let clicouNoFundoTpl = false;
+  modal.addEventListener('pointerdown', (e) => { clicouNoFundoTpl = e.target === modal; });
+  modal.addEventListener('click', (e) => { if (clicouNoFundoTpl && e.target === modal) fechar(); clicouNoFundoTpl = false; });
   modal.querySelector('#athTplNome').focus();
   modal.querySelector('#athTplSalvar').addEventListener('click', () => {
     try {
@@ -314,7 +318,9 @@ export async function abrirImportadorDocxModal(arquivo, opcoes = {}) {
 
   const fechar = () => modal.remove();
   modal.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', fechar));
-  modal.addEventListener('click', (e) => { if (e.target === modal) fechar(); });
+  let clicouNoFundoDocx = false;
+  modal.addEventListener('pointerdown', (e) => { clicouNoFundoDocx = e.target === modal; });
+  modal.addEventListener('click', (e) => { if (clicouNoFundoDocx && e.target === modal) fechar(); clicouNoFundoDocx = false; });
   const nomeAtual = () => corpo.querySelector('#athDocxNome').value.trim().slice(0, 120) || r.template.titulo;
   modal.querySelector('#athDocxSalvar').addEventListener('click', () => {
     try {

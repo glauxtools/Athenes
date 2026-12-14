@@ -100,10 +100,13 @@
   width: 100%;
   transform-style: flat;
   box-sizing: border-box;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 290px;
 }
 
 .ath-estante-prateleira.ath-prateleira-com-livro-aberto {
   z-index: 3;
+  content-visibility: visible;
 }
 
 /* Área de repouso dos livros na prateleira */

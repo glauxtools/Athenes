@@ -59,17 +59,17 @@ import { svgIcone, svgLogo } from './athenes_icones.js';
 
 import { modosPermitidos, modoInicialDoPapel } from '../core/athenes_compartilhamento.js';
 import { escapeHtml } from '../core/athenes_seguranca.js';
-import { montarCitacao, indiceNaLista, formatarCitacaoTexto } from '../core/athenes_citacao.js';
+import { montarCitacao, montarCitacaoMultipla, indiceNaLista, formatarCitacaoTexto, urlExternaDaReferencia, ancoraDaReferencia, destinoLinkCitacao } from '../core/athenes_citacao.js';
 import { abrirPopoverCitacao, fecharPopoverCitacao } from './athenes_citacao_popover.js';
 import { mapaMarcadores, marcadorEfetivo, rotuloMarcador } from '../core/athenes_marcadores.js';
 
-import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
+import { linhasEstimadas, porLinhaUsadoNoTexto, calibracaoDoTexto, definirCalibracaoTexto, definirAlturaMedida, definirAlturaFragmento, definirAlturaTabela, definirAlturasLinhasTabela, definirAlturasReferencias, TIPOS_COM_ALTURA_MEDIDA, recuarCorteTexto, textoPlano, origemDoFragmento } from '../core/athenes_fragmentos.js';
 import { removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
 import { ModalEditorMestra } from './athenes_editor_mestra.js';
 import { ModalLayoutBloco } from './athenes_editor_layout_bloco.js';
 import { abrirPopoverEstiloTabela } from './athenes_tabela_ui.js';
-import { instalarZoomCanvas } from './athenes_zoom_canvas.js';
+import { instalarZoomCanvas, aplicarZoomAncorado } from './athenes_zoom_canvas.js';
 import { ContadorEditor } from './athenes_contador_ui.js';
 import { ligarBarraDoTeclado } from './athenes_teclado_celular.js';
 import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
@@ -170,6 +170,9 @@ export class EditorView {
   constructor(containerEl, documento, opcoes = {}) {
     this.container = containerEl;
     this.doc = sanearDocumentoEstilos(documento); // qualquer porta de entrada (abrir, importar, template): blocos de texto só com estilo
+    // Desliga a numeração global legada de seções: agora a numeração de títulos vem exclusivamente da Sequência do Estilo
+    if (this.doc.numeracao_secoes?.ativa) this.doc.numeracao_secoes = { ...this.doc.numeracao_secoes, ativa: false };
+    for (const s of this.doc.secoes || []) for (const b of s.blocos || []) if (b && b.numerar_secao !== undefined) delete b.numerar_secao;
     this.blocoSelecionado = null;
     this.secaoAtivaId = documento.secoes?.[0]?.id || null;
     this.estiloSelecionadoId = documento.estilos?.[0]?.id || 'titulo1';
@@ -196,6 +199,7 @@ export class EditorView {
     this.onAbrirConexoes = opcoes.onAbrirConexoes || (() => {});
     this.onRenderizado = opcoes.onRenderizado || (() => {});
     this.onEditarEstilo = opcoes.onEditarEstilo || (() => {});
+    this.onSelecaoCelulaTabela = opcoes.onSelecaoCelulaTabela || (() => {});
     this.onLogout = opcoes.onLogout || (() => {});
     this.menuTopoAberto = null;
     this.modoTrabalho = modoInicialDoPapel(this.doc); // 'edicao' | 'sugestao' | 'leitura' (documento compartilhado já abre no modo do papel)
@@ -638,54 +642,26 @@ export class EditorView {
         <div class="ath-presenca-avatares" id="athAvataresPresenca" title="Colaboradores online neste documento"></div>
 
         <div class="rm-prev-menus-topo" id="rmPrevMenusTopo">
-          <div class="rm-menu-topo-item" data-menu="arquivo">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuArquivo" aria-haspopup="dialog" aria-expanded="false" title="Configurar propriedades do arquivo, formato e margens">
-              ${svgIcone('documento', 14)}
-              <span>Arquivo & Margens</span>
-              <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
-                <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="rm-topo-popover" id="athPopoverArquivo" role="dialog" aria-label="Arquivo e Margens" hidden></div>
-          </div>
-
-          <div class="rm-menu-topo-item" data-menu="cabrod">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuCabRod" aria-haspopup="dialog" title="Cabeçalho, rodapé, numeração de páginas e notas de rodapé">
-              ${svgIcone('subtitulo', 14)}
-              <span>Configuração de Página</span>
-            </button>
-          </div>
-
-          <div class="rm-menu-topo-item" data-menu="estilos">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuEstilos" aria-haspopup="dialog" aria-expanded="false" title="Estilos tipográficos do documento">
-              ${svgIcone('paragrafo', 14)}
-              <span>Estilos de Texto</span>
-              <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
-                <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="rm-topo-popover rm-topo-popover-estilos" id="athPopoverEstilos" role="dialog" aria-label="Estilos de Texto" hidden></div>
-          </div>
-
-          <div class="rm-menu-topo-item ath-menu-semantica" data-menu="semantica">
-            <button type="button" class="rm-btn-menu-topo ath-btn-semantica-topo" id="athBtnMenuSemantica" aria-haspopup="dialog" aria-expanded="false" title="Estrutura Científica & Movimentos Retóricos (Alt+Shift+S)">
-              ${svgIcone('olho', 14)}
-              <span>Estrutura do Artigo</span>
-              <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
-                <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="rm-topo-popover ath-popover-semantica" id="athPopoverSemantica" role="dialog" aria-label="Estrutura Científica" hidden></div>
-          </div>
-
           <div class="rm-menu-topo-item" data-menu="config">
-            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuConfig" aria-haspopup="menu" aria-expanded="false" aria-label="Configurações" title="Configurações: tema e estilos, nuvem e Drive">
+            <button type="button" class="rm-btn-menu-topo" id="athBtnMenuConfig" aria-haspopup="menu" aria-expanded="false" aria-label="Ferramentas e configurações" title="Ferramentas e configurações: Zotero, estilos, estrutura, tema, nuvem e histórico">
               ${svgIcone('config', 15)}
               <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true">
                 <path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
-            <div class="rm-topo-popover rm-topo-config" id="athPopoverConfig" role="menu" aria-label="Configurações" hidden>
+            <div class="rm-topo-popover rm-topo-config" id="athPopoverConfig" role="menu" aria-label="Ferramentas e configurações" hidden>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="zotero">
+                ${svgIcone('zotero', 16)}
+                <span><strong>Biblioteca Zotero</strong><small>Referências, PDFs e citações</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="estilos">
+                ${svgIcone('paragrafo', 16)}
+                <span><strong>Estilos de Texto</strong><small>Tipografia, níveis e numeração</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="semantica">
+                ${svgIcone('olho', 16)}
+                <span><strong>Estrutura do Artigo</strong><small>Movimentos retóricos e revisão (Alt+Shift+S)</small></span>
+              </button>
               <button type="button" class="rm-config-item" role="menuitem" data-cfg="tema">
                 ${svgIcone('paleta', 16)}
                 <span><strong>Tema & Estilos</strong><small>Importar, exportar ou gerar com IA</small></span>
@@ -694,18 +670,29 @@ export class EditorView {
                 ${svgIcone('nuvem_ok', 16)}
                 <span><strong>Nuvem & Drive</strong><small>Supabase, Google Drive e revisões</small></span>
               </button>
+              <div class="rm-config-sep" role="separator"></div>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="cabrod">
+                ${svgIcone('subtitulo', 16)}
+                <span><strong>Página & Notas de Rodapé</strong><small>Cabeçalho, rodapé, paginação e notas</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="historico">
+                ${svgIcone('tempo', 16)}
+                <span><strong>Histórico de versões</strong><small>Restaurar versões anteriores</small></span>
+              </button>
+              <button type="button" class="rm-config-item" role="menuitem" data-cfg="template">
+                ${svgIcone('documento', 16)}
+                <span><strong>Salvar como Template</strong><small>Reaproveitar este layout em novos textos</small></span>
+              </button>
             </div>
+            <div class="rm-topo-popover rm-topo-popover-estilos" id="athPopoverEstilos" role="dialog" aria-label="Estilos de Texto" hidden></div>
+            <div class="rm-topo-popover ath-popover-semantica" id="athPopoverSemantica" role="dialog" aria-label="Estrutura Científica" hidden></div>
             <div class="rm-topo-popover" id="athPopoverNuvem" role="dialog" aria-label="Nuvem, Google Drive e Revisões" hidden style="width:360px;"></div>
           </div>
         </div>
 
-        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnAbaZotero">
-          ${svgIcone('zotero', 15)} <span>Zotero</span>
-        </button>
         <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" id="athBtnExportarModal">
           ${svgIcone('exportar', 14)} <span>Exportar</span>
         </button>
-        <button type="button" class="rm-btn-menu-topo ath-menus-celular-bt" id="athBtnMenusCelular" aria-haspopup="true" aria-expanded="false" aria-label="Menus do documento" title="Arquivo, página, estilos, estrutura e configurações">${svgIcone('mais_opcoes', 16)}</button>
         <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnGuiaAtalhos" title="Ver atalhos de teclado (Ctrl+/)" aria-label="Ver atalhos de teclado">?</button>
       </div>
     `;
@@ -922,10 +909,15 @@ export class EditorView {
         this._fluxoBlocos?.redesenhar();
       };
 
-      const aplicarNovoZoom = (novoZ) => {
+      const aplicarNovoZoom = (novoZ, { ancorar = true } = {}) => {
         const lim = Math.max(0.4, Math.min(3, Math.round(novoZ * 100) / 100));
-        palcoNovo.style.setProperty('--ath-zoom', String(lim));
-        definir(lim);
+        if (ancorar) {
+          aplicarZoomAncorado(palcoNovo, lim, { obter: () => this.zoomCanvas || 1, definir });
+          this._fluxoBlocos?.redesenhar();
+        } else {
+          palcoNovo.style.setProperty('--ath-zoom', String(lim));
+          definir(lim);
+        }
       };
 
       root.querySelector('#athBtnZoomMenosEditor')?.addEventListener('click', () => {
@@ -948,15 +940,14 @@ export class EditorView {
         const larguraFolha = folha?.offsetWidth || 0;
         const larguraPalco = palcoNovo.clientWidth || 0;
         if (larguraFolha > 0 && larguraPalco > 0 && larguraFolha + 48 > larguraPalco) {
-          aplicarNovoZoom(Math.floor(((larguraPalco - 48) / larguraFolha) * 100) / 100);
+          aplicarNovoZoom(Math.floor(((larguraPalco - 48) / larguraFolha) * 100) / 100, { ancorar: false });
         }
       }
       ind?.addEventListener('click', () => {
         const escalas = [1, 1.25, 1.5, 0.8];
         const zAtual = this.zoomCanvas || 1;
         const prox = escalas.find(z => z > zAtual + 0.05) || escalas[0];
-        palcoNovo.style.setProperty('--ath-zoom', String(prox));
-        definir(prox);
+        aplicarNovoZoom(prox);
       });
     }
     const esqNovo = root.querySelector('#rmColEsq');
@@ -1001,29 +992,68 @@ export class EditorView {
     root.querySelector('#rmDesfazer').addEventListener('click', () => this.desfazer());
     root.querySelector('#rmRefazer').addEventListener('click', () => this.refazer());
 
-    root.querySelector('#athBtnAbaZotero').addEventListener('click', () => this.onAbrirZotero());
+    root.querySelector('#athBtnAbaZotero')?.addEventListener('click', () => this.onAbrirZotero());
     root.querySelector('#athBtnExportarModal').addEventListener('click', () => this.onAbrirExportar());
     root.querySelector('#athBtnGuiaAtalhos').addEventListener('click', () => this.atalhos?.abrirAjuda());
 
     // Card de decisão: clique em uma marca de sugestão (ou cursor posicionado sobre ela) abre Aceitar/Rejeitar
     root.addEventListener('click', ev => {
-      if (modoSomenteLeitura(this.modoTrabalho)) return;
       const citacao = ev.target.closest?.('a.ath-citacao-link[data-ref-id]');
       if (!citacao || !root.contains(citacao)) return;
+      const referencia = (this.doc.referencias || []).find(ref => String(ref.id || ref.chaveZotero) === citacao.dataset.refId);
+      const hrefAtual = String(citacao.getAttribute('href') || '').trim();
+      const urlExterna = /^https?:\/\//i.test(hrefAtual) ? hrefAtual : urlExternaDaReferencia(referencia);
+      // Em modo somente leitura (Leitura Fiel / Revisão) ou com Ctrl/Cmd+Clique no editor, abre o link vinculado (DOI/URL) direto
+      if (modoSomenteLeitura(this.modoTrabalho) || ev.ctrlKey || ev.metaKey) {
+        if (urlExterna) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.open(urlExterna, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (modoSomenteLeitura(this.modoTrabalho)) return;
+        const ancora = hrefAtual.startsWith('#') ? hrefAtual.slice(1) : (referencia ? ancoraDaReferencia(referencia) : '');
+        if (ancora) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const alvoRef = root.querySelector(`#${CSS.escape(ancora)}`);
+          if (alvoRef) this.rolarNoPalco(alvoRef, 'center', true);
+        }
+        return;
+      }
       ev.preventDefault();
       ev.stopPropagation();
-      const referencia = (this.doc.referencias || []).find(ref => String(ref.id || ref.chaveZotero) === citacao.dataset.refId);
       if (!referencia) return;
-      abrirPopoverCitacao({ ancora: citacao, referencia, doc: this.doc, aoAplicar: ({ estilo, formato, pagina }) => {
+      abrirPopoverCitacao({ ancora: citacao, referencia, doc: this.doc, aoAplicar: ({ estilo, formato, pagina, destinoLink }) => {
         const texto = formatarCitacaoTexto(referencia, { estilo, formato, pagina, indice: indiceNaLista(this.doc, referencia) });
         citacao.textContent = texto;
         citacao.dataset.citEstilo = estilo;
         citacao.dataset.citFormato = formato;
         citacao.dataset.citPagina = pagina;
+        if (destinoLink === 'nenhum') {
+          citacao.removeAttribute('href');
+          citacao.removeAttribute('target');
+          citacao.removeAttribute('rel');
+        } else if (destinoLink === 'referencia') {
+          citacao.setAttribute('href', `#${ancoraDaReferencia(referencia)}`);
+          citacao.removeAttribute('target');
+          citacao.removeAttribute('rel');
+        } else {
+          const urlDest = urlExternaDaReferencia(referencia);
+          if (urlDest) {
+            citacao.setAttribute('href', urlDest);
+            citacao.setAttribute('target', '_blank');
+            citacao.setAttribute('rel', 'noopener noreferrer');
+          } else {
+            citacao.setAttribute('href', `#${ancoraDaReferencia(referencia)}`);
+            citacao.removeAttribute('target');
+            citacao.removeAttribute('rel');
+          }
+        }
         const editavel = citacao.closest('.ath-texto-editable, .ath-titulo-editable');
-        const bloco = this.buscarBlocoPorId(citacao.closest('.ath-bloco-folha')?.dataset.blocoId);
-        if (!editavel || !bloco) return;
-        bloco.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)));
+        const alvo = this.buscarAlvoDoEditavel(editavel);
+        if (!editavel || !alvo) return;
+        alvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
         this.notificarMudanca();
         this.renderizarFolhasPaginas();
       } });
@@ -1040,11 +1070,19 @@ export class EditorView {
       const marca = ev.target.closest?.(SEL_MARCA);
       if (marca) abrirCardDaMarca(marca);
     }, true); // captura: os blocos da folha interrompem a propagação do clique
-    // Comentários: clicar no trecho marcado abre a conversa; Ctrl+Alt+M comenta o trecho selecionado
+    // Comentários: clicar no trecho marcado abre a conversa (se houver sugestão no mesmo ponto, prioriza a sugestão); Ctrl+Alt+M comenta o trecho selecionado
     root.addEventListener('click', (ev) => {
+      if (!modoSomenteLeitura(this.modoTrabalho) && ev.target.closest?.(SEL_MARCA)) return;
       const marca = ev.target.closest?.(SEL_MARCA_COMENTARIO);
       if (!marca || !root.contains(marca) || window.getSelection?.()?.isCollapsed === false) return;
-      abrirCardComentario(this, marca.dataset.comentarioId, marca);
+      const idsSobrepostos = [];
+      let cur = marca;
+      while (cur) {
+        const cid = cur.dataset?.comentarioId;
+        if (cid && !idsSobrepostos.includes(cid)) idsSobrepostos.push(cid);
+        cur = cur.parentElement?.closest?.(SEL_MARCA_COMENTARIO) || null;
+      }
+      abrirCardComentario(this, marca.dataset.comentarioId, marca, idsSobrepostos);
     }, true);
     root.addEventListener('keydown', (ev) => {
       if (!(ev.ctrlKey || ev.metaKey) || !ev.altKey || ev.key.toLowerCase() !== 'm') return;
@@ -1852,11 +1890,11 @@ export class EditorView {
       });
     };
 
-    acao('subir', () => { if (moverBlocoPorLinha(this.doc, b.id, -1)) this.aposEstrutura(b); });
-    acao('descer', () => { if (moverBlocoPorLinha(this.doc, b.id, 1)) this.aposEstrutura(b); });
+    acao('subir', () => { this.sincronizarBlocoNoDom(b.id); if (moverBlocoPorLinha(this.doc, b.id, -1)) this.aposEstrutura(b); });
+    acao('descer', () => { this.sincronizarBlocoNoDom(b.id); if (moverBlocoPorLinha(this.doc, b.id, 1)) this.aposEstrutura(b); });
     acao('proximo', () => this.abrirMenuSequencia(b));
-    acao('duplicar', () => { const c = duplicarBlocoNaSecao(this.doc, b.id); if (c) this.aposEstrutura(c); });
-    acao('dividir', () => { this.dividirBlocoAtual(b.id); });
+    acao('duplicar', () => { this.sincronizarBlocoNoDom(b.id); const c = duplicarBlocoNaSecao(this.doc, b.id); if (c) this.aposEstrutura(c); });
+    acao('dividir', () => { this.sincronizarBlocoNoDom(b.id); this.dividirBlocoAtual(b.id); });
     acao('remover', () => {
       const secReal = buscarSecaoDoBloco(this.doc, b.id) || secAtiva;
       if (secReal) {
@@ -1966,15 +2004,16 @@ export class EditorView {
     const no = sel?.anchorNode;
     const alvo = (no?.nodeType === 1 ? no : no?.parentElement)?.closest?.('.ath-texto-editable, .ath-titulo-editable');
     const folha = alvo?.closest('.ath-bloco-folha');
-    const b = folha ? this.buscarBlocoPorId(folha.dataset.blocoId) : null;
-    if (!alvo || !b) {
+    const bAlvo = folha ? this.buscarAlvoDoEditavel(folha) : null;
+    const bOrigem = folha ? this.buscarBlocoPorId(folha.dataset.blocoId) : null;
+    if (!alvo || !bAlvo) {
       alert('Posicione o cursor no texto onde a nota de rodapé deve aparecer.');
       return;
     }
     const nota = criarNotaRodape(this.doc, '');
     document.execCommand('insertHTML', false, htmlMarcadorNota(nota.id));
-    b.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(alvo.innerHTML)));
-    this.sessaoRealtime?.transmitirAtualizacaoBloco(b);
+    bAlvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(alvo.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+    this.sessaoRealtime?.transmitirAtualizacaoBloco(bOrigem || bAlvo);
     this.notificarMudanca();
     this.renderizarFolhasPaginas();
     requestAnimationFrame(() => {
@@ -2295,7 +2334,9 @@ export class EditorView {
       select.add(new Option(descricao.slice(0, 120), b.id));
     });
     dialog.querySelector('[data-acao="cancelar"]').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+    let clicouNoFundoDialog = false;
+    dialog.addEventListener('pointerdown', e => { clicouNoFundoDialog = e.target === dialog; });
+    dialog.addEventListener('click', e => { if (clicouNoFundoDialog && e.target === dialog) dialog.close(); clicouNoFundoDialog = false; });
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     dialog.querySelector('form').addEventListener('submit', e => {
       e.preventDefault();
@@ -2528,7 +2569,7 @@ export class EditorView {
               fotoEl.style.color = '#314F79';
               fotoEl.style.fontSize = '12px';
               fotoEl.style.fontWeight = '700';
-              fotoEl.innerHTML = `<span>🖼 Foto de Capa Livre</span><span style="font-size:10px; opacity:0.8;">${sangria ? 'Sangria Total' : `${elem.largura_mm || 210} × ${elem.altura_mm || 140} mm`}</span>`;
+              fotoEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;">${svgIcone('imagem', 14)} Foto de Capa Livre</span><span style="font-size:10px; opacity:0.8;">${sangria ? 'Sangria Total' : `${elem.largura_mm || 210} × ${elem.altura_mm || 140} mm`}</span>`;
             }
             wrapElemMestra.appendChild(fotoEl);
           } else if (elem.tipo === 'tarja') {
@@ -2551,6 +2592,7 @@ export class EditorView {
             marcaEl.style.left = '50%';
             marcaEl.style.transform = 'translate(-50%, -50%) rotate(-35deg)';
             marcaEl.style.fontSize = '48px';
+            if (elem.fonte && FONTES_SISTEMA[elem.fonte]) marcaEl.style.fontFamily = FONTES_SISTEMA[elem.fonte].familia;
             marcaEl.style.fontWeight = '900';
             marcaEl.style.letterSpacing = '8px';
             marcaEl.style.color = elem.cor || '#314F79';
@@ -2567,6 +2609,7 @@ export class EditorView {
             rotEl.style.right = `${padRight}px`;
             rotEl.style.textAlign = 'center';
             rotEl.style.fontSize = `${(elem.tamanho_pt || 11) * 1.33}px`;
+            if (elem.fonte && FONTES_SISTEMA[elem.fonte]) rotEl.style.fontFamily = FONTES_SISTEMA[elem.fonte].familia;
             rotEl.style.fontWeight = '800';
             rotEl.style.color = elem.cor || '#314F79';
             rotEl.textContent = elem.texto || '';
@@ -2764,6 +2807,7 @@ export class EditorView {
     this.semanticaUI?.sincronizarOverlayCss();
     this.semanticaUI?.instalarPincelNoPalco(palco);
     this.semanticaUI?.instalarHoverBadge(palco);
+    this.restaurarSelecaoPreservada?.(palco);
   }
 
   construirBarraRapidaDoBloco(b, pag) {
@@ -2773,8 +2817,8 @@ export class EditorView {
 
     const ehTexto = b.tipo === 'titulo' || b.tipo === 'subtitulo' || b.tipo === 'paragrafo' || b.tipo === 'texto' || b.tipo === 'citacao';
     const ehFigura = b.tipo === 'figura' || b.tipo === 'imagem';
-    // texto: estilo e "Editar estilo" já estão na pílula do cursor e no painel de propriedades
-    if (ehTexto) return null;
+    // texto e referências: estilo e propriedades já estão no painel da direita (sem barra inferior de layout de figura)
+    if (ehTexto || b.tipo === 'referencias') return null;
 
     if (ehTexto) {
       // 1. Dropdown elegante de estilos diretamente na folha
@@ -2924,6 +2968,7 @@ export class EditorView {
           e.stopPropagation();
           abrirPopoverEstiloTabela({
             bloco: b,
+            estilos: this.doc.estilos || [],
             ancora: btnEstilo,
             obterTabela: () => this.container.querySelector(`table[data-bloco-id="${b.id}"]`),
             obterSelecao: () => this._selTabelas.get(b.id) || null,
@@ -3013,37 +3058,52 @@ export class EditorView {
     const no = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
     const editavel = no?.closest?.('.ath-texto-editable, .ath-titulo-editable');
     if (!editavel || !editavel.contains(range.endContainer) || !this.container.contains(editavel)) return null;
-    const blocoId = editavel.closest('.ath-bloco-folha')?.dataset.blocoId;
+    const folha = editavel.closest('.ath-bloco-folha');
+    const blocoId = folha?.dataset.blocoId;
     if (!blocoId) return null;
+    const fragmento = folha?.dataset.fragmento ?? null;
     const antes = range.cloneRange();
     antes.selectNodeContents(editavel);
     antes.setEnd(range.startContainer, range.startOffset);
-    return { blocoId, inicio: antes.toString().length, comprimento: range.toString().length };
+    return { blocoId, fragmento, inicio: antes.toString().length, comprimento: range.toString().length };
   }
 
   inserirCitacaoNoCursor(ref, formato = 'parentese', opcoes = {}, posicao = null) {
-    if (!ref) return;
+    if (!ref || (Array.isArray(ref) && !ref.length)) return;
     if (!posicao?.blocoId && !this.capturarPosicaoCitacao() && typeof this.blocoSelecionado?.texto !== 'string') {
       alert('Selecione um bloco de texto ou posicione o cursor no relatório antes de inserir a citação.');
       return;
     }
 
-    // Garante que a referência bibliográfica seja incluída na lista do documento
+    // Garante que todas as referências bibliográficas sejam incluídas na lista do documento
     if (!this.doc.referencias) this.doc.referencias = [];
-    if (!this.doc.referencias.some(r => (r.id && r.id === ref.id) || (r.chaveZotero && r.chaveZotero === ref.chaveZotero))) {
-      this.doc.referencias.push(ref);
+    const listaRefs = Array.isArray(ref) ? ref : [ref];
+    for (const item of listaRefs) {
+      const r = item?.ref || item;
+      if (!r) continue;
+      if (!this.doc.referencias.some(x => (x.id && x.id === r.id) || (x.chaveZotero && x.chaveZotero === r.chaveZotero))) {
+        this.doc.referencias.push(r);
+      }
     }
 
     // Mesmo sem hyperlink de exportação, a citação continua identificável e editável no editor.
-    const { html: citacaoHtml } = montarCitacao(ref, { estilo: 'abnt', ...opcoes, linkar: true, formato, indice: indiceNaLista(this.doc, ref) });
-    const html = opcoes.linkar === false ? citacaoHtml.replace(/\s+href="#[^"]*"/, '') : citacaoHtml;
+    const destinoLink = opcoes.destinoLink || destinoLinkCitacao(this.doc);
+    const { html: citacaoHtml } = Array.isArray(ref)
+      ? montarCitacaoMultipla(ref, { estilo: 'abnt', ...opcoes, destinoLink, linkar: true, formato, doc: this.doc })
+      : montarCitacao(ref, { estilo: 'abnt', ...opcoes, destinoLink, linkar: true, formato, indice: indiceNaLista(this.doc, ref) });
+    const html = opcoes.linkar === false ? citacaoHtml.replace(/\s+(?:href|target|rel)="[^"]*"/g, '') : citacaoHtml;
     const tagHtml = ` ${html}`;
 
     let inserido = false;
     if (posicao?.blocoId) {
-      const editavel = Array.from(this.container.querySelectorAll('.ath-bloco-folha')).find(el => el.dataset.blocoId === posicao.blocoId)?.querySelector('.ath-texto-editable, .ath-titulo-editable');
-      const bloco = this.buscarBlocoPorId(posicao.blocoId);
-      if (editavel && bloco) {
+      const folhas = Array.from(this.container.querySelectorAll('.ath-bloco-folha')).filter(el => el.dataset.blocoId === posicao.blocoId);
+      const folhaAlvo = (posicao.fragmento != null && posicao.fragmento !== '')
+        ? (folhas.find(el => String(el.dataset.fragmento ?? '') === String(posicao.fragmento)) || folhas[0])
+        : folhas[0];
+      const editavel = folhaAlvo?.querySelector('.ath-texto-editable, .ath-titulo-editable');
+      const alvo = this.buscarAlvoDoEditavel(folhaAlvo);
+      const blocoOrigem = this.buscarBlocoPorId(posicao.blocoId);
+      if (editavel && alvo) {
         const localizar = deslocamento => {
           const walker = document.createTreeWalker(editavel, NodeFilter.SHOW_TEXT);
           let no; let restante = deslocamento;
@@ -3062,8 +3122,8 @@ export class EditorView {
         const molde = document.createElement('template');
         molde.innerHTML = tagHtml;
         range.insertNode(molde.content.cloneNode(true));
-        bloco.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)));
-        this.blocoSelecionado = bloco;
+        alvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+        this.blocoSelecionado = blocoOrigem || alvo;
         inserido = true;
       }
     }
@@ -3085,10 +3145,12 @@ export class EditorView {
           range.collapse(true);
           sel.removeAllRanges();
           sel.addRange(range);
-          const bloco = this.buscarBlocoPorId(editable.closest('.ath-bloco-folha')?.dataset.blocoId);
-          if (bloco) {
-            bloco.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editable.innerHTML)));
-            this.blocoSelecionado = bloco;
+          const folha = editable.closest('.ath-bloco-folha');
+          const alvo = this.buscarAlvoDoEditavel(folha);
+          const blocoOrigem = this.buscarBlocoPorId(folha?.dataset.blocoId);
+          if (alvo) {
+            alvo.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editable.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+            this.blocoSelecionado = blocoOrigem || alvo;
           }
           inserido = true;
         } catch (_) {}
@@ -3117,7 +3179,7 @@ export class EditorView {
   }
 
   /** Insere uma citação direta longa (bloco recuado, fonte menor) depois do bloco selecionado. */
-  inserirCitacaoLonga(ref, { texto, pagina = '', refTexto, linkar = true } = {}) {
+  inserirCitacaoLonga(ref, { texto, pagina = '', refTexto, linkar = true, refUrl } = {}) {
     if (!ref || !String(texto || '').trim()) return null;
     if (modoSomenteLeitura(this.modoTrabalho)) {
       alert('O documento está em um modo somente leitura (Leitura ou Comparar). Mude para Edição ou Sugestão no topo para inserir blocos.');
@@ -3129,7 +3191,8 @@ export class EditorView {
     if (!this.doc.referencias.some(r => (r.id && r.id === ref.id) || (r.chaveZotero && r.chaveZotero === ref.chaveZotero))) this.doc.referencias.push(ref);
     const sobrenome = ref.autores?.[0]?.sobrenome || ref.autor || 'AUTOR';
     const html = escapeHtml(String(texto).trim()).replace(/\s*[\r\n]+\s*/g, ' ');
-    const b = criarNovoBloco('citacao', { texto: html, autor: String(sobrenome).toUpperCase(), ano: ref.ano, pagina_citada: pagina, ref_texto: refTexto, ref_id: ref.id, ref_linkar: linkar });
+    const urlResolvida = refUrl !== undefined ? refUrl : (destinoLinkCitacao(this.doc) === 'referencia' ? '' : urlExternaDaReferencia(ref));
+    const b = criarNovoBloco('citacao', { texto: html, autor: String(sobrenome).toUpperCase(), ano: ref.ano, pagina_citada: pagina, ref_texto: refTexto, ref_id: ref.id, ref_linkar: linkar, ref_url: urlResolvida || undefined });
     const idxSel = this.blocoSelecionado ? (sec.blocos || []).findIndex(x => x.id === this.blocoSelecionado.id) : -1;
     if (idxSel >= 0) { sec.blocos.splice(idxSel + 1, 0, b); repaginarDocumento(this.doc); }
     else adicionarBlocoNaSecao(this.doc, sec.id, b);
@@ -3138,6 +3201,58 @@ export class EditorView {
     this.renderizar();
     this.onSelecionarBloco(b, null);
     return b;
+  }
+
+  /** Sincroniza imediatamente o texto do bloco editável focado antes de recarregar/fechar a aba. */
+  /**
+   * Resolve o alvo correto para gravar `.texto` a partir de um elemento DOM dentro de `.ath-bloco-folha`.
+   * Se o bloco estiver dividido entre páginas (`data-fragmento`), devolve o objeto fragmento (cujo setter
+   * recompõe `origem.texto = juntarFragmentos(irmaos)`), evitando apagar os trechos das outras páginas.
+   */
+  buscarAlvoDoEditavel(elementoOuFolha) {
+    const folha = elementoOuFolha?.closest?.('.ath-bloco-folha') || elementoOuFolha;
+    const blocoId = folha?.dataset?.blocoId;
+    if (!blocoId) return null;
+    const fragIdx = folha?.dataset?.fragmento;
+    if (fragIdx !== undefined && fragIdx !== '') {
+      const frag = (this.doc?.paginas || [])
+        .flatMap(p => p.blocos || [])
+        .find(x => String(x._frag?.origemId || x.id) === String(blocoId) && String(x._frag?.indice) === String(fragIdx));
+      if (frag) return frag;
+    }
+    return this.buscarBlocoPorId(blocoId);
+  }
+
+  /** Grava o innerHTML de um campo editável no fragmento/bloco correspondente sem perder outros trechos. */
+  gravarHtmlDoEditavel(editavel) {
+    if (!editavel) return null;
+    const alvo = this.buscarAlvoDoEditavel(editavel);
+    if (!alvo || typeof alvo.texto !== 'string') return null;
+    const limpo = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(editavel.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, ''));
+    if (limpo !== alvo.texto) {
+      alvo.texto = limpo;
+      this.doc.dataModificacao = new Date().toISOString();
+    }
+    return alvo;
+  }
+
+  /** Sincroniza no modelo o HTML atual do DOM de um bloco específico (mesmo se o foco já tiver saído dele). */
+  sincronizarBlocoNoDom(blocoId) {
+    if (!blocoId || !this.container) return;
+    const idEsc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(String(blocoId)) : String(blocoId).replace(/"/g, '\\"');
+    const folhas = this.container.querySelectorAll(`.ath-bloco-folha[data-bloco-id="${idEsc}"]`);
+    folhas.forEach(folha => {
+      const ed = folha.querySelector('.ath-texto-editable, .ath-titulo-editable');
+      if (ed) this.gravarHtmlDoEditavel(ed);
+    });
+  }
+
+  sincronizarBlocoFocado() {
+    const ativo = typeof document !== 'undefined' ? document.activeElement : null;
+    if (!ativo || !this.container?.contains(ativo)) return;
+    const editavel = ativo.closest?.('.ath-texto-editable, .ath-titulo-editable');
+    if (!editavel) return;
+    this.gravarHtmlDoEditavel(editavel);
   }
 
   notificarMudanca() {
@@ -3153,9 +3268,9 @@ export class EditorView {
     this.onAlterado(this.doc);
   }
 
-  /** Assinatura da paginação: blocos por página e onde cada fragmento de texto termina (muda quando o texto passa para outra página). */
+  /** Assinatura da paginação: blocos por página e onde cada fragmento (texto, tabela/quadro ou referências) termina. */
   assinaturaPaginacao() {
-    return (this.doc.paginas || []).map(p => (p.blocos || []).map(b => `${b.id}:${b._frag ? `${b._frag.indice}/${b._frag.total}:${String(b.texto || '').length}` : ''}`).join(',')).join('|');
+    return (this.doc.paginas || []).map(p => (p.blocos || []).map(b => `${b.id}:${b._frag ? `${b._frag.indice}/${b._frag.total}:${String(b.texto || '').length}:${b.linhas?.length || 0}:${b._refIni ?? ''}-${b._refFim ?? ''}` : ''}`).join(',')).join('|');
   }
 
   /**
@@ -3298,9 +3413,31 @@ export class EditorView {
       itens.forEach(el => { el.style.alignSelf = ''; });
       for (const [el, pt] of medidas) {
         const b = achar(el);
-        if (!b || el.classList.contains('sel')) continue; // o selecionado tem a barra rápida no fluxo
+        if (!b) continue;
+        // tabela/quadro: mede as linhas reais direto no <table> (mesmo quando selecionado, ignorando a barra rápida)
+        if (b.tipo === 'tabela' || b.tipo === 'quadro') {
+          const tabEl = el.querySelector('table');
+          if (tabEl) {
+            const cabTr = tabEl.tHead?.rows?.[0];
+            const cabPt = cabTr ? (cabTr.getBoundingClientRect().height / k) * 0.75 : 0;
+            const linhasPt = Array.from(tabEl.tBodies?.[0]?.rows || []).map(tr => (tr.getBoundingClientRect().height / k) * 0.75);
+            if (definirAlturasLinhasTabela(b, { cab: cabPt, linhas: linhasPt })) mudou = true;
+          }
+          if (!el.classList.contains('sel') && definirAlturaTabela(b, pt)) mudou = true;
+          if (!el.classList.contains('sel') && !b._frag && definirAlturaMedida(b, pt)) mudou = true;
+          continue;
+        }
+        // referências: mede a altura real (incluindo margens) de cada item na folha para quebrar antes da margem inferior
+        if (b.tipo === 'referencias') {
+          const itensRef = Array.from(el.querySelectorAll('.ath-ref-item')).map(it => {
+            const cs = getComputedStyle(it);
+            return (it.getBoundingClientRect().height / k) * 0.75 + (parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) * 0.75;
+          });
+          if (itensRef.length && definirAlturasReferencias(b, itensRef)) mudou = true;
+          continue;
+        }
+        if (el.classList.contains('sel')) continue; // o selecionado tem a barra rápida no fluxo
         if (b._frag && ['paragrafo', 'citacao'].includes(b.tipo)) { if (definirAlturaFragmento(b, pt)) mudou = true; continue; } // pedaço de texto dividido: altura real
-        if (b.tipo === 'tabela' || b.tipo === 'quadro') { if (definirAlturaTabela(b, pt)) mudou = true; } // escala real das linhas (vale também para os pedaços)
         if (b._frag || !TIPOS_COM_ALTURA_MEDIDA.has(b.tipo)) continue;
         if (definirAlturaMedida(b, pt)) mudou = true;
       }
@@ -3345,12 +3482,12 @@ export class EditorView {
         if (k > 0 && !prox) { const atual = calibracaoDoTexto(b._frag.origemId); definirCalibracaoTexto(b._frag.origemId, atual * linhasAqui.length / Math.max(2, linhasAqui.length + k)); mudou = true; }
         return;
       }
-      // nem sobra nem transborda, mas a última linha antes da quebra está quase vazia ("ção"): o corte passou do fim da linha
+      // nem sobra nem transborda, mas a última linha antes da quebra está incompleta (corte no meio da linha): recua para fechar na linha cheia
       if (linhasAqui.length >= 3 && !/<(div|p)\b[^>]*>\s*<\/\1>\s*$/i.test(String(b.texto || ''))) {
         const meio = linhasAqui.slice(1, -1);
         const media = meio.reduce((t, x) => t + x, 0) / meio.length;
         const ultima = linhasAqui[linhasAqui.length - 1];
-        if (ultima < media * 0.6) corrigir(ultima);
+        if (ultima < media * 0.78) corrigir(ultima);
       }
     });
     if (!mudou) { this._calibN = 0; return; }

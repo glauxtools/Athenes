@@ -15,6 +15,14 @@ import { abrirCanvasMestra } from './athenes_mestra_canvas_ui.js';
 import { normalizarMestraCanvas } from '../core/athenes_mestra_canvas.js';
 import { elementosMestraHtml, renderizadoPeloCanvas } from '../core/athenes_mestra_render.js';
 import { repaginarDocumento, formatarNumeroPagina, criarElementoMestra, removerMestra } from '../core/athenes_documento.js';
+import { normalizarNumeracao, sanitizarNumeracao, normalizarArea } from '../core/athenes_paginacao.js';
+import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
+
+const opcoesFonteHtml = (atual) => Object.entries(FONTES_SISTEMA)
+  .map(([id, f]) => `<option value="${id}" ${id === (atual || 'nunito') ? 'selected' : ''}>${f.rotulo.replace(/ \(.*\)$/, '')}</option>`)
+  .join('');
+
+const familiaCss = (id) => (FONTES_SISTEMA[id]?.familia || FONTES_SISTEMA.nunito.familia).replace(/"/g, "'");
 
 export class ModalEditorMestra {
   constructor(documento, mestraId, opcoes = {}) {
@@ -39,9 +47,32 @@ export class ModalEditorMestra {
     }
 
     normalizarMestraCanvas(this.rascunho);
+    this._sincronizarCamposRodapeParaUi();
+    this._cabTextoEditado = false;
+    this._rodTextoEditado = false;
+    this._rodNumEditado = false;
     this.elementoSelecionadoId = null;
     this.backdrop = null;
     this.montar();
+  }
+
+  _sincronizarCamposRodapeParaUi() {
+    if (!this.rascunho.rodape) this.rascunho.rodape = { ativo: false, texto: '', numeracao: false };
+    const numEfetiva = normalizarNumeracao(this.doc, this.rascunho);
+    const r = this.rascunho.rodape;
+    // Se existe numeracao_pagina ou doc.paginacao, reflete na UI o que realmente está valendo
+    if (!numEfetiva.legado) {
+      r.numeracao = !!numEfetiva.ativo;
+      r.formato = numEfetiva.formato || r.formato || 'n_de_total';
+      r.posicao_numero = numEfetiva.horizontal || 'direita';
+      r.prefixo = numEfetiva.prefixo || '';
+      r.sufixo = numEfetiva.sufixo || '';
+      r.mascara = numEfetiva.mascara || '{p} de {t}';
+      r.ocultar_na_capa = !!numEfetiva.ocultar_primeira;
+    } else if (typeof r.posicao_numero === 'string' && r.posicao_numero.startsWith('superior')) {
+      // Mestra legada (ex.: ABNT superior_direita): alinha valor do select ao lado real
+      r.posicao_numero = numEfetiva.horizontal || 'direita';
+    }
   }
 
   montar() {
@@ -229,7 +260,7 @@ export class ModalEditorMestra {
             </label>
             <div id="athBoxCabCampos" style="margin-top:8px; display:${this.rascunho.cabecalho?.ativo ? 'flex' : 'none'}; flex-direction:column; gap:6px;">
               <input type="text" id="athMestraCabTexto" class="glx-input" style="width:100%;" placeholder="Texto ou {{documento.titulo}}" value="${this.rascunho.cabecalho?.texto || ''}">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                 <label style="font-size:11px; color:var(--glx-muted);">Alinhamento:
                   <select id="athMestraCabAlin" class="glx-select" style="padding:2px 8px; font-size:11px;">
                     <option value="esquerda" ${this.rascunho.cabecalho?.alinhamento === 'esquerda' ? 'selected' : ''}>Esquerda</option>
@@ -237,10 +268,35 @@ export class ModalEditorMestra {
                     <option value="direita" ${this.rascunho.cabecalho?.alinhamento === 'direita' ? 'selected' : ''}>Direita</option>
                   </select>
                 </label>
-                <label class="rm-chk" style="font-size:11px;">
-                  <input type="checkbox" id="athMestraCabLinha" ${this.rascunho.cabecalho?.linha_divisoria ? 'checked' : ''}> Linha divisória
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <label class="rm-chk" style="font-size:11px;">
+                    <input type="checkbox" id="athMestraCabLinha" ${this.rascunho.cabecalho?.linha_divisoria ? 'checked' : ''}> Linha
+                  </label>
+                  <input type="color" id="athMestraCabLinhaCor" value="${this.rascunho.cabecalho?.linha_cor || '#CBD5E1'}" title="Cor da linha do cabeçalho" style="width:22px; height:20px; border:none; background:none; cursor:pointer;">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 0.75fr 1fr auto; gap:6px; align-items:end;">
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
+                  <select id="athMestraCabFonte" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">${opcoesFonteHtml(this.rascunho.cabecalho?.fonte)}</select>
+                </label>
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
+                  <input type="number" id="athMestraCabTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.cabecalho?.tamanho_pt ?? 9}" style="width:100%; height:30px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
+                </label>
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
+                  <select id="athMestraCabPeso" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">
+                    <option value="400" ${Number(this.rascunho.cabecalho?.peso ?? 400) === 400 ? 'selected' : ''}>Normal</option>
+                    <option value="500" ${Number(this.rascunho.cabecalho?.peso) === 500 ? 'selected' : ''}>Médio</option>
+                    <option value="600" ${Number(this.rascunho.cabecalho?.peso) === 600 ? 'selected' : ''}>Seminegrito</option>
+                    <option value="700" ${Number(this.rascunho.cabecalho?.peso) === 700 ? 'selected' : ''}>Negrito</option>
+                  </select>
+                </label>
+                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
+                  <input type="color" id="athMestraCabCor" value="${this.rascunho.cabecalho?.cor || '#64748B'}" title="Cor do cabeçalho" style="width:30px; height:30px; padding:2px; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:6px; background:#fff; cursor:pointer; box-sizing:border-box;">
                 </label>
               </div>
+              <label style="font-size:10.5px; color:var(--glx-muted); display:flex; align-items:center; gap:6px;">Distância da borda superior (mm):
+                <input type="number" id="athMestraCabDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.cabecalho?.distancia_borda_mm ?? 10}" style="width:58px; height:28px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
+              </label>
             </div>
 
             <div style="margin-top:12px; border-top:1px dashed var(--ath-primary-line, #C8D7E6); padding-top:10px;">
@@ -250,6 +306,38 @@ export class ModalEditorMestra {
               </label>
               <div id="athBoxRodCampos" style="margin-top:8px; display:${this.rascunho.rodape?.ativo ? 'flex' : 'none'}; flex-direction:column; gap:6px;">
                 <input type="text" id="athMestraRodTexto" class="glx-input" style="width:100%;" placeholder="Texto do rodapé institucional" value="${this.rascunho.rodape?.texto || ''}">
+
+                <!-- Tipografia e Cor do Rodapé e Número da Página -->
+                <div style="display:grid; grid-template-columns:1.5fr 0.75fr 1fr auto; gap:6px; align-items:end;">
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
+                    <select id="athMestraRodFonte" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">${opcoesFonteHtml(this.rascunho.rodape?.fonte)}</select>
+                  </label>
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
+                    <input type="number" id="athMestraRodTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.rodape?.tamanho_pt ?? 9}" style="width:100%; height:30px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
+                  </label>
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
+                    <select id="athMestraRodPeso" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">
+                      <option value="400" ${Number(this.rascunho.rodape?.peso ?? 400) === 400 ? 'selected' : ''}>Normal</option>
+                      <option value="500" ${Number(this.rascunho.rodape?.peso) === 500 ? 'selected' : ''}>Médio</option>
+                      <option value="600" ${Number(this.rascunho.rodape?.peso) === 600 ? 'selected' : ''}>Seminegrito</option>
+                      <option value="700" ${Number(this.rascunho.rodape?.peso) === 700 ? 'selected' : ''}>Negrito</option>
+                    </select>
+                  </label>
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
+                    <input type="color" id="athMestraRodCor" value="${this.rascunho.rodape?.cor || '#64748B'}" title="Cor do rodapé e da numeração" style="width:30px; height:30px; padding:2px; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:6px; background:#fff; cursor:pointer; box-sizing:border-box;">
+                  </label>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; align-items:center; gap:5px;">Borda inf. (mm):
+                    <input type="number" id="athMestraRodDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.rodape?.distancia_borda_mm ?? 10}" style="width:58px; height:28px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
+                  </label>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <label class="rm-chk" style="font-size:11px;">
+                      <input type="checkbox" id="athMestraRodLinha" ${this.rascunho.rodape?.linha_divisoria ? 'checked' : ''}> Linha
+                    </label>
+                    <input type="color" id="athMestraRodLinhaCor" value="${this.rascunho.rodape?.linha_cor || '#CBD5E1'}" title="Cor da linha do rodapé" style="width:22px; height:20px; border:none; background:none; cursor:pointer;">
+                  </div>
+                </div>
                 
                 <!-- Configurações Completas de Numeração de Página -->
                 <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px; padding:10px; background:#fff; border-radius:6px; border:1px solid var(--ath-primary-line, #C8D7E6);">
@@ -469,20 +557,26 @@ export class ModalEditorMestra {
             </div>
           ` : elem.tipo === 'rotulo_estatico' ? `
             <input type="text" class="glx-input" data-prop="texto" value="${elem.texto || ''}" placeholder="Texto institucional fixo" style="width:100%; padding:2px 6px; font-size:11px;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <label style="display:flex; align-items:center; gap:4px;">Afastamento Topo (Y):
-                <input type="number" class="glx-input" data-prop="y_mm" value="${elem.y_mm || 12}" style="width:45px; padding:1px 4px; font-size:11px;">mm
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:4px; flex:1; min-width:110px;">Fonte:
+                <select class="glx-select" data-prop="fonte" style="width:100%; padding:1px 4px; font-size:11px;">${opcoesFonteHtml(elem.fonte)}</select>
               </label>
-              <label style="display:flex; align-items:center; gap:4px;">Tamanho:
+              <label style="display:flex; align-items:center; gap:4px;">Y:
+                <input type="number" class="glx-input" data-prop="y_mm" value="${elem.y_mm || 12}" style="width:42px; padding:1px 4px; font-size:11px;">mm
+              </label>
+              <label style="display:flex; align-items:center; gap:4px;">Tam:
                 <input type="number" class="glx-input" data-prop="tamanho_pt" value="${elem.tamanho_pt || 10}" style="width:40px; padding:1px 4px; font-size:11px;">pt
               </label>
               <input type="color" data-prop="cor" value="${elem.cor || '#314F79'}" style="width:24px; height:20px; border:none; background:none; cursor:pointer;" title="Cor">
             </div>
           ` : elem.tipo === 'marca_dagua' ? `
             <input type="text" class="glx-input" data-prop="texto" value="${elem.texto || 'RASCUNHO'}" style="width:100%; padding:2px 6px; font-size:11px;">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <label style="display:flex; align-items:center; gap:4px; flex:1;">Opacidade:
-                <input type="number" class="glx-input" data-prop="opacidade" step="0.05" min="0.05" max="0.5" value="${elem.opacidade || 0.12}" style="width:50px; padding:1px 4px; font-size:11px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:4px; flex:1; min-width:110px;">Fonte:
+                <select class="glx-select" data-prop="fonte" style="width:100%; padding:1px 4px; font-size:11px;">${opcoesFonteHtml(elem.fonte)}</select>
+              </label>
+              <label style="display:flex; align-items:center; gap:4px;">Opac:
+                <input type="number" class="glx-input" data-prop="opacidade" step="0.05" min="0.05" max="0.5" value="${elem.opacidade || 0.12}" style="width:48px; padding:1px 4px; font-size:11px;">
               </label>
               <input type="color" data-prop="cor" value="${elem.cor || '#314F79'}" style="width:24px; height:20px; border:none; background:none; cursor:pointer;" title="Cor">
             </div>
@@ -624,8 +718,13 @@ export class ModalEditorMestra {
       }
     }
 
+    let clicouNoFundo = false;
+    this.backdrop.addEventListener('pointerdown', e => {
+      clicouNoFundo = e.target === this.backdrop;
+    });
     this.backdrop.addEventListener('click', e => {
-      if (e.target === this.backdrop) fechar();
+      if (clicouNoFundo && e.target === this.backdrop) fechar();
+      clicouNoFundo = false;
     });
 
     // Nome
@@ -731,6 +830,7 @@ export class ModalEditorMestra {
     });
     modal.querySelector('#athMestraCabTexto').addEventListener('input', e => {
       this.rascunho.cabecalho.texto = e.target.value;
+      this._cabTextoEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraCabAlin').addEventListener('change', e => {
@@ -741,6 +841,30 @@ export class ModalEditorMestra {
       this.rascunho.cabecalho.linha_divisoria = e.target.checked;
       this.atualizarPreviaVisual();
     });
+    modal.querySelector('#athMestraCabLinhaCor')?.addEventListener('input', e => {
+      this.rascunho.cabecalho.linha_cor = e.target.value;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraCabFonte')?.addEventListener('change', e => {
+      this.rascunho.cabecalho.fonte = e.target.value;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraCabTam')?.addEventListener('input', e => {
+      this.rascunho.cabecalho.tamanho_pt = Math.max(6, Math.min(24, parseFloat(e.target.value) || 9));
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraCabPeso')?.addEventListener('change', e => {
+      this.rascunho.cabecalho.peso = parseInt(e.target.value, 10) || 400;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraCabCor')?.addEventListener('input', e => {
+      this.rascunho.cabecalho.cor = e.target.value;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraCabDist')?.addEventListener('input', e => {
+      this.rascunho.cabecalho.distancia_borda_mm = Math.max(0, Math.min(40, parseFloat(e.target.value) || 10));
+      this.atualizarPreviaVisual();
+    });
 
     // Rodapé
     const chkRod = modal.querySelector('#athMestraRodAtivo');
@@ -748,44 +872,81 @@ export class ModalEditorMestra {
     chkRod.addEventListener('change', () => {
       if (!this.rascunho.rodape) this.rascunho.rodape = {};
       this.rascunho.rodape.ativo = chkRod.checked;
+      this._rodNumEditado = true;
       boxRod.style.display = chkRod.checked ? 'flex' : 'none';
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodTexto').addEventListener('input', e => {
       this.rascunho.rodape.texto = e.target.value;
+      this._rodTextoEditado = true;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodFonte')?.addEventListener('change', e => {
+      this.rascunho.rodape.fonte = e.target.value;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodTam')?.addEventListener('input', e => {
+      this.rascunho.rodape.tamanho_pt = Math.max(6, Math.min(24, parseFloat(e.target.value) || 9));
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodPeso')?.addEventListener('change', e => {
+      this.rascunho.rodape.peso = parseInt(e.target.value, 10) || 400;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodCor')?.addEventListener('input', e => {
+      this.rascunho.rodape.cor = e.target.value;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodDist')?.addEventListener('input', e => {
+      this.rascunho.rodape.distancia_borda_mm = Math.max(0, Math.min(40, parseFloat(e.target.value) || 10));
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodLinha')?.addEventListener('change', e => {
+      this.rascunho.rodape.linha_divisoria = e.target.checked;
+      this.atualizarPreviaVisual();
+    });
+    modal.querySelector('#athMestraRodLinhaCor')?.addEventListener('input', e => {
+      this.rascunho.rodape.linha_cor = e.target.value;
       this.atualizarPreviaVisual();
     });
     const chkRodNum = modal.querySelector('#athMestraRodNum');
     const boxRodNumOpcoes = modal.querySelector('#athBoxRodNumOpcoes');
     chkRodNum.addEventListener('change', () => {
       this.rascunho.rodape.numeracao = chkRodNum.checked;
+      this._rodNumEditado = true;
       if (boxRodNumOpcoes) boxRodNumOpcoes.style.display = chkRodNum.checked ? 'flex' : 'none';
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodOcultarCapa')?.addEventListener('change', e => {
       this.rascunho.rodape.ocultar_na_capa = e.target.checked;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodFormato')?.addEventListener('change', e => {
       this.rascunho.rodape.formato = e.target.value;
+      this._rodNumEditado = true;
       const boxMascara = modal.querySelector('#athMestraBoxMascaraPers');
       if (boxMascara) boxMascara.style.display = e.target.value === 'personalizado' ? 'block' : 'none';
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodPos')?.addEventListener('change', e => {
       this.rascunho.rodape.posicao_numero = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodPrefixo')?.addEventListener('input', e => {
       this.rascunho.rodape.prefixo = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodSufixo')?.addEventListener('input', e => {
       this.rascunho.rodape.sufixo = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
     modal.querySelector('#athMestraRodMascara')?.addEventListener('input', e => {
       this.rascunho.rodape.mascara = e.target.value;
+      this._rodNumEditado = true;
       this.atualizarPreviaVisual();
     });
 
@@ -867,6 +1028,36 @@ export class ModalEditorMestra {
     });
 
     modal.querySelector('#athBtnSalvarMestra').addEventListener('click', () => {
+      if (this._cabTextoEditado && this.rascunho.cabecalho) delete this.rascunho.cabecalho.zonas;
+      if (this._rodTextoEditado && this.rascunho.rodape) delete this.rascunho.rodape.zonas;
+      if (this.rascunho.rodape) {
+        const rod = this.rascunho.rodape;
+        const posSel = modal.querySelector('#athMestraRodPos')?.value;
+        const fmtSel = modal.querySelector('#athMestraRodFormato')?.value;
+        if (posSel) rod.posicao_numero = posSel;
+        if (fmtSel) rod.formato = fmtSel;
+        const temNovaConfig = !!(this.rascunho.numeracao_pagina || this.doc?.paginacao);
+        if (temNovaConfig || this._rodNumEditado) {
+          const numAtual = normalizarNumeracao(this.doc, this.rascunho);
+          const ativoNum = !!rod.ativo && rod.numeracao !== false;
+          const formato = rod.formato || numAtual.formato || 'n_de_total';
+          const estilo = formato === 'romano_min' ? 'romano_min'
+            : formato === 'romano_mai' ? 'romano_mai'
+            : (numAtual.estilo && numAtual.estilo !== 'arabico' && formato === numAtual.formato ? numAtual.estilo : 'arabico');
+          this.rascunho.numeracao_pagina = sanitizarNumeracao({
+            ...numAtual,
+            ativo: ativoNum,
+            local: 'rodape',
+            horizontal: ['esquerda', 'centro', 'direita', 'alternado'].includes(rod.posicao_numero) ? rod.posicao_numero : 'direita',
+            formato,
+            mascara: rod.mascara || numAtual.mascara || '{p} de {t}',
+            prefixo: rod.prefixo ?? '',
+            sufixo: rod.sufixo ?? '',
+            estilo,
+            ocultar_primeira: rod.ocultar_na_capa !== false
+          });
+        }
+      }
       if (!('quadro_texto_id' in this.rascunho)) delete this.mestraOriginal.quadro_texto_id;
       if (!this.rascunho.espelhada) delete this.mestraOriginal.espelhada;
       Object.assign(this.mestraOriginal, this.rascunho);
@@ -982,7 +1173,7 @@ export class ModalEditorMestra {
               <img src="${imgUrl}" style="width:100%; height:100%; object-fit:${elem.ajuste || 'cover'}; opacity:${elem.opacidade !== undefined ? elem.opacidade : 1}; display:block;" onerror="this.style.display='none';"/>
             ` : `
               <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(135deg, #EEF4FA, #D5E3F0); color:#314F79; font-size:9px; font-weight:700; text-align:center; padding:8px; box-sizing:border-box;">
-                <span style="font-size:16px; margin-bottom:2px;">🖼</span>
+                <span style="display:inline-flex; margin-bottom:2px;">${svgIcone('imagem', 16)}</span>
                 <span>Foto de Capa Livre</span>
                 <span style="font-size:7.5px; opacity:0.8;">${sangria ? 'Sangria Total (Folha Inteira)' : `${elem.largura_mm || 210} × ${elem.altura_mm || 140} mm`}</span>
               </div>
@@ -1001,14 +1192,14 @@ export class ModalEditorMestra {
         `;
       } else if (elem.tipo === 'marca_dagua') {
         elementosHtml += `
-          <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-35deg); font-size:24px; font-weight:900; letter-spacing:4px; color:${elem.cor || '#314F79'}; opacity:${elem.opacidade || 0.12}; text-transform:uppercase; white-space:nowrap; pointer-events:none; z-index:0;">
+          <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-35deg); font-family:${familiaCss(elem.fonte)}; font-size:24px; font-weight:900; letter-spacing:4px; color:${elem.cor || '#314F79'}; opacity:${elem.opacidade || 0.12}; text-transform:uppercase; white-space:nowrap; pointer-events:none; z-index:0;">
             ${elem.texto || 'VERSÃO PRELIMINAR'}
           </div>
         `;
       } else if (elem.tipo === 'rotulo_estatico') {
         const yPx = (elem.y_mm || 12) * escala;
         elementosHtml += `
-          <div style="position:absolute; top:${yPx}px; left:${mL}px; right:${mR}px; text-align:center; font-size:8.5px; font-weight:800; color:${elem.cor || '#314F79'}; ${bordaSel} z-index:3; cursor:pointer;" data-elem-id="${elem.id}">
+          <div style="position:absolute; top:${yPx}px; left:${mL}px; right:${mR}px; text-align:center; font-family:${familiaCss(elem.fonte)}; font-size:${Math.max(6, (elem.tamanho_pt || 10) * 0.75)}px; font-weight:800; color:${elem.cor || '#314F79'}; ${bordaSel} z-index:3; cursor:pointer;" data-elem-id="${elem.id}">
             ${elem.texto || 'Rótulo da Mestra'}
           </div>
         `;
@@ -1061,12 +1252,13 @@ export class ModalEditorMestra {
     // Cabeçalho e Rodapé na prévia
     let cabHtml = '';
     if (r.cabecalho?.ativo) {
+      const cabN = normalizarArea(r.cabecalho);
       cabHtml = `
         <div style="
-          position:absolute; top: ${mT - 16}px; left: ${mL}px; right: ${mR}px;
-          font-size: 8px; font-weight: 700; color: var(--ath-primary, #314F79);
+          position:absolute; top: ${Math.max(2, cabN.distancia_borda_mm * escala)}px; left: ${mL}px; right: ${mR}px;
+          font-family: ${familiaCss(cabN.fonte)}; font-size: ${Math.max(6, cabN.tamanho_pt * 0.78)}px; font-weight: ${cabN.peso}; color: ${cabN.cor};
           text-align: ${r.cabecalho.alinhamento || 'direita'};
-          border-bottom: ${r.cabecalho.linha_divisoria ? '1px solid var(--ath-primary-line, #C8D7E6)' : 'none'};
+          border-bottom: ${cabN.linha_divisoria ? `1px solid ${cabN.linha_cor}` : 'none'};
           padding-bottom: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; z-index:5;
         ">
           ${r.cabecalho.texto || 'Título do Documento'}
@@ -1076,6 +1268,7 @@ export class ModalEditorMestra {
 
     let rodHtml = '';
     if (r.rodape?.ativo) {
+      const rodN = normalizarArea(r.rodape);
       const numExemplo = r.rodape.numeracao !== false
         ? formatarNumeroPagina(2, 27, { ...r.rodape, ocultar_na_capa: false })
         : '';
@@ -1086,13 +1279,13 @@ export class ModalEditorMestra {
 
       rodHtml = `
         <div style="
-          position:absolute; bottom: ${mB - 14}px; left: ${mL}px; right: ${mR}px;
-          font-size: 8px; color: var(--ath-text-secondary, #475569);
+          position:absolute; bottom: ${Math.max(2, rodN.distancia_borda_mm * escala)}px; left: ${mL}px; right: ${mR}px;
+          font-family: ${familiaCss(rodN.fonte)}; font-size: ${Math.max(6, rodN.tamanho_pt * 0.78)}px; font-weight: ${rodN.peso}; color: ${rodN.cor};
           display:flex; ${estiloFlex} align-items:center;
-          border-top: 1px solid var(--ath-primary-line, #C8D7E6); padding-top: 2px; z-index:5;
+          border-top: ${rodN.linha_divisoria ? `1px solid ${rodN.linha_cor}` : 'none'}; padding-top: 2px; z-index:5;
         ">
-          <span>${r.rodape.texto || 'Athenes'}</span>
-          ${numExemplo ? `<strong>${numExemplo}</strong>` : ''}
+          <span>${r.rodape.texto || ''}</span>
+          ${numExemplo ? `<span>${numExemplo}</span>` : ''}
         </div>
       `;
     }

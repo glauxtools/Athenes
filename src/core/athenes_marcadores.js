@@ -5,7 +5,7 @@
  * A configuração mora no ESTILO de texto (`marcador_*`) e só nele (o bloco não sobrescreve nada).
  * Este módulo resolve a configuração efetiva e a sequência dos números, para o editor, o PDF e o Word mostrarem o mesmo.
  */
-import { estiloIdDoTitulo } from './athenes_sumario.js';
+import { estiloIdDoTitulo, nivelDe, NIVEL_MAX } from './athenes_sumario.js';
 
 export const TIPOS_MARCADOR = Object.freeze([
   ['nenhum', 'Nenhum'],
@@ -89,7 +89,30 @@ export const SIMBOLOS_MARCADOR = Object.freeze(CATEGORIAS_SIMBOLOS_MARCADOR.flat
 /** Formatos de sequência: cada estilo de numeração com cada pontuação (64 combinações). */
 export const FORMATOS_SEQUENCIA = Object.freeze(ESTILOS_NUMERO.flatMap(([estilo]) => SEPARADORES_NUMERO.map(([sep]) => ({ estilo, sep }))));
 
-export const CAMPOS_MARCADOR = Object.freeze(['marcador_tipo', 'marcador_simbolo', 'marcador_estilo_num', 'marcador_separador', 'marcador_inicio', 'marcador_nivel', 'marcador_tab_mm', 'marcador_alinhamento', 'marcador_cor']);
+export const CAMPOS_MARCADOR = Object.freeze(['marcador_tipo', 'marcador_simbolo', 'marcador_estilo_num', 'marcador_separador', 'marcador_inicio', 'marcador_nivel', 'marcador_tab_mm', 'marcador_alinhamento', 'marcador_cor', 'marcador_familia']);
+
+/** Normaliza o nome exibido de uma família de sequência (ex.: "Texto", "Etapas", "Apêndices"). */
+export const normalizarFamiliaSequencia = (v) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+
+/** Chave normalizada para agrupar contadores independentes por família (vazio → "texto"). */
+export const chaveFamiliaSequencia = (v) => {
+  const n = normalizarFamiliaSequencia(v).toLocaleLowerCase('pt-BR');
+  return n || 'texto';
+};
+
+/** Lista famílias sugeridas + todas as famílias já usadas em estilos e blocos do documento. */
+export function listarFamiliasSequencia(doc) {
+  const vistas = new Map([['texto', 'Texto'], ['etapas', 'Etapas'], ['apêndices', 'Apêndices'], ['anexos', 'Anexos']]);
+  const add = (v) => {
+    const limpo = normalizarFamiliaSequencia(v);
+    if (!limpo) return;
+    const k = chaveFamiliaSequencia(limpo);
+    if (!vistas.has(k)) vistas.set(k, limpo);
+  };
+  for (const e of doc?.estilos || []) add(e?.marcador_familia);
+  for (const s of doc?.secoes || []) for (const b of s?.blocos || []) add(b?.familia_sequencia);
+  return [...vistas.values()];
+}
 
 const GLIFOS = { circulo: '•', traco: '–', quadrado: '▪', ponto_traco: '·–' };
 const TIPOS_VALIDOS = new Set(TIPOS_MARCADOR.map(t => t[0]));
@@ -122,7 +145,8 @@ export function marcadorEfetivo(bloco, estilo) {
     nivel: inteiro(pega('marcador_nivel', 1), 1, 5, 1),
     tabMm: Math.max(3, parseFloat(pega('marcador_tab_mm', 7)) || 7),
     alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left',
-    cor: corMarcadorValida(estilo?.marcador_cor)
+    cor: corMarcadorValida(estilo?.marcador_cor),
+    familia: normalizarFamiliaSequencia(bloco?.familia_sequencia || estilo?.marcador_familia)
   };
 }
 
@@ -146,51 +170,116 @@ export function formatarNumeroMarcador(n, estiloNum = 'decimal') {
   }
 }
 
+/** Aplica o separador do estilo ao texto numérico já formatado ("1", "1.1", "a", "I"…). */
+function aplicarSeparadorNumero(numTexto, separador) {
+  switch (separador) {
+    case 'parentese': return `${numTexto})`;
+    case 'entre_parenteses': return `(${numTexto})`;
+    case 'travessao': return `${numTexto} –`;
+    case 'colchetes': return `[${numTexto}]`;
+    case 'dois_pontos': return `${numTexto}:`;
+    case 'seta': return `${numTexto} ›`;
+    case 'ponto_traco': return `${numTexto}.–`;
+    default: return `${numTexto}.`;
+  }
+}
+
 /** Texto do marcador para o item de número `n` ("•", "1.", "a)", "(iii)", "01 –", "[1]", "1º."…). */
 export function rotuloMarcador(cfg, n = 1) {
   if (!cfg) return '';
   if (cfg.tipo === 'simbolo') return simboloValido(cfg.simbolo) || '•';
   if (cfg.tipo !== 'numero') return GLIFOS[cfg.tipo] || '•';
-  const num = formatarNumeroMarcador(n, cfg.estiloNum);
-  switch (cfg.separador) {
-    case 'parentese': return `${num})`;
-    case 'entre_parenteses': return `(${num})`;
-    case 'travessao': return `${num} –`;
-    case 'colchetes': return `[${num}]`;
-    case 'dois_pontos': return `${num}:`;
-    case 'seta': return `${num} ›`;
-    case 'ponto_traco': return `${num}.–`;
-    default: return `${num}.`;
+  return aplicarSeparadorNumero(formatarNumeroMarcador(n, cfg.estiloNum), cfg.separador);
+}
+
+/** Rótulo hierárquico composto para títulos de nível 2+ (ex.: [1, 2] → "1.2.", "1.2)", "01.02."). */
+export function rotuloMarcadorHierarquico(cfg, valoresPorNivel) {
+  if (!cfg || cfg.tipo !== 'numero') return '';
+  if (!Array.isArray(valoresPorNivel) || valoresPorNivel.length <= 1) {
+    return rotuloMarcador(cfg, valoresPorNivel?.[0] ?? 1);
   }
+  const composto = cfg.estiloNum === 'decimal' || cfg.estiloNum === 'decimal_zero';
+  if (!composto) return rotuloMarcador(cfg, valoresPorNivel[valoresPorNivel.length - 1]);
+  const numTexto = valoresPorNivel.map(v => formatarNumeroMarcador(v, cfg.estiloNum)).join('.');
+  return aplicarSeparadorNumero(numTexto, cfg.separador);
+}
+
+/** Largura mínima em mm para o recuo do marcador/sequência, proporcional ao tamanho e peso da fonte do bloco. */
+export function larguraTabMarcadorMm(rotulo, tabMm = 7, estilo = null) {
+  const base = Math.max(3, Number(tabMm) || 7);
+  const txt = String(rotulo || '');
+  if (!txt) return base;
+  const tamPt = Math.max(8, Number(estilo?.tamanho_pt) || 12);
+  const negrito = Number(estilo?.peso) >= 600 || !!estilo?.negrito;
+  const fatorCharMm = tamPt * (negrito ? 0.26 : 0.23);
+  const chars = Array.from(txt).reduce((acc, ch) => acc + (/[.,:;()[\]\s]/.test(ch) ? 0.45 : 1), 0);
+  return Math.max(base, Math.ceil((chars * fatorCharMm + 3.0) * 10) / 10);
 }
 
 /** Chave do bloco no mapa: fragmentos de um mesmo bloco compartilham a do bloco de origem. */
 export const chaveMarcador = (bloco) => String(bloco?._frag?.origemId || bloco?.id || '');
 
 const TIPOS_COM_MARCADOR = new Set(['titulo', 'subtitulo', 'paragrafo', 'texto']);
+const SECOES_SEM_SEQ_TITULO = new Set(['capa', 'sumario']);
 
 /**
- * Numeração corrida do documento: blocos numerados consecutivos continuam a contagem (por nível); qualquer bloco sem numeração
- * a reinicia. Um bloco com "Iniciar em" maior que 1 recomeça dali. Devolve Map(chave → { cfg, numero, rotulo }).
+ * Numeração do documento:
+ * - Em Títulos (`tipo: 'titulo'`): sequência GLOBAL por nível da caixa (1..9), sem reiniciar com parágrafos no meio,
+ *   respeitando 100% o formato de sequência configurado no estilo aplicado.
+ * - Em parágrafos comuns: sequência local entre blocos numerados consecutivos (qualquer bloco sem numeração a reinicia).
+ * Devolve Map(chave → { cfg, numero, rotulo }).
  */
 export function mapaMarcadores(doc) {
   const mapa = new Map();
   const porId = Object.fromEntries((doc?.estilos || []).map(e => [e.id, e]));
-  let cont = [];
+  let contParagrafo = [];
+  const contTitulosPorFamilia = new Map();
   for (const sec of doc?.secoes || []) {
+    const semSeqTitulo = SECOES_SEM_SEQ_TITULO.has(sec.mestraId);
     for (const b of sec.blocos || []) {
-      const estilo = b.tipo === 'titulo' ? (porId[estiloIdDoTitulo(porId, b)] || porId[b.estiloId]) : (porId[b.estiloId] || porId.corpo);
+      const ehTitulo = b.tipo === 'titulo';
+      const estilo = ehTitulo
+        ? ((b.estiloId && porId[b.estiloId]) || porId[estiloIdDoTitulo(porId, b)])
+        : (porId[b.estiloId] || porId.corpo);
       const cfg = TIPOS_COM_MARCADOR.has(b.tipo) ? marcadorEfetivo(b, estilo) : null;
+
+      if (ehTitulo) {
+        contParagrafo = []; // título interrompe listas numeradas de parágrafos anteriores
+        if (!cfg) continue;
+        if (cfg.tipo !== 'numero') {
+          mapa.set(chaveMarcador(b), { cfg, numero: 1, rotulo: rotuloMarcador(cfg, 1) });
+          continue;
+        }
+        if (semSeqTitulo) continue;
+        const famChave = chaveFamiliaSequencia(b.familia_sequencia || estilo?.marcador_familia);
+        let contTitulos = contTitulosPorFamilia.get(famChave);
+        if (!contTitulos) {
+          contTitulos = new Array(NIVEL_MAX + 1).fill(0);
+          contTitulosPorFamilia.set(famChave, contTitulos);
+        }
+        const n = nivelDe(b);
+        for (let i = 1; i < n; i++) if (contTitulos[i] === 0) contTitulos[i] = i === 1 ? cfg.inicio : 1;
+        contTitulos[n] = contTitulos[n] === 0 ? (n === 1 ? cfg.inicio : 1) : contTitulos[n] + 1;
+        for (let i = n + 1; i <= NIVEL_MAX; i++) contTitulos[i] = 0;
+        const valores = contTitulos.slice(1, n + 1);
+        mapa.set(chaveMarcador(b), {
+          cfg,
+          numero: contTitulos[n],
+          rotulo: rotuloMarcadorHierarquico(cfg, valores)
+        });
+        continue;
+      }
+
       if (!cfg || cfg.tipo !== 'numero') {
-        cont = [];
+        contParagrafo = [];
         if (cfg) mapa.set(chaveMarcador(b), { cfg, numero: 1, rotulo: rotuloMarcador(cfg, 1) });
         continue;
       }
       const i = cfg.nivel - 1;
-      if (cfg.inicioExplicito) cont[i] = cfg.inicio - 1;
-      const primeiro = (cont[i] ?? (cfg.inicio - 1)) + 1;
-      cont[i] = primeiro + contarItensDoMarcador(b.texto) - 1; // cada parágrafo do bloco é um item: o próximo bloco continua depois do último
-      cont.length = i + 1;
+      if (cfg.inicioExplicito) contParagrafo[i] = cfg.inicio - 1;
+      const primeiro = (contParagrafo[i] ?? (cfg.inicio - 1)) + 1;
+      contParagrafo[i] = primeiro + contarItensDoMarcador(b.texto) - 1; // cada parágrafo do bloco é um item: o próximo bloco continua depois do último
+      contParagrafo.length = i + 1;
       mapa.set(chaveMarcador(b), { cfg, numero: primeiro, rotulo: rotuloMarcador(cfg, primeiro) });
     }
   }
@@ -208,6 +297,12 @@ export function sanearCamposMarcador(estilo) {
   if (novo.marcador_inicio !== undefined) novo.marcador_inicio = inteiro(novo.marcador_inicio, 1, 999, 1);
   if (novo.marcador_nivel !== undefined) novo.marcador_nivel = inteiro(novo.marcador_nivel, 1, 5, 1);
   if (novo.marcador_tab_mm !== undefined) novo.marcador_tab_mm = Math.min(30, Math.max(3, parseFloat(novo.marcador_tab_mm) || 7));
+  if (novo.marcador_tipo === 'numero' && novo.marcador_familia !== undefined) {
+    const fam = normalizarFamiliaSequencia(novo.marcador_familia);
+    if (fam) novo.marcador_familia = fam; else delete novo.marcador_familia;
+  } else {
+    delete novo.marcador_familia;
+  }
   if (novo.marcador_alinhamento !== undefined && !ALINHAMENTOS.has(novo.marcador_alinhamento)) delete novo.marcador_alinhamento;
   if (novo.marcador_cor !== undefined) { const c = corMarcadorValida(novo.marcador_cor); if (c) novo.marcador_cor = c; else delete novo.marcador_cor; }
   return novo;
@@ -225,7 +320,8 @@ export function configListaDoBloco(bloco, estilo, padrao = {}) {
     nivel: inteiro(estilo?.marcador_nivel, 1, 5, 1),
     tabMm: Math.max(3, parseFloat(estilo?.marcador_tab_mm) || 7),
     alinhamento: ALINHAMENTOS.has(alin) ? alin : 'left',
-    cor: corMarcadorValida(estilo?.marcador_cor)
+    cor: corMarcadorValida(estilo?.marcador_cor),
+    familia: normalizarFamiliaSequencia(bloco?.familia_sequencia || estilo?.marcador_familia)
   };
 }
 

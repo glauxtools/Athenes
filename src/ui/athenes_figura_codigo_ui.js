@@ -213,7 +213,8 @@ export function abrirEditorCodigoFigura({ doc, bloco, idx, aoSalvar }) {
   const sel = el('select');
   sel.setAttribute('aria-label', 'Linguagem');
   sel.innerHTML = FONTES_CONTEUDO.filter(f => f.codigo).map(f => `<option value="${f.id}" ${f.id === sourceType ? 'selected' : ''}>${esc(f.linguagem)}${f.id === 'chart_json' ? ' (gráfico)' : ''}</option>`).join('');
-  const bFormatar = el('button', '', '✨ Formatar'); bFormatar.type = 'button'; bFormatar.title = 'Reindentar o código';
+  const bFormatar = el('button', '', ''); bFormatar.type = 'button'; bFormatar.title = 'Reindentar o código';
+  bFormatar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('ia', 12)} Formatar</span>`;
   const bExemplo = el('button', '', 'Modelo'); bExemplo.type = 'button'; bExemplo.title = 'Substituir pelo modelo de exemplo';
   barra.append(sel, bFormatar, bExemplo);
 
@@ -305,7 +306,7 @@ export function abrirEditorCodigoFigura({ doc, bloco, idx, aoSalvar }) {
         a.addEventListener('click', () => irParaLinha(e.linha));
         stat.appendChild(a);
       });
-      (v.avisos || []).slice(0, 8).forEach(a => stat.appendChild(el('span', 'av', `⚠ ${esc(a)}`)));
+      (v.avisos || []).slice(0, 8).forEach(a => stat.appendChild(el('span', 'av', `! ${esc(a)}`)));
     }
     bOk.disabled = !v.ok;
     bOk.style.opacity = v.ok ? '1' : '.5';

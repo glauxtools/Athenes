@@ -1265,7 +1265,8 @@ export class EstudoArtigosView {
     const inputBusca = wrap.querySelector('#athEstudoBuscaInput');
     inputBusca?.addEventListener('input', () => {
       this.filtroBusca = inputBusca.value.trim().toLowerCase();
-      this.atualizarGridCatalogo();
+      clearTimeout(this._timerBuscaEstante);
+      this._timerBuscaEstante = setTimeout(() => this.atualizarGridCatalogo(), 120);
     });
 
     // O grupo de busca/ordenar/filtrar é levado para o cabeçalho da pasta no fim desta função: os menus procuram nele,
@@ -2291,7 +2292,9 @@ export class EstudoArtigosView {
 
     const fechar = () => overlay.remove();
     card.querySelector('#athBtnFecharMover')?.addEventListener('click', fechar);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) fechar(); });
+    let clicouNoFundoMover = false;
+    overlay.addEventListener('pointerdown', (e) => { clicouNoFundoMover = e.target === overlay; });
+    overlay.addEventListener('click', (e) => { if (clicouNoFundoMover && e.target === overlay) fechar(); clicouNoFundoMover = false; });
 
     card.querySelectorAll('[data-pasta-dest]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3777,7 +3780,9 @@ export class EstudoArtigosView {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalEscPdfDriveFechar').addEventListener('click', fechar);
     modal.querySelector('#athModalEscPdfDriveCancelar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoDrive = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoDrive = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoDrive && e.target === modal) fechar(); clicouNoFundoDrive = false; });
 
     const q = (s) => modal.querySelector(s);
     const statusEl = q('.ath-dn-status'); const listaEl = q('.ath-dn-lista'); const trilhaEl = q('.ath-dn-trilha'); const maisEl = q('.ath-dn-mais'); const buscaEl = q('.ath-dn-busca');

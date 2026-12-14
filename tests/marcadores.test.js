@@ -48,14 +48,92 @@ function docComMarcadores() {
   return { doc, t1, p1, p2, livre, p3 };
 }
 
-test('numeração corrida entre blocos seguidos e reinício depois de um bloco sem marcador', () => {
+test('numeração corrida entre parágrafos seguidos e reinício depois de um bloco sem marcador (títulos têm sequência própria)', () => {
   const { doc, t1, p1, p2, livre, p3 } = docComMarcadores();
   const mapa = mapaMarcadores(doc);
   assert.equal(mapa.get(chaveMarcador(t1)).rotulo, 'a)');
-  assert.equal(mapa.get(chaveMarcador(p1)).rotulo, '2.'); // a contagem continua; só a forma do rótulo é de cada bloco
-  assert.equal(mapa.get(chaveMarcador(p2)).rotulo, '3.');
+  assert.equal(mapa.get(chaveMarcador(p1)).rotulo, '1.'); // listas de parágrafo não herdam contagem de título
+  assert.equal(mapa.get(chaveMarcador(p2)).rotulo, '2.');
   assert.equal(mapa.has(chaveMarcador(livre)), false);
   assert.equal(mapa.get(chaveMarcador(p3)).rotulo, '1.');
+});
+
+test('títulos com sequência no estilo mantêm numeração global por nível mesmo com parágrafos no meio e aparecem no sumário', async () => {
+  const { extrairItensSumario } = await import('../src/core/athenes_sumario.js');
+  const doc = criarDocumento({ titulo: 'Pesquisa' });
+  const corpo = doc.secoes.find(s => s.mestraId === 'corpo');
+  corpo.blocos = [];
+  const estT1 = doc.estilos.find(e => e.id === 'titulo1');
+  estT1.marcador_tipo = 'numero';
+  estT1.marcador_estilo_num = 'decimal';
+  estT1.marcador_separador = 'ponto';
+  const estT2 = doc.estilos.find(e => e.id === 'titulo2');
+  estT2.marcador_tipo = 'numero';
+  estT2.marcador_estilo_num = 'decimal';
+  estT2.marcador_separador = 'ponto';
+  const estSemNum = { ...doc.estilos.find(e => e.id === 'titulo3'), id: 'titulo_sem_num', nome: 'Sem número' };
+  delete estSemNum.marcador_tipo;
+  doc.estilos.push(estSemNum);
+
+  const tIntro = criarNovoBloco('titulo', { nivel: 1, texto: 'Introdução', estiloId: 'titulo1' });
+  const par1 = criarNovoBloco('paragrafo', { texto: 'Texto da introdução.' });
+  const tPerg = criarNovoBloco('titulo', { nivel: 1, texto: 'Pergunta de pesquisa', estiloId: 'titulo1' });
+  const par2 = criarNovoBloco('paragrafo', { texto: 'Texto da pergunta.' });
+  const tObj = criarNovoBloco('titulo', { nivel: 1, texto: 'Objetivos', estiloId: 'titulo1' });
+  const tObjGer = criarNovoBloco('titulo', { nivel: 2, texto: 'Objetivo geral', estiloId: 'titulo_sem_num' });
+  const tObjEsp = criarNovoBloco('titulo', { nivel: 2, texto: 'Objetivos específicos', estiloId: 'titulo2' });
+  corpo.blocos.push(tIntro, par1, tPerg, par2, tObj, tObjGer, tObjEsp);
+  doc.secoes = [corpo];
+  repaginarDocumento(doc);
+
+  const mapa = mapaMarcadores(doc);
+  assert.equal(mapa.get(chaveMarcador(tIntro)).rotulo, '1.');
+  assert.equal(mapa.get(chaveMarcador(tPerg)).rotulo, '2.');
+  assert.equal(mapa.get(chaveMarcador(tObj)).rotulo, '3.');
+  assert.equal(mapa.has(chaveMarcador(tObjGer)), false, 'título cujo estilo não tem sequência fica sem número');
+  assert.equal(mapa.get(chaveMarcador(tObjEsp)).rotulo, '3.1.', 'nível 2 compõe com nível 1 sem ser afetado por título sem sequência');
+
+  const itens = extrairItensSumario(doc);
+  assert.deepEqual(
+    itens.map(i => ({ nivel: i.nivel, prefixo: i.prefixo, texto: i.texto })),
+    [
+      { nivel: 1, prefixo: '1.', texto: 'Introdução' },
+      { nivel: 1, prefixo: '2.', texto: 'Pergunta de pesquisa' },
+      { nivel: 1, prefixo: '3.', texto: 'Objetivos' },
+      { nivel: 2, prefixo: '', texto: 'Objetivo geral' },
+      { nivel: 2, prefixo: '3.1.', texto: 'Objetivos específicos' }
+    ]
+  );
+});
+
+test('famílias de sequência independentes: Texto e Etapas mantêm contagens separadas sem interferir entre si', () => {
+  const doc = criarDocumento({ titulo: 'Plano' });
+  const corpo = doc.secoes.find(s => s.mestraId === 'corpo');
+  corpo.blocos = [];
+  const estT1 = doc.estilos.find(e => e.id === 'titulo1');
+  estT1.marcador_tipo = 'numero'; estT1.marcador_estilo_num = 'decimal'; estT1.marcador_separador = 'ponto';
+  const estT2 = doc.estilos.find(e => e.id === 'titulo2');
+  estT2.marcador_tipo = 'numero'; estT2.marcador_estilo_num = 'decimal'; estT2.marcador_separador = 'ponto';
+  const estEtapa = { ...estT2, id: 'estilo_etapa', nome: 'Etapa', marcador_familia: 'Etapas' };
+  doc.estilos.push(estEtapa);
+
+  const t1 = criarNovoBloco('titulo', { nivel: 1, texto: 'Introdução', estiloId: 'titulo1' });
+  const t2 = criarNovoBloco('titulo', { nivel: 1, texto: 'Metodologia', estiloId: 'titulo1' });
+  const e1 = criarNovoBloco('titulo', { nivel: 1, texto: 'Fundamentação', estiloId: 'estilo_etapa' });
+  const e11 = criarNovoBloco('titulo', { nivel: 2, texto: 'Revisão', estiloId: 'titulo2', familia_sequencia: 'Etapas' });
+  const e2 = criarNovoBloco('titulo', { nivel: 1, texto: 'Modelagem', estiloId: 'estilo_etapa' });
+  const t3 = criarNovoBloco('titulo', { nivel: 1, texto: 'Resultados', estiloId: 'titulo1' });
+  corpo.blocos.push(t1, t2, e1, e11, e2, t3);
+  doc.secoes = [corpo];
+  repaginarDocumento(doc);
+
+  const mapa = mapaMarcadores(doc);
+  assert.equal(mapa.get(chaveMarcador(t1)).rotulo, '1.');
+  assert.equal(mapa.get(chaveMarcador(t2)).rotulo, '2.');
+  assert.equal(mapa.get(chaveMarcador(e1)).rotulo, '1.', 'família Etapas começa em 1 independente de Texto');
+  assert.equal(mapa.get(chaveMarcador(e11)).rotulo, '1.1.', 'nível 2 na família Etapas herda de Etapas');
+  assert.equal(mapa.get(chaveMarcador(e2)).rotulo, '2.', 'família Etapas avança para 2');
+  assert.equal(mapa.get(chaveMarcador(t3)).rotulo, '3.', 'família Texto continua em 3 sem ser afetada por Etapas');
 });
 
 test('estilo de texto com marcador vale para os blocos que o usam', () => {

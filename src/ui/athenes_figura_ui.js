@@ -334,7 +334,9 @@ export function criarBarraItemFigura({ b, idx, aoAlterar, aoTrocarImagem, aoLimp
   btnModoImagem.type = 'button'; btnModoImagem.className = 'ath-ic-bt';
   const soImagemAtual = b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false;
   btnModoImagem.title = soImagemAtual ? 'Modo: Só Imagem (clique para mostrar rótulos ABNT)' : 'Modo: Com Rótulos (clique para deixar só a imagem limpa)';
-  btnModoImagem.innerHTML = soImagemAtual ? '<span style="font-size:12px;font-weight:800;color:#314F79">🖼️ Só Img</span>' : '<span style="font-size:12px;font-weight:700;color:#475569">📋 ABNT</span>';
+  btnModoImagem.innerHTML = soImagemAtual
+    ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#314F79">${svgIcone('imagem', 12)} Só Img</span>`
+    : `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#475569">${svgIcone('documento', 12)} ABNT</span>`;
   if (soImagemAtual) btnModoImagem.setAttribute('aria-pressed', 'true');
   btnModoImagem.addEventListener('click', () => {
     if (soImagemAtual) {

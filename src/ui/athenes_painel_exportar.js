@@ -91,8 +91,11 @@ export class PainelExportarModal {
                   <div style="color:#DC2626;">${svgIcone('pdf', 22)}</div>
                   <strong style="font-size:15px;">Documento PDF Fiel</strong>
                 </div>
-                <p style="font-size:12px; color:var(--ath-muted); margin:0 0 14px 0;">
+                <p style="font-size:12px; color:var(--ath-muted); margin:0 0 8px 0;">
                   Renderização em W3C Paged Media com quebras de página exatas, margens milimétricas e fontes incorporadas.
+                </p>
+                <p style="font-size:11px; color:#1E40AF; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:6px 8px; margin:0 0 12px 0; line-height:1.35;">
+                  <strong>Texto selecionável e links clicáveis:</strong> na janela de impressão, escolha <strong>“Salvar como PDF”</strong> (do navegador) e evite “Microsoft Print to PDF”.
                 </p>
               </div>
               <button type="button" class="ath-btn" id="athBtnExportarPdf" style="width:100%;">
@@ -115,7 +118,9 @@ export class PainelExportarModal {
     const fechar = () => this.modalEl.remove();
     this.modalEl.querySelector('#athModalExpFechar').addEventListener('click', fechar);
     this.modalEl.querySelector('#athBtnFecharModal').addEventListener('click', fechar);
-    this.modalEl.addEventListener('click', e => { if (e.target === this.modalEl) fechar(); });
+    let clicouNoFundoExp = false;
+    this.modalEl.addEventListener('pointerdown', e => { clicouNoFundoExp = e.target === this.modalEl; });
+    this.modalEl.addEventListener('click', e => { if (clicouNoFundoExp && e.target === this.modalEl) fechar(); clicouNoFundoExp = false; });
 
     // Download DOCX
     this.modalEl.querySelector('#athBtnExportarDocx').addEventListener('click', async () => {
@@ -158,6 +163,7 @@ O PDF sairia com uma fonte reserva (quebras de linha diferentes da tela). Gerar 
         win.document.open();
         win.document.write(htmlPdf);
         win.document.close();
+        win.document.getElementById('athPdfBtnImprimir')?.addEventListener('click', () => win.print());
         try { await win.document.fonts.ready; } catch (_) { /* segue */ }
         setTimeout(() => win.print(), 200);
       } else {

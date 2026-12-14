@@ -10,7 +10,7 @@ import { gravarConfigZotero } from '../core/athenes_zotero_config.js';
 import { ZoteroClient } from '../core/athenes_zotero.js';
 import * as bib from '../core/athenes_biblioteca_artigos.js';
 import { svgIcone } from './athenes_icones.js';
-import { ESTILOS_CITACAO, ESTILOS_CSL, eEstiloNumerico, estiloDoDocumento, referenciaDoArtigo, chaveDoZoteroDe, formatarCitacaoTexto, indiceNaLista, intervaloDePaginas, validarPaginas } from '../core/athenes_citacao.js';
+import { ESTILOS_CITACAO, ESTILOS_CSL, eEstiloNumerico, estiloDoDocumento, destinoLinkCitacao, urlExternaDaReferencia, referenciaDoArtigo, chaveDoZoteroDe, formatarCitacaoTexto, montarCitacaoMultipla, reformatarCitacoesDoDocumento, indiceNaLista, intervaloDePaginas, validarPaginas } from '../core/athenes_citacao.js';
 
 export function classificarTipoRef(ref) {
   if (!ref) return { id: 'outro', label: 'Outro', bg: '#F1F5F9', cor: '#475569' };
@@ -32,6 +32,61 @@ export function classificarTipoRef(ref) {
 
 const escaparAttr = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+const CHAVE_CACHE_ZOTERO = 'athenes_zotero_itens_cache';
+const TTL_CACHE_ZOTERO_MS = 10 * 60 * 1000;
+const LOTE_RENDER_ZOTERO = 40;
+let cacheMemoriaZotero = { userId: '', salvoEm: 0, itens: [] };
+
+function compactarRefCache(r) {
+  if (!r || typeof r !== 'object') return null;
+  return {
+    id: r.id || r.chaveZotero || '',
+    chaveZotero: r.chaveZotero || '',
+    titulo: r.titulo || '',
+    autores: Array.isArray(r.autores) ? r.autores : [],
+    ano: r.ano || '',
+    tipo: r.tipo || '',
+    itemTypeZotero: r.itemTypeZotero || '',
+    publicacao: r.publicacao || '',
+    editora: r.editora || '',
+    volume: r.volume || '',
+    numero: r.numero || '',
+    paginas: r.paginas || '',
+    doi: r.doi || '',
+    url: r.url || '',
+    pdfUrl: r.pdfUrl || '',
+    temPdf: Boolean(r.temPdf),
+    palavrasChave: Array.isArray(r.palavrasChave) ? r.palavrasChave : [],
+    resumo: typeof r.resumo === 'string' ? r.resumo.slice(0, 400) : ''
+  };
+}
+
+function lerCacheZotero(userId) {
+  if (!userId) return null;
+  if (cacheMemoriaZotero.userId === userId && cacheMemoriaZotero.itens.length > 0) {
+    return cacheMemoriaZotero;
+  }
+  try {
+    const bruto = lerConta(CHAVE_CACHE_ZOTERO);
+    if (!bruto) return null;
+    const parsed = JSON.parse(bruto);
+    if (parsed?.userId === userId && Array.isArray(parsed.itens) && parsed.itens.length > 0) {
+      cacheMemoriaZotero = parsed;
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function salvarCacheZotero(userId, itens) {
+  if (!userId || !Array.isArray(itens) || !itens.length) return;
+  const compactos = itens.map(compactarRefCache).filter(Boolean);
+  cacheMemoriaZotero = { userId, salvoEm: Date.now(), itens: compactos };
+  try {
+    gravarConta(CHAVE_CACHE_ZOTERO, JSON.stringify(cacheMemoriaZotero));
+  } catch (_) {}
+}
+
 export class PainelZotero {
   constructor(containerEl, documento, opcoes = {}) {
     this.container = containerEl;
@@ -39,7 +94,9 @@ export class PainelZotero {
     this.client = new ZoteroClient();
     this.referenciasCache = [];
     this.itemSelecionado = null;
+    this.selecionadasMultiplas = [];
     this.conectado = false;
+    this._jaSincronizouZotero = false;
     this.filtroTermo = '';
     this.filtroTipo = 'todos'; // todos | artigo | livro | tese | conferencia
     this.filtroOrdenacao = 'ano_desc'; // ano_desc | ano_asc | autor_asc | titulo_asc
@@ -48,8 +105,17 @@ export class PainelZotero {
     this.onAlterado = opcoes.onAlterado || (() => {});
     this.onInserirCitacaoLonga = opcoes.onInserirCitacaoLonga || (() => {});
 
-    // Carrega credenciais salvas do localStorage
+    // Carrega credenciais salvas do localStorage e cache instantâneo de referências
     this.carregarCredenciais();
+    const cache = lerCacheZotero(this.client.userId);
+    if (cache?.itens?.length) {
+      this.referenciasCache = [...cache.itens];
+      this.conectado = true;
+      this._cacheSalvoEm = cache.salvoEm || 0;
+    } else {
+      this._cacheSalvoEm = 0;
+    }
+    this._timerBusca = null;
     this.renderizar();
   }
 
@@ -74,9 +140,59 @@ export class PainelZotero {
     this.renderizar();
   }
 
+  mesclarReferenciasLocais() {
+    const refsMap = new Map();
+    const porZotero = new Map();
+    const porDoi = new Map();
+    const porAssinatura = new Map();
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    const enriquecer = (existente, novo) => {
+      if (!existente || !novo) return;
+      if (!existente.doi && novo.doi) existente.doi = novo.doi;
+      if (!existente.url && novo.url) existente.url = novo.url;
+      if (!existente.chaveZotero && chaveDoZoteroDe(novo)) existente.chaveZotero = chaveDoZoteroDe(novo);
+    };
+    const adicionar = (r) => {
+      if (!r) return;
+      const zKey = chaveDoZoteroDe(r);
+      const chave = String(r.id || zKey || '').trim();
+      if (!chave) return;
+      const doiNorm = norm(r.doi || r.DOI || r.camposZotero?.DOI)
+        .replace(/^https?:\/\/(?:dx\.)?doi\.org\//, '')
+        .replace(/^doi:\s*/, '');
+      const titNorm = norm(r.titulo);
+      const assinatura = titNorm ? `${titNorm}|${String(r.ano || '').trim()}` : '';
+
+      const jaExiste = refsMap.get(chave)
+        || (zKey && porZotero.get(zKey))
+        || (doiNorm && porDoi.get(doiNorm))
+        || (assinatura && porAssinatura.get(assinatura));
+      if (jaExiste) {
+        enriquecer(jaExiste, r);
+        return;
+      }
+
+      refsMap.set(chave, r);
+      if (zKey) porZotero.set(zKey, r);
+      if (doiNorm) porDoi.set(doiNorm, r);
+      if (assinatura) porAssinatura.set(assinatura, r);
+    };
+    (this.doc?.referencias || []).forEach(adicionar);
+    // Cada artigo é convertido sozinho: um registro estranho não pode esconder a biblioteca inteira
+    for (const a of (bib.obterArtigos() || [])) {
+      try {
+        adicionar(referenciaDoArtigo(a));
+      } catch (e) { console.warn('[Athenes] artigo ignorado na lista de citação:', e.message); }
+    }
+    // Preserva itens já carregados do Zotero ou importados via BibTeX
+    (this.referenciasCache || []).forEach(adicionar);
+    this.referenciasCache = Array.from(refsMap.values());
+  }
+
   renderizar() {
     if (!this.container) return;
     this.container.innerHTML = '';
+    this.mesclarReferenciasLocais();
 
     const root = document.createElement('div');
     root.className = 'ath-zotero-painel';
@@ -117,6 +233,9 @@ export class PainelZotero {
             ${svgIcone('mais', 11)} Importar BibTeX
             <input type="file" accept=".bib,.txt" id="athInputBibtex" style="display:none;">
           </label>
+          <button type="button" class="ath-btn ath-btn-sm" id="athBtnSyncZoteroRapido" title="Atualizar lista do Zotero agora" style="width:28px; height:28px; padding:0; display:grid; place-items:center;">
+            ${svgIcone('sincronizar', 13)}
+          </button>
           <button type="button" class="ath-btn ath-btn-sm" id="athBtnCfgZotero" title="Configurar Conexão Zotero" style="width:28px; height:28px; padding:0; display:grid; place-items:center;">
             ${svgIcone('config', 13)}
           </button>
@@ -135,8 +254,14 @@ export class PainelZotero {
             ${ESTILOS_CSL.map(e => `<option value="${e.id}" ${est.csl === e.id ? 'selected' : ''}>${e.rotulo}</option>`).join('')}
           </select>
         </label>
-        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="A citação leva ao item correspondente na lista de referências (no editor, no PDF e no Word)">
-          <input type="checkbox" id="athCitLinkar" ${est.linkar ? 'checked' : ''}> Linkar à referência
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer;" title="A citação vira um link clicável no editor, no PDF e no Word">
+          <input type="checkbox" id="athCitLinkar" ${est.linkar ? 'checked' : ''}> Linkar citação
+        </label>
+        <label id="athCitDestinoBox" style="display:${est.linkar ? 'flex' : 'none'}; align-items:center; gap:5px; font-weight:700;" title="Para onde a citação aponta ao clicar (ou no PDF/Word)">Destino
+          <select id="athCitDestinoLink" class="glx-select" style="height:26px; font-size:11px;">
+            <option value="externo" ${destinoLinkCitacao(this.doc) === 'externo' ? 'selected' : ''}>DOI / Link da obra</option>
+            <option value="referencia" ${destinoLinkCitacao(this.doc) === 'referencia' ? 'selected' : ''}>Lista de referências</option>
+          </select>
         </label>
       </div>
 
@@ -191,6 +316,9 @@ export class PainelZotero {
         <span id="athZoteroContador" style="font-size:11px; color:#64748B; font-weight:600; white-space:nowrap;"></span>
       </div>
 
+      <!-- Barra de Citação Múltipla (aparece ao marcar 1+ obras) -->
+      <div id="athZoteroBarraMultipla" style="display:none; flex-direction:column; gap:6px; padding:8px 10px; background:#EEF4FA; border:1px solid #B8CDE4; border-radius:9px;"></div>
+
       <!-- Lista de Referências Filtradas e Ordenadas -->
       <div class="ath-zotero-lista" id="athZoteroLista" style="display:flex; flex-direction:column; gap:8px;">
         <!-- Itens da biblioteca injetados dinamicamente -->
@@ -203,13 +331,17 @@ export class PainelZotero {
     `;
 
     // Eventos de Filtro e Busca
+    const btnSync = root.querySelector('#athBtnSyncZoteroRapido');
+    btnSync?.addEventListener('click', () => this.sincronizarZotero({ forcar: true }));
+
     const btnCfg = root.querySelector('#athBtnCfgZotero');
     btnCfg?.addEventListener('click', () => this.abrirModalConfig());
 
     const inputBusca = root.querySelector('#athZoteroBusca');
     inputBusca?.addEventListener('input', () => {
       this.filtroTermo = inputBusca.value;
-      this.atualizarListaItens();
+      clearTimeout(this._timerBusca);
+      this._timerBusca = setTimeout(() => this.atualizarListaItens(), 120);
     });
 
     const btnLimparBusca = root.querySelector('#athZoteroLimparBusca');
@@ -242,51 +374,48 @@ export class PainelZotero {
     });
 
     const guardarEstilo = () => {
+      const linkar = root.querySelector('#athCitLinkar').checked;
       this.doc.estiloCitacao = {
         estilo: root.querySelector('#athCitEstilo').value,
-        linkar: root.querySelector('#athCitLinkar').checked,
-        csl: root.querySelector('#athCitCsl').value
+        linkar,
+        csl: root.querySelector('#athCitCsl').value,
+        destinoLink: root.querySelector('#athCitDestinoLink')?.value || 'externo'
       };
       root.querySelector('#athCitCslBox').style.display = this.doc.estiloCitacao.estilo === 'zotero' ? 'flex' : 'none';
+      const boxDest = root.querySelector('#athCitDestinoBox');
+      if (boxDest) boxDest.style.display = linkar ? 'flex' : 'none';
+      // Atualiza todas as citações do documento para o novo estilo/link global do arquivo
+      reformatarCitacoesDoDocumento(this.doc, { atualizarLinks: true });
       this.onAlterado();
+      this.atualizarBarraMultipla();
       this.atualizarListaItens();
     };
-    ['#athCitEstilo', '#athCitCsl', '#athCitLinkar'].forEach(q => root.querySelector(q)?.addEventListener('change', guardarEstilo));
+    ['#athCitEstilo', '#athCitCsl', '#athCitLinkar', '#athCitDestinoLink'].forEach(q => root.querySelector(q)?.addEventListener('change', guardarEstilo));
     const inputBib = root.querySelector('#athInputBibtex');
     inputBib?.addEventListener('change', e => this.processarArquivoBibtex(e.target.files[0]));
 
     [...root.children].forEach(c => { if (!c.classList.contains('ath-zotero-colunas')) c.style.flexShrink = '0'; }); // a área de colunas é a que rola
     this.container.appendChild(root);
 
-    // Carrega dados iniciais e integra artigos com fichamento do estúdio
-    const refsMap = new Map();
-    (this.doc.referencias || []).forEach(r => refsMap.set(r.id || r.chaveZotero, r));
-
-    // Cada artigo é convertido sozinho: um registro estranho não pode esconder a biblioteca inteira
-    for (const a of (bib.obterArtigos() || [])) {
-      try {
-        const ref = referenciaDoArtigo(a);
-        const chave = ref.id || ref.chaveZotero;
-        if (chave && !refsMap.has(chave) && !(ref.chaveZotero && refsMap.has(ref.chaveZotero))) refsMap.set(chave, ref);
-      } catch (e) { console.warn('[Athenes] artigo ignorado na lista de citação:', e.message); }
-    }
-
-    this.referenciasCache = Array.from(refsMap.values());
-
-    if (this.referenciasCache.length > 0) {
-      this.atualizarListaItens();
-    } else if (this.client.userId && this.client.apiKey) {
+    const cacheExpirado = !this._cacheSalvoEm || (Date.now() - this._cacheSalvoEm) > TTL_CACHE_ZOTERO_MS;
+    this.atualizarBarraMultipla();
+    this.atualizarListaItens();
+    if (!this._jaSincronizouZotero && this.client.userId && this.client.apiKey && (this.referenciasCache.length === 0 || cacheExpirado)) {
+      this._jaSincronizouZotero = true;
       this.sincronizarZotero();
-    } else {
-      this.atualizarListaItens();
     }
   }
 
-  async sincronizarZotero() {
+  async sincronizarZotero({ forcar = false } = {}) {
+    this._jaSincronizouZotero = true;
     try {
       const itens = await this.client.buscarItens();
       this.conectado = true;
-      this.referenciasCache = itens;
+      if (Array.isArray(itens) && itens.length > 0) {
+        salvarCacheZotero(this.client.userId, itens);
+        this._cacheSalvoEm = Date.now();
+        this.referenciasCache = [...(forcar ? [] : (this.referenciasCache || [])), ...itens];
+      }
       this.renderizar();
     } catch (_) {
       this.conectado = false;
@@ -401,11 +530,21 @@ export class PainelZotero {
       return;
     }
 
-    for (const ref of lista) {
+    const idDeRef = (r) => String(r?.id || chaveDoZoteroDe(r) || '');
+    const estaMarcada = (r) => {
+      const rid = idDeRef(r);
+      return Boolean(rid && this.selecionadasMultiplas.some(x => idDeRef(x) === rid));
+    };
+    const criarCardRef = (ref) => {
+      const marcada = estaMarcada(ref);
       const card = document.createElement('div');
-      card.className = `ath-ref-card ${this.itemSelecionado?.id === ref.id ? 'selecionado' : ''}`;
+      card.className = `ath-ref-card ${this.itemSelecionado?.id === ref.id ? 'selecionado' : ''}${marcada ? ' selecionada-multipla' : ''}`;
       card.style.position = 'relative';
       card.style.transition = 'all 0.15s ease';
+      if (marcada) {
+        card.style.borderColor = '#314F79';
+        card.style.background = '#F4F8FC';
+      }
 
       const cat = classificarTipoRef(ref);
       const botoesCitar = this.botoesDeCitacao(ref);
@@ -413,9 +552,12 @@ export class PainelZotero {
 
       card.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:4px;">
-          <span style="font-size:10px; font-weight:800; text-transform:uppercase; background:${cat.bg}; color:${cat.cor}; padding:2px 6px; border-radius:4px; letter-spacing:0.04em;">
-            ${cat.label}
-          </span>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;" title="Marcar para citar várias obras juntas">
+            <input type="checkbox" class="ath-ref-check" ${marcada ? 'checked' : ''} style="width:14px; height:14px; accent-color:#314F79; cursor:pointer; margin:0;">
+            <span style="font-size:10px; font-weight:800; text-transform:uppercase; background:${cat.bg}; color:${cat.cor}; padding:2px 6px; border-radius:4px; letter-spacing:0.04em;">
+              ${cat.label}
+            </span>
+          </label>
           <span style="font-size:11px; font-weight:800; color:#314F79;">${ref.ano || 's.d.'}</span>
         </div>
         <div class="ath-ref-card-titulo" style="font-size:12.5px; font-weight:700; color:#0F172A; line-height:1.35; margin-bottom:4px;">${ref.titulo}</div>
@@ -444,8 +586,26 @@ export class PainelZotero {
         card.querySelector('.ath-cit-botoes').innerHTML = this.botoesDeCitacao(ref);
       });
 
+      const chkMulti = card.querySelector('.ath-ref-check');
+      chkMulti?.addEventListener('click', ev => ev.stopPropagation());
+      chkMulti?.addEventListener('change', () => {
+        const rid = idDeRef(ref);
+        if (chkMulti.checked) {
+          if (!this.selecionadasMultiplas.some(x => idDeRef(x) === rid)) this.selecionadasMultiplas.push(ref);
+          card.classList.add('selecionada-multipla');
+          card.style.borderColor = '#314F79';
+          card.style.background = '#F4F8FC';
+        } else {
+          this.selecionadasMultiplas = this.selecionadasMultiplas.filter(x => idDeRef(x) !== rid);
+          card.classList.remove('selecionada-multipla');
+          card.style.borderColor = '';
+          card.style.background = '';
+        }
+        this.atualizarBarraMultipla();
+      });
+
       card.addEventListener('click', ev => {
-        if (ev.target.closest('.ath-cit-pag')) { ev.stopPropagation(); return; }
+        if (ev.target.closest('.ath-cit-pag') || ev.target.closest('.ath-ref-check') || ev.target.closest('label:has(.ath-ref-check)')) { ev.stopPropagation(); return; }
         if (ev.target.closest('.ath-btn-longa')) {
           ev.stopPropagation();
           ev.preventDefault();
@@ -471,8 +631,43 @@ export class PainelZotero {
         }
         this.selecionarItem(ref);
       });
+      return card;
+    };
 
-      listaEl.appendChild(card);
+    let renderizados = 0;
+    let btnMais = null;
+    const renderizarProximoLote = () => {
+      if (btnMais) { btnMais.remove(); btnMais = null; }
+      const fim = Math.min(renderizados + LOTE_RENDER_ZOTERO, lista.length);
+      const frag = document.createDocumentFragment();
+      for (let i = renderizados; i < fim; i++) frag.appendChild(criarCardRef(lista[i]));
+      renderizados = fim;
+      listaEl.appendChild(frag);
+      if (renderizados < lista.length) {
+        btnMais = document.createElement('button');
+        btnMais.type = 'button';
+        btnMais.className = 'glx-btn glx-btn-soft';
+        btnMais.style.cssText = 'width:100%; padding:8px; font-size:11.5px; margin-top:4px;';
+        btnMais.textContent = `Carregar mais referências (restam ${lista.length - renderizados})`;
+        btnMais.addEventListener('click', renderizarProximoLote);
+        listaEl.appendChild(btnMais);
+      }
+    };
+
+    renderizarProximoLote();
+
+    if (listaEl._onScrollLote) {
+      listaEl.removeEventListener('scroll', listaEl._onScrollLote);
+      listaEl._onScrollLote = null;
+    }
+    if (renderizados < lista.length) {
+      listaEl._onScrollLote = () => {
+        if (renderizados >= lista.length) return;
+        if (listaEl.scrollTop + listaEl.clientHeight >= listaEl.scrollHeight - 240) {
+          renderizarProximoLote();
+        }
+      };
+      listaEl.addEventListener('scroll', listaEl._onScrollLote, { passive: true });
     }
   }
 
@@ -606,7 +801,8 @@ export class PainelZotero {
       if (!String(texto).trim()) return;
       const est = estiloDoDocumento(this.doc);
       const refTexto = await this.textoDaCitacao(ref, v.valor);
-      this.onInserirCitacaoLonga(ref, { texto, pagina: v.valor, refTexto, linkar: est.linkar });
+      const refUrl = destinoLinkCitacao(this.doc) === 'referencia' ? '' : urlExternaDaReferencia(ref);
+      this.onInserirCitacaoLonga(ref, { texto, pagina: v.valor, refTexto, linkar: est.linkar, refUrl });
     };
     caixa.querySelectorAll('.ath-longa-item').forEach(item => {
       const c = marcadas[Number(item.dataset.i)];
@@ -632,8 +828,84 @@ export class PainelZotero {
       if (!this.doc.referencias) this.doc.referencias = [];
       const est = estiloDoDocumento(this.doc);
       const refTexto = await this.textoDaCitacao(ref, v.valor);
-      this.onInserirCitacaoLonga(ref, { texto: txt.value, pagina: v.valor, refTexto, linkar: est.linkar });
+      const refUrl = destinoLinkCitacao(this.doc) === 'referencia' ? '' : urlExternaDaReferencia(ref);
+      this.onInserirCitacaoLonga(ref, { texto: txt.value, pagina: v.valor, refTexto, linkar: est.linkar, refUrl });
     });
+  }
+
+  atualizarBarraMultipla() {
+    const box = this.container?.querySelector('#athZoteroBarraMultipla');
+    if (!box) return;
+    const lista = this.selecionadasMultiplas || [];
+    if (!lista.length) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    const est = estiloDoDocumento(this.doc);
+    const numerico = eEstiloNumerico(est.estilo);
+    const itens = lista.map(ref => ({ ref, pagina: this.paginaDaObra(ref).valor || '' }));
+    const previa = montarCitacaoMultipla(itens, { estilo: est.estilo === 'zotero' ? 'abnt' : est.estilo, formato: 'parentese', doc: this.doc }).texto;
+    box.style.display = 'flex';
+    const chipsHtml = lista.map((r, i) => {
+      const sob = r.autores?.[0]?.sobrenome || r.titulo?.slice(0, 14) || 'Obra';
+      const rot = `${sob}${r.ano ? ', ' + r.ano : ''}`;
+      return `<span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px; background:#fff; border:1px solid #C8D7E6; font-size:10.5px; font-weight:700; color:#314F79;">${escaparAttr(rot)}<button type="button" data-remover-multi="${i}" style="border:0; background:transparent; color:#64748B; cursor:pointer; font-size:12px; line-height:1; padding:0;" title="Remover">×</button></span>`;
+    }).join('');
+    box.innerHTML = `
+      <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${chipsHtml}</div>
+      <div style="font-size:11px; color:#334155; background:#fff; border-radius:6px; padding:4px 8px; border:1px dashed #CBD5E1; overflow-wrap:anywhere;">${escaparAttr(previa)}</div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="athBtnCitarMultiPar" class="glx-btn glx-btn-xs glx-btn-primary" style="font-size:11px; padding:4px 10px;">Citar ${lista.length === 1 ? 'selecionada' : `juntas (${lista.length})`}</button>
+        ${numerico ? '' : `<button type="button" id="athBtnCitarMultiNar" class="glx-btn glx-btn-xs glx-btn-soft" style="font-size:11px; padding:4px 10px;">Narrativa (${lista.length})</button>`}
+        <button type="button" id="athBtnLimparMulti" class="glx-btn glx-btn-xs glx-btn-soft" style="font-size:11px; padding:4px 8px; margin-left:auto;">Limpar</button>
+      </div>
+    `;
+    box.querySelectorAll('[data-remover-multi]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.removerMulti);
+        this.selecionadasMultiplas.splice(idx, 1);
+        this.atualizarBarraMultipla();
+        this.atualizarListaItens();
+      });
+    });
+    box.querySelector('#athBtnCitarMultiPar')?.addEventListener('click', () => this.inserirCitacoesMultiplas('parentese'));
+    box.querySelector('#athBtnCitarMultiNar')?.addEventListener('click', () => this.inserirCitacoesMultiplas('narrativa'));
+    box.querySelector('#athBtnLimparMulti')?.addEventListener('click', () => {
+      this.selecionadasMultiplas = [];
+      this.atualizarBarraMultipla();
+      this.atualizarListaItens();
+    });
+  }
+
+  inserirCitacoesMultiplas(formato = 'parentese') {
+    const lista = this.selecionadasMultiplas || [];
+    if (!lista.length) return;
+    if (lista.length === 1) {
+      this.inserirCitacaoNoDocumento(lista[0], formato);
+      return;
+    }
+    if (!this.doc.referencias) this.doc.referencias = [];
+    let mudou = false;
+    const itens = [];
+    for (const ref of lista) {
+      const pag = this.paginaDaObra(ref);
+      if (!pag.ok) return;
+      if (!this.doc.referencias.some(r => (r.id && r.id === ref.id) || (r.chaveZotero && r.chaveZotero === ref.chaveZotero))) {
+        this.doc.referencias.push(ref);
+        mudou = true;
+      }
+      itens.push({ ref, pagina: pag.valor });
+    }
+    if (mudou) this.onAlterado();
+    const est = estiloDoDocumento(this.doc);
+    const opcoes = {
+      estilo: est.estilo === 'zotero' ? 'abnt' : est.estilo,
+      linkar: est.linkar,
+      destinoLink: destinoLinkCitacao(this.doc)
+    };
+    this.selecionadasMultiplas = [];
+    this.onInserirCitacao(itens, formato, opcoes);
   }
 
   async inserirCitacaoNoDocumento(ref, formato = 'parentese') {
@@ -645,7 +917,7 @@ export class PainelZotero {
     const est = estiloDoDocumento(this.doc);
     const pag = this.paginaDaObra(ref);
     if (!pag.ok) return;
-    const opcoes = { estilo: est.estilo, linkar: est.linkar, pagina: pag.valor };
+    const opcoes = { estilo: est.estilo, linkar: est.linkar, destinoLink: destinoLinkCitacao(this.doc), pagina: pag.valor };
     if (est.estilo === 'zotero') {
       // O Zotero formata (CSL); sem conexão ou sem a obra lá, cai no formato ABNT local
       const texto = await this.client.obterCitacaoFormatada(chaveDoZoteroDe(ref), est.csl);
@@ -694,7 +966,9 @@ export class PainelZotero {
 
     const fechar = () => modal.remove();
     modal.querySelector('#athModalFechar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoCfg = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoCfg = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoCfg && e.target === modal) fechar(); clicouNoFundoCfg = false; });
 
     const msgStatus = modal.querySelector('#athZoteroMsgStatus');
 

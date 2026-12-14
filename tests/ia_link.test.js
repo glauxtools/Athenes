@@ -136,9 +136,99 @@ test('aplicar: vira sugestão/comentário; aceitar ou rejeitar dá o texto certo
 });
 
 test('texto para copiar sem link: pede o bloco athenes-propostas e não cita endereço', async () => {
-  const { documentoParaTextoIA: paraTexto } = await import('../src/core/athenes_ia_formato.js');
+  const { documentoParaTextoIA: paraTexto, htmlParaTexto } = await import('../src/core/athenes_ia_formato.js');
   const t = paraTexto({ titulo: 'Doc', conteudo: { secoes: [{ nome: 'S', blocos: [{ id: 'b1', tipo: 'paragrafo', texto: '<p>Olá &amp; mundo</p>' }] }] } });
   assert.match(t, /\[b:b1\] Olá & mundo/);
   assert.match(t, /```athenes-propostas/);
   assert.doesNotMatch(t, /POST|\/api\/ia/);
+  assert.equal(htmlParaTexto('faz parte dessa adequação.<div>O tempo de reverberação...</div><div>Terceiro parágrafo.</div>'), 'faz parte dessa adequação.\n\nO tempo de reverberação...\n\nTerceiro parágrafo.');
+});
+
+test('link de IA inclui comentários abertos com respostas (Markdown e JSON) e oculta resolvidos/excluídos', async () => {
+  const docComComentarios = {
+    ...doc(),
+    comentarios: [
+      {
+        id: 'com_1',
+        blocoId: 'b2',
+        trecho: 'conforto acústico',
+        texto: 'Revisar norma NBR 10152 aqui.',
+        autor: 'Jefferson',
+        criadoEm: '2026-12-12T22:00:00Z',
+        resolvido: false,
+        respostas: [
+          { autor: 'Orientadora', texto: 'Concordo, citar a versão 2020.', criadoEm: '2026-12-12T22:10:00Z' }
+        ]
+      },
+      { id: 'com_2', blocoId: 'b1', trecho: 'INTRODUÇÃO', texto: 'Já resolvido', autor: 'Ana', resolvido: true },
+      { id: 'com_3', blocoId: 'b2', trecho: 'ruído', texto: 'Apagado', autor: 'Ana', excluido: true }
+    ]
+  };
+  const md = documentoParaTextoIA({ titulo: 'Meu TCC', conteudo: docComComentarios }, { linkPropor: 'https://x/api/ia/propostas?k=K' });
+  assert.match(md, /## Comentários abertos \(1\)/);
+  assert.match(md, /\[b:b2\] \*\*Jefferson\*\* \(2026-12-12 22:00\) sobre "conforto acústico": Revisar norma NBR 10152 aqui\./);
+  assert.match(md, /Resposta de \*\*Orientadora\*\* \(2026-12-12 22:10\): Concordo, citar a versão 2020\./);
+  assert.doesNotMatch(md, /Já resolvido/);
+  assert.doesNotMatch(md, /Apagado/);
+
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ id: 'd1', titulo: 'Meu TCC', conteudo: docComComentarios, atualizado_em: '2026-12-12T22:15:00Z' }) });
+  const env = { ATHENES_SUPABASE_URL: 'https://db.exemplo', ATHENES_SUPABASE_ANON_KEY: 'anon', APP_PUBLIC_URL: 'https://athenes.exemplo' };
+  const rotas = criarRotasIA({ env, fetchImpl });
+  const r = resposta();
+  await rotas['/api/ia']({ method: 'GET', query: { k: CHAVE, formato: 'json' } }, r);
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.corpo.comentarios.length, 1);
+  assert.equal(r.corpo.comentarios[0].bloco, 'b2');
+  assert.equal(r.corpo.comentarios[0].respostas.length, 1);
+  assert.equal(r.corpo.comentarios[0].respostas[0].autor, 'Orientadora');
+});
+
+test('sugestão e comentário da IA funcionam sobre trechos já comentados (sem cair em semTrecho)', () => {
+  const d = {
+    id: 'd2',
+    secoes: [{
+      id: 's1',
+      nome: 'Intro',
+      blocos: [{
+        id: 'b1',
+        tipo: 'paragrafo',
+        texto: 'A <span class="ath-coment-mark" data-comentario-id="c1">revisão preliminar da literatura</span> indica novas abordagens em acústica.'
+      }]
+    }],
+    comentarios: [{ id: 'c1', blocoId: 'b1', trecho: 'revisão preliminar da literatura', texto: 'Melhorar redação', autor: 'Jefferson', resolvido: false }]
+  };
+
+  // 1) Substituir trecho que engloba o comentário inteiro e cruza a borda
+  const r1 = aplicarPropostasNoDocumento(d, [
+    { tipo: 'substituir', bloco: 'b1', trecho: 'revisão preliminar da literatura indica', novo: 'análise inicial dos estudos aponta', motivo: 'mais objetivo' }
+  ]);
+  assert.equal(r1.sugestoes, 1);
+  assert.equal(r1.semTrecho, 0);
+  const html1 = d.secoes[0].blocos[0].texto;
+  assert.ok(html1.includes('data-comentario-id="c1"'), 'preserva o comentário original');
+  assert.ok(resolverSugestoesEmHtml(html1, 'aceitar').includes('análise inicial dos estudos aponta'));
+  assert.ok(resolverSugestoesEmHtml(html1, 'rejeitar').includes('revisão preliminar da literatura indica'));
+
+  // 2) Segundo comentário da IA cruzando a borda de outro comentário
+  const d2 = {
+    id: 'd3',
+    secoes: [{
+      id: 's1',
+      nome: 'Intro',
+      blocos: [{
+        id: 'b1',
+        tipo: 'paragrafo',
+        texto: 'A <span class="ath-coment-mark" data-comentario-id="c1">revisão preliminar</span> da literatura.'
+      }]
+    }],
+    comentarios: [{ id: 'c1', blocoId: 'b1', trecho: 'revisão preliminar', texto: 'Nota 1', autor: 'Jefferson', resolvido: false }]
+  };
+  const r2 = aplicarPropostasNoDocumento(d2, [
+    { tipo: 'comentar', bloco: 'b1', trecho: 'preliminar da literatura', texto: 'Nota 2 da IA' }
+  ]);
+  assert.equal(r2.comentarios, 1);
+  assert.equal(r2.semTrecho, 0);
+  assert.equal(d2.comentarios.length, 2);
+  assert.ok(d2.secoes[0].blocos[0].texto.includes('data-comentario-id="c1"'));
+  assert.ok(d2.secoes[0].blocos[0].texto.includes(`data-comentario-id="${d2.comentarios[1].id}"`));
 });

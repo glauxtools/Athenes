@@ -54,8 +54,9 @@ export function criarElementoLivre(tipo, dados = {}) {
       borda_cor: dados.borda_cor || '#314F79', borda_mm: dados.borda_mm ?? 0.3, raio_mm: dados.raio_mm ?? 0, opacidade: dados.opacidade ?? 1 };
   }
   if (tipo === 'texto') {
+    const peso = Number(dados.peso) || (dados.negrito ? 700 : 400);
     return { ...base, titulo: dados.titulo || 'Texto', texto: dados.texto ?? 'Texto — use {pagina}, {total}, {secao}, {data}',
-      tamanho_pt: dados.tamanho_pt ?? 10, cor: dados.cor || '#314F79', negrito: !!dados.negrito,
+      tamanho_pt: dados.tamanho_pt ?? 10, cor: dados.cor || '#314F79', peso, negrito: peso >= 700,
       alinhamento: dados.alinhamento || 'esquerda', fonte: dados.fonte || '', opacidade: dados.opacidade ?? 1 };
   }
   if (tipo === 'quadro_texto') {
@@ -327,6 +328,26 @@ export function mudarOrdemZ(lista, id, acao) {
   const novo = acao === 'frente' ? mesma.length : acao === 'tras' ? 0 : acao === 'avancar' ? Math.min(mesma.length, i + 1) : Math.max(0, i - 1);
   mesma.splice(novo, 0, alvo);
   mesma.forEach((e, k) => { e.z = k; });
+  return lista;
+}
+
+/**
+ * Reordena um elemento para o índice visual `novoIndiceTopo` (0 = topo/frente, n-1 = base/fundo).
+ * Se atravessar a fronteira entre 'fundo' e 'frente', ajusta `camada` para a do destino.
+ */
+export function reordenarCamadaParaIndice(lista, id, novoIndiceTopo) {
+  const visual = ordemDeEmpilhamento(lista).reverse();
+  const atual = visual.findIndex(e => e.id === id);
+  if (atual < 0) return lista;
+  const dest = Math.max(0, Math.min(visual.length - 1, Math.round(novoIndiceTopo)));
+  if (dest === atual) return lista;
+  const [alvo] = visual.splice(atual, 1);
+  visual.splice(dest, 0, alvo);
+  const acima = dest > 0 ? visual[dest - 1] : null;
+  const abaixo = dest < visual.length - 1 ? visual[dest + 1] : null;
+  if (alvo.camada === 'fundo' && abaixo && abaixo.camada !== 'fundo') alvo.camada = 'frente';
+  else if (alvo.camada !== 'fundo' && acima && acima.camada === 'fundo') alvo.camada = 'fundo';
+  visual.slice().reverse().forEach((e, k) => { e.z = k; });
   return lista;
 }
 

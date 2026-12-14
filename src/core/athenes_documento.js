@@ -7,7 +7,7 @@
 import { normalizarDivisor } from './athenes_divisor.js';
 import { extrairItensSumario, nivelDe } from './athenes_sumario.js';
 import { TIPOS_BLOCO_TEXTO, sanearHtmlTexto, ajusteDeFragmento } from './athenes_estilo_exclusivo.js';
-import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, alturaMedidaDoFragmento, larguraDoBlocoPt } from './athenes_fragmentos.js';
+import { parametrosTextoPt, linhasEstimadas, lacunasInternasPt, alturaTabelaPt, alturaReferenciasPt, dividirParaPagina, podeDividir, alturaMedidaDoBloco, alturaMedidaDoFragmento, larguraDoBlocoPt } from './athenes_fragmentos.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, larguraDaColunaPt, atravessaColunas, simularColunas, alturaEquilibradaPt, quebraEntreColunas, RESERVA_MANTER_COM_PROXIMO_PT } from './athenes_fluxo_continuo.js';
 import { normalizarColunasTexto } from './athenes_colunas_texto.js';
 import { criarFluxoDeColunas, fluxoColunasAtivo, intervaloDoBloco } from './athenes_fluxo_colunas.js';
@@ -290,6 +290,7 @@ export function criarNovoBloco(tipo, dados = {}) {
     case 'titulo':
       b.nivel = dados.nivel || 1;
       b.texto = dados.texto || 'Título da Seção';
+      if (dados.familia_sequencia) b.familia_sequencia = dados.familia_sequencia;
       break;
 
     case 'subtitulo':
@@ -311,7 +312,7 @@ export function criarNovoBloco(tipo, dados = {}) {
       b.autor = dados.autor || 'SOBRENOME, P.';
       b.ano = dados.ano || new Date().getFullYear().toString();
       b.pagina_citada = dados.pagina_citada || '';
-      if (dados.ref_texto) { b.ref_texto = dados.ref_texto; b.ref_id = dados.ref_id || ''; b.ref_linkar = !!dados.ref_linkar; } // referência no estilo escolhido (ver athenes_citacao.js)
+      if (dados.ref_texto) { b.ref_texto = dados.ref_texto; b.ref_id = dados.ref_id || ''; b.ref_linkar = !!dados.ref_linkar; if (dados.ref_url) b.ref_url = dados.ref_url; } // referência no estilo escolhido (ver athenes_citacao.js)
       b.estiloId = 'citacao_direta';
       break;
 
@@ -541,12 +542,12 @@ function alturaTextoPorEstilo(bloco, ctx) {
 
 export function estimarAlturaBlocoPt(bloco, ctx = null) {
   if (!bloco) return 20;
-  const medida = alturaMedidaDoBloco(bloco) || alturaMedidaDoFragmento(bloco); // a altura medida na folha vale mais que a estimativa
-  if (medida) return medida;
   if (ctx?.larguraPt && (bloco.tipo === 'tabela' || bloco.tipo === 'quadro')) {
     const largura = ctx.larguraInteira || ctx.fluxoColunas ? larguraDoBlocoPt(bloco, ctx) : ctx.larguraPt;
     return alturaTabelaPt(bloco, largura);
   }
+  const medida = alturaMedidaDoBloco(bloco) || alturaMedidaDoFragmento(bloco); // a altura medida na folha vale mais que a estimativa
+  if (medida) return medida;
   if (ctx?.estilos && (bloco.tipo === 'paragrafo' || bloco.tipo === 'titulo' || bloco.tipo === 'citacao')) {
     const h = alturaTextoPorEstilo(bloco, ctx);
     if (h !== null) return h;
@@ -630,7 +631,7 @@ export function estimarAlturaBlocoPt(bloco, ctx = null) {
       return Math.min(640, 70 + TITULOS_NO_DOC * 20); // cresce com o número de títulos (definido a cada repaginação)
 
     case 'referencias':
-      return 180;
+      return alturaReferenciasPt(bloco, ctx);
 
     case 'quebra_pagina':
       return 9999; // Força nova página
@@ -706,8 +707,8 @@ export function repaginarDocumento(doc) {
     // página seguinte; um bloco `atravessa_colunas` corta todas as colunas e o texto acima dele fica equilibrado.
     const nCols = colunasDoFluxoContinuo(mestra);
     const larguraColPt = nCols ? larguraDaColunaPt(larguraPt, nCols, espacoEntreColunasMm(mestra)) : larguraPt;
-    const ctxColuna = { estilos: estilosPorId, larguraPt: larguraColPt, larguraInteira: true, fluxoColunas: true, escalaFigura: larguraColPt / larguraPt };
-    const ctxLargo = { estilos: estilosPorId, larguraPt, larguraInteira: true, fluxoColunas: true };
+    const ctxColuna = { doc, estilos: estilosPorId, larguraPt: larguraColPt, larguraInteira: true, fluxoColunas: true, escalaFigura: larguraColPt / larguraPt };
+    const ctxLargo = { doc, estilos: estilosPorId, larguraPt, larguraInteira: true, fluxoColunas: true };
     let topoFaixasPt = 0; // altura das faixas já fechadas da página (colunas equilibradas + blocos que atravessam)
     let regiao = [];      // blocos da faixa em colunas em montagem: { h, divisivel, reserva, bloco }
     // figuras/tabelas largas que não couberam: "flutuam" para o topo da página seguinte e o texto que vem depois
@@ -767,7 +768,7 @@ export function repaginarDocumento(doc) {
     };
     // fila de trabalho: um parágrafo/tabela que não cabe vira fragmento e o restante volta para a fila
     const fila = [...blocosDaSecao];
-    const ctxAltura = { estilos: estilosPorId, larguraPt, fluxoColunas: encaixar, gapGradePt: 9 };
+    const ctxAltura = { doc, estilos: estilosPorId, larguraPt, fluxoColunas: encaixar, gapGradePt: 9 };
 
     for (let bIdx = 0; bIdx < fila.length; bIdx++) {
       const b = fila[bIdx];
@@ -926,8 +927,11 @@ export function repaginarDocumento(doc) {
       if (blocosPag.length) fecharPagina();
       colocarAdiados();
     }
-    // Última página da seção e, se sobrou continuação de nota, páginas adicionais só com as notas
-    fecharPagina(eFixa);
+    // Última página da seção e, se sobrou continuação de nota, páginas adicionais só com as notas.
+    // Evita folha em branco extra quando uma quebra de página no fim da seção já fechou a página anterior sem blocos restantes.
+    if (blocosPag.length > 0 || notasPag.length > 0 || numNaSecao === 1) {
+      fecharPagina(eFixa);
+    }
     let guarda = 0;
     while (notasPag.length && guarda++ < 50) fecharPagina();
   }

@@ -104,12 +104,17 @@ export const metodosAppSincronia = {
     return true;
   },
 
-  /** Cópia de segurança local do que ainda não chegou ao servidor (gravada ~1 s depois da última alteração). */
-  guardarCopiaSeguranca(doc) {
+  /** Cópia de segurança local do que ainda não chegou ao servidor (gravada ~1 s depois da última alteração, ou na hora ao sair). */
+  guardarCopiaSeguranca(doc, { imediato = false } = {}) {
     if (!ehMeu(doc) || this.visitante) return;
     const conta = obterContaAtiva();
     this._tCopia ??= new Map();
     clearTimeout(this._tCopia.get(doc.id));
+    if (imediato) {
+      this._tCopia.delete(doc.id);
+      guardarPendente(conta, doc).catch(() => {});
+      return;
+    }
     this._tCopia.set(doc.id, setTimeout(() => { this._tCopia.delete(doc.id); guardarPendente(conta, doc).catch(() => {}); }, 1000));
   },
 

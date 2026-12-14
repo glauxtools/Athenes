@@ -12,30 +12,25 @@ import { irParaComentario } from './athenes_comentarios_ui.js';
 import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { ModalConfigPagina } from './athenes_config_pagina_modal.js';
 import { abrirSalvarTemplateModal } from './athenes_novo_documento_modal.js';
+import { abrirModalHistoricoVersoes } from './athenes_historico_versoes_modal.js';
 import { salvarPerfilColaborador, garantirEstruturaSugestoes, aceitarSugestaoNoDocumento, rejeitarSugestaoNoDocumento, salvarDocumentoNoSupabase, listarDocumentosDoSupabase, carregarDocumentoDoSupabase, obterConfigGoogleDrive, autenticarGoogleDrive, salvarArquivoNoGoogleDrive, listarArquivosDoGoogleDrive, baixarArquivoDoGoogleDrive, obterInfoUsuarioGoogle, obterOuCriarEstruturaPastasAthenes } from '../core/athenes_colaboracao.js';
+import { repaginarDocumento } from '../core/athenes_documento.js';
 
 import { alinhamentoCss } from './athenes_editor_comum.js';
 
 export const metodosMenusTopo = {
   montarMenusTopo(root) {
-    const mestra = this.obterMestraAtiva();
-    const margens = mestra.margens_mm || { t: 25, r: 20, b: 20, l: 25 };
     const estilos = this.doc.estilos || [];
 
-    const popArquivo = root.querySelector('#athPopoverArquivo');
     const popEstilos = root.querySelector('#athPopoverEstilos');
     const popNuvem = root.querySelector('#athPopoverNuvem');
     const popConfig = root.querySelector('#athPopoverConfig');
     const popSemantica = root.querySelector('#athPopoverSemantica');
 
-    const btnArquivo = root.querySelector('#athBtnMenuArquivo');
-    const btnCabRod = root.querySelector('#athBtnMenuCabRod');
-    const btnEstilos = root.querySelector('#athBtnMenuEstilos');
-    const btnConfig = root.querySelector('#athBtnMenuConfig'); // a engrenagem abre o menu e também "acende" quando a Nuvem está aberta
-    const btnSemantica = root.querySelector('#athBtnMenuSemantica, #athBtnSemanticaTopo');
+    const btnConfig = root.querySelector('#athBtnMenuConfig'); // a engrenagem abre o menu e acende quando qualquer painel dela está aberto
 
-    const popovers = { arquivo: popArquivo, estilos: popEstilos, config: popConfig, nuvem: popNuvem, semantica: popSemantica };
-    const botoes = { arquivo: btnArquivo, estilos: btnEstilos, config: btnConfig, nuvem: btnConfig, semantica: btnSemantica };
+    const popovers = { estilos: popEstilos, config: popConfig, nuvem: popNuvem, semantica: popSemantica };
+    const botoes = { estilos: btnConfig, config: btnConfig, nuvem: btnConfig, semantica: btnConfig };
 
     const fecharTodos = () => {
       Object.values(popovers).forEach(p => { if (p) p.hidden = true; });
@@ -59,41 +54,11 @@ export const metodosMenusTopo = {
         b.setAttribute('aria-expanded', 'true');
         b.classList.add('ativo');
         this.menuTopoAberto = chave;
-        if (chave === 'arquivo') {
-          this.pintarDiagramaMargens();
-        } else if (chave === 'semantica' && p) {
+        if (chave === 'semantica' && p) {
           this.semanticaUI?.renderizarConteudoPopover(p);
         }
       }
     };
-
-    btnArquivo.addEventListener('click', (e) => {
-      e.stopPropagation();
-      togglePopover('arquivo');
-    });
-
-    // cabeçalho, rodapé, paginação e notas ficam só na janela "Configuração de Página" (sem um segundo painel com os mesmos campos)
-    btnCabRod.addEventListener('click', (e) => {
-      e.stopPropagation();
-      fecharTodos();
-      new ModalConfigPagina(this.doc, this.obterMestraAtiva(), {
-        onSalvar: () => {
-          this.menuTopoAberto = null;
-          this.notificarMudanca();
-          this.renderizar();
-        }
-      });
-    });
-
-    btnEstilos.addEventListener('click', (e) => {
-      e.stopPropagation();
-      togglePopover('estilos');
-    });
-
-    btnSemantica?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      togglePopover('semantica');
-    });
 
     btnConfig?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -102,131 +67,45 @@ export const metodosMenusTopo = {
 
     popConfig?.querySelectorAll('[data-cfg]').forEach(item => item.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (item.dataset.cfg === 'tema') { fecharTodos(); this.abrirModalCentralEstilos(); }
-      else togglePopover('nuvem'); // fecha o menu e abre o painel de Nuvem & Drive no mesmo lugar
+      const acao = item.dataset.cfg;
+      if (acao === 'zotero') {
+        fecharTodos();
+        this.onAbrirZotero();
+      } else if (acao === 'estilos') {
+        togglePopover('estilos');
+      } else if (acao === 'semantica') {
+        togglePopover('semantica');
+      } else if (acao === 'tema') {
+        fecharTodos();
+        this.abrirModalCentralEstilos();
+      } else if (acao === 'nuvem') {
+        togglePopover('nuvem');
+      } else if (acao === 'cabrod') {
+        fecharTodos();
+        new ModalConfigPagina(this.doc, this.obterMestraAtiva(), {
+          onSalvar: () => {
+            this.menuTopoAberto = null;
+            this.notificarMudanca();
+            this.renderizar();
+          }
+        });
+      } else if (acao === 'historico') {
+        fecharTodos();
+        abrirModalHistoricoVersoes(this.doc, {
+          aoRestaurar: (docRestaurado) => {
+            Object.assign(this.doc, docRestaurado);
+            repaginarDocumento(this.doc);
+            this.notificarMudanca();
+            this.renderizar();
+          }
+        });
+      } else if (acao === 'template') {
+        fecharTodos();
+        abrirSalvarTemplateModal(this.doc);
+      }
     }));
 
-    // 1. Popover Arquivo & Margens
-    popArquivo.innerHTML = `
-      <div class="rm-popover-topo-head">
-        <strong>Arquivo & Margens</strong>
-        <button type="button" class="rm-ic" data-fechar-popover title="Fechar">${svgIcone('fechar', 13)}</button>
-      </div>
-      <label>Nome
-        <input type="text" id="rmNome" value="${this.doc.titulo || ''}">
-      </label>
-      <label>Descrição
-        <input type="text" id="rmDescricao" value="${this.doc.subtitulo || ''}" placeholder="Subtítulo ou resumo breve">
-      </label>
-      <div class="rm-linha2">
-        <label>Um documento por
-          <select id="rmEscopo" class="glx-select">
-            <option value="artigo" ${this.doc.tipoDoc === 'artigo' ? 'selected' : ''}>Artigo Científico</option>
-            <option value="relatorio" ${this.doc.tipoDoc === 'relatorio' ? 'selected' : ''}>Relatório Técnico</option>
-            <option value="monografia" ${this.doc.tipoDoc === 'monografia' ? 'selected' : ''}>Monografia / TCC</option>
-            <option value="ensaio" ${this.doc.tipoDoc === 'ensaio' ? 'selected' : ''}>Ensaio / Paper</option>
-          </select>
-        </label>
-        <label>Página
-          <select id="rmOrientacao" class="glx-select">
-            <option value="retrato" ${mestra.orientacao === 'retrato' ? 'selected' : ''}>A4 retrato</option>
-            <option value="paisagem" ${mestra.orientacao === 'paisagem' ? 'selected' : ''}>A4 paisagem</option>
-          </select>
-        </label>
-      </div>
-
-      <span class="rm-rot" style="margin-top:4px;">Margens da folha</span>
-      <div class="rm-margens">
-        <div class="rm-folha-mini" aria-hidden="true"><i id="rmMDiag"></i></div>
-        <div class="rm-margens-campos">
-          <label class="rm-mm rm-mm-t"><span>Topo</span><div class="rm-mm-in"><input type="number" id="rmMT" min="5" max="50" step="1" value="${margens.t}"><em>mm</em></div></label>
-          <label class="rm-mm rm-mm-b"><span>Base</span><div class="rm-mm-in"><input type="number" id="rmMB" min="5" max="50" step="1" value="${margens.b}"><em>mm</em></div></label>
-          <label class="rm-mm rm-mm-l"><span>Esquerda</span><div class="rm-mm-in"><input type="number" id="rmML" min="5" max="50" step="1" value="${margens.l}"><em>mm</em></div></label>
-          <label class="rm-mm rm-mm-r"><span>Direita</span><div class="rm-mm-in"><input type="number" id="rmMR" min="5" max="50" step="1" value="${margens.r}"><em>mm</em></div></label>
-        </div>
-        <button type="button" class="rm-ic-bt rm-ic-elo ${this.margemElo ? 'on' : ''}" id="rmMElo" aria-pressed="${this.margemElo}" title="Margens iguais: alterar uma muda as quatro">
-          ${svgIcone('elo', 16)}
-        </button>
-      </div>
-      <span class="rm-dica">Dentro das margens a folha tem 12 colunas: cada bloco escolhe onde começa e quantas ocupa.</span>
-      <button type="button" class="glx-btn" id="rmSalvarTemplate" style="margin-top:8px;width:100%;">Salvar como Template…</button>
-    `;
-
-    popArquivo.querySelector('#rmSalvarTemplate').addEventListener('click', () => {
-      popArquivo.querySelector('[data-fechar-popover]')?.click();
-      abrirSalvarTemplateModal(this.doc);
-    });
-
-    popArquivo.querySelector('#rmNome').addEventListener('input', e => {
-      this.doc.titulo = e.target.value;
-      const tInput = this.container.querySelector('#athInputTituloDoc');
-      if (tInput) tInput.value = e.target.value;
-      this.notificarMudanca();
-    });
-
-    popArquivo.querySelector('#rmDescricao').addEventListener('input', e => {
-      this.doc.subtitulo = e.target.value;
-      this.notificarMudanca();
-    });
-
-    popArquivo.querySelector('#rmEscopo').addEventListener('change', e => {
-      this.doc.tipoDoc = e.target.value;
-      this.notificarMudanca();
-    });
-
-    popArquivo.querySelector('#rmOrientacao').addEventListener('change', e => {
-      mestra.orientacao = e.target.value;
-      this.pintarDiagramaMargens();
-      this.renderizarFolhasPaginas();
-      this.notificarMudanca();
-    });
-
-    const ligarMargem = (id, chave) => {
-      popArquivo.querySelector(id).addEventListener('input', e => {
-        const val = parseInt(e.target.value, 10) || 10;
-        if (this.margemElo) {
-          mestra.margens_mm.t = val;
-          mestra.margens_mm.r = val;
-          mestra.margens_mm.b = val;
-          mestra.margens_mm.l = val;
-          for (const campoId of ['#rmMT', '#rmMB', '#rmML', '#rmMR']) {
-            const el = popArquivo.querySelector(campoId);
-            if (el) el.value = val;
-          }
-        } else {
-          mestra.margens_mm[chave] = val;
-        }
-        this.pintarDiagramaMargens();
-        this.renderizarFolhasPaginas();
-        this.notificarMudanca();
-      });
-    };
-
-    ligarMargem('#rmMT', 't');
-    ligarMargem('#rmMB', 'b');
-    ligarMargem('#rmML', 'l');
-    ligarMargem('#rmMR', 'r');
-
-    popArquivo.querySelector('#rmMElo').addEventListener('click', () => {
-      this.margemElo = !this.margemElo;
-      const eloBtn = popArquivo.querySelector('#rmMElo');
-      eloBtn.setAttribute('aria-pressed', String(this.margemElo));
-      eloBtn.classList.toggle('on', this.margemElo);
-      if (this.margemElo) {
-        const tVal = mestra.margens_mm.t;
-        mestra.margens_mm.r = tVal;
-        mestra.margens_mm.b = tVal;
-        mestra.margens_mm.l = tVal;
-        popArquivo.querySelector('#rmMR').value = tVal;
-        popArquivo.querySelector('#rmMB').value = tVal;
-        popArquivo.querySelector('#rmML').value = tVal;
-        this.pintarDiagramaMargens();
-        this.renderizarFolhasPaginas();
-        this.notificarMudanca();
-      }
-    });
-
-    // 3. Popover Estilos de Texto
+    // 1. Popover Estilos de Texto
     const estiloAtivo = estilos.find(e => e.id === this.estiloSelecionadoId) || estilos[0];
     const fonteRotulo = id => (FONTES_SISTEMA[id]?.rotulo || id || '').replace(/ \(.*\)$/, '');
 

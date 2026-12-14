@@ -10,7 +10,7 @@ import { svgIcone } from './athenes_icones.js';
 import { referenciaDoBlocoCitacao } from '../core/athenes_citacao.js';
 import { estiloDaBibliografia, ordenarReferencias } from '../core/athenes_bibliografia_estilos.js';
 import { formatarReferenciaCompleta } from '../core/athenes_bibliografia.js';
-import { chaveMarcador, separarItensDoMarcador, numeroDoPrimeiroItem } from '../core/athenes_marcadores.js';
+import { chaveMarcador, separarItensDoMarcador, numeroDoPrimeiroItem, larguraTabMarcadorMm } from '../core/athenes_marcadores.js';
 import { latexParaHtml } from '../core/athenes_formula.js';
 import { hifenizarHtml, removerHifensCondicionais } from '../core/athenes_hifenizacao.js';
 import { classesAvancadasDoBloco, aplicarPalavrasIniciais, removerPalavrasIniciais } from '../core/athenes_estilo_avancado.js';
@@ -95,6 +95,7 @@ export const metodosBlocoNaFolha = {
       ...(ov.recuo_primeira_linha_mm !== undefined ? { recuo_primeira_linha_mm: ov.recuo_primeira_linha_mm } : {}),
       ...(ov.recuo_esquerdo_mm !== undefined ? { recuo_esquerdo_mm: ov.recuo_esquerdo_mm } : {}),
       ...(ov.recuo_direito_mm !== undefined ? { recuo_direito_mm: ov.recuo_direito_mm } : {}),
+      ...(ov.recuo_deslocado_mm !== undefined ? { recuo_deslocado_mm: ov.recuo_deslocado_mm } : {}),
       ...(ov.espacamento_letras_em !== undefined ? { espacamento_letras_em: ov.espacamento_letras_em } : {}),
       ...(ov.espacamento_palavras_em !== undefined ? { espacamento_palavras_em: ov.espacamento_palavras_em } : {}),
       ...(!ehBlocoDeTexto(b) && b.hifenizacao !== undefined ? { hifenizacao: b.hifenizacao } : {})
@@ -120,7 +121,8 @@ export const metodosBlocoNaFolha = {
       heading.contentEditable = ehSomenteLeitura ? 'false' : 'true';
       heading.className = 'ath-titulo-editable';
       if (b.semanticTagId) heading.dataset.semanticTag = b.semanticTagId;
-      const numSecao = b.tipo === 'titulo' ? this.mapaNumSecoes?.get(b.id) : null;
+      const marcT = this.mapaMarc?.get(chaveMarcador(b));
+      const numSecao = (b.tipo === 'titulo' && marcT?.cfg?.tipo !== 'numero') ? this.mapaNumSecoes?.get(b.id) : null;
       if (numSecao) { heading.dataset.prefixo = numSecao.prefixo; heading.classList.add('ath-titulo-numerado'); } // o número é CSS: não entra no texto editado
       if (b.tipo === 'titulo' && nivelDe(b) > 6) { heading.setAttribute('role', 'heading'); heading.setAttribute('aria-level', String(nivelDe(b))); }
       heading.setAttribute('lang', 'pt-BR');
@@ -128,14 +130,14 @@ export const metodosBlocoNaFolha = {
       heading.style.cssText = `${cssEstilo}; margin:0; outline:none;`;
       const textoTit = this.comEstilosDeTrecho(b.texto || 'Título da Seção');
       heading.innerHTML = aplicarRotulosNotasHtml(hifAtivoTit ? hifenizarHtml(textoTit) : removerHifensCondicionais(textoTit), pag?.rotulosNotas);
-      const marcT = this.mapaMarc?.get(chaveMarcador(b));
       if (marcT) {
         // marcadores e numeração do título: o rótulo é CSS (data-marc), como o número de seção, e fica fora do texto
         const ind = (marcT.cfg.nivel - 1) * 6;
+        const tabEfetivo = larguraTabMarcadorMm(marcT.rotulo, marcT.cfg.tabMm, estiloMesclado);
         heading.classList.add('ath-titulo-marcado');
-        heading.style.paddingLeft = `${ind + marcT.cfg.tabMm}mm`;
+        heading.style.paddingLeft = `${ind + tabEfetivo}mm`;
         heading.style.setProperty('--ath-marc-esq', `${ind}mm`);
-        heading.style.setProperty('--ath-marc-larg', `${marcT.cfg.tabMm - 1.5}mm`);
+        heading.style.setProperty('--ath-marc-larg', `${Math.max(3, tabEfetivo - 2)}mm`);
         heading.style.setProperty('--ath-marc-alin', marcT.cfg.alinhamento);
         if (marcT.cfg.cor) heading.style.setProperty('--ath-marc-cor', marcT.cfg.cor);
         if (!b._frag?.continuaDaAnterior) heading.dataset.marc = marcT.rotulo;
@@ -163,9 +165,18 @@ export const metodosBlocoNaFolha = {
       p.setAttribute('lang', 'pt-BR');
       const hifAtivoP = Boolean(estiloMesclado.hifenizacao);
       p.style.cssText = `${cssEstilo}; ${b.tipo === 'paragrafo' ? cssColunasTexto(b) : ''} outline:none;`;
+      p.style.setProperty('--ath-paragrafo-gap', `${espacoParagrafosPt}pt`);
+      const atualizarTextoInicial = () => {
+        let temAntes = false;
+        for (const no of p.childNodes) {
+          if (no.nodeType === 1 && (no.tagName === 'DIV' || no.tagName === 'P')) break;
+          if (no.nodeType === 3 ? no.nodeValue.trim() !== '' : no.nodeType === 1) { temAntes = true; break; }
+        }
+        p.classList.toggle('ath-com-texto-inicial', temAntes);
+      };
       const recInt = recuoInternoDoFragmento(b);
       if (recInt) { p.className += ` ${recInt.classes}`; p.style.setProperty('--ath-recuo-paragrafos', `${recInt.mm}mm`); }
-      if (b._frag?.continuaNaProxima && estiloMesclado.alinhamento === 'justificado') p.className += ' ath-frag-justifica-fim'; // a linha antes da quebra de página sai cheia (justificada), como no Word
+      if (b._frag?.continuaNaProxima && String(estiloMesclado.alinhamento || '').startsWith('justificado')) p.className += ' ath-frag-justifica-fim'; // a linha antes da quebra de página sai cheia (justificada), como no Word
 
       let conteudoHtml = this.comEstilosDeTrecho(b.texto || 'Escreva diretamente neste bloco...');
       let marcP = this.mapaMarc?.get(chaveMarcador(b));
@@ -181,6 +192,7 @@ export const metodosBlocoNaFolha = {
       let htmlP = aplicarRotulosNotasHtml(resolverReferenciasCruzadas(hifAtivoP ? hifenizarHtml(conteudoHtml) : removerHifensCondicionais(conteudoHtml), this.doc), pag?.rotulosNotas);
       if (classesAv && !b._frag?.continuaDaAnterior && b.texto) htmlP = aplicarPalavrasIniciais(htmlP, estiloMesclado);
       p.innerHTML = htmlP;
+      atualizarTextoInicial();
       if (b.tipo === 'citacao' && !b._frag?.continuaNaProxima) {
         const ref = document.createElement('span');
         ref.className = 'ath-citacao-ref';
@@ -195,6 +207,7 @@ export const metodosBlocoNaFolha = {
       this.instalarSugestaoNoBloco(p, b);
 
       p.addEventListener('input', () => {
+        atualizarTextoInicial();
         const apenasMarcacao = p.dataset.alteracaoSemanticaPendente === '1';
         b.texto = sanearHtmlTexto(removerPalavrasIniciais(removerHifensCondicionais(p.innerHTML)).replace(/<span class="ath-citacao-ref"[^>]*>.*?<\/span>/g, '')); // destaque de palavras iniciais e referência da citação são só de exibição
         this.sessaoRealtime?.transmitirAtualizacaoBloco(b);
@@ -450,8 +463,11 @@ export const metodosBlocoNaFolha = {
       tabBox.appendChild(tit);
       this.ajustarLegendaDeContinuacao(tit, b);
 
-      const table = construirTabelaDom(b, 'ath-tabela-abnt', () => this.notificarMudancaRapida(), this.doc.estilos);
-      this._selTabelas.set(b.id, instalarSelecaoCelulas(table));
+      const table = construirTabelaDom(b, 'ath-tabela-abnt', (estrutural) => {
+        if (estrutural) { this.notificarMudanca(); this.renderizarFolhasPaginas(); }
+        else this.notificarMudancaRapida();
+      }, this.doc.estilos);
+      this._selTabelas.set(b.id, instalarSelecaoCelulas(table, () => this.onSelecaoCelulaTabela?.(b.id)));
       tabBox.appendChild(table);
       this.anexarRotuloContinua(tabBox, b);
 
@@ -498,8 +514,11 @@ export const metodosBlocoNaFolha = {
       qBox.appendChild(tit);
       this.ajustarLegendaDeContinuacao(tit, b);
 
-      const table = construirTabelaDom(b, 'ath-quadro-abnt', () => this.notificarMudancaRapida(), this.doc.estilos);
-      this._selTabelas.set(b.id, instalarSelecaoCelulas(table));
+      const table = construirTabelaDom(b, 'ath-quadro-abnt', (estrutural) => {
+        if (estrutural) { this.notificarMudanca(); this.renderizarFolhasPaginas(); }
+        else this.notificarMudancaRapida();
+      }, this.doc.estilos);
+      this._selTabelas.set(b.id, instalarSelecaoCelulas(table, () => this.onSelecaoCelulaTabela?.(b.id)));
       qBox.appendChild(table);
       this.anexarRotuloContinua(qBox, b);
 
@@ -591,13 +610,32 @@ export const metodosBlocoNaFolha = {
     else if (b.tipo === 'referencias') {
       const estiloRef = estiloDaBibliografia(this.doc, b);
       const refs = ordenarReferencias(this.doc.referencias || [], estiloRef);
+      const estTextoRef = (this.doc.estilos || []).find(e => e.id === (b.estiloId || 'referencias'))
+        || (this.doc.estilos || []).find(e => e.id === 'referencias')
+        || estiloMesclado;
+      const cssItemRef = estiloParaCss(estTextoRef);
+      const ini = b._refIni ?? 0;
+      const fim = b._refFim ?? refs.length;
+      const fatia = refs.slice(ini, fim);
       const caixa = document.createElement('div');
       caixa.className = 'ath-ref-lista';
-      if (b.titulo) { const h = document.createElement('h2'); h.style.cssText = 'margin:0 0 8px;'; h.textContent = b.titulo; caixa.appendChild(h); }
+      if (b.titulo && !b._frag?.continuaDaAnterior) {
+        const estTit = (this.doc.estilos || []).find(e => e.id === 'titulo1');
+        const h = document.createElement('h2');
+        h.style.cssText = `${estTit ? estiloParaCss(estTit) + ';' : ''} margin:0 0 8px;`;
+        h.textContent = b.titulo;
+        caixa.appendChild(h);
+      }
       if (!refs.length) {
         const v = document.createElement('p'); v.style.cssText = 'color:#64748B; font-style:italic; margin:0;'; v.textContent = 'Nenhuma referência inserida no documento. Cite uma obra pelo Zotero e ela entra aqui.'; caixa.appendChild(v);
       }
-      refs.forEach((r, i) => { const it = document.createElement('div'); it.className = 'ath-ref-item'; it.style.cssText = 'margin:0 0 8px; text-align:left;'; it.innerHTML = formatarReferenciaCompleta(r, estiloRef, i + 1); caixa.appendChild(it); });
+      fatia.forEach((r, i) => {
+        const it = document.createElement('div');
+        it.className = 'ath-ref-item';
+        it.style.cssText = cssItemRef || 'margin:0 0 8px; text-align:left;';
+        it.innerHTML = formatarReferenciaCompleta(r, estiloRef, ini + i + 1);
+        caixa.appendChild(it);
+      });
       el.appendChild(caixa);
     }
 

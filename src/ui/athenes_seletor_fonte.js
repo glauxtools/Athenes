@@ -77,8 +77,8 @@ export function criarSeletorFonte({ valor = 'nunito', doc = null, aoEscolher }) 
 
   const escolher = (id) => {
     atual = id; atualizarBotao();
-    if (doc) sincronizarDeclaracaoDeFontes(doc);
     aoEscolher?.(id);
+    if (doc) sincronizarDeclaracaoDeFontes(doc);
     fechar();
   };
 

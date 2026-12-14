@@ -139,7 +139,10 @@ export function listarTemplatesNativos() {
     nativo('nativo_artigo_abnt', 'Artigo Científico ABNT', 'Capa, corpo em uma coluna, referências e margens ABNT (3/2/3/2 cm).', 'academic', 'abnt', (d) => { d.tipoDoc = 'artigo'; }),
     nativo('nativo_relatorio_tecnico', 'Relatório Técnico', 'Monocolunar com sumário e títulos numerados.', 'report', 'abnt', (d) => {
       d.tipoDoc = 'relatorio';
-      d.numeracao_secoes = { ativa: true, separador: '.', ate_nivel: 3, iniciar_em: 1 };
+      for (const id of ['titulo1', 'titulo2', 'titulo3']) {
+        const est = (d.estilos || []).find(e => e.id === id);
+        if (est) { est.marcador_tipo = 'numero'; est.marcador_estilo_num = 'decimal'; est.marcador_separador = 'ponto'; }
+      }
       d.secoes = d.secoes.filter(s => s.mestraId !== 'ieee_colunas');
     }),
     nativo('nativo_paper_ieee', 'Paper IEEE (2 colunas)', 'Artigo em duas colunas, Times, margens estreitas.', 'academic', 'ieee', (d) => {

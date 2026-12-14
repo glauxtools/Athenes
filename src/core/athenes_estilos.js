@@ -18,42 +18,63 @@ export const FONTES_SISTEMA = {
   times: {
     id: 'times',
     rotulo: 'Times New Roman',
-    familia: "'Times New Roman', Times, serif",
+    familia: "'Times New Roman', 'Tinos', Times, serif",
     serif: true,
     incorporavel: true
   },
   arial: {
     id: 'arial',
     rotulo: 'Arial',
-    familia: 'Arial, Helvetica, sans-serif',
+    familia: "Arial, 'Arimo', Helvetica, sans-serif",
     serif: false,
     incorporavel: true
   },
   georgia: {
     id: 'georgia',
     rotulo: 'Georgia',
-    familia: 'Georgia, serif',
+    familia: "Georgia, 'Tinos', serif",
     serif: true,
     incorporavel: true
   },
   garamond: {
     id: 'garamond',
     rotulo: 'Garamond',
-    familia: "Garamond, 'Times New Roman', serif",
+    familia: "Garamond, 'EB Garamond', 'Times New Roman', 'Tinos', serif",
     serif: true,
     incorporavel: true
   },
   cambria: {
     id: 'cambria',
     rotulo: 'Cambria',
-    familia: "Cambria, 'Times New Roman', serif",
+    familia: "Cambria, 'Caladea', 'Times New Roman', 'Tinos', serif",
     serif: true,
     incorporavel: true
   },
   calibri: {
     id: 'calibri',
     rotulo: 'Calibri',
-    familia: "Calibri, Carlito, 'Segoe UI', sans-serif",
+    familia: "Calibri, 'Carlito', 'Segoe UI', sans-serif",
+    serif: false,
+    incorporavel: true
+  },
+  montserrat: {
+    id: 'montserrat',
+    rotulo: 'Montserrat',
+    familia: "'Montserrat', 'Arimo', sans-serif",
+    serif: false,
+    incorporavel: true
+  },
+  poppins: {
+    id: 'poppins',
+    rotulo: 'Poppins',
+    familia: "'Poppins', 'Arimo', sans-serif",
+    serif: false,
+    incorporavel: true
+  },
+  inter: {
+    id: 'inter',
+    rotulo: 'Inter',
+    familia: "'Inter', 'Arimo', sans-serif",
     serif: false,
     incorporavel: true
   },
@@ -634,21 +655,30 @@ export function localizarEstilo(estilos, id) {
 }
 
 const ALINHAMENTO_BLOCO_CSS = {
-  esquerda: 'left', left: 'left', centro: 'center', center: 'center', direita: 'right', right: 'right',
-  justificado: 'justify', justificado_esquerda: 'justify', justify: 'justify'
+  esquerda: { align: 'left', last: 'left' },
+  left: { align: 'left', last: 'left' },
+  centro: { align: 'center', last: 'center' },
+  center: { align: 'center', last: 'center' },
+  direita: { align: 'right', last: 'right' },
+  right: { align: 'right', last: 'right' },
+  justificado: { align: 'justify', last: 'auto' },
+  justify: { align: 'justify', last: 'auto' },
+  justificado_esquerda: { align: 'justify', last: 'left' },
+  justificado_centro: { align: 'justify', last: 'center' },
+  justificado_direita: { align: 'justify', last: 'right' }
 };
 
 /**
  * CSS COMPLETO de um estilo de texto (fonte, tamanho, peso, cor, itálico, caixa alta, entrelinha, recuos,
  * espaçamentos, fundo, hifenização…) mais o alinhamento explícito do bloco, que vence o do estilo.
- * `alinhamento`: 'estilo' | vazio (usa o do estilo) | left | center | right | justify (aceita também pt-BR).
+ * `alinhamento`: 'estilo' | vazio (usa o do estilo) | left | center | right | justify (aceita também os 7 pt-BR).
  * Sem estilo, devolve apenas o alinhamento explícito (se houver).
  */
 export function estiloParaCssComAlinhamento(estilo, alinhamento) {
   let css = estilo ? estiloParaCss(estilo) : '';
   const norm = ALINHAMENTO_BLOCO_CSS[alinhamento];
   if (norm) {
-    css += norm === 'justify' ? ' text-align: justify; text-align-last: auto;' : ` text-align: ${norm}; text-align-last: ${norm};`;
+    css += ` text-align: ${norm.align}; text-align-last: ${norm.last};`;
   }
   return css.trim();
 }

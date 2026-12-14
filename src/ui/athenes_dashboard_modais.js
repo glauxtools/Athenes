@@ -227,7 +227,9 @@ export const metodosDashboardModais = {
     // fechar já definido no topo do modal
     modal.querySelector('#athModalLoginFechar').addEventListener('click', fechar);
     modal.querySelector('#athBtnCancelarLogin').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoLogin = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoLogin = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoLogin && e.target === modal) fechar(); clicouNoFundoLogin = false; });
 
     modal.querySelector('#athBtnSalvarLogin').addEventListener('click', () => {
       const novoPerfil = {
@@ -318,7 +320,9 @@ export const metodosDashboardModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalSubFechar').addEventListener('click', fechar);
     modal.querySelector('#athBtnCancelarSub').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoSub = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoSub = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoSub && e.target === modal) fechar(); clicouNoFundoSub = false; });
 
     modal.querySelector('#athBtnCriarSubpastaConfirmar').addEventListener('click', async () => {
       const nome = modal.querySelector('#athSubpastaNome').value.trim();
@@ -399,7 +403,9 @@ export const metodosDashboardModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalCompFechar').addEventListener('click', fechar);
     modal.querySelector('#athBtnCancelarComp').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoComp = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoComp = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoComp && e.target === modal) fechar(); clicouNoFundoComp = false; });
 
     modal.querySelector('#athBtnVincularCompConfirmar').addEventListener('click', () => {
       const urlOuId = modal.querySelector('#athCompUrl').value.trim();
@@ -482,7 +488,9 @@ export const metodosDashboardModais = {
     const fechar = () => modal.remove();
     modal.querySelector('#athModalBackupFechar').addEventListener('click', fechar);
     modal.querySelector('#athModalBackupCancelar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoBackup = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoBackup = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoBackup && e.target === modal) fechar(); clicouNoFundoBackup = false; });
 
     modal.querySelector('#athBtnBaixarBackupWorkspace').addEventListener('click', () => {
       this.exportarBackupEspaco();

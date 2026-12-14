@@ -1,0 +1,9 @@
+[Unit]
+Description=Confere o GitHub a cada 5 minutos para publicar Athenes e Cronos
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

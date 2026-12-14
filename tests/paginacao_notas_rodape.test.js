@@ -77,6 +77,39 @@ test('Paginação — início da contagem e reinício por seção (a capa conta,
   assert.equal(doc.paginas[pagsCapa + 1].numeroExibido, 8);
 });
 
+test('Paginação — quebra de página no fim de seção antes de outra mestra (retrato → paisagem) não cria folha em branco', () => {
+  const doc = criarDocumento({ titulo: 'Mestras' });
+  const secRetrato = secCorpo(doc);
+  secRetrato.blocos = [
+    criarNovoBloco('paragrafo', { texto: 'Último parágrafo da seção em retrato.' }),
+    criarNovoBloco('quebra_pagina')
+  ];
+  const mestraPaisagem = {
+    ...JSON.parse(JSON.stringify(corpo(doc))),
+    id: 'mestra_paisagem',
+    nome: 'Paisagem',
+    orientacao: 'paisagem'
+  };
+  doc.mestras.push(mestraPaisagem);
+  doc.secoes = [
+    doc.secoes[0],
+    secRetrato,
+    {
+      id: 'sec_paisagem',
+      titulo: 'Plano de atividades',
+      mestraId: 'mestra_paisagem',
+      blocos: [criarNovoBloco('titulo', { texto: 'Plano de atividades', nivel: 1 })]
+    }
+  ];
+
+  repaginarDocumento(doc);
+  const pagsRetrato = doc.paginas.filter(p => p.secaoId === secRetrato.id);
+  const pagsPaisagem = doc.paginas.filter(p => p.secaoId === 'sec_paisagem');
+  assert.equal(pagsRetrato.length, 1, 'não deve criar folha em branco extra na seção retrato');
+  assert.equal(pagsPaisagem.length, 1, 'a seção paisagem vem logo em seguida');
+  assert.equal(pagsPaisagem[0].numero, pagsRetrato[0].numero + 1);
+});
+
 test('Paginação — legado: rodapé antigo continua funcionando (capa sem número, mestra do corpo numerada)', () => {
   const doc = criarDocumento({ titulo: 'T' });
   secCorpo(doc).blocos = [criarNovoBloco('paragrafo', { texto: 'x' })];
@@ -358,4 +391,28 @@ test('Tema — paginação e notas viajam no athenes-tema-v1, com sanitização 
   for (const chave of ['zonas', 'pares_impares_diferentes', 'ocultar_primeira_pagina', 'distancia_borda_mm', 'numeracao_pagina', 'alternado', 'romano_mai', 'notas_rodape', 'simbolos', 'separador']) {
     assert.ok(prompt.includes(chave), `prompt deve documentar "${chave}"`);
   }
+});
+
+test('Paginação — legado ABNT com cabeçalho desligado e rodapé ativo exibe número no rodapé', () => {
+  const doc = criarDocumento({ titulo: 'Artigo ABNT' });
+  secCorpo(doc).blocos = [criarNovoBloco('paragrafo', { texto: 'Conteúdo da página 2.' })];
+  const m = corpo(doc);
+  m.cabecalho.ativo = false;
+  m.rodape.ativo = true;
+  m.rodape.texto = '';
+  m.rodape.numeracao = true;
+  m.rodape.formato = 'hifen';
+  m.rodape.posicao_numero = 'superior_direita';
+  repaginarDocumento(doc);
+
+  const n = normalizarNumeracao(doc, m);
+  assert.equal(n.ativo, true);
+  assert.equal(n.local, 'rodape');
+  assert.equal(n.horizontal, 'direita');
+
+  const pagCorpo = doc.paginas.find(p => p.mestraId === 'corpo');
+  const r = resolverAreasPagina(doc, m, pagCorpo, pagCorpo.numeroExibido, doc.paginas.length);
+  assert.equal(r.cabecalho, null);
+  assert.ok(r.rodape, 'rodapé deve ser renderizado');
+  assert.equal(r.rodape.zonas.direita, `- ${pagCorpo.numeroExibido} -`);
 });

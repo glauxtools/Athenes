@@ -9,6 +9,7 @@
  *  4. Integração contextual com a Estante de Livros do Athenes e governança estrita de TextStyles.
  */
 
+import { svgIcone } from './athenes_icones.js';
 import {
   ACOES_IA,
   PROMPTS_IA,
@@ -513,7 +514,7 @@ export class PainelFlutuanteIa {
     const head = document.createElement('div');
     head.className = 'ath-ia-pop-header';
     head.innerHTML = `
-      <span class="ath-ia-badge">✨ Assistente de IA · Athenes</span>
+      <span class="ath-ia-badge" style="display:inline-flex;align-items:center;gap:5px;">${svgIcone('ia', 13)} Assistente de IA · Athenes</span>
       <button type="button" class="ath-ia-btn-fechar" title="Fechar (Esc)">✕</button>
     `;
     head.querySelector('.ath-ia-btn-fechar').addEventListener('click', () => this.fechar());
@@ -554,18 +555,18 @@ export class PainelFlutuanteIa {
     listaAcoes.className = 'ath-ia-acoes-rapidas';
 
     const acoes = [
-      { id: ACOES_IA.ACADEMICO, icone: '✨', label: 'Melhorar coesão e tom acadêmico' },
-      { id: ACOES_IA.EXPANDIR_BIBLIOGRAFIA, icone: '📚', label: 'Expandir com base na Bibliografia do Athenes' },
-      { id: ACOES_IA.ENCURTAR, icone: '📝', label: 'Encurtar e tornar mais objetivo' },
-      { id: ACOES_IA.TRADUZIR_INGLES, icone: '🌐', label: 'Traduzir / Reescrever em inglês formal' },
-      { id: ACOES_IA.CONTINUAR, icone: '💡', label: 'Continuar escrevendo a partir daqui' }
+      { id: ACOES_IA.ACADEMICO, icone: svgIcone('ia', 13), label: 'Melhorar coesão e tom acadêmico' },
+      { id: ACOES_IA.EXPANDIR_BIBLIOGRAFIA, icone: svgIcone('zotero', 13), label: 'Expandir com base na Bibliografia do Athenes' },
+      { id: ACOES_IA.ENCURTAR, icone: svgIcone('paragrafo', 13), label: 'Encurtar e tornar mais objetivo' },
+      { id: ACOES_IA.TRADUZIR_INGLES, icone: svgIcone('traduzir', 13), label: 'Traduzir / Reescrever em inglês formal' },
+      { id: ACOES_IA.CONTINUAR, icone: svgIcone('lapis', 13), label: 'Continuar escrevendo a partir daqui' }
     ];
 
     for (const ac of acoes) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ath-ia-acao-btn';
-      btn.innerHTML = `<span>${ac.icone}</span> <span>${ac.label}</span>`;
+      btn.innerHTML = `<span style="display:inline-flex;align-items:center;">${ac.icone}</span> <span>${ac.label}</span>`;
       btn.addEventListener('click', () => this.executarAcao(ac.id));
       listaAcoes.appendChild(btn);
     }
@@ -726,18 +727,27 @@ export class PainelFlutuanteIa {
 
     const htmlMarcacao = gerarHtmlMarcacaoSugestao(sug);
 
+    const editavel = blocoEl?.matches?.('.ath-texto-editable, .ath-titulo-editable')
+      ? blocoEl
+      : blocoEl?.querySelector?.('.ath-texto-editable, .ath-titulo-editable');
+    const alvoDom = editavel || blocoEl;
+
     if (sel && sel.rangeCount > 0 && !sel.getRangeAt(0).collapsed) {
       const range = sel.getRangeAt(0);
       range.deleteContents();
       const template = document.createElement('template');
       template.innerHTML = htmlMarcacao;
       range.insertNode(template.content);
-    } else if (blocoEl) {
-      blocoEl.innerHTML = (blocoEl.innerHTML || '') + ' ' + htmlMarcacao;
+    } else if (alvoDom) {
+      alvoDom.innerHTML = (alvoDom.innerHTML || '') + ' ' + htmlMarcacao;
     }
 
-    if (blocoEl) {
-      bloco.texto = blocoEl.innerHTML;
+    if (alvoDom) {
+      if (typeof editor.gravarHtmlDoEditavel === 'function' && editavel) {
+        editor.gravarHtmlDoEditavel(editavel);
+      } else {
+        bloco.texto = alvoDom.innerHTML;
+      }
       editor.notificarMudanca?.();
       editor.renderizar?.();
     }

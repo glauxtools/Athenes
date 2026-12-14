@@ -27,12 +27,16 @@ import {sincronizarRelacoesBiblioteca,podeEditarRelacoes} from '../core/athenes_
 import { PainelExportarModal } from './athenes_painel_exportar.js';
 import { ReguasController } from './athenes_reguas.js';
 import { carregarFontesImportadas, hidratarFontesDoDocumento, sincronizarDeclaracaoDeFontes } from './athenes_fontes_ui.js';
+import { fontesUsadasNoDocumento } from '../core/athenes_fontes.js';
+import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
 
 import { mostrarAviso } from './athenes_aviso.js';
 import { baixarVersaoMaisNova } from '../core/athenes_versao_nuvem.js';
 import { agoraISO, sincronizarRelogio } from '../core/athenes_relogio.js';
 import { mesmaVersao } from '../core/athenes_colaboracao.js';
 import { temAlteracaoPendente } from '../core/athenes_perfil_servidor.js';
+import { listarPendentes } from '../core/athenes_pendentes_local.js';
+import { registrarVersaoDocumento } from '../core/athenes_historico_versoes.js';
 import { metodosAppSincronia } from './athenes_app_sincronia.js';
 import { driveConectado, enviarDocumentoAoDrive, marcarSessaoDriveExpirada, obterTokenDrive } from '../core/athenes_drive_sync.js';
 import { obterConfigGoogleDrive } from '../core/athenes_colaboracao.js';
@@ -48,10 +52,10 @@ export class AthenesApp {
     // o salvamento é adiado alguns instantes (ver autoSalvar); ao sair da aba/página o que está pendente é gravado na hora
     this._tSalvar = null;
     this._docPendente = null;
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.descarregarSalvamento(); });
-    window.addEventListener('pagehide', () => this.descarregarSalvamento());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.descarregarSalvamento({ saindo: true }); });
+    window.addEventListener('pagehide', () => this.descarregarSalvamento({ saindo: true }));
     window.addEventListener('beforeunload', (ev) => {
-      this.descarregarSalvamento();
+      this.descarregarSalvamento({ saindo: true });
       // nada fica no navegador: se ainda há alteração a caminho do Drive/servidor, o navegador pergunta antes de fechar
       if (this.temEnvioPendente()) { ev.preventDefault(); ev.returnValue = ''; }
     });
@@ -200,6 +204,18 @@ export class AthenesApp {
       this.documentoAtivo = sanitizarDocumentoImportado(docCacheSalvo);
       repositorio.gravarDocumento(this.documentoAtivo);
     }
+    // Confere também a cópia de segurança local (IndexedDB) caso o sessionStorage tenha estourado o limite ou ficado para trás no F5
+    try {
+      const alvoId = String(docIdSalvo || this.documentoAtivo?.id || '');
+      if (alvoId) {
+        const pendentes = await listarPendentes(obterContaAtiva());
+        const pend = (pendentes || []).find(p => String(p?.doc?.id || p?.docId) === alvoId);
+        if (pend?.doc && (!this.documentoAtivo || String(pend.doc.dataModificacao || '') > String(this.documentoAtivo.dataModificacao || ''))) {
+          this.documentoAtivo = sanitizarDocumentoImportado(pend.doc);
+          repositorio.gravarDocumento(this.documentoAtivo);
+        }
+      }
+    } catch (_) {}
     if (!this.documentoAtivo && lista.length > 0 && !lista[0].precisaCarregarConteudo) this.documentoAtivo = lista[0];
     if (!this.documentoAtivo) { this.navegarParaDashboard(); return; }
     await this.trazerVersaoMaisNova();
@@ -361,6 +377,9 @@ export class AthenesApp {
       onEditarEstilo: (estilo) => {
         if (this.painelProps) this.painelProps.setEstilo(estilo);
       },
+      onSelecaoCelulaTabela: (blocoId) => {
+        this.painelProps?.atualizarCelulaTabela?.(blocoId);
+      },
       onRenderizado: (inspetorEl) => this.montarPainelProps(inspetorEl),
       onVoltarDashboard: () => {
         if (this.visitante) { this.visitante = false; this.documentoAtivo = null; this.navegarParaLogin(); return; } // visitante: sair leva ao login
@@ -389,11 +408,16 @@ export class AthenesApp {
   /** Abrir documento/template: baixa e ativa as fontes dos estilos que esta máquina ainda não tem e redesenha com as métricas certas. */
   async hidratarFontes(doc) {
     try {
+      const antes = new Set(Object.keys(FONTES_SISTEMA));
       await this._fontesProntas;
       const { baixadas, falhas } = await hidratarFontesDoDocumento(doc);
       if (doc !== this.documentoAtivo || !this.editorView) return;
-      if (baixadas.length) {
+      const novasLocais = [...fontesUsadasNoDocumento(doc)].some(id => FONTES_SISTEMA[id]?.importada && !antes.has(id));
+      if (baixadas.length || novasLocais) {
         this.editorView.aposAlteracaoExterna?.(true);
+        if (this.painelProps && !this.painelProps._rascEstiloAtivo) this.painelProps.renderizar?.();
+      }
+      if (baixadas.length) {
         mostrarAviso?.(`Fontes baixadas e prontas offline: ${baixadas.join(', ')}.`, { tipo: 'ok', ms: 5000 });
       }
       if (falhas.length) mostrarAviso?.(`Fonte indisponível neste computador: ${falhas.map(f => f.nome).join(', ')}. O texto usa uma fonte parecida até você baixá-la ou importá-la.`);
@@ -404,7 +428,10 @@ export class AthenesApp {
   montarPainelProps(inspetorEl) {
     if (!inspetorEl) return;
     const editor = this.editorView;
-    this.painelProps = new PainelPropriedades(inspetorEl, editor ? editor.doc : this.documentoAtivo, {
+    const estiloAnteriorId = this.painelProps?.estiloSelecionado?.id || null;
+    this.painelProps?.aplicarRascunhoEstiloPendente?.();
+    const docAtivo = editor ? editor.doc : this.documentoAtivo;
+    this.painelProps = new PainelPropriedades(inspetorEl, docAtivo, {
       onAlterado: (doc, estrutural) => {
         if (this.editorView) {
           this.editorView.aposAlteracaoExterna(!!estrutural);
@@ -417,8 +444,17 @@ export class AthenesApp {
       },
       onAbrirZotero: () => {
         this.abrirModalZotero();
+      },
+      obterTabelaDom: (blocoId) => this.editorView?.container?.querySelector(`table[data-bloco-id="${blocoId}"]`) || null,
+      obterSelecaoTabela: (blocoId) => this.editorView?._selTabelas?.get(blocoId) || null,
+      onAlteradoRapido: () => {
+        this.editorView?.notificarMudancaRapida?.();
       }
     });
+    if (estiloAnteriorId && !editor?.blocoSelecionado) {
+      const est = (docAtivo?.estilos || []).find(e => e.id === estiloAnteriorId);
+      if (est) { this.painelProps.setEstilo(est); return; }
+    }
     if (editor && editor.blocoSelecionado) {
       this.painelProps.setSelecao(editor.blocoSelecionado, null);
     }
@@ -442,7 +478,9 @@ export class AthenesApp {
 
     const fechar = () => modal.remove();
     modal.querySelector('#athModalZoteroFechar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoZot = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoZot = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoZot && e.target === modal) fechar(); clicouNoFundoZot = false; });
 
     const corpo = modal.querySelector('#athModalZoteroCorpo');
     new PainelZotero(corpo, this.documentoAtivo, {
@@ -495,7 +533,9 @@ export class AthenesApp {
     const painel=new PainelConexoes(corpo, this.documentoAtivo,{onChange:()=>{this.editorView?.salvarSnapshot?.();this.editorView?.renderizarFolhasPaginas?.();this.autoSalvar();}});
     const fechar = () => { painel.destroy(); modal.remove(); };
     modal.querySelector('#athModalConexoesFechar').addEventListener('click', fechar);
-    modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+    let clicouNoFundoCon = false;
+    modal.addEventListener('pointerdown', e => { clicouNoFundoCon = e.target === modal; });
+    modal.addEventListener('click', e => { if (clicouNoFundoCon && e.target === modal) fechar(); clicouNoFundoCon = false; });
   }
 
   /** Com o Drive conectado, o documento sobe (na pasta dele) alguns segundos depois da última alteração. */
@@ -564,14 +604,17 @@ export class AthenesApp {
     this._tSalvar = setTimeout(() => this.descarregarSalvamento(), 400);
   }
 
-  /** Grava agora o que estiver pendente (troca de tela, aba oculta, fechamento da página). */
-  descarregarSalvamento() {
+  /** Grava agora o que estiver pendente (troca de tela, aba oculta, fechamento/F5 da página). */
+  descarregarSalvamento({ saindo = false } = {}) {
     clearTimeout(this._tSalvar);
     this._tSalvar = null;
     try {
+      this.editorView?.sincronizarBlocoFocado?.();
+    } catch (_) {}
+    try {
       descarregarSalvarArtigosDebounced();
     } catch (_) {}
-    let doc = this._docPendente;
+    let doc = this._docPendente || (saindo && this._tNuvem ? this.documentoAtivo : null);
     this._docPendente = null;
     // um snapshot de colaboração troca `editorView.doc` sem passar por onAlterado: gravar o objeto antigo sobrescreveria o mais novo
     const doEditor = this.editorView?.doc;
@@ -579,17 +622,25 @@ export class AthenesApp {
       doc = doEditor;
       if (this.documentoAtivo?.id === doc.id) this.documentoAtivo = doc;
     }
-    if (doc) this.gravarDocumento(doc, { semDrive: false });
+    if (doc) {
+      this.gravarDocumento(doc, { semDrive: false, imediatoCopia: saindo });
+      if (saindo && this._tNuvem && nuvemAutenticada()) {
+        clearTimeout(this._tNuvem);
+        this._tNuvem = null;
+        this.enviarNuvemAgora(doc, obterContaAtiva());
+      }
+    }
   }
 
   /**
    * Guarda o documento na lista da sessão (memória) e o leva ao Drive e à nuvem protegida. NADA vai para o armazenamento do
    * navegador. Sem Drive nem nuvem conectados o documento só existe na memória: a pessoa é avisada (uma vez por sessão).
    */
-  gravarDocumento(doc, { semDrive = false } = {}) {
+  gravarDocumento(doc, { semDrive = false, imediatoCopia = false } = {}) {
     if (!doc || this.visitante) return;
     repositorio.gravarDocumento(doc);
-    if (!semDrive && nuvemAutenticada()) this.guardarCopiaSeguranca(doc); // até chegar ao servidor
+    if (!semDrive && nuvemAutenticada()) this.guardarCopiaSeguranca(doc, { imediato: imediatoCopia }); // até chegar ao servidor
+    registrarVersaoDocumento(obterContaAtiva(), doc, { origem: 'automatico' }).catch(() => {});
     try {
       if (typeof sessionStorage !== 'undefined' && this.tela === 'editor' && doc.id) {
         sessionStorage.setItem('athenes_nav_doc_id', String(doc.id));

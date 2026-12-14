@@ -9,28 +9,49 @@
  */
 
 import {
-  obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula, celulaParaCss,
+  obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, dimensoesTabelaGlobal, linhaGlobalTabela,
+  resolverCelula, celulaParaCss,
   tabelaParaCss, aplicarPresetBorda, aplicarCamadaSelecao, retanguloSelecao, normalizarBorda,
   ajustarCasasDecimais, formatarNumeroPtBr, TAMANHO_MIN_PT, TAMANHO_MAX_PT,
-  PADDINGS_CELULA, PRESETS_BORDA, corValida
+  PADDINGS_CELULA, PRESETS_BORDA, corValida, obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas,
+  larguraMinimaColunaPct, destacarPrimeiraColuna
 } from '../core/athenes_tabela_estilo.js';
 import { FONTES_SISTEMA, estiloParaCssTipografia, localizarEstilo } from '../core/athenes_estilos.js';
+import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
 import { csvParaTabela, aplicarCsvAoBloco, decodificarCsv, SEPARADORES } from '../core/athenes_csv.js';
 
 // ───────────────────────────── DOM ─────────────────────────────
 
+/** Atualiza o <colgroup> da tabela a partir das larguras relativas do bloco. */
+export function aplicarLargurasTabelaDom(table, bloco) {
+  if (!table || !bloco) return;
+  const pcts = obterLargurasColunas(bloco);
+  let cg = table.querySelector(':scope > colgroup');
+  if (!cg || cg.children.length !== pcts.length) {
+    cg?.remove();
+    cg = document.createElement('colgroup');
+    pcts.forEach(() => cg.appendChild(document.createElement('col')));
+    table.insertBefore(cg, table.firstChild);
+  }
+  pcts.forEach((p, i) => {
+    cg.children[i].style.width = `${p.toFixed(2)}%`;
+  });
+}
+
 /** Reaplica o estilo declarativo do bloco a uma <table> existente (um único passe). */
 export function aplicarEstiloTabelaDom(table, bloco, estilos = table._estilos) {
   const estilo = obterEstiloTabela(bloco);
-  const dim = dimensoesTabela(bloco);
+  const dimGlobal = dimensoesTabelaGlobal(bloco);
   // tipografia dos DADOS: estilo de texto escolhido no bloco aplicado à tabela (as células herdam;
   // ajustes por célula, como tamanho/negrito da barra de formatação, continuam valendo por cima)
   table.style.cssText = tabelaParaCss() + ';' + estiloParaCssTipografia(localizarEstilo(estilos, bloco.dados_estilo_id));
+  aplicarLargurasTabelaDom(table, bloco);
   const linhas = table.rows;
   for (let r = 0; r < linhas.length; r++) {
+    const rGlob = linhaGlobalTabela(bloco, r);
     const cels = linhas[r].cells;
     for (let c = 0; c < cels.length; c++) {
-      cels[c].style.cssText = celulaParaCss(resolverCelula(estilo, dim, r, c), estilo);
+      cels[c].style.cssText = celulaParaCss(resolverCelula(estilo, dimGlobal, rGlob, c), estilo);
     }
   }
 }
@@ -42,6 +63,7 @@ export function aplicarEstiloTabelaDom(table, bloco, estilos = table._estilos) {
 export function construirTabelaDom(b, classe, aoAlterarConteudo, estilos = []) {
   const table = document.createElement('table');
   table._estilos = estilos;
+  table._bloco = b;
   table.className = classe;
   table.dataset.blocoId = b.id;
 
@@ -101,26 +123,86 @@ export function construirTabelaDom(b, classe, aoAlterarConteudo, estilos = []) {
   });
 
   aplicarEstiloTabelaDom(table, b);
+  instalarRedimensionamentoColunas(table, b, aoAlterarConteudo);
   return table;
+}
+
+/**
+ * Permite arrastar a divisória direita de qualquer coluna (exceto a última) para redimensioná-la
+ * diretamente sobre a tabela/quadro, atualizando `b.larguras_relativas` e `<colgroup>` em tempo real.
+ */
+function instalarRedimensionamentoColunas(table, bloco, aoAlterar) {
+  const MARGEM_BORDA_PX = 6;
+  const colunaNaBorda = (e) => {
+    const cel = e.target.closest?.('th,td');
+    if (!cel || !table.contains(cel)) return -1;
+    const { nCols } = dimensoesTabela(bloco);
+    const colIdx = cel.cellIndex;
+    if (colIdx < 0 || colIdx >= nCols - 1) return -1;
+    const r = cel.getBoundingClientRect();
+    return (r.right - e.clientX) <= MARGEM_BORDA_PX ? colIdx : -1;
+  };
+
+  table.addEventListener('mousemove', (e) => {
+    if (table.dataset.redimensionando === '1') return;
+    table.style.cursor = colunaNaBorda(e) >= 0 ? 'col-resize' : '';
+  });
+  table.addEventListener('mouseleave', () => {
+    if (table.dataset.redimensionando !== '1') table.style.cursor = '';
+  });
+
+  table.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const colIdx = colunaNaBorda(e);
+    if (colIdx < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const larguraTotalPx = table.getBoundingClientRect().width || 1;
+    const pctsIni = obterLargurasColunas(bloco);
+    const pctIni = pctsIni[colIdx];
+    const xIni = e.clientX;
+    table.dataset.redimensionando = '1';
+    document.body.style.cursor = 'col-resize';
+
+    const aoMover = (ev) => {
+      const deltaPct = ((ev.clientX - xIni) / larguraTotalPx) * 100;
+      ajustarLarguraColuna(bloco, colIdx, pctIni + deltaPct, { vizinha: colIdx + 1 });
+      sincronizarTabelaOrigem(bloco, { limparAlturas: true });
+      const todas = bloco.id ? document.querySelectorAll(`table[data-bloco-id="${bloco.id}"]`) : [table];
+      todas.forEach(t => aplicarLargurasTabelaDom(t, bloco));
+    };
+    const aoSoltar = () => {
+      delete table.dataset.redimensionando;
+      table.style.cursor = '';
+      document.body.style.cursor = '';
+      document.removeEventListener('mousemove', aoMover);
+      document.removeEventListener('mouseup', aoSoltar);
+      sincronizarTabelaOrigem(bloco, { limparAlturas: true });
+      aoAlterar?.(true);
+    };
+    document.addEventListener('mousemove', aoMover);
+    document.addEventListener('mouseup', aoSoltar);
+  });
 }
 
 // ───────────────────────────── Seleção de células ─────────────────────────────
 
 /**
- * Seleção por foco/clique e Shift+clique. Retorna o controlador com `obterRetangulo()`.
+ * Seleção por clique, arraste entre células e Shift+clique. Retorna o controlador com `obterRetangulo()`.
  * Estado vive no controlador (um por tabela), nunca no DOM além de uma classe visual.
  */
 export function instalarSelecaoCelulas(table, aoMudar) {
   let ancora = { r: 0, c: 0 };
   let foco = { r: 0, c: 0 };
   let marcadas = [];
+  let arrastando = false;
 
   const pos = (cel) => ({ r: cel.parentElement.rowIndex, c: cel.cellIndex });
 
   const pintar = () => {
     marcadas.forEach(el => el.classList.remove('ath-cel-sel'));
     marcadas = [];
-    if (ancora.r === foco.r && ancora.c === foco.c) return;
     const { r0, c0, r1, c1 } = retanguloSelecao(ancora, foco);
     for (let r = r0; r <= r1; r++) {
       const tr = table.rows[r];
@@ -133,6 +215,7 @@ export function instalarSelecaoCelulas(table, aoMudar) {
   };
 
   table.addEventListener('mousedown', (e) => {
+    if (table.dataset.redimensionando === '1') return;
     const cel = e.target.closest?.('th,td');
     if (!cel) return;
     const p = pos(cel);
@@ -141,10 +224,24 @@ export function instalarSelecaoCelulas(table, aoMudar) {
       foco = p;
     } else {
       ancora = foco = p;
+      arrastando = true;
     }
     pintar();
     aoMudar?.();
   });
+  table.addEventListener('mouseover', (e) => {
+    if (!arrastando) return;
+    const cel = e.target.closest?.('th,td');
+    if (!cel || !table.contains(cel)) return;
+    const p = pos(cel);
+    if (p.r !== foco.r || p.c !== foco.c) {
+      foco = p;
+      pintar();
+      aoMudar?.();
+    }
+  });
+  const encerrarArraste = () => { arrastando = false; };
+  document.addEventListener('mouseup', encerrarArraste);
   table.addEventListener('focusin', (e) => {
     const cel = e.target.closest?.('th,td');
     if (!cel || e.target !== cel) return;
@@ -163,7 +260,7 @@ export function instalarSelecaoCelulas(table, aoMudar) {
       foco = { r: rect.r1, c: rect.c1 };
       pintar();
     },
-    limpar() { ancora = foco = { r: 0, c: 0 }; pintar(); }
+    limpar() { ancora = foco = { r: 0, c: 0 }; marcadas.forEach(el => el.classList.remove('ath-cel-sel')); marcadas = []; }
   };
 }
 
@@ -301,15 +398,20 @@ const FONTES_BARRA = Object.values(FONTES_SISTEMA);
  */
 export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {}) {
   garantirCss();
+  const fontesBarra = Object.values(FONTES_SISTEMA);
   el.classList.add('ath-tb-tab');
   el.classList.toggle('quebra', !linhaUnica);
   const opt = (v, t) => `<option value="${v}">${t}</option>`;
   el.innerHTML = `
+    <button type="button" class="tb" data-a="sel-linha" title="Selecionar toda a linha da célula atual" style="font-size:11px;padding:0 6px;width:auto">Linha</button>
+    <button type="button" class="tb" data-a="sel-coluna" title="Selecionar toda a coluna da célula atual" style="font-size:11px;padding:0 6px;width:auto">Coluna</button>
+    <button type="button" class="tb" data-a="sel-tudo" title="Selecionar todas as células da tabela" style="font-size:11px;padding:0 6px;width:auto">Tudo</button>
+    <span class="sep"></span>
     <button type="button" class="tb" data-a="dec-" title="Diminuir casas decimais">.0&#8592;</button>
     <button type="button" class="tb" data-a="dec+" title="Aumentar casas decimais">.00&#8594;</button>
     <select id="tbFmt" title="Formato numérico">${opt('', '123 ▾')}${opt('automatico', 'Automático')}${opt('numero', 'Número')}${opt('porcentagem', 'Porcentagem')}${opt('moeda', 'Moeda (R$)')}</select>
     <span class="sep"></span>
-    <select id="tbFonte" title="Fonte" style="max-width:130px">${FONTES_BARRA.map(f => opt(f.id, f.rotulo.replace(/ \(.*\)/, ''))).join('')}</select>
+    <select id="tbFonte" title="Fonte" style="max-width:130px">${fontesBarra.map(f => opt(f.id, f.rotulo.replace(/ \(.*\)/, ''))).join('')}</select>
     <span class="sep"></span>
     <button type="button" class="tb" data-a="tam-" title="Diminuir fonte">&minus;</button>
     <input type="number" id="tbTam" min="${TAMANHO_MIN_PT}" max="${TAMANHO_MAX_PT}" step="0.5" title="Tamanho da fonte (pt)">
@@ -320,7 +422,8 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     <button type="button" class="tb" data-a="riscado" title="Tachado"><s>S</s></button>
     <label class="cor" title="Cor do texto"><span style="font-weight:800;text-decoration:none">A</span><i></i><input type="color" id="tbCorTexto" value="#1F2733"></label>
     <span class="sep"></span>
-    <label class="cor" title="Cor de preenchimento"><span style="display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;font-size:9px">&#9632;</span><i style="background:#F1F5F9" id="tbFundoBarra"></i><input type="color" id="tbFundo" value="#F1F5F9"></label>
+    <label class="cor" title="Cor de preenchimento da célula"><span style="display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;font-size:9px">&#9632;</span><i style="background:#F1F5F9" id="tbFundoBarra"></i><input type="color" id="tbFundo" value="#F1F5F9"></label>
+    <button type="button" class="tb" data-a="limpar-fundo" title="Remover cor de preenchimento da célula" style="font-size:11px;min-width:22px">&times;</button>
     <span class="sep"></span>
     <select id="tbH" title="Alinhamento horizontal">${opt('esquerda', '⇤ Esq.')}${opt('centro', '↔ Centro')}${opt('direita', 'Dir. ⇥')}${opt('justificado', '☰ Just.')}</select>
     <select id="tbV" title="Alinhamento vertical">${opt('topo', '⤒ Topo')}${opt('centro', '↕ Meio')}${opt('base', '⤓ Base')}</select>
@@ -334,18 +437,26 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     const sel = ctx.obterSelecao?.();
     const f = sel ? sel.obterCelulaFoco() : { r: 0, c: 0 };
     const dim = dimensoesTabela(ctx.bloco);
-    return resolverCelula(obterEstiloTabela(ctx.bloco), dim, Math.min(f.r, dim.nLinhas - 1), Math.min(f.c, dim.nCols - 1));
+    const rLoc = Math.min(f.r, dim.nLinhas - 1);
+    return resolverCelula(obterEstiloTabela(ctx.bloco), dimensoesTabelaGlobal(ctx.bloco), linhaGlobalTabela(ctx.bloco, rLoc), Math.min(f.c, dim.nCols - 1));
+  };
+
+  const estiloDados = () => {
+    const lista = ctx.estilos || ctx.obterTabela?.()?._estilos || [];
+    return localizarEstilo(lista, ctx.bloco?.dados_estilo_id);
   };
 
   function atualizar() {
     const res = celulaFoco();
-    const nomeFonte = res.fonte || FONTES_BARRA[0].id;
-    $('#tbFonte').value = FONTES_BARRA.some(f => f.id === nomeFonte) ? nomeFonte : FONTES_BARRA[0].id;
-    $('#tbTam').value = res.tamanho_pt || 9;
+    const estDados = estiloDados();
+    const nomeFonte = res.fonte || estDados?.fonte || fontesBarra[0]?.id || 'nunito';
+    const tamEfetivo = res.tamanho_pt || estDados?.tamanho_pt || 9;
+    $('#tbFonte').value = fontesBarra.some(f => f.id === nomeFonte) ? nomeFonte : (fontesBarra[0]?.id || 'nunito');
+    $('#tbTam').value = tamEfetivo;
     el.querySelector('[data-a="negrito"]').classList.toggle('on', !!res.negrito);
     el.querySelector('[data-a="italico"]').classList.toggle('on', !!res.italico);
     el.querySelector('[data-a="riscado"]').classList.toggle('on', !!res.riscado);
-    $('#tbCorTexto').value = res.cor_texto || '#1F2733';
+    $('#tbCorTexto').value = res.cor_texto || estDados?.cor || '#1F2733';
     $('#tbH').value = res.h; $('#tbV').value = res.v;
     $('#tbWrap').value = res.wrap; $('#tbRot').value = res.rotacao;
     $('#tbFundoBarra').style.background = res.fundo || '#FFFFFF';
@@ -362,13 +473,25 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     if (!bt) return;
     const a = bt.dataset.a;
     const res = celulaFoco();
-    if (a === 'dec+' || a === 'dec-') {
+    if (a === 'sel-linha' || a === 'sel-coluna' || a === 'sel-tudo') {
+      const sel = ctx.obterSelecao?.();
+      if (!sel) return;
+      const dim = dimensoesTabela(ctx.bloco);
+      const f = sel.obterCelulaFoco();
+      if (a === 'sel-linha') sel.selecionar({ r0: f.r, c0: 0, r1: f.r, c1: dim.nCols - 1 });
+      else if (a === 'sel-coluna') sel.selecionar({ r0: 0, c0: f.c, r1: dim.nLinhas - 1, c1: f.c });
+      else sel.selecionar({ r0: 0, c0: 0, r1: dim.nLinhas - 1, c1: dim.nCols - 1 });
+      atualizar();
+    } else if (a === 'dec+' || a === 'dec-') {
       if (transformarTextoSelecao(ctx, t => ajustarCasasDecimais(t, a === 'dec+' ? 1 : -1))) ctx.aoAlterar?.();
     } else if (a === 'tam+' || a === 'tam-') {
-      const novo = Math.max(TAMANHO_MIN_PT, Math.min(TAMANHO_MAX_PT, (res.tamanho_pt || 9) + (a === 'tam+' ? 1 : -1)));
+      const baseTam = res.tamanho_pt || estiloDados()?.tamanho_pt || 9;
+      const novo = Math.max(TAMANHO_MIN_PT, Math.min(TAMANHO_MAX_PT, baseTam + (a === 'tam+' ? 1 : -1)));
       camada({ tamanho_pt: novo });
     } else if (a === 'negrito' || a === 'italico' || a === 'riscado') {
       camada({ [a]: !res[a] });
+    } else if (a === 'limpar-fundo') {
+      camada({ fundo: null });
     }
   });
 
@@ -421,15 +544,30 @@ export function montarSecoesEstiloTabela(el, ctx) {
     </div>
 
     <div class="sec">
-      <h4>Preenchimento</h4>
-      <div class="lin">
-        <button type="button" class="bt" id="tpLimparFundo" style="padding:0 10px;width:auto">Limpar fundo da seleção</button>
+      <h4>Preenchimento da seleção</h4>
+      <div class="lin" style="flex-wrap:wrap;gap:5px;">
+        <input type="color" id="tpCorFundoSel" value="#EEF4FA" title="Escolher cor de preenchimento para a seleção">
+        ${['#EEF4FA', '#FEF3C7', '#DCFCE7', '#FEE2E2', '#F3E8FF', '#E2E8F0', '#314F79', '#1F2733'].map(c =>
+          `<button type="button" class="bt" data-cor-cel="${c}" title="Colorir seleção com ${c}" style="width:22px;height:22px;padding:0;background:${c};border:1px solid #CBD5E1;border-radius:5px;"></button>`
+        ).join('')}
+        <button type="button" class="bt" id="tpLimparFundo" style="padding:0 10px;width:auto">Limpar</button>
       </div>
       <div class="lin">
         <label><input type="checkbox" id="tpZebra" ${est0.zebra.ativo ? 'checked' : ''}> Zebrada</label>
         <input type="color" id="tpZebraImpar" value="${est0.zebra.cor_impar}" title="Linhas ímpares">
         <input type="color" id="tpZebraPar" value="${est0.zebra.cor_par}" title="Linhas pares">
       </div>
+    </div>
+
+    <div class="sec">
+      <div class="lin" style="justify-content:space-between;margin-bottom:4px;">
+        <h4 style="margin:0;">Largura das colunas</h4>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="bt" id="tpPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes" style="padding:0 8px;width:auto;height:24px;font-size:11px;">1ª larga</button>
+          <button type="button" class="bt" id="tpIgualarCols" style="padding:0 8px;width:auto;height:24px;font-size:11px;">Igualar</button>
+        </div>
+      </div>
+      <div id="tpLargurasCols" style="display:flex;flex-direction:column;gap:5px;"></div>
     </div>
 
     <div class="sec">
@@ -496,7 +634,69 @@ export function montarSecoesEstiloTabela(el, ctx) {
     aplicarPresetBorda(ctx.bloco, bt.dataset.preset, retanguloDoCtx(ctx), lerPincel());
     reaplicar(ctx);
   });
+  $('#tpCorFundoSel')?.addEventListener('input', ev => {
+    aplicarCamadaSelecao(ctx.bloco, retanguloDoCtx(ctx), { fundo: ev.target.value });
+    reaplicar(ctx);
+  });
+  el.querySelectorAll('[data-cor-cel]').forEach(bt => bt.addEventListener('click', () => {
+    const cor = bt.dataset.corCel;
+    if ($('#tpCorFundoSel')) $('#tpCorFundoSel').value = cor;
+    aplicarCamadaSelecao(ctx.bloco, retanguloDoCtx(ctx), { fundo: cor });
+    reaplicar(ctx);
+  }));
   $('#tpLimparFundo').addEventListener('click', () => { aplicarCamadaSelecao(ctx.bloco, retanguloDoCtx(ctx), { fundo: null }); reaplicar(ctx); });
+
+  const renderizarLargurasCols = () => {
+    const boxLarg = $('#tpLargurasCols');
+    if (!boxLarg) return;
+    const pcts = obterLargurasColunas(ctx.bloco);
+    const minPct = larguraMinimaColunaPct(pcts.length);
+    const maxPct = Math.max(minPct + 1, Math.round((100 - minPct * (pcts.length - 1)) * 10) / 10);
+    const passo = pcts.length > 10 ? 0.5 : 1;
+    const fmtPct = (v) => (passo < 1 ? (Math.round(v * 10) / 10) : Math.round(v));
+    boxLarg.innerHTML = pcts.map((p, i) => `
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+        <span style="min-width:40px;font-weight:700;color:#475569;">Col ${i + 1}</span>
+        <input type="range" data-col-range="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="flex:1;margin:0;">
+        <input type="number" data-col-num="${i}" min="${minPct}" max="${maxPct}" step="${passo}" value="${fmtPct(p)}" style="width:52px;height:24px;font-size:11px;"><span>%</span>
+      </div>
+    `).join('');
+    const sincronizar = (idx, val) => {
+      const novas = ajustarLarguraColuna(ctx.bloco, idx, val);
+      novas.forEach((np, j) => {
+        const rEl = boxLarg.querySelector(`[data-col-range="${j}"]`);
+        const nEl = boxLarg.querySelector(`[data-col-num="${j}"]`);
+        if (rEl && j !== idx) rEl.value = String(fmtPct(np));
+        if (nEl && j !== idx) nEl.value = String(fmtPct(np));
+      });
+      reaplicar(ctx);
+    };
+    boxLarg.querySelectorAll('[data-col-range]').forEach(inp => inp.addEventListener('input', () => {
+      const i = Number(inp.dataset.colRange);
+      const v = Number(inp.value);
+      const nEl = boxLarg.querySelector(`[data-col-num="${i}"]`);
+      if (nEl) nEl.value = String(fmtPct(v));
+      sincronizar(i, v);
+    }));
+    boxLarg.querySelectorAll('[data-col-num]').forEach(inp => inp.addEventListener('change', () => {
+      const i = Number(inp.dataset.colNum);
+      const v = Number(inp.value);
+      const rEl = boxLarg.querySelector(`[data-col-range="${i}"]`);
+      if (rEl) rEl.value = String(fmtPct(v));
+      sincronizar(i, v);
+    }));
+  };
+  renderizarLargurasCols();
+  $('#tpPrimeiraLarga')?.addEventListener('click', () => {
+    destacarPrimeiraColuna(ctx.bloco, 28);
+    renderizarLargurasCols();
+    reaplicar(ctx);
+  });
+  $('#tpIgualarCols')?.addEventListener('click', () => {
+    igualarLargurasColunas(ctx.bloco);
+    renderizarLargurasCols();
+    reaplicar(ctx);
+  });
 
   const zebra = () => {
     const z = e().zebra;
@@ -584,7 +784,7 @@ function fecharForaHandler(e) {
 }
 
 /** Popover rápido (barra do bloco): mesmas seções do modal, com a barra de formatação no topo. */
-export function abrirPopoverEstiloTabela({ bloco, ancora, obterTabela, obterSelecao, aoAlterar, aoReconstruir }) {
+export function abrirPopoverEstiloTabela({ bloco, estilos = null, ancora, obterTabela, obterSelecao, aoAlterar, aoReconstruir }) {
   fecharPopoverEstiloTabela();
   garantirCss();
 
@@ -598,7 +798,7 @@ export function abrirPopoverEstiloTabela({ bloco, ancora, obterTabela, obterSele
   popoverAtivo = pop;
   tabelaDoPopover = obterTabela;
 
-  const ctx = { bloco, obterTabela, obterSelecao, aoAlterar, aoReconstruir, estado: { escopo: 'selecao' } };
+  const ctx = { bloco, estilos, obterTabela, obterSelecao, aoAlterar, aoReconstruir, estado: { escopo: 'selecao' } };
   montarBarraFormatacaoTabela(pop.querySelector('#popBarra'), ctx, { linhaUnica: false });
   montarSecoesEstiloTabela(pop.querySelector('#popSecoes'), ctx);
 

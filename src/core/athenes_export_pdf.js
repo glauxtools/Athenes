@@ -16,7 +16,7 @@ import { estiloParaCss, estiloParaCssComAlinhamento, estiloParaCssTipografia, es
 import { formatarReferenciaCompleta } from './athenes_bibliografia.js';
 import { estiloDaBibliografia, ordenarReferencias } from './athenes_bibliografia_estilos.js';
 import { ancoraDaReferencia, referenciaDoBlocoCitacao } from './athenes_citacao.js';
-import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador } from './athenes_marcadores.js';
+import { mapaMarcadores, chaveMarcador, configListaDoBloco, segmentosDeLista, itensDoBlocoComMarcador, larguraTabMarcadorMm } from './athenes_marcadores.js';
 import { latexParaHtml } from './athenes_formula.js';
 import { hifenizarHtml } from './athenes_hifenizacao.js';
 import { cssAvancadoDosEstilos, classesAvancadasDoBloco, aplicarPalavrasIniciais } from './athenes_estilo_avancado.js';
@@ -30,7 +30,7 @@ import { recuoInternoDoFragmento, origemDoFragmento, fragmentosAnteriores } from
 import { faixasDoFluxo, fluxoColunasAtivo } from './athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from './athenes_fluxo_continuo.js';
 import { marcacaoItemCodigo } from './athenes_figura_codigo.js';
-import { obterEstiloTabela, dimensoesTabela, resolverCelula, celulaParaCss, tabelaParaCss } from './athenes_tabela_estilo.js';
+import { obterEstiloTabela, dimensoesTabelaGlobal, linhaGlobalTabela, resolverCelula, celulaParaCss, tabelaParaCss } from './athenes_tabela_estilo.js';
 import { rotuloDaFigura, gerarSumarioDinamico, modeloDaPagina, formatarNumeroPagina, gerarCssMolduraBloco, repaginarDocumento, colapsoEntreBlocosPt, margensTextoPt, obterTituloCompletoComNumeracao, obterPrefixoNumeracao, recalcularNumeracaoAutomatica } from './athenes_documento.js';
 
 export function escaparHtml(texto) {
@@ -110,13 +110,13 @@ function tituloComNumeracaoHtml(bloco, estilosMap) {
 /** Tabela/quadro com estilo declarativo (bordas, zebra, fundos, alinhamento) resolvido por célula. */
 function gerarTabelaHtmlEstilizada(bloco, classe, estilosMap = {}) {
   const estilo = obterEstiloTabela(bloco);
-  const dim = dimensoesTabela(bloco);
+  const dimGlobal = dimensoesTabelaGlobal(bloco);
   const temCab = bloco.com_cabecalho !== false;
   const larg = bloco.larguras_relativas;
   const colgroup = Array.isArray(larg) && larg.length === (bloco.colunas || []).length
     ? '<colgroup>' + larg.map(w => '<col style="width:' + (Number(w) * 100 / (larg.reduce((x, y) => x + Number(y), 0) || 1)).toFixed(2) + '%">').join('') + '</colgroup>'
     : '';
-  const css = (r, c) => celulaParaCss(resolverCelula(estilo, dim, r, c), estilo);
+  const css = (r, c) => celulaParaCss(resolverCelula(estilo, dimGlobal, linhaGlobalTabela(bloco, r), c), estilo);
   const cab = temCab
     ? '<thead><tr>' + (bloco.colunas || []).map((col, c) => '<th style="' + css(0, c) + '">' + escaparHtml(col) + '</th>').join('') + '</tr></thead>'
     : '';
@@ -128,13 +128,14 @@ function gerarTabelaHtmlEstilizada(bloco, classe, estilosMap = {}) {
 }
 
 /** Marcador/numeração do bloco para o PDF: estilo do bloco em recuo suspenso + o rótulo posicionado à esquerda (só no 1º fragmento). */
-function marcadorDoBlocoPdf(bloco, opcoes) {
+function marcadorDoBlocoPdf(bloco, opcoes, est = null) {
   const m = opcoes.marcadores?.get(chaveMarcador(bloco));
-  if (!m || bloco._frag?.continuaDaAnterior) return { estilo: m ? `padding-left:${(m.cfg.nivel - 1) * 6 + m.cfg.tabMm}mm;position:relative;` : '', html: '' };
+  const tabEfetivo = m ? larguraTabMarcadorMm(m.rotulo, m.cfg.tabMm, est) : 0;
+  if (!m || bloco._frag?.continuaDaAnterior) return { estilo: m ? `padding-left:${(m.cfg.nivel - 1) * 6 + tabEfetivo}mm;position:relative;` : '', html: '' };
   const ind = (m.cfg.nivel - 1) * 6;
   return {
-    estilo: `padding-left:${ind + m.cfg.tabMm}mm;position:relative;`,
-    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${m.cfg.tabMm - 1.5}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
+    estilo: `padding-left:${ind + tabEfetivo}mm;position:relative;`,
+    html: `<span class="ath-marc" style="position:absolute;left:${ind}mm;width:${Math.max(3, tabEfetivo - 2)}mm;text-align:${m.cfg.alinhamento};white-space:nowrap;text-indent:0;${m.cfg.cor ? `color:${m.cfg.cor};` : ''}">${escaparHtml(m.rotulo)}</span>`
   };
 }
 
@@ -150,10 +151,11 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
     case 'titulo': {
       const nivel = nivelDe(bloco);
       const tag = tagDoNivel(nivel);
-      const num = opcoes.prefixosSecoes?.get(bloco.id);
-      const corpoTitulo = num ? removerNumeroManual(textoFormatado) || textoFormatado : textoFormatado;
+      const marcT = opcoes.marcadores?.get(chaveMarcador(bloco));
+      const num = marcT?.cfg?.tipo === 'numero' ? null : opcoes.prefixosSecoes?.get(bloco.id);
+      const corpoTitulo = (num || marcT?.cfg?.tipo === 'numero') ? removerNumeroManual(textoFormatado) || textoFormatado : textoFormatado;
       const prefixo = num ? `<span class="ath-num-secao">${num.prefixo}</span> ` : '';
-      const mk = marcadorDoBlocoPdf(bloco, opcoes);
+      const mk = marcadorDoBlocoPdf(bloco, opcoes, est);
       return `<${tag} id="ath-b-${bloco.id}" class="ath-bloco ath-titulo ath-nivel-${nivel}" ${nivel > 6 ? `role="heading" aria-level="${nivel}" ` : ''}style="${estiloCss}${mk.estilo}" data-id="${bloco.id}">${mk.html}${prefixo}${corpoTitulo}</${tag}>`;
     }
 
@@ -177,13 +179,15 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
           : `<div style="position:relative;padding-left:${ind + cfg.tabMm}mm;text-indent:0;"><span class="ath-marc" style="position:absolute;left:${ind}mm;width:${cfg.tabMm - 1.5}mm;text-align:${cfg.alinhamento};white-space:nowrap;${cfg.cor ? `color:${cfg.cor};` : ''}">${escaparHtml(sg.rotulo)}</span>${sg.html}</div>`).join('');
         return `<div class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}" style="${estiloCss}${cssColunasTexto(bloco)}" data-id="${bloco.id}">${partes}</div>`;
       }
-      const mk = marcadorDoBlocoPdf(bloco, opcoes);
+      const mk = marcadorDoBlocoPdf(bloco, opcoes, est);
       // parágrafos internos (Enter = <div>) não podem ficar dentro de <p>: o navegador fecha o <p> no 1º <div> e eles saíam sem a fonte, o recuo e a entrelinha do estilo
       const tagP = /<(?:div|p)\b/i.test(texto) ? 'div' : 'p';
       const rec = recuoInternoDoFragmento(bloco);
       const gapInt = bloco.espaco_paragrafos_pt ?? est.espaco_paragrafos_pt ?? 6;
-      const justFim = bloco._frag?.continuaNaProxima && est.alinhamento === 'justificado' ? ' ath-frag-justifica-fim' : '';
-      return `<${tagP} class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}${rec ? ' ' + rec.classes : ''}${justFim}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}--ath-paragrafo-gap:${gapInt}pt;${rec ? `--ath-recuo-paragrafos:${rec.mm}mm;` : ''}" data-id="${bloco.id}">${mk.html}${texto}</${tagP}>`;
+      const justFim = bloco._frag?.continuaNaProxima && String(est.alinhamento || '').startsWith('justificado') ? ' ath-frag-justifica-fim' : '';
+      const idxBlocoInt = texto.search(/<(?:div|p)\b/i);
+      const comTextoIni = idxBlocoInt > 0 && texto.slice(0, idxBlocoInt).replace(/<[^>]+>/g, '').trim() !== '' ? ' ath-com-texto-inicial' : '';
+      return `<${tagP} class="ath-bloco ath-paragrafo${av ? ' ' + av : ''}${rec ? ' ' + rec.classes : ''}${justFim}${comTextoIni}" style="${estiloCss}${mk.estilo}${cssColunasTexto(bloco)}--ath-paragrafo-gap:${gapInt}pt;${rec ? `--ath-recuo-paragrafos:${rec.mm}mm;` : ''}" data-id="${bloco.id}">${mk.html}${texto}</${tagP}>`;
     }
 
     case 'citacao': {
@@ -372,14 +376,19 @@ export function renderizarBlocoHtml(bloco, estilosMap, documento, opcoes = {}) {
     case 'referencias': {
       const norma = estiloDaBibliografia(documento, bloco);
       const refs = ordenarReferencias(documento.referencias || [], norma); // autor-data: ordem alfabética; numérico: ordem de citação
-      const refsFormatadas = refs.map((r, i) => {
-        const html = formatarReferenciaCompleta(r, norma, i + 1);
-        return `<div class="ath-ref-item" id="${ancoraDaReferencia(r)}" style="${estiloParaCss(estilosMap.referencias)}">${html}</div>`;
+      const estRef = estilosMap[bloco.estiloId || 'referencias'] || estilosMap.referencias || estilosMap.corpo;
+      const cssRef = estiloParaCss(estRef);
+      const ini = bloco._refIni ?? 0;
+      const fim = bloco._refFim ?? refs.length;
+      const fatia = refs.slice(ini, fim);
+      const refsFormatadas = fatia.map((r, i) => {
+        const html = formatarReferenciaCompleta(r, norma, ini + i + 1);
+        return `<div class="ath-ref-item" id="${ancoraDaReferencia(r)}" style="${cssRef}">${html}</div>`;
       }).join('\n');
 
       return `<div class="ath-bloco ath-referencias" data-id="${bloco.id}">
-        ${bloco.titulo ? `<h2 style="${estiloParaCss(estilosMap.titulo1)}">${bloco.titulo}</h2>` : ''}
-        <div class="ath-ref-lista">${refsFormatadas || '<p style="color:#64748B; font-style:italic;">Nenhuma referência inserida no documento.</p>'}</div>
+        ${bloco.titulo && !bloco._frag?.continuaDaAnterior ? `<h2 style="${estiloParaCss(estilosMap.titulo1)}">${bloco.titulo}</h2>` : ''}
+        <div class="ath-ref-lista">${refsFormatadas || (!refs.length ? '<p style="color:#64748B; font-style:italic;">Nenhuma referência inserida no documento.</p>' : '')}</div>
       </div>`;
     }
 
@@ -502,10 +511,12 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
           return '<div style="position:absolute; top:0; bottom:0; left:0; width:' + (elem.altura_mm || 8) + 'mm; background:' + (elem.cor || '#314F79') + '; pointer-events:none;"></div>';
         }
         if (elem.tipo === 'marca_dagua') {
-          return '<div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-35deg); font-size:36pt; font-weight:900; letter-spacing:5mm; color:' + (elem.cor || '#314F79') + '; opacity:' + (elem.opacidade || 0.12) + '; text-transform:uppercase; white-space:nowrap; pointer-events:none; z-index:0;">' + escaparHtml(elem.texto || 'PRELIMINAR') + '</div>';
+          const fam = elem.fonte && FONTES_SISTEMA[elem.fonte] ? `font-family:${FONTES_SISTEMA[elem.fonte].familia.replace(/"/g, "'")}; ` : '';
+          return '<div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-35deg); ' + fam + 'font-size:36pt; font-weight:900; letter-spacing:5mm; color:' + (elem.cor || '#314F79') + '; opacity:' + (elem.opacidade || 0.12) + '; text-transform:uppercase; white-space:nowrap; pointer-events:none; z-index:0;">' + escaparHtml(elem.texto || 'PRELIMINAR') + '</div>';
         }
         if (elem.tipo === 'rotulo_estatico') {
-          return '<div style="position:absolute; top:' + (elem.y_mm || 12) + 'mm; left:' + m.l + 'mm; right:' + m.r + 'mm; text-align:center; font-size:' + (elem.tamanho_pt || 11) + 'pt; font-weight:800; color:' + (elem.cor || '#314F79') + '; pointer-events:none;">' + escaparHtml(elem.texto || '') + '</div>';
+          const fam = elem.fonte && FONTES_SISTEMA[elem.fonte] ? `font-family:${FONTES_SISTEMA[elem.fonte].familia.replace(/"/g, "'")}; ` : '';
+          return '<div style="position:absolute; top:' + (elem.y_mm || 12) + 'mm; left:' + m.l + 'mm; right:' + m.r + 'mm; text-align:center; ' + fam + 'font-size:' + (elem.tamanho_pt || 11) + 'pt; font-weight:800; color:' + (elem.cor || '#314F79') + '; pointer-events:none;">' + escaparHtml(elem.texto || '') + '</div>';
         }
         return '';
       }).join('\n');
@@ -584,11 +595,11 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-sumario-num { flex-shrink: 0; }
     /* sem isso, estilo com espaço 0 recebia a margem padrão de <p>/<h1> (1em) e os parágrafos ficavam muito afastados */
     .ath-bloco { margin-top: 0; margin-bottom: 0; }
-    .ath-paragrafo > :is(div, p) { margin: 0 0 var(--ath-paragrafo-gap, 6pt) 0; }
-    .ath-paragrafo > :is(div, p):last-child { margin-bottom: 0; }
+    .ath-paragrafo > :is(div, p) { margin: var(--ath-paragrafo-gap, 6pt) 0 0 0; }
+    .ath-paragrafo:not(.ath-com-texto-inicial) > :is(div, p):first-child { margin-top: 0; }
     .ath-frag-recuo-interno > :is(div, p) { text-indent: var(--ath-recuo-paragrafos, 0); }
     .ath-frag-recuo-interno.ath-frag-1o-continua > :is(div, p):first-child { text-indent: 0; }
-    .ath-frag-justifica-fim:not(:has(> div, > p)), .ath-frag-justifica-fim > :is(div, p):last-child { text-align-last: justify; }
+    .ath-frag-justifica-fim:not(:has(> div, > p, > ul, > ol)), .ath-frag-justifica-fim > :is(div, p):last-child, .ath-frag-justifica-fim > :is(ul, ol):last-child > li:last-child { text-align-last: justify !important; }
     blockquote.ath-bloco { margin-left: 0; margin-right: 0; } /* o recuo vem do estilo; sem a margem padrão do navegador (40px) o texto fica na mesma largura do editor */
     .ath-num-secao { margin-right: .4em; }
     .ath-toc-item { break-inside: avoid; }
@@ -600,6 +611,13 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
     .ath-colunas-fluxo { orphans: 2; widows: 2; } /* texto corrido em colunas: nada de linha sozinha no pé ou no topo da coluna */
     .ath-colunas-fluxo > .ath-bloco-grid:first-child > :first-child { margin-top: 0; }
     a.ath-citacao-link { color: inherit; text-decoration: none; } /* citação linkada: sem cara de link (a limpeza de estilos tira o style inline) */
+    a.ath-ref-link { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+    .ath-pdf-barra-dica { position: sticky; top: 0; z-index: 99; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; background: #1B2D47; color: #F8FAFC; font: 600 12.5px/1.4 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(15,23,42,.18); }
+    .ath-pdf-barra-dica button { border: 0; border-radius: 8px; padding: 6px 14px; background: #3B82F6; color: #fff; font: 700 12px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    .ath-pdf-barra-dica button:hover { background: #2563EB; }
+    .ath-fmt-span[data-fmt="negrito"] { font-weight: 700; }
+    .ath-fmt-span[data-fmt="italico"] { font-style: italic; }
+    .ath-fmt-span[data-fmt="sublinhado"] { text-decoration: underline; text-underline-offset: 2px; }
 
     ${cssCorLinks(documento)}
     ${cssMarcadoresNota(obterConfigNotas(documento), '', id => (FONTES_SISTEMA[id]?.familia || '').replace(/"/g, "'"))}
@@ -609,6 +627,7 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
 
     @media print {
       body { background: #FFFFFF; }
+      .ath-pdf-barra-dica { display: none !important; }
       .ath-pagina {
         margin: 0 !important;
         box-shadow: none !important;
@@ -624,6 +643,10 @@ export function gerarDocumentoHtmlPdf(documento, opcoes = {}) {
   <style>${cssGeral}</style>
 </head>
 <body>
+  <div class="ath-pdf-barra-dica">
+    <span>Para manter o <strong>texto selecionável</strong> e os <strong>links clicáveis</strong>, escolha <strong>“Salvar como PDF”</strong> na janela de impressão (evite “Microsoft Print to PDF”, que converte o texto em imagem).</span>
+    <button type="button" id="athPdfBtnImprimir">Salvar como PDF</button>
+  </div>
   ${paginasHtml}
 </body>
 </html>`;

@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarDocumento, criarNovoBloco, gerarCssMolduraBloco, bordaAtivaEfetiva } from '../src/core/athenes_documento.js';
+import { criarDocumento, criarNovoBloco, gerarCssMolduraBloco, bordaAtivaEfetiva, repaginarDocumento } from '../src/core/athenes_documento.js';
+import { definirAlturasLinhasTabela } from '../src/core/athenes_fragmentos.js';
 import {
   obterEstiloTabela, garantirEstiloTabela, dimensoesTabela, resolverCelula,
   aplicarPresetBorda, aplicarCamadaSelecao, sanitizarEstiloTabela, celulaParaCss, celulaParaDocx,
-  lerNumeroPtBr, ajustarCasasDecimais, formatarNumeroPtBr
+  lerNumeroPtBr, ajustarCasasDecimais, formatarNumeroPtBr,
+  obterLargurasColunas, ajustarLarguraColuna, igualarLargurasColunas, sincronizarLargurasComColunas,
+  larguraMinimaColunaPct, destacarPrimeiraColuna
 } from '../src/core/athenes_tabela_estilo.js';
 import { renderizarBlocoHtml } from '../src/core/athenes_export_pdf.js';
 import {
   exportarPacoteEstilo, validarPacoteEstilo, aplicarPacoteEstilo, obterPromptIaParaExtracaoDeLayout
 } from '../src/core/athenes_pacote_estilo.js';
-import { calcularNovoZoom, scrollAncorado, limitarZoom, ZOOM_MIN, ZOOM_MAX } from '../src/ui/athenes_zoom_canvas.js';
+import { calcularNovoZoom, scrollAncorado, limitarZoom, aplicarZoomAncorado, ZOOM_MIN, ZOOM_MAX } from '../src/ui/athenes_zoom_canvas.js';
 
 const pincel = { largura_pt: 2, estilo: 'tracejada', cor: '#FF0000' };
 const novaTabela = (extra = {}) => criarNovoBloco('tabela', {
@@ -244,6 +247,45 @@ test('Zoom do canvas: clamp 25%–400%, suavidade e ancoragem no cursor', () => 
   assert.equal((novoScroll + offset) / z1, (scroll + offset) / z0);
 });
 
+test('Zoom ancorado na folha mantém a mesma página e linha visíveis mesmo com gaps fixos entre folhas', () => {
+  let z = 1;
+  const gapFixo = 40; // não escala com o zoom
+  const hBase = 1000;
+  const wBase = 700;
+  const palco = {
+    scrollTop: 4500, // visualizando a página 5 (índice 4)
+    scrollLeft: 0,
+    clientWidth: 900,
+    clientHeight: 800,
+    style: { setProperty() {} },
+    getBoundingClientRect: () => ({ left: 100, top: 60, width: 900, height: 800 }),
+    querySelectorAll: () => Array.from({ length: 6 }, (_, i) => ({
+      indice: i,
+      getBoundingClientRect: () => {
+        const h = hBase * z;
+        const w = wBase * z;
+        const topConteudo = 30 + i * (h + gapFixo);
+        return { left: 100 + Math.max(0, (900 - w) / 2) - palco.scrollLeft, top: 60 + topConteudo - palco.scrollTop, width: w, height: h, bottom: 60 + topConteudo - palco.scrollTop + h };
+      }
+    }))
+  };
+  const centroY = 60 + 400; // centro vertical do palco
+  const folhaAntes = palco.querySelectorAll()[4];
+  const rAntes = folhaAntes.getBoundingClientRect();
+  const fracAntes = (centroY - rAntes.top) / rAntes.height;
+
+  aplicarZoomAncorado(palco, 1.5, { obter: () => z, definir: (nz) => { z = nz; } });
+  const rDepois = folhaAntes.getBoundingClientRect();
+  const fracDepois = (centroY - rDepois.top) / rDepois.height;
+  assert.ok(Math.abs(fracDepois - fracAntes) < 0.001, `esperava mesma posição na página 5 (${fracAntes} vs ${fracDepois})`);
+
+  // E ao diminuir zoom de volta para 0.75, continua na mesma página e linha
+  aplicarZoomAncorado(palco, 0.75, { obter: () => z, definir: (nz) => { z = nz; } });
+  const rMenor = folhaAntes.getBoundingClientRect();
+  const fracMenor = (centroY - rMenor.top) / rMenor.height;
+  assert.ok(Math.abs(fracMenor - fracAntes) < 0.001, `esperava mesma posição ao diminuir zoom (${fracAntes} vs ${fracMenor})`);
+});
+
 test('Formatação de texto por célula: fonte, tamanho, B/I/S, cor, quebra e rotação (CSS, PDF e DOCX)', () => {
   const b = novaTabela();
   const dim = dimensoesTabela(b);
@@ -338,4 +380,97 @@ test('"Sem linha": o preset remove só a linha das arestas que atinge, na tabela
   assert.equal(alvo.bordas.t, null, 'topo da célula selecionada sem linha');
   assert.equal(alvo.bordas.b.cor, '#FF0000', 'as outras arestas ficam');
   assert.equal(resolverCelula(obterEstiloTabela(p), dim, 1, 1).bordas.b, null, 'a aresta compartilhada some também na célula de cima');
+});
+
+test('Largura personalizada por coluna (proporcional, arraste entre vizinhas, igualar e sincronizar)', () => {
+  const b = novaTabela({ larguras_relativas: [0.4, 0.3, 0.3] });
+  assert.deepEqual(obterLargurasColunas(b), [40, 30, 30]);
+
+  // Ajuste proporcional no painel: coluna 0 vai para 60%, colunas 1 e 2 ficam com 20% cada
+  const aposPainel = ajustarLarguraColuna(b, 0, 60);
+  assert.equal(Math.round(aposPainel[0]), 60);
+  assert.equal(Math.round(aposPainel[1]), 20);
+  assert.equal(Math.round(aposPainel[2]), 20);
+  assert.ok(Math.abs(aposPainel.reduce((a, x) => a + x, 0) - 100) < 0.05);
+
+  // Arraste na divisória entre col 0 e col 1: só mexe nas duas, col 2 permanece 20%
+  const aposArraste = ajustarLarguraColuna(b, 0, 50, { vizinha: 1 });
+  assert.equal(Math.round(aposArraste[0]), 50);
+  assert.equal(Math.round(aposArraste[1]), 30);
+  assert.equal(Math.round(aposArraste[2]), 20);
+
+  // Adicionar 4ª coluna mantém soma = 100%
+  b.colunas.push('D');
+  const apos4 = sincronizarLargurasComColunas(b, 4);
+  assert.equal(apos4.length, 4);
+  assert.ok(Math.abs(apos4.reduce((a, x) => a + x, 0) - 100) < 0.05);
+
+  // Igualar colunas volta para 25% cada
+  const iguais = igualarLargurasColunas(b);
+  assert.deepEqual(iguais, [25, 25, 25, 25]);
+
+  // Quadro largo (25 colunas = 1 atividade + 24 meses): permite ampliar a 1ª coluna e manter as 24 uniformes
+  const cron = criarNovoBloco('quadro', {
+    colunas: ['Atividade', ...Array.from({ length: 24 }, (_, i) => String(i + 1))],
+    linhas: [['Etapa 1', ...Array(24).fill('')]]
+  });
+  assert.ok(larguraMinimaColunaPct(25) < 2.5, 'mínimo dinâmico para 25 colunas permite colunas estreitas');
+  const aposCron = ajustarLarguraColuna(cron, 0, 28);
+  assert.equal(Math.round(aposCron[0]), 28, '1ª coluna amplia para 28% mesmo com 25 colunas');
+  assert.ok(Math.abs(aposCron.reduce((a, x) => a + x, 0) - 100) < 0.1);
+  const dest = destacarPrimeiraColuna(cron, 28);
+  assert.equal(dest[0], 28);
+  assert.equal(dest[1], 3, '24 colunas restantes ficam uniformes em 3% cada');
+});
+
+test('Tabela/Quadro alto com alturas reais medidas por linha quebra entre páginas sem estourar a folha', () => {
+  const doc = criarDocumento({ titulo: 'Tabela longa' });
+  const sec = doc.secoes.find(s => s.mestraId !== 'capa');
+  const mestra = doc.mestras.find(m => m.id === sec.mestraId);
+  mestra.orientacao = 'paisagem'; // altura útil ~450pt
+  const tab = criarNovoBloco('quadro', {
+    colunas: ['Etapa', 'M1', 'M2', 'M3'],
+    linhas: Array.from({ length: 6 }, (_, i) => [`Linha longa ${i + 1}`, 'x', 'y', 'z'])
+  });
+  sec.blocos = [tab];
+  // Cada linha tem 110pt reais (6 × 110 = 660pt > altura útil da folha paisagem)
+  definirAlturasLinhasTabela(tab, { cab: 30, linhas: [110, 110, 110, 110, 110, 110] });
+  repaginarDocumento(doc);
+  const pags = doc.paginas.filter(p => p.secaoId === sec.id);
+  assert.ok(pags.length >= 2, `quadro de 660pt em folha paisagem deve quebrar em 2+ páginas (deu ${pags.length})`);
+  const totalLinhas = pags.reduce((s, p) => s + p.blocos.reduce((a, b) => a + (b.linhas?.length || 0), 0), 0);
+  assert.equal(totalLinhas, 6, 'todas as 6 linhas devem ser preservadas sem perda');
+});
+
+test('Continuação de tabela/quadro dividido preserva cores e alinhamento das células pelo índice global da linha', () => {
+  const doc = criarDocumento({ titulo: 'Cronograma dividido' });
+  const sec = doc.secoes.find(s => s.mestraId !== 'capa');
+  const mestra = doc.mestras.find(m => m.id === sec.mestraId);
+  mestra.orientacao = 'paisagem';
+  const tab = criarNovoBloco('quadro', {
+    colunas: ['Atividade', 'M1', 'M2', 'M3'],
+    linhas: [
+      ['Revisão sistemática', '', '', ''],
+      ['Etapa 2', '', '', ''],
+      ['Etapa 3', '', '', ''],
+      ['Etapa 4', '', '', ''],
+      ['Revisão final', '', '', ''],
+      ['Defesa', '', '', '★']
+    ]
+  });
+  // Linha 1 (Revisão sistemática): azul na col 1; Linha 5 (Revisão final): amarelo na col 2; Linha 6 (Defesa): amarelo + centro na col 3
+  aplicarCamadaSelecao(tab, { r0: 1, c0: 1, r1: 1, c1: 1 }, { fundo: '#DBEAFE' });
+  aplicarCamadaSelecao(tab, { r0: 5, c0: 2, r1: 5, c1: 2 }, { fundo: '#FEF3C7' });
+  aplicarCamadaSelecao(tab, { r0: 6, c0: 3, r1: 6, c1: 3 }, { fundo: '#FEF3C7', h: 'centro' });
+  sec.blocos = [tab];
+  definirAlturasLinhasTabela(tab, { cab: 30, linhas: [110, 110, 110, 110, 110, 110] });
+  repaginarDocumento(doc);
+
+  const pags = doc.paginas.filter(p => p.secaoId === sec.id);
+  assert.ok(pags.length >= 2);
+  const fragUlt = pags[pags.length - 1].blocos.find(b => b.tipo === 'quadro');
+  const htmlUlt = renderizarBlocoHtml(fragUlt, doc, {});
+  assert.ok(!htmlUlt.includes('#DBEAFE'), 'continuação não pode herdar a cor azul da 1ª linha da página anterior');
+  assert.ok(htmlUlt.includes('#FEF3C7'), 'continuação deve preservar o amarelo das linhas finais');
+  assert.ok(htmlUlt.includes('text-align:center'), 'estrela da Defesa deve manter centralização na continuação');
 });

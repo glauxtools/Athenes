@@ -223,6 +223,137 @@ export function dimensoesTabela(bloco) {
   return { nLinhas: Math.max(nLinhas, 1), nCols, temCab };
 }
 
+/** Converte o índice de linha local de um fragmento (`r`) no índice global da tabela original. */
+export function linhaGlobalTabela(bloco, r) {
+  const offset = bloco?._frag?.linhaInicial || 0;
+  if (!offset) return r;
+  const temCab = bloco?.com_cabecalho !== false;
+  return (temCab && r === 0) ? 0 : r + offset;
+}
+
+/** Dimensões lógicas globais da tabela (quando `bloco` é um fragmento, preserva o total de linhas da tabela inteira). */
+export function dimensoesTabelaGlobal(bloco) {
+  const dim = dimensoesTabela(bloco);
+  const offset = bloco?._frag?.linhaInicial || 0;
+  const totalDados = bloco?._frag?.totalLinhasDados;
+  if (!offset && !totalDados) return dim;
+  const nLinhas = totalDados ? (totalDados + (dim.temCab ? 1 : 0)) : (dim.nLinhas + offset);
+  return { ...dim, nLinhas: Math.max(dim.nLinhas, nLinhas) };
+}
+
+export const LARGURA_COL_MIN_PCT = 6;
+
+/**
+ * Largura mínima (%) por coluna: 6% em tabelas comuns e reduz proporcionalmente em quadros largos
+ * (ex.: 25 colunas = 1,8% mín., permitindo ampliar a 1ª coluna até ~56% mantendo as 24 colunas uniformes).
+ */
+export function larguraMinimaColunaPct(nCols) {
+  const n = Math.max(1, Number(nCols) || 1);
+  if (n <= 1) return 100;
+  return Math.min(LARGURA_COL_MIN_PCT, Math.max(1.5, Math.round((45 / n) * 100) / 100));
+}
+
+/** Retorna as larguras das colunas em porcentagem (soma = 100), preservando `larguras_relativas` quando válido. */
+export function obterLargurasColunas(bloco) {
+  const { nCols } = dimensoesTabela(bloco);
+  const rel = Array.isArray(bloco?.larguras_relativas) && bloco.larguras_relativas.length === nCols
+    ? bloco.larguras_relativas.map(v => Math.max(0.001, Number(v) || 0))
+    : null;
+  if (!rel) {
+    const cada = Math.round((100 / nCols) * 100) / 100;
+    const arr = Array(nCols).fill(cada);
+    arr[nCols - 1] = Math.round((100 - cada * (nCols - 1)) * 100) / 100;
+    return arr;
+  }
+  const soma = rel.reduce((a, b) => a + b, 0) || 1;
+  const pcts = rel.map(v => Math.round((v / soma) * 10000) / 100);
+  const resto = Math.round((100 - pcts.reduce((a, b) => a + b, 0)) * 100) / 100;
+  pcts[nCols - 1] = Math.round((pcts[nCols - 1] + resto) * 100) / 100;
+  return pcts;
+}
+
+function gravarLargurasPct(bloco, pcts) {
+  const soma = pcts.reduce((a, b) => a + b, 0) || 100;
+  bloco.larguras_relativas = pcts.map(p => Math.round((p / soma) * 10000) / 10000);
+  return pcts;
+}
+
+/**
+ * Ajusta a largura (%) de uma coluna específica.
+ * - Com `vizinha` (arraste na divisória): transfere largura apenas entre `indiceCol` e `vizinha`.
+ * - Sem `vizinha` (controle no painel): redistribui a diferença proporcionalmente entre as demais colunas.
+ */
+export function ajustarLarguraColuna(bloco, indiceCol, novaLarguraPct, { vizinha = null } = {}) {
+  const pcts = obterLargurasColunas(bloco);
+  const n = pcts.length;
+  if (n <= 1 || indiceCol < 0 || indiceCol >= n) return pcts;
+  const min = larguraMinimaColunaPct(n);
+
+  if (vizinha !== null && vizinha >= 0 && vizinha < n && vizinha !== indiceCol) {
+    const somaPar = pcts[indiceCol] + pcts[vizinha];
+    const maxAlvo = Math.max(min, somaPar - min);
+    const alvo = Math.max(min, Math.min(maxAlvo, Number(novaLarguraPct) || pcts[indiceCol]));
+    pcts[indiceCol] = Math.round(alvo * 100) / 100;
+    pcts[vizinha] = Math.round((somaPar - pcts[indiceCol]) * 100) / 100;
+    return gravarLargurasPct(bloco, pcts);
+  }
+
+  const maxAlvo = Math.max(min, 100 - min * (n - 1));
+  const alvo = Math.max(min, Math.min(maxAlvo, Number(novaLarguraPct) || pcts[indiceCol]));
+  const restanteNovo = 100 - alvo;
+  const somaOutras = pcts.reduce((s, v, i) => (i === indiceCol ? s : s + v), 0) || 1;
+  const novas = pcts.map((v, i) => {
+    if (i === indiceCol) return Math.round(alvo * 100) / 100;
+    return Math.max(min, Math.round((v / somaOutras) * restanteNovo * 100) / 100);
+  });
+  const somaFinal = novas.reduce((a, b) => a + b, 0);
+  const dif = Math.round((100 - somaFinal) * 100) / 100;
+  const idxAjuste = indiceCol === n - 1 ? n - 2 : n - 1;
+  novas[idxAjuste] = Math.max(min, Math.round((novas[idxAjuste] + dif) * 100) / 100);
+  return gravarLargurasPct(bloco, novas);
+}
+
+/** Define a 1ª coluna mais larga (ex.: atividades em cronograma) e todas as demais uniformes. */
+export function destacarPrimeiraColuna(bloco, pctPrimeira = 28) {
+  const { nCols } = dimensoesTabela(bloco);
+  if (nCols <= 1) return obterLargurasColunas(bloco);
+  const min = larguraMinimaColunaPct(nCols);
+  const maxPrimeira = Math.max(min, 100 - min * (nCols - 1));
+  const p0 = Math.round(Math.max(min, Math.min(maxPrimeira, Number(pctPrimeira) || 28)) * 100) / 100;
+  const cadaOutra = Math.round(((100 - p0) / (nCols - 1)) * 100) / 100;
+  const pcts = [p0, ...Array(nCols - 1).fill(cadaOutra)];
+  const resto = Math.round((100 - pcts.reduce((a, b) => a + b, 0)) * 100) / 100;
+  pcts[nCols - 1] = Math.round((pcts[nCols - 1] + resto) * 100) / 100;
+  return gravarLargurasPct(bloco, pcts);
+}
+
+/** Iguala todas as colunas da tabela/quadro. */
+export function igualarLargurasColunas(bloco) {
+  const { nCols } = dimensoesTabela(bloco);
+  const cada = Math.round((1 / nCols) * 10000) / 10000;
+  bloco.larguras_relativas = Array(nCols).fill(cada);
+  return obterLargurasColunas(bloco);
+}
+
+/** Mantém `larguras_relativas` sincronizado quando colunas são adicionadas ou removidas. */
+export function sincronizarLargurasComColunas(bloco, nCols) {
+  const n = Math.max(1, Number(nCols) || 1);
+  if (!Array.isArray(bloco?.larguras_relativas) || !bloco.larguras_relativas.length) {
+    bloco.larguras_relativas = Array(n).fill(Math.round((1 / n) * 10000) / 10000);
+    return obterLargurasColunas(bloco);
+  }
+  const atual = bloco.larguras_relativas.map(v => Math.max(0.05, Number(v) || 0.1));
+  if (atual.length > n) {
+    atual.length = n;
+  } else {
+    const media = atual.reduce((a, b) => a + b, 0) / atual.length;
+    while (atual.length < n) atual.push(media);
+  }
+  const soma = atual.reduce((a, b) => a + b, 0) || 1;
+  bloco.larguras_relativas = atual.map(v => Math.round((v / soma) * 10000) / 10000);
+  return obterLargurasColunas(bloco);
+}
+
 // ───────────────────────────── Resolução por célula ─────────────────────────────
 
 /**
@@ -468,11 +599,14 @@ export function aplicarCamadaSelecao(bloco, rect, props) {
   const linhasInteiras = rect.c0 === 0 && rect.c1 === dim.nCols - 1;
   const colunasInteiras = rect.r0 === 0 && rect.r1 === dim.nLinhas - 1;
   if (linhasInteiras) {
-    for (let r = rect.r0; r <= rect.r1; r++) gravar(e.camadas.linhas, String(r));
+    for (let r = rect.r0; r <= rect.r1; r++) gravar(e.camadas.linhas, String(linhaGlobalTabela(bloco, r)));
   } else if (colunasInteiras) {
     for (let c = rect.c0; c <= rect.c1; c++) gravar(e.camadas.colunas, String(c));
   } else {
-    for (let r = rect.r0; r <= rect.r1; r++) for (let c = rect.c0; c <= rect.c1; c++) gravar(e.camadas.celulas, `${r}:${c}`);
+    for (let r = rect.r0; r <= rect.r1; r++) {
+      const rGlob = linhaGlobalTabela(bloco, r);
+      for (let c = rect.c0; c <= rect.c1; c++) gravar(e.camadas.celulas, `${rGlob}:${c}`);
+    }
   }
   return e;
 }

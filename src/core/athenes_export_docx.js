@@ -125,13 +125,17 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
       runs.push('<w:r><w:br/></w:r>');
     }
 
-    const tokens = trecho.split(/(<\/?(?:strong|b|em|i|u|span|small|sup|a)[^>]*>)/gi);
+    const tokens = trecho.split(/(<\/?(?:strong|b|em|i|u|span|small|sup|sub|a)[^>]*>)/gi);
     let negrito = Boolean(estiloPadrao.negrito);
     let italico = Boolean(estiloPadrao.italico);
     let sublinhado = Boolean(estiloPadrao.sublinhado);
+    let subscrito = false;
+    let sobrescrito = false;
     let destaque = null; // <span class="ath-pi" style="..."> de palavras iniciais
-    let inicioLink = -1; // <a class="ath-citacao-link">: link interno para a referência na lista
+    const pilhaFmtSpan = []; // <span class="ath-fmt-span" data-fmt="negrito|italico|sublinhado">
+    let inicioLink = -1; // <a class="ath-citacao-link">: link interno (#ref) ou externo (DOI/URL)
     let alvoLink = '';
+    let tipoLink = '';
 
     for (const token of tokens) {
       if (!token) continue;
@@ -142,8 +146,15 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
         const idWord = idNota ? idFootnoteWord(idNota) : null;
         if (idWord) runs.push(`<w:r><w:rPr>${rPrMarcadorNota(obterConfigNotas(ctxDocx?.documento || {}).marcador_texto)}</w:rPr><w:footnoteReference w:id="${idWord}"/></w:r>`);
         pulandoMarcador = true;
+      } else if (lower.startsWith('<sup')) {
+        sobrescrito = true;
       } else if (lower.startsWith('</sup')) {
-        pulandoMarcador = false;
+        if (pulandoMarcador) pulandoMarcador = false;
+        else sobrescrito = false;
+      } else if (lower.startsWith('<sub')) {
+        subscrito = true;
+      } else if (lower.startsWith('</sub')) {
+        subscrito = false;
       } else if (pulandoMarcador) {
         // texto visível do marcador (substituído pelo número nativo do Word)
       } else if (lower.startsWith('<strong') || lower.startsWith('<b')) {
@@ -155,22 +166,48 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
       } else if (lower.startsWith('</em') || lower.startsWith('</i')) {
         italico = false;
       } else if (lower.startsWith('<a ') && lower.includes('ath-citacao-link')) {
-        alvoLink = /href="#([^"]+)"/.exec(token)?.[1] || '';
-        inicioLink = alvoLink ? runs.length : -1;
+        const hrefBruto = (/href="([^"]+)"/i.exec(token)?.[1] || '').replace(/&amp;/g, '&').trim();
+        if (hrefBruto.startsWith('#') && hrefBruto.length > 1) {
+          alvoLink = hrefBruto.slice(1);
+          tipoLink = 'ancora';
+          inicioLink = runs.length;
+        } else if (/^https?:\/\/[^\s<>"]+$/i.test(hrefBruto) && ctxDocx?.linksExternos) {
+          let rId = ctxDocx.mapaLinksExternos.get(hrefBruto);
+          if (!rId) {
+            rId = `rIdLink${ctxDocx.linksExternos.length + 1}`;
+            ctxDocx.mapaLinksExternos.set(hrefBruto, rId);
+            ctxDocx.linksExternos.push({ id: rId, url: hrefBruto });
+          }
+          alvoLink = rId;
+          tipoLink = 'externo';
+          inicioLink = runs.length;
+        } else {
+          alvoLink = '';
+          tipoLink = '';
+          inicioLink = -1;
+        }
       } else if (lower.startsWith('</a')) {
         if (inicioLink >= 0 && runs.length > inicioLink) {
           const dentro = runs.splice(inicioLink).map(r => pintarRunLink(r));
-          runs.push(`<w:hyperlink w:anchor="${nomeMarcadorWord(alvoLink)}" w:history="1">${dentro.join('')}</w:hyperlink>`);
+          const attrAlvo = tipoLink === 'externo'
+            ? `r:id="${alvoLink}"`
+            : `w:anchor="${nomeMarcadorWord(alvoLink)}"`;
+          runs.push(`<w:hyperlink ${attrAlvo} w:history="1">${dentro.join('')}</w:hyperlink>`);
         }
         inicioLink = -1;
+        tipoLink = '';
+      } else if (lower.startsWith('<span') && lower.includes('ath-fmt-span')) {
+        const fmt = /data-fmt=["'](negrito|italico|sublinhado)["']/i.exec(token)?.[1]?.toLowerCase() || '';
+        pilhaFmtSpan.push(fmt);
       } else if (lower.startsWith('<span class="ath-pi"') || lower.startsWith('<span class="ath-estilo-span"')) {
         const css = /style="([^"]*)"/.exec(token)?.[1] || '';
         destaque = {
           negrito: /font-weight:\s*([6-9]00)/.test(css), italico: /font-style:\s*italic/.test(css),
           caixaAlta: /text-transform:\s*uppercase/.test(css), versalete: /font-variant:\s*small-caps/.test(css), cor: /(?:^|;)\s*color:\s*#([0-9a-fA-F]{6})/.exec(css)?.[1] || ''
         };
-      } else if (lower.startsWith('</span') && destaque) {
-        destaque = null;
+      } else if (lower.startsWith('</span')) {
+        if (pilhaFmtSpan.length) pilhaFmtSpan.pop();
+        else if (destaque) destaque = null;
       } else if (lower.startsWith('<u')) {
         sublinhado = true;
       } else if (lower.startsWith('</u')) {
@@ -184,12 +221,14 @@ function htmlParaRunsDocx(htmlTexto, estiloPadrao = {}) {
           if (estiloPadrao.fonte) rPr.push(`<w:rFonts w:ascii="${estiloPadrao.fonte}" w:hAnsi="${estiloPadrao.fonte}"/>`);
           if (estiloPadrao.tamanhoPt) rPr.push(`<w:sz w:val="${Math.round(estiloPadrao.tamanhoPt * 2)}"/>`);
           if (estiloPadrao.cor) rPr.push(`<w:color w:val="${estiloPadrao.cor.replace('#', '')}"/>`);
-          if (negrito || destaque?.negrito) rPr.push('<w:b/>');
-          if (italico || destaque?.italico) rPr.push('<w:i/>');
+          if (negrito || destaque?.negrito || pilhaFmtSpan.includes('negrito')) rPr.push('<w:b/>');
+          if (italico || destaque?.italico || pilhaFmtSpan.includes('italico')) rPr.push('<w:i/>');
           if (destaque?.caixaAlta) rPr.push('<w:caps/>');
           if (destaque?.versalete && !destaque?.caixaAlta) rPr.push('<w:smallCaps/>');
           if (destaque?.cor) rPr.push(`<w:color w:val="${destaque.cor}"/>`);
-          if (sublinhado) rPr.push('<w:u w:val="single"/>');
+          if (sublinhado || pilhaFmtSpan.includes('sublinhado')) rPr.push('<w:u w:val="single"/>');
+          if (sobrescrito) rPr.push('<w:vertAlign w:val="superscript"/>');
+          else if (subscrito) rPr.push('<w:vertAlign w:val="subscript"/>');
 
           runs.push(`<w:r>${rPr.length ? `<w:rPr>${rPr.join('')}</w:rPr>` : ''}<w:t xml:space="preserve">${textoLimpo}</w:t></w:r>`);
         }
@@ -442,7 +481,7 @@ export async function exportarParaDocx(documento, opcoes = {}) {
     const mestraHf = mestrasMapDoc.get(id) || mestrasMapDoc.get('corpo') || [...mestrasMapDoc.values()][0];
     if (mestraHf && !hfs.has(mestraHf.id)) hfs.set(mestraHf.id, construirHfDaMestra(documento, mestraHf, hfCtx));
   }
-  ctxDocx = { documento, notas: new Map(), hfs, evenAndOdd: [...hfs.values()].some(h => h.evenAndOdd) };
+  ctxDocx = { documento, notas: new Map(), hfs, evenAndOdd: [...hfs.values()].some(h => h.evenAndOdd), linksExternos: [], mapaLinksExternos: new Map() };
   const zip = new ZipBuilder();
   const imagens = [];
   let contadorImagens = 0;
@@ -789,7 +828,8 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         parteAtual = parte;
       }
       if (b.tipo === 'quebra_pagina') {
-        bodyXmlParts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+        const temConteudoDepois = blocos.slice(bIdx + 1).some(x => x && x.tipo !== 'quebra_pagina');
+        if (temConteudoDepois) bodyXmlParts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
         continue;
       }
 
@@ -799,9 +839,10 @@ export async function exportarParaDocx(documento, opcoes = {}) {
       if (b.tipo === 'titulo') {
         const nivel = nivelDe(b);
         const estiloId = `Heading${nivel}`;
-        const num = prefixosSecoes.get(b.id);
+        const marcT = marcadores.get(chaveMarcador(b));
+        const num = marcT?.cfg?.tipo === 'numero' ? null : prefixosSecoes.get(b.id);
         const textoTit = aplicarEstilosDeTrecho(b.texto, documento.estilos || []);
-        const runs = htmlParaRunsDocx(num ? (removerNumeroManual(textoTit) || textoTit) : textoTit);
+        const runs = htmlParaRunsDocx((num || marcT?.cfg?.tipo === 'numero') ? (removerNumeroManual(textoTit) || textoTit) : textoTit);
         const runsNum = num ? `<w:r><w:t xml:space="preserve">${escaparXml(num.prefixo)} </w:t></w:r>` : '';
         const mkT = marcadorDocx(b);
         const idMarca = ++contadorMarcadores;
@@ -858,9 +899,12 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         let inicioL = marcB?.numero || 1, continuaL = false;
         if (marcB) ({ html: textoPar, inicio: inicioL, continua: continuaL } = itensDoBlocoComMarcador(b, textoPar, marcB, origemDoFragmento(b)?.texto, fragmentosAnteriores(b))); // estilo com marcador: um item por parágrafo
         const mkP = /<(ul|ol)[\s>]/i.test(String(textoPar)) ? null : marcadorDocx(b);
+        const deslMm = Number(estAv?.recuo_deslocado_mm) || 0;
         const indXml = mkP
           ? `<w:ind w:left="${mkP.left + (esqMm !== undefined ? Math.round(esqMm * TWIP_MM) : 0)}" w:hanging="${mkP.hanging}"${recuoDir}/>`
-          : `<w:ind w:firstLine="${recuo1}"${recuoEsq}${recuoDir}/>`;
+          : (deslMm > 0
+            ? `<w:ind w:left="${Math.round(((Number(esqMm) || 0) + deslMm) * 56.7)}" w:hanging="${Math.round(deslMm * 56.7)}"${recuoDir}/>`
+            : `<w:ind w:firstLine="${recuo1}"${recuoEsq}${recuoDir}/>`);
 
         const antesPt = aj.espaco_antes_pt ?? estAv?.espaco_antes_pt;
         const depoisPt = aj.espaco_depois_pt ?? estAv?.espaco_depois_pt;
@@ -884,6 +928,26 @@ export async function exportarParaDocx(documento, opcoes = {}) {
             const indSg = sg.tipo === 'item' ? `<w:ind w:left="${indL + tabL}" w:hanging="${tabL}"${recuoDir}/>` : indXml;
             const rotuloSg = sg.tipo === 'item' ? `<w:r>${rPrMarcador(cfgL.cor)}<w:t xml:space="preserve">${escaparXml(sg.rotulo)}</w:t></w:r><w:r><w:tab/></w:r>` : '';
             bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indSg}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${rotuloSg}${runsSg.join('')}</w:p>`);
+          }
+        } else if (/<(?:div|p)\b/i.test(String(textoPar))) {
+          // Parágrafos internos (Enter dentro do mesmo bloco): cada um vira um <w:p> respeitando espaco_paragrafos_pt
+          const gapParPt = b.espaco_paragrafos_pt ?? estAv?.espaco_paragrafos_pt ?? 6;
+          const gapPar = Math.round(Math.max(0, Number(gapParPt) || 0) * 20);
+          const partesPar = String(textoPar)
+            .split(/<\/(?:div|p)\s*>\s*<(?:div|p)[^>]*>|<\/?(?:div|p)[^>]*>/i)
+            .map(s => s.trim())
+            .filter(s => s && s !== '<br>' && s !== '<br/>');
+          if (partesPar.length > 1) {
+            const lineRuleStr = regraLinha ? (tipoLinha === 'exatamente' ? 'exact' : 'atLeast') : 'auto';
+            partesPar.forEach((parteHtml, idx) => {
+              const rParte = htmlParaRunsDocx(parteHtml);
+              const beforeP = idx === 0 ? antes : 0;
+              const afterP = idx === partesPar.length - 1 ? depois : gapPar;
+              const spP = `<w:spacing w:line="${linha}" w:lineRule="${lineRuleStr}" w:before="${beforeP}" w:after="${afterP}"/>`;
+              bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indXml}<w:jc w:val="${jcVal}"/>${spP}</w:pPr>${idx === 0 ? (mkP?.run || '') : ''}${rParte.join('')}</w:p>`);
+            });
+          } else {
+            bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indXml}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${mkP?.run || ''}${runs.join('')}</w:p>`);
           }
         } else {
           bodyXmlParts.push(`<w:p><w:pPr>${decoXml}${indXml}<w:jc w:val="${jcVal}"/>${spacingXml}</w:pPr>${mkP?.run || ''}${runs.join('')}</w:p>`);
@@ -1124,12 +1188,25 @@ export async function exportarParaDocx(documento, opcoes = {}) {
         }
         const norma = estiloDaBibliografia(documento, b);
         const refs = ordenarReferencias(documento.referencias || [], norma); // autor-data: ordem alfabética; numérico: ordem de citação
+        const estRef = (documento.estilos || []).find(e => e.id === (b.estiloId || 'referencias'))
+          || (documento.estilos || []).find(e => e.id === 'referencias')
+          || {};
+        const jcRef = String(estRef.alinhamento || 'esquerda').startsWith('justificado') ? 'both'
+          : estRef.alinhamento === 'centro' ? 'center'
+          : estRef.alinhamento === 'direita' ? 'right' : 'left';
+        const lineRef = Math.round((Number(estRef.entrelinha) || 1.0) * 240);
+        const afterRef = Math.round((Number(estRef.espaco_depois_pt ?? 8)) * 20);
+        const beforeRef = Math.round((Number(estRef.espaco_antes_pt ?? 0)) * 20);
+        const recDesl = Number(estRef.recuo_deslocado_mm) || 0;
+        const indRef = recDesl > 0
+          ? `<w:ind w:left="${Math.round(recDesl * 56.7)}" w:hanging="${Math.round(recDesl * 56.7)}"/>`
+          : `<w:ind w:firstLine="0"/>`;
         for (let i = 0; i < refs.length; i++) {
           const htmlRef = formatarReferenciaCompleta(refs[i], norma, i + 1);
-          const runs = htmlParaRunsDocx(htmlRef);
+          const runs = htmlParaRunsDocx(htmlRef, { cor: estRef.cor, tamanhoPt: estRef.tamanho_pt });
           const marcador = nomeMarcadorWord(ancoraDaReferencia(refs[i])); // alvo das citações linkadas no texto
           const idMarcador = 7000 + i;
-          bodyXmlParts.push(`<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:line="240" w:lineRule="auto" w:after="160"/><w:ind w:firstLine="0"/></w:pPr><w:bookmarkStart w:id="${idMarcador}" w:name="${marcador}"/>${runs.join('')}<w:bookmarkEnd w:id="${idMarcador}"/></w:p>`);
+          bodyXmlParts.push(`<w:p><w:pPr><w:jc w:val="${jcRef}"/><w:spacing w:before="${beforeRef}" w:after="${afterRef}" w:line="${lineRef}" w:lineRule="auto"/>${indRef}</w:pPr><w:bookmarkStart w:id="${idMarcador}" w:name="${marcador}"/>${runs.join('')}<w:bookmarkEnd w:id="${idMarcador}"/></w:p>`);
         }
       }
     }
@@ -1180,6 +1257,9 @@ export async function exportarParaDocx(documento, opcoes = {}) {
 
   for (const img of imagens) {
     relsEntries += `\n  <Relationship Id="${img.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${img.nome}"/>`;
+  }
+  for (const link of (ctxDocx?.linksExternos || [])) {
+    relsEntries += `\n  <Relationship Id="${link.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escaparXml(link.url)}" TargetMode="External"/>`;
   }
 
   const documentRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

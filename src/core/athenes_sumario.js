@@ -11,6 +11,7 @@
  */
 
 import { FONTES_SISTEMA } from './athenes_estilos.js';
+import { mapaMarcadores, chaveMarcador } from './athenes_marcadores.js';
 
 export const NIVEL_MAX = 9;
 export const TIPOS_PREENCHIMENTO = ['pontos', 'tracos', 'linha', 'nenhum'];
@@ -153,6 +154,7 @@ export const configEfetivaSumario = (doc, bloco) => normalizarConfigSumario(bloc
 export function extrairItensSumario(doc, { profundidade = NIVEL_MAX, mapa = null } = {}) {
   if (!doc || !Array.isArray(doc.paginas)) return [];
   const prefixos = mapa || calcularNumeracaoSecoes(doc);
+  const marcadores = mapaMarcadores(doc);
   const itens = [];
   for (const pag of doc.paginas) {
     const m = pag.mestraId || pag.modeloId;
@@ -161,7 +163,9 @@ export function extrairItensSumario(doc, { profundidade = NIVEL_MAX, mapa = null
       if (b.tipo !== 'titulo' || b.ocultar_no_sumario) continue;
       const nivel = nivelDe(b);
       if (nivel > profundidade) continue;
-      const num = prefixos.get(b.id);
+      const marcT = marcadores.get(chaveMarcador(b));
+      const numMarc = marcT?.cfg?.tipo === 'numero' ? marcT.rotulo : '';
+      const num = numMarc ? { prefixo: numMarc } : prefixos.get(b.id);
       const bruto = textoPuroHtml(b.texto) || 'Seção';
       itens.push({
         id: b.id, nivel, prefixo: num?.prefixo || '',

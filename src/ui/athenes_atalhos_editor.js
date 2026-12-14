@@ -11,6 +11,7 @@ import {
 import { criarNovoBloco, dividirBlocoTexto, duplicarBlocoNaSecao, removerBlocoDaSecao, moverBlocoPorLinha, buscarSecaoDoBloco } from '../core/athenes_documento.js';
 import { modoSomenteLeitura } from '../core/athenes_colaboracao.js';
 import { PainelFlutuanteIa } from './athenes_assistente_ia_ui.js';
+import { svgIcone } from './athenes_icones.js';
 
 const MAPA_TOOLTIPS = [
   ['#rmDesfazer', 'desfazer'], ['#rmRefazer', 'refazer'], ['#rmSalvar', 'salvar'], ['#rmAddNota', 'nota_rodape'],
@@ -216,11 +217,19 @@ export class AtalhosDoEditor {
       document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || '');
       this.colarPuro = false;
     };
-    // formatação direta (Ctrl/Cmd+B, I, U e Ctrl/Cmd+Shift+L/E/R/J) não existe: o navegador não pode aplicá-la
+    // formatação direta nativa do navegador é bloqueada; Ctrl/Cmd+B/I/U com seleção usa os spans canônicos do Athenes
     const bloqueio = (e) => {
       const alvo = e.target;
       if (!(alvo instanceof Element) || !alvo.isContentEditable || !this.ed.container.contains(alvo)) return;
-      if (ehAtalhoDeFormatacaoDireta(e)) { e.preventDefault(); e.stopPropagation(); }
+      if (ehAtalhoDeFormatacaoDireta(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.shiftKey) {
+          const mapaFmt = { b: 'negrito', i: 'italico', u: 'sublinhado' };
+          const acaoFmt = mapaFmt[String(e.key || '').toLowerCase()];
+          if (acaoFmt) this.ed.aplicarFormatacaoInlineNoTrecho?.(acaoFmt);
+        }
+      }
     };
     document.addEventListener('paste', h, true);
     document.addEventListener('keydown', bloqueio, true);
@@ -234,6 +243,9 @@ export class AtalhosDoEditor {
       const editavel = alvo?.closest?.('[contenteditable="true"]') || alvo?.querySelector?.('[contenteditable="true"]');
       const blocoEl = alvo?.closest?.('.ath-bloco-folha, [data-bloco-id]');
       if (!this.ed.container.contains(alvo) && !editavel && !blocoEl) return;
+      // No celular/toque dentro de texto editável, não abre o menu gigante de desktop ao segurar para selecionar texto
+      const ehCelularToque = typeof window !== 'undefined' && (window.matchMedia?.('(max-width: 640px)')?.matches || window.matchMedia?.('(pointer: coarse)')?.matches);
+      if (ehCelularToque && editavel && e.button !== 2) { fechar(); return; }
       // Shift + botão direito: menu do próprio navegador, com as sugestões de correção ortográfica da palavra sublinhada
       // (a página não tem acesso a essas sugestões, só o navegador)
       if (e.shiftKey) { fechar(); return; }
@@ -250,7 +262,7 @@ export class AtalhosDoEditor {
         <button type="button" role="menuitem" data-cm="copiar" ${!temTrecho ? 'disabled' : ''}>Copiar <span>Ctrl+C</span></button>
         <button type="button" role="menuitem" data-cm="colar" ${leitura ? 'disabled' : ''}>Colar texto <span>Ctrl+V</span></button>
         <hr>
-        <button type="button" role="menuitem" data-cm="ia_assistente">✨ Assistente de IA… <span>${this.mac ? '⌘J' : 'Ctrl+J'}</span></button>
+        <button type="button" role="menuitem" data-cm="ia_assistente"><span style="display:inline-flex;align-items:center;gap:6px;">${svgIcone('ia', 13)} Assistente de IA…</span> <span>${this.mac ? '⌘J' : 'Ctrl+J'}</span></button>
         <hr>
         <button type="button" role="menuitem" data-cm="link" ${leitura ? 'disabled' : ''}>Inserir link <span>Ctrl+K</span></button>
         <button type="button" role="menuitem" data-cm="limpar" ${!temTrecho || leitura ? 'disabled' : ''}>Limpar formatação</button>
@@ -342,6 +354,7 @@ export class AtalhosDoEditor {
   duplicarBlocoSelecionado() {
     if (this.somenteLeitura()) return false;
     const b = this.blocoAtual(); if (!b) return false;
+    this.ed.sincronizarBlocoNoDom?.(b.id);
     const copia = duplicarBlocoNaSecao(this.ed.doc, b.id);
     if (!copia) return false;
     this.ed.aposEstrutura(copia);
@@ -426,7 +439,7 @@ export class AtalhosDoEditor {
     if (!el || !b || !['paragrafo', 'titulo'].includes(b.tipo)) return false;
     if ((el.textContent || '').replace(/​/g, '').trim() !== '') return false; // só no início de linha vazia
     const itens = [
-      ['✨ Assistente de IA (/ia)', () => this.abrirAssistenteIa()],
+      ['Assistente de IA (/ia)', () => this.abrirAssistenteIa()],
       ['Título 1', () => this.converterBloco('titulo', 1)], ['Título 2', () => this.converterBloco('titulo', 2)], ['Título 3', () => this.converterBloco('titulo', 3)],
       ['Texto normal', () => this.converterBloco('paragrafo', 0)],
       ['Tabela', () => this.inserirAposVazio('tabela', { titulo: 'Tabela — Dados quantitativos' })], ['Fórmula', () => this.inserirAposVazio('formula', { latex: 'E = m \\cdot c^2' })],
