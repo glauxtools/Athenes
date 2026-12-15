@@ -652,6 +652,9 @@ export const metodosEstudoAnotacoes = {
         espessura: espessuraEfetiva,
         pontos: [{ x: pos.x, y: pos.y }]
       };
+      // o desfazer/refazer troca tracosPorPagina por uma cópia do histórico, que pode não ter a lista desta página ainda
+      if (!art.fichamento.tracosPorPagina) art.fichamento.tracosPorPagina = {};
+      if (!Array.isArray(art.fichamento.tracosPorPagina[numPag])) art.fichamento.tracosPorPagina[numPag] = [];
       art.fichamento.tracosPorPagina[numPag].push(tracoAtual);
       agendarRedesenho();
     };
