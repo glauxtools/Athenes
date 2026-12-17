@@ -8,6 +8,78 @@ import { svgIcone } from './athenes_icones.js';
 import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const arred = n => Number(n.toFixed(2));
+
+/** Retângulo do trecho selecionado em % da folha (de onde a nota veio). */
+function origemDaSelecaoNaFolha(range, folhaContainer) {
+  try {
+    const rf = folhaContainer.getBoundingClientRect();
+    const rects = Array.from(range.getClientRects()).filter(r => r.width > 1 && r.height > 1);
+    if (!rects.length || !rf.width || !rf.height) return null;
+    const esq = Math.min(...rects.map(r => r.left)), topo = Math.min(...rects.map(r => r.top));
+    const dir = Math.max(...rects.map(r => r.right)), base = Math.max(...rects.map(r => r.bottom));
+    return {
+      xPct: arred(((esq - rf.left) / rf.width) * 100), yPct: arred(((topo - rf.top) / rf.height) * 100),
+      wPct: arred(((dir - esq) / rf.width) * 100), hPct: arred(((base - topo) / rf.height) * 100)
+    };
+  } catch (_) { return null; }
+}
+
+/** Põe a nota logo abaixo do trecho (ou acima, se o trecho está no fim da folha), sem cobri-lo. */
+function posicaoNotaPertoDaOrigem(origem, folhaContainer) {
+  const alturaFolha = folhaContainer.clientHeight || 1123;
+  const alturaNotaPct = (230 / alturaFolha) * 100;
+  const abaixo = origem.yPct + origem.hPct + 3;
+  const yPct = abaixo + alturaNotaPct <= 96 ? abaixo : Math.max(3, origem.yPct - alturaNotaPct - 3);
+  return { xPct: Math.max(3, Math.min(60, origem.xPct + 4)), yPct };
+}
+
+/** Ponto da borda do retângulo r na direção do ponto alvo (cx, cy a partir do centro). */
+function pontoNaBorda(r, alvoX, alvoY) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const dx = alvoX - cx, dy = alvoY - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const escala = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
+  return { x: cx + dx * escala, y: cy + dy * escala };
+}
+
+/** Setas das notas criadas a partir de um trecho até o texto de origem (contornado de leve). */
+function desenharSetasDasNotas(layerEl, pins) {
+  if (!layerEl) return;
+  layerEl.querySelector(':scope > .ath-pin-setas')?.remove();
+  const comOrigem = (pins || []).filter(p => p?.origem && Number.isFinite(p.origem.xPct));
+  if (!comOrigem.length) return;
+  const W = layerEl.clientWidth, H = layerEl.clientHeight;
+  if (!W || !H) return;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'ath-pin-setas');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const el = (tag, attrs) => { const n = document.createElementNS(SVG_NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); svg.appendChild(n); return n; };
+  for (const pin of comOrigem) {
+    const card = Array.from(layerEl.querySelectorAll(':scope > .ath-pdf-pin-balao')).find(c => c.dataset.pinId === String(pin.id));
+    if (!card) continue;
+    const cor = /^#[0-9a-f]{3,8}$/i.test(pin.cor || '') ? pin.cor : '#F59E0B';
+    const o = pin.origem;
+    const ro = { x: (o.xPct / 100) * W - 3, y: (o.yPct / 100) * H - 2, w: (o.wPct / 100) * W + 6, h: (o.hPct / 100) * H + 4 };
+    const rc = { x: card.offsetLeft, y: card.offsetTop, w: card.offsetWidth, h: card.offsetHeight };
+    el('rect', { x: ro.x, y: ro.y, width: ro.w, height: ro.h, rx: 4, fill: cor, 'fill-opacity': 0.08, stroke: cor, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+    const sobrepoe = rc.x < ro.x + ro.w && ro.x < rc.x + rc.w && rc.y < ro.y + ro.h && ro.y < rc.y + rc.h;
+    if (sobrepoe) continue;
+    const ini = pontoNaBorda(rc, ro.x + ro.w / 2, ro.y + ro.h / 2);
+    const fim = pontoNaBorda(ro, rc.x + rc.w / 2, rc.y + rc.h / 2);
+    const ang = Math.atan2(fim.y - ini.y, fim.x - ini.x);
+    if (Math.hypot(fim.x - ini.x, fim.y - ini.y) < 12) continue;
+    const ponta = 9, base = { x: fim.x - Math.cos(ang) * ponta, y: fim.y - Math.sin(ang) * ponta };
+    el('line', { x1: ini.x, y1: ini.y, x2: base.x, y2: base.y, stroke: cor, 'stroke-width': 2, 'stroke-linecap': 'round' });
+    const lado = a => ({ x: fim.x - Math.cos(a) * ponta, y: fim.y - Math.sin(a) * ponta });
+    const p1 = lado(ang - 0.45), p2 = lado(ang + 0.45);
+    el('polygon', { points: `${fim.x},${fim.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`, fill: cor });
+  }
+  layerEl.insertBefore(svg, layerEl.firstChild);
+}
+
 export const metodosEstudoAnotacoes = {
   renderizarPinsDaPagina(layerEl, art, numPag, root) {
     if (!layerEl) return;
@@ -246,6 +318,7 @@ export const metodosEstudoAnotacoes = {
             pin.yPct = Math.max(2, Math.min(88, Math.round(origYPct + (dy / rectLayer.height) * 100)));
             card.style.left = `min(${pin.xPct}%, calc(100% - ${larguraCardPx + 12}px))`;
             card.style.top = `${pin.yPct}%`;
+            desenharSetasDasNotas(layerEl, pins);
           };
 
           const onUp = () => {
@@ -274,6 +347,7 @@ export const metodosEstudoAnotacoes = {
 
       layerEl.appendChild(card);
     });
+    desenharSetasDasNotas(layerEl, pins);
   },
 
   configurarSelecaoTextoInterativa(root, art, paginasPdf) {
@@ -584,10 +658,13 @@ export const metodosEstudoAnotacoes = {
     popSel.querySelector('#athSelBtnNota').addEventListener('click', (e) => {
       e.stopPropagation();
       if (!ultimaSelecao) return;
-      const { texto, numPag } = ultimaSelecao;
+      const { texto, numPag, range, folhaTextoEl } = ultimaSelecao;
+      const folhaContainer = folhaTextoEl?.closest?.('.ath-pdf-folha-container');
+      const origem = folhaContainer ? origemDaSelecaoNaFolha(range, folhaContainer) : null;
+      const pos = origem ? posicaoNotaPertoDaOrigem(origem, folhaContainer) : { xPct: 58, yPct: 28 };
       popSel.hidden = true;
       window.getSelection()?.removeAllRanges();
-      this.criarNotaAdesivaNaPagina(art, numPag, 58, 28, `"${texto.slice(0, 140)}"`, root);
+      this.criarNotaAdesivaNaPagina(art, numPag, pos.xPct, pos.yPct, `"${texto.slice(0, 140)}"`, root, origem ? { origem } : {});
     });
 
     // 4. Copiar ABNT direto

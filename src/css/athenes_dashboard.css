@@ -3375,3 +3375,14 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
   .ath-dash-btn-zotero .ath-dash-btn-texto-drive { display: none !important; }
   .ath-dash-btn-zotero { padding: 0 10px !important; gap: 4px; }
 }
+
+/* Seta da nota até o trecho de onde ela veio */
+.ath-pin-setas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}

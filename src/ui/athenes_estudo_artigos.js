@@ -2858,7 +2858,7 @@ export class EstudoArtigosView {
     });
   }
 
-  criarNotaAdesivaNaPagina(art, numPag, xPct = 52, yPct = 25, textoInicial = '', root = null) {
+  criarNotaAdesivaNaPagina(art, numPag, xPct = 52, yPct = 25, textoInicial = '', root = null, extras = {}) {
     const perfil = obterPerfilColaborador();
     if (!art.fichamento.notasPagina) art.fichamento.notasPagina = {};
     if (!Array.isArray(art.fichamento.notasPagina[numPag])) {
@@ -2873,7 +2873,8 @@ export class EstudoArtigosView {
       cor: this.corTinta === '#314F79' ? '#F59E0B' : this.corTinta,
       autor: perfil.nome || 'Autor',
       minimizado: false,
-      tamanho: 'normal'
+      tamanho: 'normal',
+      ...(extras?.origem ? { origem: extras.origem } : {})
     };
     art.fichamento.notasPagina[numPag].push(novoPin);
     this.pinEditandoId = novoPin.id;
