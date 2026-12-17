@@ -74,6 +74,14 @@ export const metodosEstudoAnotacoes = {
 
         const inputTit = card.querySelector('.ath-pin-input-titulo');
         const txtArea = card.querySelector('.ath-pin-textarea');
+        // salva enquanto digita: sair da página, clicar fora ou fechar o app não perde o texto da nota
+        const autoSalvarTextoPin = () => {
+          pin.titulo = inputTit.value;
+          pin.texto = txtArea.value;
+          salvarArtigosEstudoDebounced(this.artigos, 500, art);
+        };
+        inputTit.addEventListener('input', autoSalvarTextoPin);
+        txtArea.addEventListener('input', autoSalvarTextoPin);
 
         card.querySelectorAll('[data-cor-pin]').forEach(dot => {
           dot.addEventListener('click', e => {
@@ -81,7 +89,7 @@ export const metodosEstudoAnotacoes = {
             pin.titulo = inputTit.value.trim() || pin.titulo;
             pin.texto = txtArea.value.trim() || pin.texto;
             pin.cor = dot.dataset.corPin;
-            salvarArtigosEstudo(this.artigos);
+            salvarArtigosEstudo(this.artigos, art);
             this.registrarSnapshotArtigo?.(art);
             this.renderizarPinsDaPagina(layerEl, art, numPag, root);
             this.atualizarPaineisLateraisDeNotas(root, art);
@@ -93,7 +101,7 @@ export const metodosEstudoAnotacoes = {
           pin.titulo = inputTit.value.trim() || pin.titulo;
           pin.texto = txtArea.value.trim() || pin.texto;
           pin.tamanho = pin.tamanho === 'pequena' ? 'normal' : 'pequena';
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
         });
@@ -103,7 +111,7 @@ export const metodosEstudoAnotacoes = {
           pin.texto = txtArea.value.trim() || 'Anotação na página';
           if (minimizarAoSalvar) pin.minimizado = true;
           this.pinEditandoId = null;
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
           this.atualizarPaineisLateraisDeNotas(root, art);
@@ -128,7 +136,7 @@ export const metodosEstudoAnotacoes = {
           e.stopPropagation();
           art.fichamento.notasPagina[numPag] = pins.filter(p => p.id !== pin.id);
           this.pinEditandoId = null;
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
           this.atualizarPaineisLateraisDeNotas(root, art);
@@ -151,7 +159,7 @@ export const metodosEstudoAnotacoes = {
           el.addEventListener('click', e => {
             e.stopPropagation();
             pin.minimizado = false;
-            salvarArtigosEstudo(this.artigos);
+            salvarArtigosEstudo(this.artigos, art);
             this.registrarSnapshotArtigo?.(art);
             this.renderizarPinsDaPagina(layerEl, art, numPag, root);
             this.atualizarPaineisLateraisDeNotas(root, art);
@@ -161,7 +169,7 @@ export const metodosEstudoAnotacoes = {
         card.querySelector('[data-del-pin]').addEventListener('click', e => {
           e.stopPropagation();
           art.fichamento.notasPagina[numPag] = pins.filter(p => p.id !== pin.id);
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
           this.atualizarPaineisLateraisDeNotas(root, art);
@@ -193,7 +201,7 @@ export const metodosEstudoAnotacoes = {
         card.querySelector('[data-minimizar-pin]').addEventListener('click', e => {
           e.stopPropagation();
           pin.minimizado = true;
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
           this.atualizarPaineisLateraisDeNotas(root, art);
@@ -202,7 +210,7 @@ export const metodosEstudoAnotacoes = {
         card.querySelector('[data-tam-rapido-pin]').addEventListener('click', e => {
           e.stopPropagation();
           pin.tamanho = pin.tamanho === 'pequena' ? 'normal' : 'pequena';
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
         });
@@ -210,7 +218,7 @@ export const metodosEstudoAnotacoes = {
         card.querySelector('[data-del-pin]').addEventListener('click', e => {
           e.stopPropagation();
           art.fichamento.notasPagina[numPag] = pins.filter(p => p.id !== pin.id);
-          salvarArtigosEstudo(this.artigos);
+          salvarArtigosEstudo(this.artigos, art);
           this.registrarSnapshotArtigo?.(art);
           this.renderizarPinsDaPagina(layerEl, art, numPag, root);
           this.atualizarPaineisLateraisDeNotas(root, art);
@@ -244,12 +252,12 @@ export const metodosEstudoAnotacoes = {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
             if (moveu) {
-              salvarArtigosEstudo(this.artigos);
+              salvarArtigosEstudo(this.artigos, art);
               this.registrarSnapshotArtigo?.(art);
             } else if (!estaEditando) {
               if (estaMinimizado) {
                 pin.minimizado = false;
-                salvarArtigosEstudo(this.artigos);
+                salvarArtigosEstudo(this.artigos, art);
                 this.registrarSnapshotArtigo?.(art);
               } else {
                 this.pinEditandoId = pin.id;
@@ -515,7 +523,7 @@ export const metodosEstudoAnotacoes = {
           art,
           numPag
         );
-        salvarArtigosEstudo(this.artigos);
+        salvarArtigosEstudo(this.artigos, art);
         this.registrarSnapshotArtigo?.(art);
       } else {
         try {
@@ -535,7 +543,7 @@ export const metodosEstudoAnotacoes = {
             if (art.conteudoPaginasPdf?.[numPag - 1]) {
               art.conteudoPaginasPdf[numPag - 1].htmlGrifado = colEl.innerHTML;
             }
-            salvarArtigosEstudo(this.artigos);
+            salvarArtigosEstudo(this.artigos, art);
             this.registrarSnapshotArtigo?.(art);
           }
         } catch (_) {}

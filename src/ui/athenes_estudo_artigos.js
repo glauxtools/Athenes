@@ -2877,7 +2877,7 @@ export class EstudoArtigosView {
     };
     art.fichamento.notasPagina[numPag].push(novoPin);
     this.pinEditandoId = novoPin.id;
-    salvarArtigosEstudo(this.artigos);
+    salvarArtigosEstudo(this.artigos, art);
     this.registrarSnapshotArtigo(art);
 
     if (root) {

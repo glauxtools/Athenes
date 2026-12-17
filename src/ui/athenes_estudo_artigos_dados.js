@@ -249,6 +249,18 @@ let _artigoAbertoAtivo = null;
 
 export function definirArtigoAbertoAtivo(art) {
   _artigoAbertoAtivo = art || null;
+  if (art?.id) _assinaturaFichamento.set(String(art.id), assinaturaFichamento(art));
+}
+
+/**
+ * Última versão salva das anotações de cada artigo. Um salvamento que mudou notas/traços/grifos sem informar o artigo
+ * ainda recebe o carimbo de hora: sem ele, a cópia do servidor (com carimbo mais novo) vence a mesclagem e apaga a mudança.
+ */
+const _assinaturaFichamento = new Map();
+function assinaturaFichamento(art) {
+  const f = art?.fichamento;
+  if (!f || typeof f !== 'object') return '';
+  try { const { atualizadoEm, ...resto } = f; return JSON.stringify(resto); } catch (_) { return ''; }
 }
 
 export const PDFJS_VERSAO = '4.10.38';
@@ -939,7 +951,11 @@ export function salvarArtigosEstudo(lista, artModificado = null) {
   const arr = Array.isArray(lista) ? lista : carregarArtigosEstudo();
   const alvo = artModificado || _artigoAbertoAtivo;
   if (alvo) {
-    sincronizarArtigoNaLista(arr, alvo, Boolean(artModificado));
+    const idAlvo = String(alvo.id || '');
+    const assin = assinaturaFichamento(alvo);
+    const fichamentoMudou = Boolean(idAlvo) && _assinaturaFichamento.has(idAlvo) && _assinaturaFichamento.get(idAlvo) !== assin;
+    sincronizarArtigoNaLista(arr, alvo, Boolean(artModificado) || fichamentoMudou);
+    if (idAlvo) _assinaturaFichamento.set(idAlvo, assin);
   }
   const memBib = bib.obterArtigos();
   if (alvo && memBib !== arr) {

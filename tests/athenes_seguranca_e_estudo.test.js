@@ -618,3 +618,21 @@ test('Estúdio de Artigos preserva fichamento com traços/citações na mesclage
   assert.ok(codigoEstudo.includes('abrirModalCompartilharArtigo'), 'Estúdio deve ter método abrirModalCompartilharArtigo');
   assert.ok(codigoEstudo.includes('abrirArtigoCompartilhadoRecebido'), 'Estúdio deve suportar abrir artigo recebido via link compartilhado');
 });
+
+test('nota adesiva salva sem informar o artigo ainda ganha carimbo e não perde para a cópia do servidor', async () => {
+  const { salvarArtigosEstudo, definirArtigoAbertoAtivo } = await import('../src/ui/athenes_estudo_artigos_dados.js');
+  const { mesclarLista } = await import('../src/core/athenes_lista_sincronizada.js');
+  const antigo = '2026-01-01T00:00:00.000Z';
+  const art = { id: 'art_nota_teste', titulo: 'Teste', atualizadoEm: antigo,
+    fichamento: { atualizadoEm: antigo, notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} } };
+  const servidor = JSON.parse(JSON.stringify(art));
+  servidor.fichamento.atualizadoEm = '2026-06-01T00:00:00.000Z'; // outro aparelho salvou depois
+  servidor.atualizadoEm = '2026-06-01T00:00:00.000Z';
+  definirArtigoAbertoAtivo(art);
+  art.fichamento.notasPagina[1] = [{ id: 'pin_x', titulo: 'Nota', texto: 'minha nota' }];
+  salvarArtigosEstudo([art]); // como as notas faziam: sem o artigo
+  assert.ok(art.fichamento.atualizadoEm > servidor.fichamento.atualizadoEm);
+  const r = mesclarLista({ itens: [servidor], excluidos: {} }, { itens: [JSON.parse(JSON.stringify(art))], excluidos: {} });
+  assert.equal(r.valor.itens[0].fichamento.notasPagina[1]?.[0]?.texto, 'minha nota');
+  definirArtigoAbertoAtivo(null);
+});
