@@ -336,6 +336,11 @@ export const metodosEstudoAnotacoes = {
 
     let prevRange = null;
     let isPointerDown = false;
+    // Tipo do último ponteiro: o truque do pdf.js (camada .endOfContent que cobre a página durante a seleção) é só para o
+    // mouse. No toque/caneta ele prende as alças de seleção na primeira linha e, ao mover a camada a cada mudança, faz a
+    // página "pular" (o navegador do tablet rola para acompanhar).
+    let tipoPonteiro = 'mouse';
+    const selecaoPorMouse = () => tipoPonteiro === 'mouse';
 
     const resetEndOfContent = (end, textLayer) => {
       if (end && textLayer) {
@@ -377,6 +382,10 @@ export const metodosEstudoAnotacoes = {
       verificarAposSelecao();
     });
     palco.addEventListener('touchend', verificarAposSelecao, { passive: true });
+    // Toque longo: o Android/iPad cancela o toque para entrar no modo de seleção (sem pointerup); sem isto o
+    // "dedo na tela" ficava preso e as opções só apareciam depois de rolar a página.
+    palco.addEventListener('pointercancel', verificarAposSelecao);
+    palco.addEventListener('touchcancel', verificarAposSelecao, { passive: true });
     palco.addEventListener('keyup', () => {
       if (!isPointerDown) encerrarModoSelecting();
       setTimeout(verificarSelecaoTexto, 20);
@@ -384,10 +393,12 @@ export const metodosEstudoAnotacoes = {
     palco.addEventListener('scroll', () => { popSel.hidden = true; }, { passive: true });
     palco.addEventListener('pointerdown', (e) => {
       isPointerDown = true;
+      tipoPonteiro = e.pointerType || 'mouse';
       cancelarVerificacoesSelecao();
       if (!e.target.closest('#athPdfSelecaoPopover')) {
         popSel.hidden = true;
       }
+      if (!selecaoPorMouse()) { encerrarModoSelecting(); isPointerDown = true; return; }
       const layer = e.target.closest('.ath-pdf-text-layer');
       if (layer) {
         layer.classList.add('selecting');
@@ -411,6 +422,12 @@ export const metodosEstudoAnotacoes = {
       }
 
       // No Android, a seleção por caneta ou toque longo pode terminar após o pointerup.
+      if (!selecaoPorMouse()) {
+        // toque/caneta: as alças mudam a seleção sem eventos de ponteiro na página; mostra as opções quando a alça para
+        clearTimeout(this._verificarSelecaoTimer);
+        this._verificarSelecaoTimer = setTimeout(verificarSelecaoTexto, 350);
+        return; // sem o truque do .endOfContent (ver tipoPonteiro)
+      }
       if (!isPointerDown) {
         clearTimeout(this._verificarSelecaoTimer);
         this._verificarSelecaoTimer = setTimeout(verificarSelecaoTexto, 120);
