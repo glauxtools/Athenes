@@ -488,7 +488,7 @@ export class DashboardView {
     const inputBusca = root.querySelector('#athDashBusca');
     inputBusca.addEventListener('input', () => {
       this.filtroBusca = inputBusca.value.trim().toLowerCase();
-      this.atualizarGrid();
+      this.atualizarGrid({ forcar: true });
     });
 
     // Popover Ordenar Documentos
@@ -513,7 +513,7 @@ export class DashboardView {
           else if (!ativo && icon) icon.remove();
         });
         fecharPopOrdDoc();
-        this.atualizarGrid();
+        this.atualizarGrid({ forcar: true });
       });
     });
 
@@ -540,7 +540,7 @@ export class DashboardView {
           else if (!ativo && icon) icon.remove();
         });
         fecharPopFiltroDoc();
-        this.atualizarGrid();
+        this.atualizarGrid({ forcar: true });
       });
     });
 
@@ -878,9 +878,24 @@ export class DashboardView {
     return d.tipoDoc === 'artigo' || d.tipoDoc === 'relatorio' ? 'pasta_rel_raiz' : 'pasta_bib_raiz';
   }
 
-  atualizarGrid() {
+  atualizarGrid({ forcar = false } = {}) {
     const gridEl = this.container.querySelector('#athDocsGrid');
     if (!gridEl) return;
+    // Caderno aberto: a sincronização automática não o fecha de surpresa; a lista é refeita quando ele for fechado.
+    if (!forcar && gridEl.querySelector('.ath-caderno-3d.aberto')) {
+      this._gridPendente = true;
+      if (!this._ouvindoFechamentoCaderno) {
+        this._ouvindoFechamentoCaderno = true;
+        this.container.addEventListener('athenes:livro-3d-fechado', ev => {
+          if (!this._gridPendente || !ev.target?.closest?.('#athDocsGrid')) return;
+          if (this.container.querySelector('#athDocsGrid .ath-caderno-3d.aberto')) return; // abriu outro em seguida
+          this._gridPendente = false;
+          this.atualizarGrid();
+        });
+      }
+      return;
+    }
+    this._gridPendente = false;
     this.fecharCadernoAberto(); // solta os ouvintes do caderno aberto antes de a lista ser refeita
     this.container.querySelector('#athCadernoScrim')?.classList.remove('ativo');
     gridEl.innerHTML = '';
