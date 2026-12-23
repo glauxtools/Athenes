@@ -8,11 +8,11 @@ import { obterConfigGoogleDrive, salvarConfigGoogleDrive, nuvemAutenticada, obte
 import {remapearSelecaoPastas} from './athenes_estudo_artigos_pastas.js';
 import { sincronizarBiblioteca } from '../core/athenes_biblioteca_artigos.js';
 import { sincronizarTemplatesUsuario } from '../core/athenes_templates.js';
-import { sincronizarPerfil } from '../core/athenes_perfil_servidor.js';
+import { sincronizarPerfil, mesclarPerfil } from '../core/athenes_perfil_servidor.js';
 import { deduplicarDocumentos, removerDoLegado, removerLegadoSeSeguro } from '../core/athenes_repositorio.js';
 import { montarEstadoLocal, chaveDoZotero } from '../core/athenes_perfil_local.js';
 import { mostrarAviso } from './athenes_aviso.js';
-import { obterTokenDrive, marcarSessaoDriveExpirada, processarPastasExcluidas, docsRemovidosDoDrive, processarExclusoesPendentes, mesclarExclusoesDoServidor, obterPastaRaizDrive, repararPastaDosDocumentos, sincronizarZoteroComDrive, importarPastasDoDrive, listarBibliotecaDoDrive, mesclarBibliotecaDrive } from '../core/athenes_drive_sync.js';
+import { obterTokenDrive, marcarSessaoDriveExpirada, processarPastasExcluidas, esquecerPastasExcluidas, docsRemovidosDoDrive, processarExclusoesPendentes, mesclarExclusoesDoServidor, obterPastaRaizDrive, repararPastaDosDocumentos, sincronizarZoteroComDrive, importarPastasDoDrive, listarBibliotecaDoDrive, mesclarBibliotecaDrive } from '../core/athenes_drive_sync.js';
 
 export const metodosDashboardSincronia = {
   /** Uma sincronização por vez: a automática (em segundo plano) e o botão nunca rodam juntos. */
@@ -126,9 +126,12 @@ export const metodosDashboardSincronia = {
     this._perfilEmCurso = true;
     const executar = async () => {
       try {
-        const pastasAntes = obterPastasDriveLocais();
-        const r = await sincronizarPerfil(montarEstadoLocal(this.documentos));
+        const resposta = await sincronizarPerfil(montarEstadoLocal(this.documentos));
         if (obterContaAtiva() !== conta) return null;
+        // O servidor demora; enquanto isso a pessoa pode criar, renomear, apagar ou devolver pastas. A resposta se junta ao que há AGORA:
+        // gravar a árvore montada no começo desfaria essas mudanças.
+        const r = { ...resposta, ...mesclarPerfil(resposta.indice, montarEstadoLocal(this.documentos)) };
+        esquecerPastasExcluidas(Object.keys(r.pastasDevolvidas)); // exclusão daqui desfeita em outro computador
         sincronizarTemplatesUsuario().catch(e => console.warn('[Athenes] Modelos no servidor:', e.message));
         this._aplicandoPerfil = true;
         let mudou = false;
@@ -200,7 +203,7 @@ export const metodosDashboardSincronia = {
           if (r.mapaIds[this.pastaAtivaId]) { this.pastaAtivaId = r.mapaIds[this.pastaAtivaId]; mudou = true; }
           if (this.estudoView && r.mapaIds[this.estudoView.pastaFiltroId]) this.estudoView.pastaFiltroId = r.mapaIds[this.estudoView.pastaFiltroId];
         }
-        const arvoreMudou = JSON.stringify(r.pastas) !== JSON.stringify(pastasAntes);
+        const arvoreMudou = JSON.stringify(r.pastas) !== JSON.stringify(obterPastasDriveLocais());
         if (arvoreMudou) { salvarPastasDriveLocais(r.pastas); this.pastasDrive = obterPastasDriveLocais(); mudou = true; }
         if (mudou) { this.salvarDocumentosLocais(); this.atualizarGrid(); this.renderizarPastasLateral(); this.renderizarBannerPasta(); }
         sincronizarBiblioteca({ mapaPastas: r.mapaIds }).then(res => {

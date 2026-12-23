@@ -1121,7 +1121,11 @@ export class DashboardView {
   /** Agenda o envio do estado local ao servidor (junta várias alterações seguidas). */
   agendarPerfil(atrasoMs = 1500) {
     clearTimeout(this._tPerfil);
-    this._tPerfil = setTimeout(() => this.sincronizarPerfilServidor(), atrasoMs);
+    this._tPerfil = setTimeout(() => {
+      // já há um envio esperando o servidor: ele levou o estado de antes desta mudança, então envia de novo quando terminar
+      if (this._perfilPromise) this._perfilPromise.finally(() => this.agendarPerfil(200));
+      else this.sincronizarPerfilServidor();
+    }, atrasoMs);
   }
 
   /**

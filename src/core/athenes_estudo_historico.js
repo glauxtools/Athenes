@@ -318,7 +318,8 @@ export class HistoricoCatalogo {
     return { id: pasta.id, copia: clonarJsonSeguro(pasta, {}), paiId: pai?.id || null, posicao: indice, ...estado };
   }
 
-  /** Muda `artigos` e `pastas` no lugar. Devolve null (sem passo) ou { mudou, pastasMudaram, mantidas }. */
+  /** Muda `artigos` e `pastas` no lugar. Devolve null (sem passo) ou { mudou, pastasMudaram, mantidas }, com `devolvidas`
+   *  e `retiradas` se pastas voltaram ou saíram: quem chama precisa registrá-las, senão o servidor desfaz o que foi feito aqui. */
   desfazer(artigos, pastas, agora) {
     if (!this.podeDesfazer()) return null;
     return this._aplicar(this.passos[--this.indice], 'antes', artigos, pastas, agora);
@@ -383,6 +384,7 @@ export class HistoricoCatalogo {
     p.copia = clonarJsonSeguro(achada.pasta, {});
     p.fora = true;
     achada.lista.splice(achada.indice, 1);
+    (r.retiradas ||= []).push(achada.pasta);
     r.mudou = r.pastasMudaram = true;
   }
 
@@ -392,7 +394,9 @@ export class HistoricoCatalogo {
     const pai = p.paiId ? acharPastaComPai(pastas, p.paiId)?.pasta : null;
     if (p.paiId && !pai) return;
     const lista = pai ? (pai.subpastas ||= []) : pastas;
-    lista.splice(Math.min(p.posicao, lista.length), 0, clonarJsonSeguro(p.copia, {}));
+    const pasta = clonarJsonSeguro(p.copia, {});
+    lista.splice(Math.min(p.posicao, lista.length), 0, pasta);
+    (r.devolvidas ||= []).push(pasta);
     r.mudou = r.pastasMudaram = true;
   }
 }

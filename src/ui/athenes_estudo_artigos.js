@@ -24,7 +24,7 @@ import * as bib from '../core/athenes_biblioteca_artigos.js';
 const ehPastaBibPropria = (id) => id === 'pasta_bib_raiz' || id === 'pasta_bib_so_athenes';
 import { gravarConfigZotero, lerConfigZotero } from '../core/athenes_zotero_config.js';
 import { lerConta, gravarConta, obterContaAtiva } from '../core/athenes_conta.js';
-import { obterTokenOuConectar, obterTokenDrive, driveConectado, sincronizarZoteroComDrive, obterOuCriarPastaDoArtigoNoDrive, reconciliarArtigosComDrive, moverArquivoNoDrive, removerPastaExcluida, registrarPastasExcluidas } from '../core/athenes_drive_sync.js';
+import { obterTokenOuConectar, obterTokenDrive, driveConectado, sincronizarZoteroComDrive, obterOuCriarPastaDoArtigoNoDrive, reconciliarArtigosComDrive, moverArquivoNoDrive, removerPastaExcluida, registrarPastasExcluidas, devolverPastasExcluidas } from '../core/athenes_drive_sync.js';
 import { ZoteroClient } from '../core/athenes_zotero.js';
 import { obterPerfilColaborador, obterConfigGoogleDrive, salvarArquivoNoGoogleDrive, autenticarGoogleDrive, listarPdfsDoGoogleDrive, salvarDocumentoNoSupabase, obterPastasDriveLocais, salvarPastasDriveLocais, buscarPastaNaArvore } from '../core/athenes_colaboracao.js';
 import { escapeHtml } from '../core/athenes_seguranca.js';
@@ -57,7 +57,7 @@ import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
 import { metodosEstudoPainelDireito } from './athenes_estudo_artigos_painel_direito.js';
 import { metodosEstudoAnotacoes } from './athenes_estudo_artigos_anotacoes.js';
 import { metodosEstudoModais } from './athenes_estudo_artigos_modais.js';
-import { metodosEstudoPastas, restaurarPastaAtiva, coletarPastasBibliografia, CORES_PASTAS_CRONOS, remapearSelecaoPastas } from './athenes_estudo_artigos_pastas.js';
+import { metodosEstudoPastas, restaurarPastaAtiva, coletarPastasBibliografia, pastasComSubpastas, CORES_PASTAS_CRONOS, remapearSelecaoPastas } from './athenes_estudo_artigos_pastas.js';
 import { renderizarEstante3D, fecharTodosLivros3D, tratarTecladoLivro3D, calcularLivrosPorPrateleira } from './athenes_estudo_artigos_estante.js';
 
 export { ehArtigoExemploFicticio, criarArtigosEstudoExemplo, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, gerarHtmlNotaZoteroDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha } from './athenes_estudo_artigos_dados.js';
@@ -1122,7 +1122,11 @@ export class EstudoArtigosView {
     if (!feito) return false;
     this._aplicandoHistorico = true;
     try {
-      if (feito.pastasMudaram) salvarPastasDriveLocais(pastas);
+      if (feito.pastasMudaram) {
+        devolverPastasExcluidas(feito.devolvidas); // antes de gravar: pode mudar a pasta devolvida
+        registrarPastasExcluidas(pastasComSubpastas(feito.retiradas));
+        salvarPastasDriveLocais(pastas);
+      }
       if (feito.mudou) {
         salvarArtigosEstudo(this.artigos);
         this.aoMudarPastas?.({});
@@ -2398,17 +2402,24 @@ export class EstudoArtigosView {
       }
     };
 
+    // A janela fica aberta e o Drive demora: grava só estes campos, na árvore de agora. A que foi lida ao abrir desfaria o que mudou depois.
+    const gravarNaPasta = (campos) => {
+      Object.assign(pasta, campos);
+      const deAgora = obterPastasDriveLocais(), alvo = buscarPastaNaArvore(deAgora, pastaId);
+      if (!alvo) return;
+      Object.assign(alvo, campos);
+      salvarPastasDriveLocais(deAgora);
+    };
+
     new ModalCompartilhar(docPasta, perfil, {
       aoSalvar: async ({ pessoas, publico }) => {
-        pasta.compartilhamento = { pessoas, publico };
-        salvarPastasDriveLocais(arvore);
+        gravarNaPasta({ compartilhamento: { pessoas, publico } });
         const arrPessoas = Object.entries(pessoas || {}).map(([email, papel]) => ({ email, papel }));
         const token = await obterTokenDrive().catch(() => null);
         if (token) {
           const driveFolderId = pasta.driveId || await obterOuCriarPastaDoArtigoNoDrive(pastaId, token).catch(() => null);
           if (driveFolderId) {
-            pasta.driveId = driveFolderId;
-            salvarPastasDriveLocais(arvore);
+            gravarNaPasta({ driveId: driveFolderId });
             await compartilharPdfNoDrive(driveFolderId, { pessoas: arrPessoas, publico: Boolean(publico) }, token).catch(() => {});
           }
         }

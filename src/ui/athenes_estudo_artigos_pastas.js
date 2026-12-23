@@ -9,7 +9,7 @@
 
 import { escapeHtml } from '../core/athenes_seguranca.js';
 import { svgIcone } from './athenes_icones.js';
-import { moverArquivosDoArtigoNoDrive } from '../core/athenes_drive_sync.js';
+import { moverArquivosDoArtigoNoDrive, registrarPastasExcluidas } from '../core/athenes_drive_sync.js';
 import {
   obterPastasDriveLocais,
   salvarPastasDriveLocais,
@@ -108,6 +108,22 @@ export function coletarPastasBibliografia(pastasRaiz = obterPastasDriveLocais())
   }
 
   return lista;
+}
+
+/** As pastas dadas e tudo o que há dentro delas, numa lista só. */
+export const pastasComSubpastas = (lista) => (lista || []).flatMap(p => [p, ...pastasComSubpastas(p.subpastas)]);
+
+/** Tira as obras das pastas excluídas. A que só estava nelas vai para `destino`; a que também está em outra pasta continua lá. */
+function tirarObrasDasPastas(artigos, idsExcluidos, destino) {
+  const agora = new Date().toISOString();
+  for (const art of artigos || []) {
+    const daObra = art?.pastasIds?.length ? art.pastasIds : [art?.pastaId];
+    if (![art?.pastaId, ...daObra].some(id => idsExcluidos.has(id))) continue;
+    const ficam = daObra.filter(id => id && !idsExcluidos.has(id));
+    art.pastasIds = ficam.length ? ficam : [destino];
+    if (!art.pastasIds.includes(art.pastaId)) art.pastaId = art.pastasIds[0];
+    art.pastaEscolhidaEm = agora; // vence, em outro aparelho, a cópia da obra que ainda aponta para a pasta excluída
+  }
 }
 
 /**
@@ -1013,18 +1029,16 @@ export const metodosEstudoPastas = {
 
     menu.querySelector('[data-acao="excluir"]')?.addEventListener('click', () => {
       fecharMenu();
-      if (confirm(`Deseja realmente excluir a pasta "${pasta.nome}"? As obras retornarão para a Coleção Principal.`)) {
+      if (confirm(`Deseja realmente excluir a pasta "${pasta.nome}"? As obras dela e das subpastas voltam para a Coleção Principal.`)) {
+        const excluidas = pastasComSubpastas([buscarPastaNaArvore(obterPastasDriveLocais(), pastaId) || pasta]);
+        const ids = new Set(excluidas.map(p => p.id));
+        registrarPastasExcluidas(excluidas); // sem isso ela volta do servidor
         removerPastaDriveLocal(pastaId);
-        // Atualiza obras que estavam nesta pasta para a raiz
-        for (const art of this.artigos) {
-          if (art && art.pastaId === pastaId) {
-            art.pastaId = espelho ? PASTA_BIBLIOGRAFIA_LOCAL : RAIZ_BIBLIOGRAFIA;
-            art.pastasIds = [art.pastaId];
-          }
-        }
+        tirarObrasDasPastas(this.artigos, ids, espelho ? PASTA_BIBLIOGRAFIA_LOCAL : RAIZ_BIBLIOGRAFIA);
         salvarArtigosEstudo(this.artigos);
         this.registrarSnapshotCatalogo?.({ campos: ['pasta'], pastasRemovidas: [pastaId] });
-        if (this.pastaFiltroId === pastaId) {
+        this.aoMudarPastas?.({}); // a pasta some da lateral
+        if (ids.has(this.pastaFiltroId)) {
           this.selecionarPastaBib('todas');
         } else {
           const topoWrapper = this.container?.querySelector('#athBibTopoPastasWrapper');

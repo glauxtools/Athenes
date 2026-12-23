@@ -58,6 +58,7 @@ const nomeNorm = (n) => String(n || '').trim().toLowerCase();
  * Soma duas árvores de pastas. Pastas "iguais" = mesmo id, mesmo id no Drive ou mesmo nome entre irmãs (um computador pode ter
  * criado/importado a mesma pasta com outro id: isso duplicava ARTIGOS e ARQ.CON). Fica o id de quem veio primeiro (servidor) e
  * `mapa` anota { idDescartado: idMantido } para religar documentos. Pastas excluídas (e o que há dentro delas) ficam de fora.
+ * Na raiz, cópias de subpastas se juntam às originais (ver `juntarCopiasDaRaiz`).
  */
 function mesclarArvore(base = [], extra = [], mapa = {}, excluidas = {}, paiId) {
   const saida = [];
@@ -85,21 +86,65 @@ function mesclarArvore(base = [], extra = [], mapa = {}, excluidas = {}, paiId) 
       novo.subpastas = mesclarArvore([], p.subpastas || [], mapa, excluidas, novo.id);
       return;
     }
-    const manterColecao = !igual.zoteroKey && p.zoteroKey;
-    const mantida = manterColecao ? { ...clone(p), driveId: p.driveId || igual.driveId } : igual;
-    const outra = manterColecao ? igual : p;
-    if (mantida.id !== outra.id) mapa[outra.id] = mantida.id;
-    if (!mantida.driveId && outra.driveId) mantida.driveId = outra.driveId;
-    // cor da pasta: vale a escolha mais recente (`corEm`), mesmo que seja voltar a ficar sem cor; sem carimbo, a primeira cor conhecida
-    if ((outra.corEm || '') > (mantida.corEm || '')) { mantida.cor = outra.cor; mantida.corEm = outra.corEm; if (!mantida.cor) delete mantida.cor; }
-    else if (outra.cor && !mantida.cor && !mantida.corEm) mantida.cor = outra.cor;
-    // nome: vale a mudança mais recente feita no Athenes (`nomeEm`); o nome de uma coleção é sempre o do Zotero
-    if (!mantida.zoteroKey && outra.nome && (outra.nomeEm || '') > (mantida.nomeEm || '')) { mantida.nome = outra.nome; mantida.nomeEm = outra.nomeEm; }
-    mantida.subpastas = mesclarArvore(mantida.subpastas || [], outra.subpastas || [], mapa, excluidas, mantida.id);
-    if (manterColecao) saida[saida.indexOf(igual)] = mantida;
+    saida[saida.indexOf(igual)] = unirPastas(igual, p, mapa, excluidas);
   };
   for (const p of base) juntar(p);
   for (const p of extra) juntar(p);
+  if (!paiId) juntarCopiasDaRaiz(saida, mapa, excluidas);
+  return saida;
+}
+
+/** Duas versões da mesma pasta viram uma só, com as subpastas das duas. Devolve a que fica (a coleção do Zotero, se só uma é coleção). */
+function unirPastas(igual, p, mapa, excluidas) {
+  const manterColecao = !igual.zoteroKey && p.zoteroKey;
+  const mantida = manterColecao ? { ...clone(p), driveId: p.driveId || igual.driveId } : igual;
+  const outra = manterColecao ? igual : p;
+  if (mantida.id !== outra.id) mapa[outra.id] = mantida.id;
+  if (!mantida.driveId && outra.driveId) mantida.driveId = outra.driveId;
+  // cor da pasta: vale a escolha mais recente (`corEm`), mesmo que seja voltar a ficar sem cor; sem carimbo, a primeira cor conhecida
+  if ((outra.corEm || '') > (mantida.corEm || '')) { mantida.cor = outra.cor; mantida.corEm = outra.corEm; if (!mantida.cor) delete mantida.cor; }
+  else if (outra.cor && !mantida.cor && !mantida.corEm) mantida.cor = outra.cor;
+  // nome: vale a mudança mais recente feita no Athenes (`nomeEm`); o nome de uma coleção é sempre o do Zotero
+  if (!mantida.zoteroKey && outra.nome && (outra.nomeEm || '') > (mantida.nomeEm || '')) { mantida.nome = outra.nome; mantida.nomeEm = outra.nomeEm; }
+  mantida.subpastas = mesclarArvore(mantida.subpastas || [], outra.subpastas || [], mapa, excluidas, mantida.id);
+  return mantida;
+}
+
+/**
+ * O Ctrl+Z antigo da estante deixou na raiz cópias de subpastas: mesmo id da original e com `parentId` (pasta da raiz não tem). Como a
+ * mescla só soma, apagar a cópia em um computador não bastava: ela voltava do servidor. Aqui cada cópia se junta à original, onde quer que
+ * ela esteja; as subpastas da cópia fazem o mesmo, e as que só existem nela vão junto. Sem original na árvore, a pasta fica como está.
+ */
+function juntarCopiasDaRaiz(raizes, mapa, excluidas) {
+  const acharDentro = (lista, id, menos) => {
+    for (const pai of lista || []) {
+      if (pai === menos) continue;
+      const indice = (pai.subpastas || []).findIndex(p => p.id === id);
+      if (indice >= 0) return { pai, indice };
+      const dentro = acharDentro(pai.subpastas, id, menos);
+      if (dentro) return dentro;
+    }
+    return null;
+  };
+  for (const copia of [...raizes]) {
+    if (!copia.parentId) continue;
+    const original = (p) => acharDentro(raizes, resolverAliasPasta(p.id, mapa), copia);
+    if (!original(copia)) continue;
+    const juntar = (p) => {
+      p.subpastas = (p.subpastas || []).filter(filha => !juntar(filha)); // primeiro as de dentro: a original pode estar em outro lugar
+      const o = original(p);
+      if (o) o.pai.subpastas[o.indice] = unirPastas(o.pai.subpastas[o.indice], { ...p, parentId: o.pai.id }, mapa, excluidas);
+      return Boolean(o);
+    };
+    juntar(copia);
+    raizes.splice(raizes.indexOf(copia), 1);
+  }
+}
+
+/** Junta dois registros { idDaPasta: quando }, com a data mais recente de cada uma. */
+function maisRecentes(a = {}, b = {}) {
+  const saida = { ...a };
+  for (const [id, em] of Object.entries(b)) if (!(saida[id] > em)) saida[id] = em;
   return saida;
 }
 
@@ -109,6 +154,7 @@ function mesclarArvore(base = [], extra = [], mapa = {}, excluidas = {}, paiId) 
  *  - local:    { pastas, documentos[] (docs completos), excluidos{} (exclusões registradas aqui) }
  * Regras: exclusão vale em todos (a menos que o documento tenha alteração pendente: aí a edição vence e ele volta);
  * entre duas versões da mesma entrada vale a mais recente; pastas se somam (mesmos ids em todos os computadores).
+ * Pasta excluída que voltou com o Ctrl+Z fica em `pastasDevolvidas`: entre excluir e devolver, vale o que foi feito por último.
  * Também mescla os ids das pastas do Drive (`drive`) e a conexão do Zotero (`zotero`).
  * Devolve { indice, remover[], adicionar[], atualizar[], recarregar[], pastas, aplicarDrive, aplicarZotero, mudouServidor }.
  */
@@ -214,7 +260,9 @@ export function mesclarPerfil(servidor, local) {
     else if (!l.driveFileId && e.driveFileId) atualizar.push({ local: String(l.id), entrada: e });
   }
 
-  const pastasExcluidas = { ...(srv.pastasExcluidas || {}), ...(local.pastasExcluidas || {}) };
+  const pastasExcluidas = maisRecentes(srv.pastasExcluidas, local.pastasExcluidas);
+  const pastasDevolvidas = maisRecentes(srv.pastasDevolvidas, local.pastasDevolvidas);
+  for (const [id, em] of Object.entries(pastasDevolvidas)) delete (pastasExcluidas[id] > em ? pastasDevolvidas : pastasExcluidas)[id];
   const mapaIds = { ...srv.idsPastasUnificados };
   let pastas = mesclarArvore(srv.pastas || [], local.pastas || [], mapaIds, pastasExcluidas);
   const espelho = escolherEspelhoZotero(srv.pastas, local.pastas);
@@ -254,11 +302,12 @@ export function mesclarPerfil(servidor, local) {
   else if (zotero?.cfg?.apiKey && canonZ(zotero.cfg) !== canonZ(cfgLocal)) aplicarZotero = { ...zotero.cfg, ...(zotero.atualizadoEm ? { alteradoEm: zotero.atualizadoEm } : {}) };
 
   const indice = { versao: (srv.versao || 0) + 1, pastas, documentos, excluidos, pastasExcluidas, drive, ...(zotero ? { zotero } : {}),
+    ...(Object.keys(pastasDevolvidas).length ? { pastasDevolvidas } : {}),
     ...(Object.keys(mapaIds).length ? { idsPastasUnificados: mapaIds } : {}) };
   const canon = (o) => JSON.stringify(o, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
-  const resumo = (x) => canon({ p: x.pastas || [], d: [...(x.documentos || [])].sort((m, n) => String(m.id).localeCompare(String(n.id))), e: Object.keys(x.excluidos || {}).sort(), pe: Object.keys(x.pastasExcluidas || {}).sort(), dr: x.drive || {}, a: x.idsPastasUnificados || {}, z: x.zotero?.cfg || null }); // o banco reordena as chaves do JSON
+  const resumo = (x) => canon({ p: x.pastas || [], d: [...(x.documentos || [])].sort((m, n) => String(m.id).localeCompare(String(n.id))), e: Object.keys(x.excluidos || {}).sort(), pe: Object.keys(x.pastasExcluidas || {}).sort(), pd: Object.keys(x.pastasDevolvidas || {}).sort(), dr: x.drive || {}, a: x.idsPastasUnificados || {}, z: x.zotero?.cfg || null }); // o banco reordena as chaves do JSON
   const igual = (a, b) => resumo(a) === resumo(b);
-  return { indice, remover, adicionar, atualizar, recarregar, pastas, mapaIds, pastasExcluidas, aplicarDrive, aplicarZotero, mudouServidor: !servidor || !igual(servidor, indice) };
+  return { indice, remover, adicionar, atualizar, recarregar, pastas, mapaIds, pastasExcluidas, pastasDevolvidas, aplicarDrive, aplicarZotero, mudouServidor: !servidor || !igual(servidor, indice) };
 }
 
 // ───────────────────────────── Rede ─────────────────────────────
