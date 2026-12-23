@@ -86,9 +86,10 @@ export class ModalCompartilhar {
       <button type="button" class="ath-btn ath-btn-primary" id="athCompEntrar">Confirmar conta Google</button>
       <small id="athCompErro" style="color:#B42318;"></small>`;
     this.corpo.querySelector('#athCompEntrar').addEventListener('click', async (e) => {
-      e.currentTarget.disabled = true;
+      const botao = e.currentTarget; // depois do await o navegador já zerou e.currentTarget
+      botao.disabled = true;
       try { await entrarNaNuvemComGoogle(); this.fundo.remove(); new ModalCompartilhar(this.doc, this.perfil, { aoSalvar: this.aoSalvar, aoColarRespostaIA: this.aoColarRespostaIA }); }
-      catch (err) { this.corpo.querySelector('#athCompErro').textContent = err.message; e.currentTarget.disabled = false; }
+      catch (err) { this.corpo.querySelector('#athCompErro').textContent = err.message; botao.disabled = false; }
     });
   }
 
@@ -98,7 +99,7 @@ export class ModalCompartilhar {
       <div style="display:flex; align-items:center; gap:6px;" data-pessoa="${escapeHtml(email)}">
         <span style="flex:1; min-width:0; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(email)}">${escapeHtml(email)}</span>
         <select class="ath-select" data-papel aria-label="Papel de ${escapeHtml(email)}" style="${CAMPO} width:130px; flex:none;" ${somenteLeitura ? 'disabled' : ''}>${opcoesPapel(papel)}</select>
-        <button type="button" class="ath-btn ath-btn-icon" data-remover title="Remover acesso" aria-label="Remover acesso" style="flex:none;" ${somenteLeitura ? 'disabled' : ''}>✕</button>
+        <button type="button" class="ath-btn ath-btn-icon" data-remover title="Remover acesso" aria-label="Remover acesso" style="flex:none;" ${somenteLeitura ? 'disabled' : ''}>${svgIcone('fechar', 16)}</button>
       </div>`).join('') || '<p style="margin:0; font-size:12px; color:#64748B;">Ninguém além de você tem acesso.</p>';
     this.corpo.innerHTML = `
       ${somenteLeitura ? '<p style="margin:0; font-size:12px; color:#92400E; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:6px 10px;">Só o dono do documento altera quem tem acesso.</p>' : ''}
@@ -177,14 +178,16 @@ export class ModalCompartilhar {
       catch (_) { window.prompt('Copie:', texto); }
     };
     c.querySelector('#athCompCriarIA')?.addEventListener('click', async (e) => {
-      e.currentTarget.disabled = true;
+      const botao = e.currentTarget;
+      botao.disabled = true;
       try { await criarLinkIA(this.doc.id); this.desenhar(); msg('Link criado. Copie e mande para a IA.', true); }
-      catch (err) { e.currentTarget.disabled = false; msg(/relation|does not exist|404/i.test(err.message) ? 'O servidor ainda não tem o link para IA (atualização pendente no mini PC).' : err.message); }
+      catch (err) { botao.disabled = false; msg(/relation|does not exist|404/i.test(err.message) ? 'O servidor ainda não tem o link para IA (atualização pendente no mini PC).' : err.message); }
     });
     c.querySelector('#athCompDesligarIA')?.addEventListener('click', async (e) => {
-      e.currentTarget.disabled = true;
+      const botao = e.currentTarget;
+      botao.disabled = true;
       try { await desligarLinksIA(this.doc.id); this.desenhar(); msg('Links da IA desligados.', true); }
-      catch (err) { e.currentTarget.disabled = false; msg(err.message); }
+      catch (err) { botao.disabled = false; msg(err.message); }
     });
     const btnCopiar = c.querySelector('#athCompCopiarIA');
     if (btnCopiar) { btnCopiar.dataset.rotulo = btnCopiar.textContent; btnCopiar.addEventListener('click', () => copiar(c.querySelector('#athCompLinkIA').value, btnCopiar)); }
@@ -239,8 +242,9 @@ export class ModalCompartilhar {
     c.querySelector('#athCompPublico')?.addEventListener('change', (e) => { this.publico = e.target.checked; });
     c.querySelector('#athCompNotificar')?.addEventListener('change', (e) => { this.notificarEmail = e.target.checked; });
     c.querySelector('#athCompCopiar')?.addEventListener('click', async (e) => {
+      const botao = e.currentTarget; // depois do await o navegador já zerou e.currentTarget
       const link = c.querySelector('#athCompLink').value;
-      try { await navigator.clipboard.writeText(link); e.currentTarget.textContent = 'Copiado ✓'; } catch (_) { window.prompt('Copie o link:', link); }
+      try { await navigator.clipboard.writeText(link); botao.innerHTML = `${svgIcone('check', 14)} Copiado`; } catch (_) { window.prompt('Copie o link:', link); }
     });
     this.btnSalvar.onclick = async () => {
       this.btnSalvar.disabled = true; this.btnSalvar.textContent = 'Salvando…';
@@ -284,7 +288,7 @@ export class ModalCompartilhar {
             msg.after(botao);
           }
         }
-        this.btnSalvar.textContent = 'Salvo ✓';
+        this.btnSalvar.innerHTML = `${svgIcone('check', 14)} Salvo`;
         setTimeout(() => { this.btnSalvar.textContent = 'Salvar acesso'; this.btnSalvar.disabled = false; }, 1200);
       } catch (err) {
         const msg = c.querySelector('#athCompMsg'); if (msg) msg.textContent = err.message;

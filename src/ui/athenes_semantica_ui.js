@@ -109,7 +109,7 @@ export class CamadaSemanticaEditorUI {
         boxPincel.style.display = 'flex';
         boxPincel.innerHTML = `
           ${svgIcone('pincel', 16)} <span>Modo Pincel Ativo: <strong>${escapeHtml(tag?.label || this.estado.brushActiveTagId)}</strong></span>
-          <button type="button" id="athBtnEncerrarPincel" title="Encerrar pincel (Esc)" style="background:none; border:none; color:inherit; font-weight:800; cursor:pointer; padding:0 4px;">${svgIcone('fechar', 14)}</button>
+          <button type="button" id="athBtnEncerrarPincel" title="Encerrar pincel (Esc)" aria-label="Encerrar pincel (Esc)" style="background:none; border:none; color:inherit; font-weight:800; cursor:pointer; padding:0 4px;">${svgIcone('fechar', 14)}</button>
         `;
         boxPincel.querySelector('#athBtnEncerrarPincel')?.addEventListener('click', () => {
           this.definirModoPincel(null);
@@ -277,7 +277,7 @@ export class CamadaSemanticaEditorUI {
 
       <div class="ath-sem-pop-botoes-topo">
         <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athBtnAdicionarNovoMarcador">
-          + Adicionar Novo
+          ${svgIcone('mais', 14)} Adicionar Novo
         </button>
         ${pincelId ? `<button type="button" class="glx-btn glx-btn-danger glx-btn-xs" id="athBtnDesligarPincelTopo">Desligar Pincel</button>` : ''}
       </div>
@@ -301,7 +301,7 @@ export class CamadaSemanticaEditorUI {
                 </button>
                 <button type="button" class="ath-btn-acao-pincel" data-acao="editar" title="Editar nome e cores de exibição" aria-label="Editar ${escapeHtml(t.label)}">${svgIcone('config', 13)}</button>
                 ${!t.isDefaultPreset ? `
-                  <button type="button" class="ath-btn-acao-remover" data-acao="remover" title="Excluir marcador customizado (preserva o texto)">
+                  <button type="button" class="ath-btn-acao-remover" data-acao="remover" title="Excluir marcador customizado (preserva o texto)" aria-label="Excluir marcador customizado (preserva o texto)">
                     ${svgIcone('fechar', 13)}
                   </button>
                 ` : ''}
@@ -328,7 +328,8 @@ export class CamadaSemanticaEditorUI {
     });
 
     // Botão Desligar Pincel
-    pop.querySelector('#athBtnDesligarPincelTopo')?.addEventListener('click', () => {
+    pop.querySelector('#athBtnDesligarPincelTopo')?.addEventListener('click', (e) => {
+      e.stopPropagation(); // o painel é redesenhado e o botão sai da página: sem isto, conta como clique fora e o painel fecha
       this.definirModoPincel(null);
       this.renderizarConteudoPopover(pop);
     });
@@ -359,12 +360,12 @@ export class CamadaSemanticaEditorUI {
   abrirModalCriarMarcador(tagId = null) {
     const existente = tagId ? obterTagsSemanticas(this.doc).find(t => t.id === tagId) : null;
     const overlay = document.createElement('div');
-    overlay.className = 'ath-modal-overlay';
+    overlay.className = 'ath-modal-backdrop';
     overlay.innerHTML = `
-      <div class="ath-modal-caixa ath-modal-criar-semantico" role="dialog" aria-label="Novo Marcador de Estrutura Científica">
-        <div class="ath-modal-topo">
-        <div class="ath-modal-titulo">${existente ? 'Editar Estrutura Científica' : 'Novo Marcador Semântico'}</div>
-          <button type="button" class="ath-modal-fechar" id="athBtnFecharModalSem">${svgIcone('fechar', 15)}</button>
+      <div class="ath-modal ath-modal-criar-semantico" tabindex="-1" role="dialog" aria-modal="true" aria-label="${existente ? 'Editar Estrutura Científica' : 'Novo Marcador Semântico'}">
+        <div class="ath-modal-head">
+          <h2>${existente ? 'Editar Estrutura Científica' : 'Novo Marcador Semântico'}</h2>
+          <button type="button" class="ath-btn ath-btn-icon" id="athBtnFecharModalSem" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <label class="ath-form-label">
@@ -386,7 +387,7 @@ export class CamadaSemanticaEditorUI {
               Cor de Fundo
               <div style="display:flex; align-items:center; gap:8px;">
                 <input type="color" id="athColorBg" value="#FEF3C7" style="width:38px; height:32px; border:none; cursor:pointer;">
-                <input type="text" id="athInputBgHex" class="glx-input" value="#FEF3C7" style="width:90px; text-transform:uppercase;">
+                <input type="text" id="athInputBgHex" class="glx-input" value="#FEF3C7" style="max-width:110px; text-transform:uppercase;">
               </div>
             </label>
 
@@ -394,7 +395,7 @@ export class CamadaSemanticaEditorUI {
               Cor da Letra
               <div style="display:flex; align-items:center; gap:8px;">
                 <input type="color" id="athColorTxt" value="#92400E" style="width:38px; height:32px; border:none; cursor:pointer;">
-                <input type="text" id="athInputTxtHex" class="glx-input" value="#92400E" style="width:90px; text-transform:uppercase;">
+                <input type="text" id="athInputTxtHex" class="glx-input" value="#92400E" style="max-width:110px; text-transform:uppercase;">
               </div>
             </label>
           </div>
@@ -419,9 +420,9 @@ export class CamadaSemanticaEditorUI {
             </span>
           </div>
         </div>
-        <div class="ath-modal-rodape">
-          <button type="button" class="glx-btn glx-btn-soft" id="athBtnCancelarModalSem">Cancelar</button>
-          <button type="button" class="glx-btn glx-btn-primary" id="athBtnSalvarModalSem">${existente ? 'Salvar Alterações' : 'Criar Marcador'}</button>
+        <div class="ath-modal-foot">
+          <button type="button" class="ath-btn" id="athBtnCancelarModalSem">Cancelar</button>
+          <button type="button" class="ath-btn ath-btn-primary" id="athBtnSalvarModalSem">${existente ? 'Salvar Alterações' : 'Criar Marcador'}</button>
         </div>
       </div>
     `;
@@ -536,8 +537,10 @@ export class CamadaSemanticaEditorUI {
     });
     brilho.addEventListener('input', aplicarCorDoCirculo);
 
-    const fechar = () => overlay.remove();
+    const abriuDe = document.activeElement;
+    const fechar = () => { overlay.remove(); abriuDe?.focus?.(); };
     overlay.querySelector('#athBtnFecharModalSem').addEventListener('click', fechar);
+    overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } });
     overlay.querySelector('#athBtnCancelarModalSem').addEventListener('click', fechar);
 
     overlay.querySelector('#athBtnSalvarModalSem').addEventListener('click', () => {
@@ -615,7 +618,7 @@ export class CamadaSemanticaEditorUI {
       this.badgeFlutuanteEl.innerHTML = `
         <span class="ath-badge-icone">${svgIcone('pincel', 13)}</span>
         <span class="ath-badge-texto">${escapeHtml(tag.label)}</span>
-        <button type="button" class="ath-badge-remover" title="Desmarcar função retórica">✕</button>
+        <button type="button" class="ath-badge-remover" title="Desmarcar função retórica" aria-label="Desmarcar função retórica">${svgIcone('fechar', 14)}</button>
       `;
 
       this.badgeFlutuanteEl.querySelector('.ath-badge-remover')?.addEventListener('click', (ev) => {

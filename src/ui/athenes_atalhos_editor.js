@@ -33,7 +33,8 @@ const CSS_ATALHOS = `
 .ath-at-busca input[data-sub]{height:32px;width:170px;padding:0 8px;border:1.5px solid #CBD5E1;border-radius:8px;font:600 12.5px var(--glx-font,inherit);color:#1F2733;outline:none;transition:border-color .15s,box-shadow .15s}
 .ath-at-busca input[data-sub]:focus{border-color:#314F79;box-shadow:0 0 0 2.5px rgba(49,79,121,.15)}
 .ath-at-busca button{height:30px;min-width:30px;padding:0 8px;border:1.5px solid #CBD5E1;border-radius:7px;background:#fff;color:#314F79;font:750 12px var(--glx-font,inherit);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s ease;user-select:none}
-.ath-at-busca button[data-ant],.ath-at-busca button[data-prox],.ath-at-busca button[data-fechar]{width:30px;height:30px;padding:0;font-size:16px;font-weight:800;line-height:1}
+.ath-at-busca button[data-ant],.ath-at-busca button[data-prox],.ath-at-busca button[data-fechar]{width:30px;height:30px;padding:0}
+@media (pointer:coarse){.ath-at-busca button[data-ant],.ath-at-busca button[data-prox],.ath-at-busca button[data-fechar],.ath-at-modal header .ath-btn-icon{width:44px;height:44px;flex:none}}
 .ath-at-busca button:hover:not(:disabled){background:#EEF4FA;border-color:#314F79;color:#1B2D47}
 .ath-at-busca button.pri{background:#314F79;color:#fff;border-color:#314F79}
 .ath-at-busca button.pri:hover:not(:disabled){background:#233959}
@@ -48,9 +49,9 @@ const CSS_ATALHOS = `
 .ath-at-modal header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E3EAF2}
 .ath-at-modal header h3{margin:0;font:800 15px var(--glx-font,inherit);flex:1}
 .ath-at-modal .corpo{overflow:auto;padding:6px 18px 16px}
-.ath-at-modal h4{margin:14px 0 6px;font:800 10.5px var(--glx-font,inherit);letter-spacing:.06em;text-transform:uppercase;color:#314F79}
+.ath-at-modal h4{margin:14px 0 6px;font:800 11px var(--glx-font,inherit);letter-spacing:.06em;text-transform:uppercase;color:#314F79}
 .ath-at-lin{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #F1F5F9}
-.ath-at-lin kbd{font:700 11px ui-monospace,Consolas,monospace;background:#F1F5F9;border:1px solid #D5DEE9;border-bottom-width:2px;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.ath-at-lin kbd{font:700 11px ui-monospace,Consolas,monospace;background:#F1F5F9;border:1px solid #D5DEE9;border-bottom-width:2px;border-radius:6px;padding:2px 7px;white-space:nowrap;display:inline-block;margin:1px 0}
 .ath-at-cmd{width:260px;padding:6px}.ath-at-cmd button{display:block;width:100%;text-align:left;border:0;height:30px;border-radius:7px}
 .ath-at-cmd button.sel{background:#EAF1FA}
 .ath-at-contexto{position:fixed;z-index:100003;min-width:230px;max-width:min(300px,90vw);padding:5px;background:#fff;border:1px solid #C8D7E6;border-radius:11px;box-shadow:0 12px 32px rgba(15,23,42,.22);font:500 12.5px var(--glx-font,system-ui);color:#1F2733}
@@ -549,11 +550,11 @@ export class AtalhosDoEditor {
             <input type="text" data-q placeholder="Buscar" value="${esc(B.termo)}">
             <span class="n"></span>
           </div>
-          <button type="button" data-ant title="Ocorrência anterior (Shift+Enter)">‹</button>
-          <button type="button" data-prox title="Próxima ocorrência (Enter / F3)">›</button>
+          <button type="button" data-ant title="Ocorrência anterior (Shift+Enter)" aria-label="Ocorrência anterior">${svgIcone('cima', 16)}</button>
+          <button type="button" data-prox title="Próxima ocorrência (Enter / F3)" aria-label="Próxima ocorrência">${svgIcone('baixo', 16)}</button>
           <label class="ath-at-chk-label"><input type="checkbox" data-mai ${B.maiusculas ? 'checked' : ''}> Aa</label>
           <label class="ath-at-chk-label"><input type="checkbox" data-pal ${B.palavra ? 'checked' : ''}> Palavra</label>
-          <button type="button" data-fechar title="Fechar (Esc)">×</button>
+          <button type="button" data-fechar title="Fechar (Esc)" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div data-linha-sub style="display:${comSubstituir ? 'flex' : 'none'};align-items:center;gap:5px;padding-top:4px;border-top:1px solid #E2E8F0">
           <input type="text" data-sub placeholder="Substituir por" value="${esc(B.subst)}">
@@ -636,7 +637,7 @@ export class AtalhosDoEditor {
 
   // ───────────── ajuda ─────────────
   abrirAjuda() {
-    const fundo = this.criarPop('ath-at-fundo', `<div class="ath-at-modal"><header><h3>Atalhos de teclado</h3><input type="text" data-q placeholder="Buscar atalho ou ação…" style="width:220px"><button data-fechar title="Fechar (Esc)">×</button></header><div class="corpo" data-corpo></div></div>`, true);
+    const fundo = this.criarPop('ath-at-fundo', `<div class="ath-at-modal"><header><h3>Atalhos de teclado</h3><input type="text" data-q placeholder="Buscar atalho ou ação…" style="width:220px"><button type="button" class="ath-btn ath-btn-icon" data-fechar title="Fechar (Esc)" aria-label="Fechar">${svgIcone('fechar', 16)}</button></header><div class="corpo" data-corpo></div></div>`, true);
     const corpo = fundo.querySelector('[data-corpo]'); const q = fundo.querySelector('[data-q]');
     const desenhar = () => {
       const g = filtrarCatalogo(q.value, this.mac, this.gerenciador.personalizados);

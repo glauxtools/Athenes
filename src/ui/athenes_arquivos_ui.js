@@ -51,7 +51,7 @@ body:has(.ath-arq-barra) .ath-arq-toasts{bottom:calc(136px + env(safe-area-inset
 .ath-arq-modal .rod{display:flex;gap:8px;align-items:center;padding:12px 16px;flex-wrap:wrap}
 .ath-arq-modal .rod .esp{flex:1}
 .ath-arq-modal input[type=text]{height:32px;border:1px solid #D5DEE9;border-radius:8px;padding:0 10px;font:600 12.5px var(--glx-font,inherit);min-width:0}
-.ath-arq-btn{height:32px;padding:0 14px;border:1px solid #D5DEE9;border-radius:9px;background:#fff;color:#314F79;font:700 12.5px var(--glx-font,inherit);cursor:pointer}
+.ath-arq-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:1px solid #D5DEE9;border-radius:9px;background:#fff;color:#314F79;font:700 12.5px var(--glx-font,inherit);cursor:pointer}
 .ath-arq-btn:hover:not(:disabled){background:#EEF4FA;border-color:#314F79}.ath-arq-btn:disabled{opacity:.45;cursor:default}
 .ath-arq-btn.pri{background:#314F79;color:#fff;border-color:#314F79}.ath-arq-btn.pri:hover:not(:disabled){background:#27406A}
 .ath-arq-aviso{margin:0 20px 10px;padding:9px 12px;border-radius:10px;background:#FFF6E0;border:1px solid #F5D78A;color:#7A5200;font-size:12px;line-height:1.45}
@@ -389,7 +389,7 @@ export class GerenciadorArquivosUI {
       const podeAqui = !!no && no.habilitada;
       f.querySelector('[data-rod]').innerHTML = criando
         ? `<input type="text" data-nome placeholder="Nome da nova pasta" style="flex:1"><button class="ath-arq-btn pri" data-criar>Criar</button><button class="ath-arq-btn" data-cancelar-criar>Cancelar</button>`
-        : `<button class="ath-arq-btn" data-nova ${no && !no.habilitada && no.origem === 'compartilhada' ? 'disabled' : (atual ? '' : 'disabled')} title="${atual ? '' : 'Entre em uma pasta para criar uma subpasta'}">+ Nova pasta</button>
+        : `<button class="ath-arq-btn" data-nova ${no && !no.habilitada && no.origem === 'compartilhada' ? 'disabled' : (atual ? '' : 'disabled')} title="${atual ? '' : 'Entre em uma pasta para criar uma subpasta'}">${svgIcone('mais', 14)} Nova pasta</button>
            <button class="ath-arq-btn" data-raiz>Mover para a raiz</button><span class="esp"></span>
            <button class="ath-arq-btn" data-cancelar>Cancelar</button><button class="ath-arq-btn pri" data-aqui ${podeAqui ? '' : 'disabled'}>Mover aqui</button>`;
       f.querySelector('[data-nome]')?.focus();

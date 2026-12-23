@@ -34,7 +34,7 @@ import { NIVEL_MAX, nivelDe, blocoNumerado, normalizarNumeracaoSecoes, REGEX_NUM
 import { ModalLayoutBloco } from './athenes_editor_layout_bloco.js';
 import { montarPainelFiguraVisual, montarPainelTipografiaBloco, papeisTipografiaFigura } from './athenes_figura_ui.js';
 import { qtdSlotsDoLayout, ajustarItensAoLayout, papelDoSubtipo, fonteDoItem, ehFonteCodigo, FONTES_CONTEUDO } from '../core/athenes_figura_layout.js';
-import { abrirEditorCodigoFigura } from './athenes_figura_codigo_ui.js';
+import { abrirEditorCodigoFigura, ICONE_CODIGO } from './athenes_figura_codigo_ui.js';
 import { normalizarColunasTexto } from '../core/athenes_colunas_texto.js';
 import { criarSeletorSimbolosMatematica } from './athenes_simbolos_matematica.js';
 import { escapeHtml, registrarListenerSelecaoSegura, obterOuRestaurarSelecaoDoBloco } from '../core/athenes_seguranca.js';
@@ -395,8 +395,10 @@ export class PainelPropriedades {
     const nova = document.createElement('button');
     nova.type = 'button';
     nova.className = 'rm-ln rm-ln-nova';
-    nova.textContent = '+';
+    nova.innerHTML = svgIcone('mais', 16);
+    nova.style.cssText = 'display:inline-grid;place-items:center;';
     nova.title = 'Mover para uma linha nova ao final';
+    nova.setAttribute('aria-label', nova.title);
     nova.disabled = info.quantidade === 1;
     nova.addEventListener('click', (e) => {
       e.preventDefault();
@@ -868,13 +870,13 @@ export class PainelPropriedades {
               <div class="ath-slot-item" style="border:1px solid #E2E8F0; border-radius:10px; padding:8px 10px; background:#F8FAFC; display:flex; flex-direction:column; gap:6px;">
                 <div style="display:flex; align-items:center; justify-content:space-between;">
                   <strong style="font-size:11.5px; color:#1F2733;">Slot ${idx + 1} (${String.fromCharCode(97 + idx).toUpperCase()})</strong>
-                  ${it.url ? `<button type="button" class="rm-ic rm-ic-perigo" data-limpar-slot="${idx}" title="Remover imagem deste campo" style="width:20px; height:20px;">${svgIcone('fechar', 12)}</button>` : ''}
+                  ${it.url ? `<button type="button" class="rm-ic rm-ic-perigo" data-limpar-slot="${idx}" title="Remover imagem deste campo" aria-label="Remover imagem deste campo">${svgIcone('fechar', 16)}</button>` : ''}
                 </div>
                 ${ehFonteCodigo(fonteDoItem(it).sourceType) ? `
                 <div style="display:flex; gap:8px; align-items:center; padding:6px 8px; border:1px dashed #9DB6D4; border-radius:8px; background:#EAF1FA;">
-                  <b style="font:800 11px ui-monospace,Consolas,monospace; color:#314F79;">&lt;/&gt;</b>
+                  <span style="display:inline-flex; flex:none; color:#314F79;">${ICONE_CODIGO}</span>
                   <span style="flex:1; font:700 11.5px var(--glx-font); color:#1F2733;">${escapeHtml(FONTES_CONTEUDO.find(f => f.id === it.sourceType)?.rotulo || 'Código')}</span>
-                  <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-editar-codigo-slot="${idx}" style="height:26px; font:800 11px var(--glx-font);">Editar código…</button>
+                  <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-editar-codigo-slot="${idx}" style="height:28px; font:800 11px var(--glx-font);">Editar código…</button>
                 </div>` : `
                 <div style="display:flex; gap:10px; align-items:center;">
                   <div style="width:52px; height:52px; border-radius:8px; background:#EFF2F6; border:1px solid #CBD5E1; overflow:hidden; display:grid; place-items:center; flex:none;">
@@ -887,7 +889,7 @@ export class PainelPropriedades {
                       <input type="file" accept="image/*" data-upload-slot="${idx}" hidden>
                     </label>
                     <input type="text" data-url-slot="${idx}" value="${it.url || ''}" placeholder="Ou cole URL da imagem" style="font-size:11px; height:28px; padding:4px 8px; border-radius:8px; box-sizing:border-box;">
-                    <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-editar-codigo-slot="${idx}" title="SVG, HTML+CSS, Mermaid ou gráfico JSON" style="height:26px; font:800 11px var(--glx-font);">&lt;/&gt; Inserir via código / vetor…</button>
+                    <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-editar-codigo-slot="${idx}" title="SVG, HTML+CSS, Mermaid ou gráfico JSON" style="height:28px; font:800 11px var(--glx-font);">${ICONE_CODIGO}Inserir via código / vetor…</button>
                   </div>
                 </div>`}
                 ${qtdSlots > 1 ? `
@@ -1186,7 +1188,7 @@ export class PainelPropriedades {
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
               <input type="color" id="rmTabCorFundo" value="#EEF4FA" title="Escolher cor personalizada" style="width:26px; height:24px; padding:1px; border:1px solid #CBD5E1; border-radius:6px; cursor:pointer; background:#fff;">
               ${['#EEF4FA', '#FEF3C7', '#DCFCE7', '#FEE2E2', '#F3E8FF', '#E2E8F0', '#314F79', '#1F2733'].map(c =>
-                `<button type="button" data-tab-cor="${c}" title="Colorir com ${c}" style="width:20px; height:20px; padding:0; border:1px solid #CBD5E1; border-radius:5px; background:${c}; cursor:pointer;"></button>`
+                `<button type="button" data-tab-cor="${c}" title="Colorir com ${c}" style="width:28px; height:28px; padding:0; border:1px solid #CBD5E1; border-radius:5px; background:${c}; cursor:pointer;"></button>`
               ).join('')}
               <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabLimparFundo" title="Remover cor da célula" style="height:26px; padding:0 7px;">Limpar</button>
             </div>
@@ -1197,9 +1199,9 @@ export class PainelPropriedades {
               Texto <input type="color" id="rmTabCorTexto" value="#1F2733" title="Cor do texto na célula" style="width:24px; height:22px; padding:1px; border:1px solid #CBD5E1; border-radius:5px; cursor:pointer;">
             </label>
             <div style="display:flex; gap:4px;">
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="negrito" title="Negrito" style="min-width:26px; height:24px; font-weight:800;">B</button>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="italico" title="Itálico" style="min-width:26px; height:24px; font-style:italic;">I</button>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="riscado" title="Tachado" style="min-width:26px; height:24px; text-decoration:line-through;">S</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="negrito" title="Negrito" style="min-width:28px; height:28px; font-weight:800;">B</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="italico" title="Itálico" style="min-width:28px; height:28px; font-style:italic;">I</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-tab-fmt="riscado" title="Tachado" style="min-width:28px; height:28px; text-decoration:line-through;">S</button>
             </div>
           </div>
 
@@ -1559,10 +1561,10 @@ export class PainelPropriedades {
           </div>
           <div id="rmListaCamposItens" style="display:flex; flex-direction:column; gap:6px;">
             ${b.itens.map((it, idx) => `
-              <div style="display:grid; grid-template-columns:1fr 1.2fr 24px; gap:6px; align-items:center;">
+              <div style="display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center;">
                 <input type="text" data-campo-rot="${idx}" value="${it.rotulo || ''}" placeholder="Rótulo" style="height:28px; font-size:11.5px; padding:2px 8px;">
                 <input type="text" data-campo-val="${idx}" value="${it.valor || ''}" placeholder="Valor" style="height:28px; font-size:11.5px; padding:2px 8px;">
-                <button type="button" class="rm-ic rm-ic-perigo" data-rem-campo="${idx}" title="Remover item" style="width:22px; height:22px;">${svgIcone('fechar', 12)}</button>
+                <button type="button" class="rm-ic rm-ic-perigo" data-rem-campo="${idx}" title="Remover item" aria-label="Remover item">${svgIcone('fechar', 16)}</button>
               </div>
             `).join('')}
           </div>

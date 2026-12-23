@@ -252,6 +252,11 @@ export function definirArtigoAbertoAtivo(art) {
   if (art?.id) _assinaturaFichamento.set(String(art.id), assinaturaFichamento(art));
 }
 
+/** A obra aberta pode ser uma cópia da que está na lista e é gravada por cima dela a cada salvamento: a pasta nova vai para as duas. */
+export function levarPastaAoArtigoAberto(id, campos) {
+  if (_artigoAbertoAtivo && String(_artigoAbertoAtivo.id) === String(id)) Object.assign(_artigoAbertoAtivo, campos);
+}
+
 /**
  * Última versão salva das anotações de cada artigo. Um salvamento que mudou notas/traços/grifos sem informar o artigo
  * ainda recebe o carimbo de hora: sem ele, a cópia do servidor (com carimbo mais novo) vence a mesclagem e apaga a mudança.
@@ -932,7 +937,9 @@ function sincronizarArtigoNaLista(lista, artAlvo, carimbarAgora = false) {
     }
     artAlvo.fichamento.atualizadoEm = agora;
   }
-  const idx = lista.findIndex(x => x && (String(x.id) === String(artAlvo.id) || (artAlvo.chaveZotero && x.chaveZotero === artAlvo.chaveZotero)));
+  // primeiro o id: duas obras podem ter a mesma chave do Zotero, e gravar na primeira que aparece apagaria a outra
+  let idx = lista.findIndex(x => x && String(x.id) === String(artAlvo.id));
+  if (idx < 0 && artAlvo.chaveZotero) idx = lista.findIndex(x => x && x.chaveZotero === artAlvo.chaveZotero);
   if (idx >= 0) {
     if (lista[idx] !== artAlvo) {
       Object.assign(lista[idx], artAlvo);

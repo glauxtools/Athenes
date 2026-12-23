@@ -25,7 +25,8 @@ const clampZoom=z=>Math.min(ZOOM_MAX,Math.max(ZOOM_MIN,Number(z)||1));
 
 const icon=path=>`<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${path}</svg>`;
 const folderSmallIcon='<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.3 1.5h4.7A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5v-7z"/></svg>';
-const plus=icon('<path d="M10 4v12M4 10h12"/>'),close=icon('<path d="m5 5 10 10M15 5 5 15"/>');
+const plus=icon('<path d="M10 4v12M4 10h12"/>'),minus=icon('<path d="M4 10h12"/>'),close=icon('<path d="m5 5 10 10M15 5 5 15"/>');
+const up=icon('<path d="m5 12.5 5-5 5 5"/>'),down=icon('<path d="m5 7.5 5 5 5-5"/>'),flowDown=icon('<path d="M10 4v12M5.5 11.5 10 16l4.5-4.5"/>');
 const filterAddIcon=icon('<path d="M3 4.5h12l-4.5 5.2V15l-3 1.5V9.7L3 4.5z"/><path d="M15.5 11.5v5M13 14h5"/>');
 const colorIcon=icon('<path d="M10 3a7 7 0 1 0 0 14c1.1 0 1.8-.8 1.5-1.8-.2-.7.3-1.4 1-1.4h1.3A3.2 3.2 0 0 0 17 10.6C17 6.4 13.9 3 10 3z"/><circle cx="7" cy="9" r=".9" fill="currentColor"/><circle cx="10" cy="7" r=".9" fill="currentColor"/><circle cx="13" cy="9" r=".9" fill="currentColor"/>');
 const readIcon=icon('<circle cx="10" cy="10" r="7"/><path d="m7 10.2 2 2 4.2-4.4"/>');
@@ -134,7 +135,7 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
         <legend>Variáveis personalizadas</legend>
         <div class="rel-mini-actions">
           <button type="button" data-rel-action="var-toggle">${plus} Nova variável</button>
-          <button type="button" data-rel-action="var-preset-triagem" title="Cria variável Incluído / Excluído">+ Triagem (Inc/Exc)</button>
+          <button type="button" data-rel-action="var-preset-triagem" title="Cria variável Incluído / Excluído">${plus} Triagem (Inc/Exc)</button>
         </div>
         <div class="rel-var-creator" data-rel-var-creator hidden>
           <label>Nome da variável<input type="text" data-rel-var-name placeholder="Ex.: Decisão, Relevância, País"></label>
@@ -209,8 +210,8 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
 
     <section class="rel-result">
       <div class="rel-view-tools" role="toolbar" aria-label="Controles do mapa">
-        <button data-rel-action="zoom-in" type="button" title="Aproximar (até 2500%)" aria-label="Aproximar">+</button>
-        <button data-rel-action="zoom-out" type="button" title="Afastar" aria-label="Afastar">−</button>
+        <button data-rel-action="zoom-in" type="button" title="Aproximar (até 2500%)" aria-label="Aproximar">${plus}</button>
+        <button data-rel-action="zoom-out" type="button" title="Afastar" aria-label="Afastar">${minus}</button>
         <span class="rel-zoom-pct" data-rel-zoom-pct>100%</span>
         <button data-rel-action="fit" type="button">Enquadrar</button>
         <button data-rel-action="clear-selection" type="button" data-rel-clear-sel hidden>Limpar seleção</button>
@@ -325,13 +326,13 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
     listEl.innerHTML=config.stages.map((id,i)=>{
       const ord=config.stageOrders?.[i]||'auto';
       return `
-        ${i>0?'<div class="rel-stage-arrow" aria-hidden="true">↓</div>':''}
+        ${i>0?`<div class="rel-stage-arrow" aria-hidden="true">${flowDown}</div>`:''}
         <div class="rel-stage-card" draggable="true" data-stage-index="${i}">
           <div class="rel-stage">
             <span class="rel-stage-num" title="Arraste para reordenar">${i+1}</span>
             <select data-rel-stage-field aria-label="Variável da etapa ${i+1}">${groupedFieldOptions(fields,id)}</select>
-            <button type="button" data-rel-action="stage-up" title="Mover para cima" aria-label="Mover variável para cima">↑</button>
-            <button type="button" data-rel-action="stage-down" title="Mover para baixo" aria-label="Mover variável para baixo">↓</button>
+            <button type="button" data-rel-action="stage-up" title="Mover para cima" aria-label="Mover variável para cima">${up}</button>
+            <button type="button" data-rel-action="stage-down" title="Mover para baixo" aria-label="Mover variável para baixo">${down}</button>
             <button type="button" data-rel-action="stage-remove" title="Remover coluna" aria-label="Remover variável">${close}</button>
           </div>
           <label class="rel-stage-order-row">

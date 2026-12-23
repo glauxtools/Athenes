@@ -255,6 +255,8 @@ export class AthenesApp {
 
   navegarParaLogin(docIdLink = null) {
     this.descarregarSalvamento();
+    this.editorView?.desmontarAtalhos?.(); // atalhos, ouvintes e canal ao vivo do editor não seguem ligados no login
+    this.editorView = null;
     this.documentoAtivo = null; // o documento da conta que saiu não pode ser gravado na conta seguinte
     this.encerrarAvisoDeRisco();
     document.querySelectorAll('.ath-modal-backdrop').forEach(m => m.remove());

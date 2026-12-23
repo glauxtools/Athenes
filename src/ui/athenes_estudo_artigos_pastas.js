@@ -29,7 +29,7 @@ import {
   filtrarReferenciasPorPasta,
   moverReferenciaEntrePastas
 } from '../core/athenes_referencias.js';
-import { salvarArtigosEstudo } from './athenes_estudo_artigos_dados.js';
+import { salvarArtigosEstudo, levarPastaAoArtigoAberto } from './athenes_estudo_artigos_dados.js';
 
 export const STORAGE_KEY_BIB_PASTA_ATIVA = 'athenes_bib_pasta_ativa';
 export const STORAGE_KEY_DASH_PASTA = 'athenes_dash_pasta';
@@ -459,6 +459,14 @@ export function renderizarFaixaDePastas(container, { pastas = [], pastaAtivaId =
   return faixa;
 }
 
+/** Só fecha pelo fundo se o clique começou nele: arrastar a seleção de um texto para fora não fecha a janela. */
+function fecharPeloFundoOuEsc(modal, fechar) {
+  let noFundo = false;
+  modal.addEventListener('pointerdown', (e) => { noFundo = e.target === modal; });
+  modal.addEventListener('click', (e) => { if (noFundo && e.target === modal) fechar(); noFundo = false; });
+  modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } });
+}
+
 /**
  * Abre o modal de criação de nova pasta de bibliografia
  * @param {Function} [callback]
@@ -484,15 +492,15 @@ export function abrirModalNovaPasta(callback) {
         <div style="margin-top:14px;">
           <span style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">Cor da Pasta</span>
           <div class="ath-cores-swatches" id="athSwatchesCoresPastas" style="display:flex; gap:8px; flex-wrap:wrap;">
-            ${CORES_PASTAS_CRONOS.map(c => `
-              <button type="button" class="ath-swatch-btn ${c === corSelecionada ? 'sel' : ''}" data-cor="${c}" style="width:28px; height:28px; border-radius:50%; background:${c}; border:2px solid ${c === corSelecionada ? '#FFFFFF' : 'transparent'}; outline:${c === corSelecionada ? '2px solid #314F79' : 'none'}; box-shadow:0 1px 3px rgba(0,0,0,0.2); cursor:pointer;"></button>
+            ${CORES_PASTAS_CRONOS.map((c, i) => `
+              <button type="button" class="ath-swatch-btn ${c === corSelecionada ? 'sel' : ''}" data-cor="${c}" aria-label="Cor ${i + 1}" style="width:28px; height:28px; border-radius:50%; background:${c}; border:2px solid ${c === corSelecionada ? '#FFFFFF' : 'transparent'}; outline:${c === corSelecionada ? '2px solid #314F79' : 'none'}; box-shadow:0 1px 3px rgba(0,0,0,0.2); cursor:pointer;"></button>
             `).join('')}
           </div>
         </div>
       </div>
-      <div class="ath-modal-rodape" style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-        <button type="button" class="ath-btn ath-btn-sm" id="athBtnCancelarNovaPasta">Cancelar</button>
-        <button type="button" class="ath-btn ath-btn-sm ath-btn-primary" id="athBtnConfirmarNovaPasta">Criar Pasta</button>
+      <div class="ath-modal-foot">
+        <button type="button" class="ath-btn" id="athBtnCancelarNovaPasta">Cancelar</button>
+        <button type="button" class="ath-btn ath-btn-primary" id="athBtnConfirmarNovaPasta">Criar Pasta</button>
       </div>
     </div>
   `;
@@ -500,6 +508,7 @@ export function abrirModalNovaPasta(callback) {
   const fechar = () => modal.remove();
   modal.querySelector('#athBtnFecharModalNovaPasta')?.addEventListener('click', fechar);
   modal.querySelector('#athBtnCancelarNovaPasta')?.addEventListener('click', fechar);
+  fecharPeloFundoOuEsc(modal, fechar);
 
   const swatches = modal.querySelectorAll('[data-cor]');
   swatches.forEach(btn => {
@@ -525,8 +534,11 @@ export function abrirModalNovaPasta(callback) {
       tipo: 'bibliografia'
     });
     if (nova) {
+      const arvore = obterPastasDriveLocais(); // cópia nova a cada leitura: a cor vai na pasta que será gravada
+      const gravada = buscarPastaNaArvore(arvore, nova.id);
+      if (gravada) gravada.cor = corSelecionada;
       nova.cor = corSelecionada;
-      salvarPastasDriveLocais(obterPastasDriveLocais());
+      salvarPastasDriveLocais(arvore);
     }
     fechar();
     if (typeof callback === 'function') {
@@ -538,10 +550,10 @@ export function abrirModalNovaPasta(callback) {
   modal.querySelector('#athBtnConfirmarNovaPasta')?.addEventListener('click', confirmar);
   modal.querySelector('#athInputNomeNovaPastaBib')?.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') confirmar();
-    if (ev.key === 'Escape') fechar();
   });
 
   document.body.appendChild(modal);
+  modal.querySelector('#athInputNomeNovaPastaBib')?.focus?.();
 }
 
 /**
@@ -560,14 +572,14 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
 
-  const itensPastasHtml = (pastas || []).map(p => {
-    if (!p) return '';
+  // a raiz já é a primeira opção da janela
+  const itensPastasHtml = (pastas || []).filter(p => p && p.id !== RAIZ_BIBLIOGRAFIA).map(p => {
     const ehAtual = p.id === pastaOrigemId;
     const ehLeitura = p.origem === 'compartilhada' && p.permissao === 'leitura';
     return `
-      <button type="button" class="ath-btn ath-btn-opcao-pasta" data-pasta-destino-id="${p.id}" ${ehAtual || ehLeitura ? 'disabled' : ''} style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 12px; border:1px solid #E2E8F0; border-radius:9px; background:#FFFFFF; cursor:${ehAtual || ehLeitura ? 'default' : 'pointer'}; opacity:${ehAtual || ehLeitura ? 0.6 : 1}; margin-bottom:6px; text-align:left;">
+      <button type="button" class="ath-btn ath-btn-opcao-pasta" data-pasta-destino-id="${escapeHtml(p.id)}" ${ehAtual || ehLeitura ? 'disabled' : ''} style="display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 12px; border:1px solid #E2E8F0; border-radius:9px; background:#FFFFFF; cursor:${ehAtual || ehLeitura ? 'default' : 'pointer'}; opacity:${ehAtual || ehLeitura ? 0.6 : 1}; margin-bottom:6px; text-align:left;">
         <span style="display:inline-flex; align-items:center; gap:8px; font-weight:700; color:#1E293B;">
-          <span style="width:10px; height:10px; border-radius:50%; background:${p.cor || '#314F79'}; display:inline-block;"></span>
+          <span style="width:10px; height:10px; border-radius:50%; background:${escapeHtml(p.cor || '#314F79')}; display:inline-block;"></span>
           ${escapeHtml(p.nome || 'Sem Nome')}
         </span>
         <small style="color:var(--pen-ink-soft); font-size:11px;">
@@ -580,7 +592,7 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
   modal.innerHTML = `
     <div class="ath-modal" style="max-width: 440px;">
       <div class="ath-modal-head">
-        <h3 class="ath-modal-title">${svgIcone('pasta', 17)} Mover Obra</h3>
+        <h2>${svgIcone('pasta', 17)} Mover para Pasta</h2>
         <button type="button" class="ath-btn ath-btn-icon" id="athBtnFecharModalMover" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
       </div>
       <div class="ath-modal-corpo">
@@ -599,9 +611,9 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
           ${itensPastasHtml}
         </div>
       </div>
-      <div class="ath-modal-rodape" style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
-        <button type="button" class="ath-btn ath-btn-sm" id="athBtnNovaPastaNoModalMover">${svgIcone('mais', 12)} Nova Pasta</button>
-        <button type="button" class="ath-btn ath-btn-sm" id="athBtnCancelarMover">Cancelar</button>
+      <div class="ath-modal-foot" style="justify-content:space-between;">
+        <button type="button" class="ath-btn" id="athBtnNovaPastaNoModalMover">${svgIcone('mais', 14)} Nova Pasta</button>
+        <button type="button" class="ath-btn" id="athBtnCancelarMover">Cancelar</button>
       </div>
     </div>
   `;
@@ -609,6 +621,7 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
   const fechar = () => modal.remove();
   modal.querySelector('#athBtnFecharModalMover')?.addEventListener('click', fechar);
   modal.querySelector('#athBtnCancelarMover')?.addEventListener('click', fechar);
+  fecharPeloFundoOuEsc(modal, fechar);
 
   modal.querySelectorAll('[data-pasta-destino-id]:not([disabled])').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -634,6 +647,7 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
   });
 
   document.body.appendChild(modal);
+  modal.querySelector('#athBtnFecharModalMover')?.focus?.();
 }
 
 /**
@@ -853,6 +867,8 @@ export const metodosEstudoPastas = {
       mostrarAviso('Obra não encontrada para mover.', { tipo: 'aviso' });
       return;
     }
+    const impedimento = this.impedimentoParaMover(this.artigos.find(a => String(a.id) === String(livro.id)));
+    if (impedimento) { mostrarAviso(impedimento, { tipo: 'info' }); return; } // antes de escolher o destino ou criar pasta à toa
     abrirModalMoverLivro(livro, {
       pastas: coletarPastasBibliografia(),
       onMover: (idL, pDestino) => {
@@ -860,22 +876,30 @@ export const metodosEstudoPastas = {
       },
       onNovaPasta: () => {
         abrirModalNovaPasta((nova) => {
-          if (nova) {
-            this.moverArtigoParaPasta(livroId, nova.id);
-          }
+          if (!nova) return;
+          this.moverArtigoParaPasta(livro.id, nova.id);
+          const faixa = this.container?.querySelector('#athBibTopoPastasWrapper');
+          if (faixa) this.renderizarBarraPastasTopo(faixa);
+          this.aoMudarPastas?.({}); // a pasta nova aparece na lateral
         });
       }
     });
   },
 
+  /** Por que esta obra não muda de pasta aqui, ou '' quando pode mudar. */
+  impedimentoParaMover(artigo) {
+    if (!artigo || artigo.compartilhadoComigo || artigo.proprietarioExterno) return 'Esta obra é de outra pessoa ou de um grupo do Zotero: a pasta dela não muda por aqui.';
+    const espelho = coletarPastasBibliografia().find(pasta => pasta.id === RAIZ_BIBLIOGRAFIA)?.zoteroEspelho;
+    if (artigo.zoteroBiblioteca && artigo.zoteroBiblioteca === espelho?.biblioteca) return 'Para mudar as coleções desta referência, organize-a no Zotero e sincronize novamente.';
+    return '';
+  },
+
   moverArtigoParaPasta(livroId, pastaDestinoId) {
     const pastas = coletarPastasBibliografia();
     const espelho = pastas.find(pasta => pasta.id === RAIZ_BIBLIOGRAFIA)?.zoteroEspelho;
-    const artigo = this.artigos.find(a => String(a.id) === String(livroId) || a.chaveZotero === livroId);
-    if (artigo?.zoteroBiblioteca && artigo.zoteroBiblioteca === espelho?.biblioteca) {
-      mostrarAviso('Para mudar as coleções desta referência, organize-a no Zotero e sincronize novamente.', { tipo: 'info' });
-      return;
-    }
+    const artigo = this.artigos.find(a => String(a.id) === String(livroId)) || this.artigos.find(a => a.chaveZotero === livroId);
+    const impedimento = this.impedimentoParaMover(artigo);
+    if (impedimento) { mostrarAviso(impedimento, { tipo: 'info' }); return; }
     if (espelho && (!pastaDestinoId || pastaDestinoId === 'todas' || pastaDestinoId === RAIZ_BIBLIOGRAFIA)) pastaDestinoId = PASTA_BIBLIOGRAFIA_LOCAL;
     if (pastaDoEspelhoZotero(espelho, pastas.find(pasta => pasta.id === pastaDestinoId))) {
       mostrarAviso('Adicione a referência à coleção no Zotero e sincronize. No Athenes, você pode organizá-la em “Só no Athenes”.', { tipo: 'info' });
@@ -894,10 +918,16 @@ export const metodosEstudoPastas = {
       return resultado;
     }
 
-    // Persiste e atualiza interface
-    salvarArtigosEstudo(this.artigos, resultado.livroModificado);
+    // Muda só a pasta, no próprio objeto da lista. Passar a obra a salvarArtigosEstudo carimbaria o fichamento como recém-editado,
+    // e na sincronização ele venceria a anotação feita em outro aparelho.
+    const { pastaId, pastasIds, pastaEscolhidaNoAthenes, atualizadoEm } = resultado.livroModificado;
+    const mudanca = { pastaId, pastasIds, pastaEscolhidaNoAthenes, atualizadoEm };
+    Object.assign(artigo, mudanca);
+    levarPastaAoArtigoAberto(artigo.id, mudanca);
+    salvarArtigosEstudo(this.artigos);
     this.registrarSnapshotCatalogo?.();
-    moverArquivosDoArtigoNoDrive(resultado.livroModificado, pastaDestinoId).catch(() => {});
+    // uma cópia: o Drive anota a pasta dele na obra ao terminar, e na lista isso passaria por edição nova no próximo salvamento
+    moverArquivosDoArtigoNoDrive({ ...artigo }, pastaDestinoId).catch(() => {});
     this.atualizarBarraPastasContadores();
     this.atualizarGridCatalogo();
     const nomeDestino = (pastaDestinoId === RAIZ_BIBLIOGRAFIA || pastaDestinoId === 'todas')

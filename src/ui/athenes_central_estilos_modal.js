@@ -67,7 +67,7 @@ export class ModalCentralEstilos {
             <span style="font-size:12px; color:var(--pen-ink-soft);">Importe, exporte e replique o estilo visual completo (tipografia, mestras e molduras)</span>
           </div>
         </div>
-        <button type="button" class="rm-ic" id="athModalEstilosFechar" title="Fechar Janela" style="width:32px; height:32px; border-radius:8px;">
+        <button type="button" class="rm-ic" id="athModalEstilosFechar" title="Fechar Janela" aria-label="Fechar janela" style="width:32px; height:32px; border-radius:8px;">
           ${svgIcone('fechar', 14)}
         </button>
       </div>
@@ -391,7 +391,7 @@ export class ModalCentralEstilos {
         hidratarFontesDoDocumento(this.doc).then(r => { if (r.baixadas.length) this.editor?.aposAlteracaoExterna?.(true); }).catch(() => {}); // baixa as fontes do tema em segundo plano
         this.onSucesso(resultado);
 
-        alert(`✓ Estilo "${resultado.temaNome}" aplicado com sucesso!\n${resultado.estilosQtd} estilos de texto e ${resultado.mestrasQtd} páginas mestras atualizados.${resultado.templatesImportados ? `
+        alert(`Estilo "${resultado.temaNome}" aplicado com sucesso!\n${resultado.estilosQtd} estilos de texto e ${resultado.mestrasQtd} páginas mestras atualizados.${resultado.templatesImportados ? `
 ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : ''}`);
         this.backdrop.remove();
       } catch (err) {

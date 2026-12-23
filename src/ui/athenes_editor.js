@@ -504,6 +504,8 @@ export class EditorView {
       document.getElementById('athPillUnirBlocos')?.remove();
     }
     this._conexaoSequencia = null;
+    this._ouvintes?.abort();
+    this._ouvintes = null;
     this.limparFluxoDeBlocos();
   }
 
@@ -596,6 +598,9 @@ export class EditorView {
   renderizar() {
     if (!this.container) return;
     this.limparFluxoDeBlocos();
+    // ouvintes em document/window desta montagem: sem desligar, cada remontagem deixava a tela anterior inteira presa na memória
+    this._ouvintes?.abort();
+    this._ouvintes = new AbortController();
     const rolagem = {
       palco: this.container.querySelector('#rmPrevPalco')?.scrollTop || 0,
       palcoLeft: this.container.querySelector('#rmPrevPalco')?.scrollLeft || 0,
@@ -698,7 +703,7 @@ export class EditorView {
         <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" id="athBtnExportarModal">
           ${svgIcone('exportar', 14)} <span>Exportar</span>
         </button>
-        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnGuiaAtalhos" title="Ver atalhos de teclado (Ctrl+/)" aria-label="Ver atalhos de teclado">?</button>
+        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnGuiaAtalhos" title="Ver atalhos de teclado (Ctrl+/)" aria-label="Ver atalhos de teclado">${svgIcone('ajuda', 16)}</button>
       </div>
     `;
     root.appendChild(topoShell);
@@ -732,6 +737,7 @@ export class EditorView {
             <!-- Estilo de texto em uso (clique para escolher outro) -->
             <div class="ath-caixa-estilo" id="athCaixaEstilo">
               <button type="button" class="ath-caixa-estilo-btn" id="athBtnCaixaEstilo" aria-haspopup="listbox" aria-expanded="false" title="Estilo de texto em uso: clique para escolher outro">
+                <i class="ath-caixa-estilo-ic">${svgIcone('paleta', 17)}</i>
                 <span id="athRotuloCaixaEstilo">Corpo de Texto</span>
                 <svg class="rm-seta-dropdown-icone" viewBox="0 0 6 4" width="6" height="4" aria-hidden="true"><path d="M1 1L3 3L5 1" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
@@ -1120,7 +1126,7 @@ export class EditorView {
       menuModo.hidden = !menuModo.hidden;
       btnModo.setAttribute('aria-expanded', String(!menuModo.hidden));
     });
-    document.addEventListener('click', (ev) => { if (menuModo && !menuModo.hidden && !ev.target.closest?.('#athModoWrap')) { menuModo.hidden = true; btnModo?.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('click', (ev) => { if (menuModo && !menuModo.hidden && !ev.target.closest?.('#athModoWrap')) { menuModo.hidden = true; btnModo?.setAttribute('aria-expanded', 'false'); } }, { signal: this._ouvintes?.signal });
 
     // Caixa do estilo de texto em uso: mostra o estilo do bloco/trecho e abre a lista para trocar
     const caixaBtn = root.querySelector('#athBtnCaixaEstilo');
@@ -1165,9 +1171,9 @@ export class EditorView {
         setTimeout(atualizarCaixaEstilo, 30);
       }));
     });
-    document.addEventListener('mousedown', (ev) => { if (caixaMenu && !caixaMenu.hidden && !ev.target.closest?.('#athCaixaEstilo')) fecharCaixa(); });
+    document.addEventListener('mousedown', (ev) => { if (caixaMenu && !caixaMenu.hidden && !ev.target.closest?.('#athCaixaEstilo')) fecharCaixa(); }, { signal: this._ouvintes?.signal });
     let tCaixa = 0;
-    document.addEventListener('selectionchange', () => { clearTimeout(tCaixa); tCaixa = setTimeout(atualizarCaixaEstilo, 60); });
+    document.addEventListener('selectionchange', () => { clearTimeout(tCaixa); tCaixa = setTimeout(atualizarCaixaEstilo, 60); }, { signal: this._ouvintes?.signal });
     root.addEventListener('click', () => setTimeout(atualizarCaixaEstilo, 60));
     setTimeout(atualizarCaixaEstilo, 0);
 
@@ -1552,11 +1558,11 @@ export class EditorView {
       const dx = ev.clientX - x0;
       if (!moveu && Math.abs(dx) > 5) { moveu = true; faixa.style.cursor = 'grabbing'; }
       if (moveu) faixa.scrollLeft = s0 - dx;
-    });
+    }, { signal: this._ouvintes?.signal });
     window.addEventListener('pointerup', () => {
       if (!ativo) return;
       ativo = false; faixa.style.cursor = '';
-    });
+    }, { signal: this._ouvintes?.signal });
     faixa.addEventListener('click', ev => {
       if (moveu) { ev.stopPropagation(); ev.preventDefault(); moveu = false; }
     }, true);
@@ -1584,10 +1590,7 @@ export class EditorView {
       const g = aqui.querySelector('#athGrupoExibir.aberto');
       if (g && !g.contains(e.target)) abrir(g, aqui.querySelector('#athBtnExibir'), false);
     };
-    if (!this._menusCelularRegistrados) {
-      this._menusCelularRegistrados = true;
-      document.addEventListener('click', (e) => this._fecharMenusCelular?.(e));
-    }
+    document.addEventListener('click', (e) => this._fecharMenusCelular?.(e), { signal: this._ouvintes?.signal });
   }
 
   ligarMenusDeBlocos(root, adicionar) {
@@ -1598,11 +1601,8 @@ export class EditorView {
         m.parentElement.querySelector('.rm-ic-bt')?.setAttribute('aria-expanded', 'false');
       });
     };
-    if (!this._menusRegistrados) {
-      this._menusRegistrados = true;
-      document.addEventListener('click', fecharTodos);
-      document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fecharTodos(); });
-    }
+    document.addEventListener('click', fecharTodos, { signal: this._ouvintes?.signal });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fecharTodos(); }, { signal: this._ouvintes?.signal });
 
     root.querySelectorAll('.rm-grupo-bt').forEach(grupo => {
       const itens = MENUS_BLOCO[grupo.dataset.grupo] || [];

@@ -102,7 +102,7 @@ export class ModalEditorMestra {
             </p>
           </div>
         </div>
-        <button type="button" class="rm-ic" id="athBtnFecharMestraModal" title="Fechar" style="background:none; border:none; cursor:pointer;">
+        <button type="button" class="rm-ic" id="athBtnFecharMestraModal" title="Fechar" style="background:none; border:none; cursor:pointer;" aria-label="Fechar">
           ${svgIcone('fechar', 18)}
         </button>
       </div>
@@ -484,7 +484,7 @@ export class ModalEditorMestra {
             <span style="color:var(--ath-primary, #314F79); display:grid; place-items:center;">${svgIcone(iconeNome, 14)}</span>
             <strong style="font-size:12px; color:var(--ath-text, #1F2733);">${elem.titulo || tipoRotulo}</strong>
           </div>
-          <button type="button" class="rm-ic rm-ic-perigo" data-del-elem="${elem.id}" title="Remover elemento" style="padding:2px;">
+          <button type="button" class="rm-ic rm-ic-perigo" data-del-elem="${elem.id}" title="Remover elemento" aria-label="Remover elemento" style="padding:2px;">
             ${svgIcone('fechar', 12)}
           </button>
         </div>

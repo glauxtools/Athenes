@@ -12,6 +12,7 @@ import {
 } from '../core/athenes_panorama.js';
 import { downloadSvg } from '../relations/download.js';
 import { mostrarAviso } from './athenes_aviso.js';
+import { svgIcone } from './athenes_icones.js';
 
 const CHAVE_CONFIG = 'athenes_panorama_config_v1';
 const CHAVE_PAISES = 'athenes_openalex_paises_v1';
@@ -62,7 +63,7 @@ export function abrirModalPanorama(op) {
           <button type="button" class="ath-pan-btn" data-pan="copiar" title="Copiar o resumo em texto">Copiar resumo</button>
           <button type="button" class="ath-pan-btn" data-pan="png-ano" title="Baixar o gráfico de registros por ano (PNG)">Gráfico por ano</button>
           <button type="button" class="ath-pan-btn" data-pan="png-eixo" title="Baixar o gráfico de eixos (PNG)">Gráfico por eixo</button>
-          <button type="button" class="ath-pan-fechar" data-pan="fechar" aria-label="Fechar">×</button>
+          <button type="button" class="ath-pan-fechar" data-pan="fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
       </header>
       <div class="ath-pan-corpo">
@@ -88,7 +89,7 @@ export function abrirModalPanorama(op) {
                 <span>Eixos da pesquisa <small>Uma obra toca o eixo quando um dos termos aparece no título, nas palavras-chave, nas etiquetas ou no resumo. Pertinentes tocam 2 ou mais eixos; elite, 3 ou mais.</small></span>
                 <span class="ath-pan-eixos-botoes">
                   <button type="button" class="ath-pan-btn" data-pan="sugerir">Sugerir pelos temas</button>
-                  <button type="button" class="ath-pan-btn" data-pan="novo-eixo">+ Eixo</button>
+                  <button type="button" class="ath-pan-btn" data-pan="novo-eixo">${svgIcone('mais', 14)} Eixo</button>
                 </span>
               </div>
               <div class="ath-pan-eixos" data-pan-eixos></div>
@@ -114,7 +115,7 @@ export function abrirModalPanorama(op) {
           <span class="ath-pan-eixo-cor" style="background:${escapeHtml(CORES_EIXOS[i % CORES_EIXOS.length])}"></span>
           <input type="text" data-eixo="nome" value="${escapeHtml(e.nome || '')}" placeholder="Nome do eixo" aria-label="Nome do eixo ${i + 1}">
           <input type="text" data-eixo="termos" value="${escapeHtml(e.termos || '')}" placeholder="Termos separados por vírgula (ex.: acoustic, reverberation)" aria-label="Termos do eixo ${i + 1}">
-          <button type="button" class="ath-pan-remover" data-pan="remover-eixo" aria-label="Remover eixo ${i + 1}">×</button>
+          <button type="button" class="ath-pan-remover" data-pan="remover-eixo" aria-label="Remover eixo ${i + 1}">${svgIcone('fechar', 16)}</button>
         </div>`).join('')
       : '<p class="ath-pan-vazio">Sem eixos ainda. Crie os eixos do seu tema (por exemplo: acústica, otimização, decisão) ou use "Sugerir pelos temas".</p>';
   };

@@ -122,7 +122,7 @@ export const metodosDashboardModais = {
                 <label style="font-size:11px; font-weight:700; color:#314F79; margin:0;">
                   Pasta do Athenes no Google Drive (fixa)
                 </label>
-                ${driveCfg.pastaUrl ? `<a class="ath-perfil-link" href="${driveCfg.pastaUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; color:#2563EB; font-weight:700; text-decoration:underline;">Abrir Pasta ↗</a>` : ''}
+                ${driveCfg.pastaUrl ? `<a class="ath-perfil-link" href="${driveCfg.pastaUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; color:#2563EB; font-weight:700; text-decoration:underline;">Abrir pasta ${svgIcone('externo', 12)}</a>` : ''}
               </div>
               <input type="text" class="ath-input" id="athLoginDrivePastaUrl" value="${driveCfg.pastaUrl || ''}" placeholder="Aparece depois de conectar o Google Drive" readonly title="Pasta fixa da sua conta: a mesma em todos os computadores" style="height:30px; font-size:11.5px; background:#F1F5F9; color:#475569; cursor:default;">
               <small style="font-size:11px; color:#64748B; margin-top:2px; display:block;">É a pasta "Athenes" do Drive desta conta: a mesma em todos os computadores e não pode ser trocada.</small>
@@ -299,7 +299,7 @@ export const metodosDashboardModais = {
       <div class="ath-modal" style="max-width:440px;">
         <div class="ath-modal-head">
           <h2>Nova Subpasta no Google Drive</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalSubFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalSubFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <p style="font-size:12px; color:var(--ath-text-secondary); margin-top:0;">
@@ -362,7 +362,7 @@ export const metodosDashboardModais = {
       <div class="ath-modal" style="max-width:480px;">
         <div class="ath-modal-head">
           <h2>Vincular Pasta Compartilhada do Google Drive</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalCompFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalCompFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <p style="font-size:12px; color:var(--ath-text-secondary); margin-top:0;">
@@ -452,7 +452,7 @@ export const metodosDashboardModais = {
             <span style="color:var(--ath-primary, #314F79); display:flex;">${svgIcone('nuvem_ok', 20)}</span>
             <h2 style="margin:0; font-size:17px; font-weight:800; color:var(--ath-text, #1E293B);">Sincronização & Backup Multi-PC</h2>
           </div>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalBackupFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalBackupFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo" style="padding:18px 20px; display:flex; flex-direction:column; gap:14px; min-height:0; overflow-y:auto; flex:1 1 auto;">
           <div class="ath-backup-dica" style="padding:12px 14px; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:10px; font-size:12.5px; line-height:1.55; color:#1E293B;">

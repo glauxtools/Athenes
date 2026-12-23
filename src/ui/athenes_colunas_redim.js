@@ -5,6 +5,8 @@
  * Teclado: com o foco na alça, setas ← → ajustam (Shift = passo maior), Enter alterna recolher/abrir, Home restaura o padrão.
  * Tablets / Telas menores (<= 1180px): funcionam como gavetas sobrepostas (overlay drawers) que nunca empilham sobre o canvas.
  */
+import { svgIcone } from './athenes_icones.js';
+
 const CHAVE = (nome) => `athenes_colunas_${nome}`;
 const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -15,11 +17,29 @@ export function gravarEstadoColunas(nome, estado, armazenamento = globalThis.loc
   try { armazenamento?.setItem(CHAVE(nome), JSON.stringify(estado)); } catch (_) {}
 }
 
+/**
+ * Em tela estreita as barras viram gavetas por cima da folha. O estado delas é guardado à parte (`gavetaEsq`, `gavetaDir`):
+ * barra aberta na tela larga não cobre a folha no celular, e gaveta fechada não some com a barra quando a tela alarga.
+ */
+export function barrasAoAbrir(salvo, estreita) {
+  return estreita
+    ? { fechadaEsq: salvo.gavetaEsq !== 'aberta', fechadaDir: salvo.gavetaDir !== 'aberta' }
+    : { fechadaEsq: Boolean(salvo.fechadaEsq), fechadaDir: Boolean(salvo.fechadaDir) };
+}
+export function estadoParaGuardar(salvo, est, estreita) {
+  const larguras = { ...salvo, esq: est.esq, dir: est.dir };
+  return estreita
+    ? { ...larguras, gavetaEsq: est.fechadaEsq ? 'fechada' : 'aberta', gavetaDir: est.fechadaDir ? 'fechada' : 'aberta' }
+    : { ...larguras, fechadaEsq: est.fechadaEsq, fechadaDir: est.fechadaDir };
+}
+
 /** Largura nova (px) ao arrastar: a partir da borda do contêiner, descontando metade do espaço entre as colunas. */
 export function larguraAoArrastar(lado, clienteX, caixa, folga, { min, max }) {
   const bruta = lado === 'esq' ? clienteX - caixa.left - folga / 2 : caixa.right - clienteX - folga / 2;
   return Math.round(limitar(bruta, min, max));
 }
+
+const ouvinteDeTela = new Map();
 
 /**
  * Liga o ajuste de largura e o recolher nas colunas `.rm-col-esq` e `.rm-col-dir` da grade. Devolve { destruir, abrirOuFechar }.
@@ -31,12 +51,12 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
   if (!esq && !dir) return null;
   const cfg = { nome: 'tela', padraoEsq: 320, padraoDir: 340, minEsq: 200, maxEsq: 640, minDir: 240, maxDir: 720, ...opcoes };
   const saved = lerEstadoColunas(cfg.nome);
-  const ehTablet = typeof window !== 'undefined' && window.innerWidth <= 1180;
+  const telaEstreita = () => typeof window !== 'undefined' && window.innerWidth <= 1180;
+  let estreita = telaEstreita();
   const est = {
     esq: Number.isFinite(saved.esq) ? limitar(saved.esq, cfg.minEsq, cfg.maxEsq) : cfg.padraoEsq,
     dir: Number.isFinite(saved.dir) ? limitar(saved.dir, cfg.minDir, cfg.maxDir) : cfg.padraoDir,
-    fechadaEsq: saved.fechadaEsq !== undefined ? Boolean(saved.fechadaEsq) : ehTablet,
-    fechadaDir: saved.fechadaDir !== undefined ? Boolean(saved.fechadaDir) : ehTablet
+    ...barrasAoAbrir(saved, estreita)
   };
   grade.dataset.athRedim = '1';
   grade.classList.add('ath-redim');
@@ -66,10 +86,10 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
       const fechada = lado === 'esq' ? est.fechadaEsq : est.fechadaDir;
       alca.setAttribute('aria-valuenow', String(lado === 'esq' ? est.esq : est.dir));
       alca.setAttribute('aria-expanded', String(!fechada));
-      const b = alca.querySelector('button'); if (b) { b.textContent = (lado === 'esq') === fechada ? '›' : '‹'; b.title = fechada ? 'Abrir a barra lateral' : 'Recolher a barra lateral'; b.setAttribute('aria-label', b.title); }
+      const b = alca.querySelector('button'); if (b) { b.innerHTML = svgIcone((lado === 'esq') === fechada ? 'chevron_dir' : 'chevron_esq', 14); b.title = fechada ? 'Abrir a barra lateral' : 'Recolher a barra lateral'; b.setAttribute('aria-label', b.title); }
     }
   };
-  const salvar = () => gravarEstadoColunas(cfg.nome, est);
+  const salvar = () => gravarEstadoColunas(cfg.nome, estadoParaGuardar(lerEstadoColunas(cfg.nome), est, telaEstreita()));
   const folga = () => parseFloat(getComputedStyle(grade).columnGap) || 12;
 
   const alcas = {};
@@ -82,7 +102,7 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
     alca.setAttribute('aria-valuemin', String(min)); alca.setAttribute('aria-valuemax', String(max));
     alca.innerHTML = '<span class="ath-redim-linha"></span><button type="button" class="ath-redim-bt" tabindex="-1"></button>';
     const alternar = () => {
-      if (typeof window !== 'undefined' && window.innerWidth <= 1180) {
+      if (telaEstreita()) {
         if (lado === 'esq') {
           est.fechadaEsq = !est.fechadaEsq;
           if (!est.fechadaEsq) est.fechadaDir = true;
@@ -126,8 +146,21 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
   if (esq) criarAlca('esq');
   if (dir) criarAlca('dir');
   aplicar();
+  // janela que encolhe ou gira: as barras fecham ao virar gaveta e voltam como estavam quando a tela alarga
+  const aoMudarTela = () => {
+    if (!grade.isConnected || telaEstreita() === estreita) return;
+    estreita = !estreita;
+    Object.assign(est, estreita ? { fechadaEsq: true, fechadaDir: true } : barrasAoAbrir(lerEstadoColunas(cfg.nome), false));
+    aplicar();
+    if (estreita) salvar(); // gaveta aberta numa visita anterior não volta sozinha na próxima montagem
+  };
+  // cada montagem da tela troca o ouvinte da anterior, em vez de somar mais um
+  globalThis.window?.removeEventListener?.('resize', ouvinteDeTela.get(cfg.nome));
+  ouvinteDeTela.set(cfg.nome, aoMudarTela);
+  globalThis.window?.addEventListener?.('resize', aoMudarTela);
   return {
     destruir() {
+      globalThis.window?.removeEventListener?.('resize', aoMudarTela);
       scrim?.remove();
       Object.values(alcas).forEach(a => a.remove());
       grade.classList.remove('ath-redim', 'ath-redim-fechada-esq', 'ath-redim-fechada-dir');

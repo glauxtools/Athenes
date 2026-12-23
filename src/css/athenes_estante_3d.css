@@ -283,7 +283,7 @@
 .ath-livro-lombada-texto {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.92);
   letter-spacing: 0.04em;
@@ -731,6 +731,9 @@
   background: linear-gradient(135deg, #FFF 86%, #EEF4FA 100%);
 }
 .ath-folha-pag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   border: 1px solid #CBD5E1;
   background: #F8FAFC;
   color: #314F79;

@@ -934,7 +934,7 @@ export class PainelZotero {
       <div class="ath-modal">
         <div class="ath-modal-head">
           <h2>Conectar Biblioteca Zotero</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <p style="font-size:13px; color:var(--ath-text-secondary); margin-top:0;">

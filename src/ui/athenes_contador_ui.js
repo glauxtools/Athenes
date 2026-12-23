@@ -126,7 +126,7 @@ export class ContadorEditor {
     const sufixo = regras.caracteres.principal === 'sem_espacos' ? 'caract. s/ esp.' : 'caract.';
     let html;
     if (this.selecao) {
-      html = `<b>${fmt(this.selecao.palavras)}</b> de ${plural(c.palavras, 'palavra', 'palavras')}<span class="ath-contador-car"> · ${fmt(this.caracteresPrincipais(this.selecao, regras))} ${sufixo}</span>`;
+      html = `<b>${fmt(this.selecao.palavras)}</b> de ${fmt(c.palavras)}<span class="ath-contador-un">&nbsp;${Math.round(c.palavras) === 1 ? 'palavra' : 'palavras'}</span><span class="ath-contador-car"> · ${fmt(this.caracteresPrincipais(this.selecao, regras))} ${sufixo}</span>`;
     } else {
       html = `<b>${fmt(c.palavras)}</b> ${c.palavras === 1 ? 'palavra' : 'palavras'}<span class="ath-contador-car"> · ${fmt(this.caracteresPrincipais(c, regras))} ${sufixo}</span>`;
     }
@@ -192,7 +192,7 @@ export class ContadorEditor {
       <header>
         <h3>Contagem</h3>
         <button type="button" class="ath-contador-bt" data-acao="regras" title="Editar o jeito de contar" style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('config', 12)} Regras</button>
-        <button type="button" class="ath-contador-bt ath-contador-x" data-acao="fechar" aria-label="Fechar">×</button>
+        <button type="button" class="ath-contador-bt ath-contador-x" data-acao="fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
       </header>
       ${sel ? `<p class="ath-contador-sel">Seleção: <b>${plural(sel.palavras, 'palavra', 'palavras')}</b> · ${fmt(sel.caracteresComEspacos)} caracteres com espaços · ${fmt(sel.caracteresSemEspacos)} sem espaços</p>` : ''}
       <div class="ath-contador-grade">
@@ -237,7 +237,7 @@ export class ContadorEditor {
       <div class="ath-modal ath-contador-modal">
         <div class="ath-modal-head">
           <div><h3>Regras do contador</h3><span>Escolha como palavras e caracteres são contados neste documento.</span></div>
-          <button type="button" class="rm-ic" data-acao="fechar" title="Fechar" aria-label="Fechar">✕</button>
+          <button type="button" class="rm-ic" data-acao="fechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-contador-modal-corpo"></div>
         <div class="ath-modal-foot">

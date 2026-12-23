@@ -17,7 +17,8 @@ import {
   ajustarItensAoLayout, PLACEHOLDER_IMG, AJUSTES_IMG, qtdSlotsDoLayout, SUBROTULO_TIPOS, SUBROTULO_FORMATOS,
   PAPEIS_SEMANTICOS, papelSemanticoDoBloco, definirPapelSemantico, FUNDOS_CODIGO, PALETAS_FIGURA
 } from '../core/athenes_figura_layout.js';
-import { montarConteudoCodigoDom } from './athenes_figura_codigo_ui.js';
+import { montarConteudoCodigoDom, ICONE_CODIGO } from './athenes_figura_codigo_ui.js';
+import { svgIcone } from './athenes_icones.js';
 import {downloadRenderedVisual} from '../relations/download.js';
 import { rotuloDaFigura } from '../core/athenes_documento.js';
 import { FONTES_SISTEMA, estiloParaCssComAlinhamento, localizarEstilo } from '../core/athenes_estilos.js';
@@ -35,18 +36,18 @@ const CSS = `
 .ath-ic-item:hover{background:#F1F5F9}
 .ath-ic-item[aria-pressed="true"]{background:#EAF1FA;border-color:#9DB6D4;color:#1F3B63}
 .ath-ic-item[aria-pressed="true"] .ic{color:#314F79}
-.ath-ic-item[aria-pressed="true"]::after{content:"✓";flex:none;font-weight:800;color:#314F79}
+.ath-ic-item[aria-pressed="true"]::after{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E");content:"";flex:none;width:14px;height:14px;color:#314F79;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .ath-fig-painel{display:flex;flex-direction:column;gap:10px}
 .ath-fig-painel details{border:1px solid #E2E8F0;border-radius:10px;background:#fff;padding:0 8px 8px}
-.ath-fig-painel summary{cursor:pointer;padding:8px 2px;margin:0;font:800 10.5px var(--glx-font,inherit);color:#314F79;text-transform:uppercase;letter-spacing:.04em;list-style:none}
+.ath-fig-painel summary{cursor:pointer;padding:8px 2px;margin:0;font:800 11px var(--glx-font,inherit);color:#314F79;text-transform:uppercase;letter-spacing:.04em;list-style:none}
 .ath-fig-painel summary::-webkit-details-marker{display:none}
-.ath-fig-painel summary::before{content:"▸";display:inline-block;width:12px;transition:transform .12s}
+.ath-fig-painel summary::before{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");content:"";display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-2px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;transition:transform .12s}
 .ath-fig-painel details[open] > summary::before{transform:rotate(90deg)}
-.ath-fig-painel .sub{margin:8px 0 3px;font:700 10.5px var(--glx-font,inherit);color:#64748B}
+.ath-fig-painel .sub{margin:8px 0 3px;font:700 11px var(--glx-font,inherit);color:var(--pen-ink-soft)}
 .ath-fig-painel .campo{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin-top:6px;font:600 12px var(--glx-font,inherit);color:#475569}
 .ath-fig-painel .campo input[type=number]{width:84px;height:30px;box-sizing:border-box;padding:0 8px;text-align:right}
 .ath-fig-painel .campo input[type=color]{width:56px;height:30px;box-sizing:border-box;padding:2px;border:1px solid #D5DEE9;border-radius:6px;background:#fff;cursor:pointer}
-.ath-fig-painel .campo .un{margin-left:4px;color:#94A3B8;font-weight:600}
+.ath-fig-painel .campo .un{margin-left:4px;color:var(--pen-ink-soft);font-weight:600}
 .ath-fig-painel .foco-linha{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font:600 12px var(--glx-font,inherit);color:#475569}
 .ath-fig-painel input[type=number]{border:1px solid #D5DEE9;border-radius:6px}
 .ath-fig-moldura{transition:box-shadow .12s ease,outline-color .12s ease}
@@ -60,11 +61,17 @@ const CSS = `
 .ath-fig-item.sel .ath-fig-moldura{outline:2px solid #314F79!important;outline-offset:2px}
 .ath-fig-subrot-in{position:absolute;top:6px;left:6px;background:rgba(255,255,255,.92);color:#1F2733;font:800 11px var(--glx-font,inherit);padding:1px 6px;border-radius:5px;box-shadow:0 1px 3px rgba(15,23,42,.2);pointer-events:none}
 .ath-fig-subrot{font-weight:800;color:#1F2733;margin-right:4px}
-.ath-fig-barra-item{position:absolute;top:-34px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:3px;background:#fff;border:1.5px solid #CBD5E1;border-radius:8px;padding:2px 4px;box-shadow:0 4px 12px rgba(15,23,42,.18);white-space:nowrap}
-.ath-fig-barra-item .ath-ic-bt{height:26px;min-width:28px;border-color:transparent}
+.ath-fig-barra-item{position:absolute;top:-36px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:3px;background:#fff;border:1.5px solid #CBD5E1;border-radius:8px;padding:2px 4px;box-shadow:0 4px 12px rgba(15,23,42,.18);white-space:nowrap}
+.ath-fig-barra-item .ath-ic-bt{height:28px;min-width:28px;border-color:transparent}
 .ath-fig-barra-item{width:max-content;max-width:none}
 .ath-fig-barra-item .ath-ic-grupo{flex-wrap:nowrap;gap:2px}
 .ath-fig-barra-item .sep{width:1px;height:18px;background:#D5DEE9}
+.ath-fig-foco{display:grid;grid-template-columns:repeat(3,9px);gap:2px;padding:2px;border:1px solid #D5DEE9;border-radius:6px;background:#fff}
+.ath-fig-foco button{box-sizing:border-box;width:9px;height:9px;padding:0;border:0;border-radius:2px;cursor:pointer;background:#CBD5E1 content-box}
+.ath-fig-foco button[aria-pressed="true"]{background-color:#314F79}
+.ath-fig-painel .ath-fig-foco{grid-template-columns:repeat(3,28px);gap:0}
+.ath-fig-painel .ath-fig-foco button{width:28px;height:28px;padding:9px}
+@media (pointer:coarse){.ath-fig-painel .ath-fig-foco{grid-template-columns:repeat(3,44px)}.ath-fig-painel .ath-fig-foco button{width:44px;height:44px;padding:16px}}
 .ath-fig-legenda-geral:focus,.ath-bloco-fonte:focus,.ath-fig-titulo .ath-titulo-texto-editavel:focus{outline:2px solid #314F79;outline-offset:2px;border-radius:3px}
 .ath-pop-layout{position:fixed;z-index:10050;background:#fff;border:1px solid #C8D7E6;border-radius:12px;box-shadow:0 12px 36px rgba(15,23,42,.22);padding:8px;width:260px;max-height:70vh;overflow:auto}
 `;
@@ -80,6 +87,9 @@ function garantirCss() {
 // ───────────────────────────── Ícones ─────────────────────────────
 
 const svg = (corpo, w = 24, h = 18) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">${corpo}</svg>`;
+
+/** Letra desenhada no lugar do ícone. O desenho aparece em tamanho real (24×18), então `tam` é o tamanho em px na tela: nunca abaixo de 11. */
+const letraIcone = (texto, tam) => svg(`<text x="12" y="${(9 + tam * 0.35).toFixed(1)}" text-anchor="middle" font-size="${tam}" font-weight="800" fill="currentColor" stroke="none">${texto}</text>`);
 
 /** Ícone do layout: retângulos posicionados exatamente como os slots da grade. */
 export function iconeLayout(id) {
@@ -105,8 +115,8 @@ const ICONES = {
     const a = 3, tot = 18, w = (tot - d) / 2;
     return svg(`<rect x="${a}" y="4" width="${w}" height="10" rx="1" fill="currentColor" fill-opacity=".25"/><rect x="${a + w + d}" y="4" width="${w}" height="10" rx="1" fill="currentColor" fill-opacity=".25"/>${d ? `<path d="M${a + w} 16h${d}" stroke-width="1.2"/>` : ''}`);
   },
-  subrotulo_tipo: (v) => svg(`<text x="12" y="13" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor" stroke="none">${{ nenhum: '—', letra_minuscula: 'a', letra_maiuscula: 'A', numero: '1' }[v]}</text>`),
-  subrotulo_formato: (v) => svg(`<text x="12" y="13" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor" stroke="none">${{ parenteses: '(a)', fecha: 'a)', ponto: 'a.', simples: 'a' }[v]}</text>`),
+  subrotulo_tipo: (v) => (v === 'nenhum' ? svg('<path d="M7 9h10"/>') : letraIcone({ letra_minuscula: 'a', letra_maiuscula: 'A', numero: '1' }[v], 15)),
+  subrotulo_formato: (v) => letraIcone({ parenteses: '(a)', fecha: 'a)', ponto: 'a.', simples: 'a' }[v], 14),
   subrotulo_posicao: (v) => svg(`<rect x="4" y="2" width="16" height="10" rx="1.5"/>${v === 'interna' ? '<rect x="5.5" y="3.5" width="5" height="3" rx=".8" fill="currentColor" stroke="none"/>' : '<rect x="4" y="14" width="6" height="2.2" rx=".6" fill="currentColor" stroke="none"/>'}`),
   img_moldura: (v) => ({
     nenhuma: svg('<rect x="4" y="3" width="16" height="12" rx="1" stroke-dasharray="2 2" stroke-opacity=".5"/><path d="M6 13l4-4 3 3 2-2 3 3" stroke-opacity=".7"/>'),
@@ -132,7 +142,7 @@ const ICONES = {
     corpo: svg('<rect x="1.5" y="1.5" width="21" height="15" rx="1" stroke-opacity=".4"/><rect x="6" y="5" width="12" height="8" fill="currentColor" fill-opacity=".3"/>'),
     estendida: svg('<rect x="1.5" y="1.5" width="21" height="15" rx="1" stroke-opacity=".4"/><rect x="3.5" y="5" width="17" height="8" fill="currentColor" fill-opacity=".3"/>'),
     pagina: svg('<rect x="1.5" y="1.5" width="21" height="15" rx="1" stroke-opacity=".4"/><rect x="1.5" y="5" width="21" height="8" fill="currentColor" fill-opacity=".3"/>'),
-    pct: svg('<rect x="1.5" y="1.5" width="21" height="15" rx="1" stroke-opacity=".4"/><rect x="6" y="5" width="12" height="8" stroke-dasharray="2 2"/><text x="12" y="11.5" text-anchor="middle" font-size="6" font-weight="800" fill="currentColor" stroke="none">%</text>')
+    pct: svg('<rect x="1.5" y="1.5" width="21" height="15" rx="1" stroke-opacity=".4"/><text x="12" y="13.3" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor" stroke="none">%</text>')
   })[v],
   alinhamento_bloco: (v) => {
     const x = v === 'esquerda' ? 3 : v === 'direita' ? 13 : 8;
@@ -146,7 +156,7 @@ const ICONES = {
 /** Ícones de alinhamento de texto (linhas) — valores CSS: left/center/right/justify. */
 function iconeAlinhaTexto(v) {
   const l = { left: [[3, 21], [3, 15], [3, 21], [3, 12]], center: [[3, 21], [6, 18], [3, 21], [7, 17]], right: [[3, 21], [9, 21], [3, 21], [12, 21]], justify: [[3, 21], [3, 21], [3, 21], [3, 21]] }[v];
-  if (!l) return svg('<text x="12" y="12.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="currentColor" stroke="none">Aa</text>');
+  if (!l) return letraIcone('Aa', 13);
   return svg(l.map(([a, b], i) => `<path d="M${a} ${3.5 + i * 3.6}H${b}"/>`).join(''));
 }
 
@@ -352,7 +362,8 @@ export function criarBarraItemFigura({ b, idx, aoAlterar, aoTrocarImagem, aoLimp
   if (aoEditarCodigo) {
     const cod = document.createElement('button');
     cod.type = 'button'; cod.className = 'ath-ic-bt'; cod.title = ehCodigo ? 'Editar código (SVG, HTML, Mermaid, gráfico JSON)' : 'Inserir via código / vetor';
-    cod.innerHTML = '<b style="font:800 11px ui-monospace,Consolas,monospace;letter-spacing:-.5px">&lt;/&gt;</b>';
+    cod.innerHTML = ICONE_CODIGO;
+    cod.setAttribute('aria-label', cod.title);
     if (ehCodigo) cod.setAttribute('aria-pressed', 'true');
     cod.addEventListener('click', () => aoEditarCodigo(idx));
     barra.appendChild(cod);
@@ -384,7 +395,7 @@ export function criarBarraItemFigura({ b, idx, aoAlterar, aoTrocarImagem, aoLimp
 export function criarPadFoco({ x, y, aoMudar }) {
   const pad = document.createElement('div');
   pad.title = 'Ponto focal do recorte';
-  pad.style.cssText = 'display:grid;grid-template-columns:repeat(3,9px);gap:2px;padding:2px;border:1px solid #D5DEE9;border-radius:6px;background:#fff';
+  pad.className = 'ath-fig-foco';
   const pos = [0, 50, 100];
   const ativo = (v) => pos.reduce((m, p) => (Math.abs(p - v) < Math.abs(m - v) ? p : m), 50);
   const ax = ativo(x), ay = ativo(y);
@@ -392,12 +403,11 @@ export function criarPadFoco({ x, y, aoMudar }) {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-label', `Foco ${px}% × ${py}%`);
-    b.style.cssText = `width:9px;height:9px;padding:0;border:0;border-radius:2px;cursor:pointer;background:${px === ax && py === ay ? '#314F79' : '#CBD5E1'}`;
+    b.setAttribute('aria-pressed', String(px === ax && py === ay));
     b.addEventListener('mousedown', e => e.preventDefault());
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      pad.querySelectorAll('button').forEach(o => { o.style.background = '#CBD5E1'; });
-      b.style.background = '#314F79';
+      pad.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
       aoMudar(px, py);
     });
     pad.appendChild(b);
@@ -461,8 +471,8 @@ export function montarPainelFiguraVisual(el, ctx) {
   // 0. Classificação semântica: define prefixo da legenda, contador e lista automática
   const papelAtual = papelSemanticoDoBloco(b);
   secao('Classificação (prefixo e numeração)', criarGrupoIcones({
-    opcoes: [...PAPEIS_SEMANTICOS.map(p => ({ valor: p.id, rotulo: `${p.rotulo} — "${p.prefixo} 1"`, icone: svg(`<text x="12" y="12.5" text-anchor="middle" font-size="7" font-weight="800" fill="currentColor" stroke="none">${p.prefixo.slice(0, 3)}</text>`) })),
-      { valor: 'other', rotulo: 'Outro (rótulo personalizado)', icone: svg('<text x="12" y="12.5" text-anchor="middle" font-size="7" font-weight="800" fill="currentColor" stroke="none">…</text>') }],
+    opcoes: [...PAPEIS_SEMANTICOS.map(p => ({ valor: p.id, rotulo: `${p.rotulo} — "${p.prefixo} 1"`, icone: letraIcone(p.prefixo.slice(0, 3), 11) })),
+      { valor: 'other', rotulo: 'Outro (rótulo personalizado)', icone: svgIcone('mais_opcoes', 18) }],
     valor: papelAtual, rotulo: 'Classificação', modo: 'lista',
     aoMudar: (v) => { definirPapelSemantico(b, v); ctx.aoAlterar('semantica'); remontar(); }
   }));

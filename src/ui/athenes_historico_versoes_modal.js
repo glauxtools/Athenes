@@ -5,6 +5,7 @@
  */
 import { listarVersoesDocumento, registrarVersaoDocumento, resumirDiferencaVersoes, restaurarConteudoDaVersao, contarPalavrasDoc } from '../core/athenes_historico_versoes.js';
 import { obterContaAtiva } from '../core/athenes_conta.js';
+import { svgIcone } from './athenes_icones.js';
 
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -33,11 +34,11 @@ export async function abrirModalHistoricoVersoes(docAtual, { aoRestaurar } = {})
     <div class="ath-modal ath-modal-historico" style="max-width: min(860px, 94vw); width: min(860px, 94vw); max-height: 86vh; display:flex; flex-direction:column;">
       <div class="ath-modal-head">
         <h2>Histórico de versões</h2>
-        <button type="button" class="ath-btn ath-btn-icon" id="athHistFechar" aria-label="Fechar">✕</button>
+        <button type="button" class="ath-btn ath-btn-icon" id="athHistFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
       </div>
       <div class="ath-modal-corpo" style="display:grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr); gap:14px; overflow:hidden; flex:1 1 auto; min-height:360px;">
         <div style="display:flex; flex-direction:column; gap:8px; min-height:0; border-right:1px solid #E2E8F0; padding-right:12px;">
-          <button type="button" class="glx-btn glx-btn-sm glx-btn-primary" id="athHistSalvarAgora" style="width:100%;">+ Salvar ponto agora</button>
+          <button type="button" class="glx-btn glx-btn-sm glx-btn-primary" id="athHistSalvarAgora" style="width:100%;">${svgIcone('mais', 16)}Salvar ponto agora</button>
           <div id="athHistLista" style="display:flex; flex-direction:column; gap:6px; overflow-y:auto; flex:1 1 auto; padding-right:2px;"></div>
         </div>
         <div id="athHistDetalhe" style="display:flex; flex-direction:column; gap:10px; overflow-y:auto; min-height:0;">
@@ -121,11 +122,11 @@ export async function abrirModalHistoricoVersoes(docAtual, { aoRestaurar } = {})
       const delta = v.palavras - palavrasAtuais;
       const deltaTxt = delta === 0 ? 'igual ao atual' : (delta > 0 ? `+${delta} pal. que atual` : `${delta} pal. que atual`);
       return `<button type="button" data-ver-id="${esc(v.id)}" style="text-align:left; padding:8px 10px; border-radius:9px; border:1.5px solid ${ativo ? '#314F79' : '#CBD5E1'}; background:${ativo ? '#EEF4FA' : '#fff'}; cursor:pointer; display:flex; flex-direction:column; gap:2px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 6px;">
           <strong style="font-size:12px; color:#1E293B;">${esc(formatarDataHora(v.salvoEm))}</strong>
-          <span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; background:#F1F5F9; color:#314F79;">${esc(ROTULO_ORIGEM[v.origem] || v.origem)}</span>
+          <span style="font-size:11px; font-weight:700; white-space:nowrap; padding:1px 6px; border-radius:999px; background:#F1F5F9; color:#314F79;">${esc(ROTULO_ORIGEM[v.origem] || v.origem)}</span>
         </div>
-        <div style="font-size:11px; color:#64748B;">${v.palavras} palavras · ${idx === 0 ? 'mais recente' : deltaTxt}</div>
+        <div style="font-size:11px; color:var(--pen-ink-soft);">${v.palavras} palavras · ${idx === 0 ? 'mais recente' : deltaTxt}</div>
       </button>`;
     }).join('');
     listaEl.querySelectorAll('[data-ver-id]').forEach(btn => {

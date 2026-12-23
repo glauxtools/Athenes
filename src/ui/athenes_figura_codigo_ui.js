@@ -17,6 +17,9 @@ import {
 import { obterPrefixoNumeracao, obterTextoPuroTitulo, gerarCssMolduraBloco, ROTULOS_FIGURA } from '../core/athenes_documento.js';
 import { svgIcone } from './athenes_icones.js';
 
+/** "</>" em traço: o catálogo não tem ícone de código. */
+export const ICONE_CODIGO = '<svg class="ath-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>';
+
 const CSS = `
 .ath-fig-codigo{position:relative}
 .ath-fig-erro{padding:10px 12px;font:600 11.5px var(--glx-font,inherit);color:#B91C1C;background:#FEF2F2;border:1px dashed #FCA5A5;border-radius:6px;line-height:1.4}
@@ -54,7 +57,7 @@ const CSS = `
 .ath-ins-card .ic{flex:none;width:34px;height:34px;border-radius:9px;background:#DCE8F5;color:#314F79;display:grid;place-items:center}
 .ath-ins-card strong{display:block;font:800 13px var(--glx-font,inherit);color:#1F2733}
 .ath-ins-card small{display:block;margin-top:2px;font:600 11px/1.35 var(--glx-font,inherit);color:#64748B}
-.ath-ins-sec{padding:2px 20px 6px;font:800 10.5px var(--glx-font,inherit);color:#314F79;text-transform:uppercase;letter-spacing:.04em}
+.ath-ins-sec{padding:2px 20px 6px;font:800 11px var(--glx-font,inherit);color:#314F79;text-transform:uppercase;letter-spacing:.04em}
 .ath-ins-rod{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid #E2E8F0;margin-top:6px}
 `;
 
@@ -159,7 +162,7 @@ export function abrirModalInserirFigura({ aoConfirmar, papelInicial = 'chart' })
   FONTES_CONTEUDO.forEach(f => {
     const b = el('button', 'ath-ins-card');
     b.type = 'button'; b.dataset.origem = f.id;
-    b.innerHTML = `<span class="ic">${f.codigo ? '<b style="font:800 11px ui-monospace,monospace">&lt;/&gt;</b>' : svgIcone('imagem', 18)}</span><span><strong>${esc(f.codigo ? `Código — ${f.linguagem}` : 'Enviar imagem')}</strong><small>${esc(DESC[f.id])}</small></span>`;
+    b.innerHTML = `<span class="ic">${f.codigo ? ICONE_CODIGO : svgIcone('imagem', 18)}</span><span><strong>${esc(f.codigo ? `Código — ${f.linguagem}` : 'Enviar imagem')}</strong><small>${esc(DESC[f.id])}</small></span>`;
     b.addEventListener('click', () => { origem = f.id; origemManual = true; marcar(); });
     grade2.appendChild(b);
   });
@@ -204,7 +207,7 @@ export function abrirEditorCodigoFigura({ doc, bloco, idx, aoSalvar }) {
   const ov = el('div', 'ath-cod-ov');
   const md = el('div', 'ath-cod-md');
   md.setAttribute('role', 'dialog'); md.setAttribute('aria-modal', 'true'); md.setAttribute('aria-label', 'Editar código da figura');
-  md.innerHTML = `<div class="ath-cod-cab"><h3>Editar código — ${esc(obterPrefixoNumeracao(bloco).trim())}</h3><span style="font:700 11px var(--glx-font,inherit);color:#64748B">Ctrl+Enter aplica • Esc cancela</span></div>`;
+  md.innerHTML = `<div class="ath-cod-cab"><h3>Editar código — ${esc(obterPrefixoNumeracao(bloco).trim())}</h3><span style="font:700 11px var(--glx-font,inherit);color:var(--pen-ink-soft)">Ctrl+Enter aplica • Esc cancela</span></div>`;
   const corpo = el('div', 'ath-cod-corpo');
   const colEsq = el('div', 'ath-cod-col'), colDir = el('div', 'ath-cod-col');
 
@@ -214,8 +217,8 @@ export function abrirEditorCodigoFigura({ doc, bloco, idx, aoSalvar }) {
   sel.setAttribute('aria-label', 'Linguagem');
   sel.innerHTML = FONTES_CONTEUDO.filter(f => f.codigo).map(f => `<option value="${f.id}" ${f.id === sourceType ? 'selected' : ''}>${esc(f.linguagem)}${f.id === 'chart_json' ? ' (gráfico)' : ''}</option>`).join('');
   const bFormatar = el('button', '', ''); bFormatar.type = 'button'; bFormatar.title = 'Reindentar o código';
-  bFormatar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('ia', 12)} Formatar</span>`;
-  const bExemplo = el('button', '', 'Modelo'); bExemplo.type = 'button'; bExemplo.title = 'Substituir pelo modelo de exemplo';
+  bFormatar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('alinhamento_esq', 14)} Formatar</span>`;
+  const bExemplo = el('button', '', ''); bExemplo.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('documento', 14)} Modelo</span>`; bExemplo.type = 'button'; bExemplo.title = 'Substituir pelo modelo de exemplo';
   barra.append(sel, bFormatar, bExemplo);
 
   const edit = el('div', 'ath-cod-edit');
@@ -298,15 +301,16 @@ export function abrirEditorCodigoFigura({ doc, bloco, idx, aoSalvar }) {
     linhasErro = new Set(v.erros.map(e => e.linha).filter(Boolean));
     atualizarGutter();
     stat.innerHTML = '';
-    if (v.ok && !v.avisos?.length) stat.innerHTML = '<span class="ok">✓ Sintaxe válida</span>';
+    const valida = `<span class="ok">${svgIcone('check', 16)} Sintaxe válida</span>`;
+    if (v.ok && !v.avisos?.length) stat.innerHTML = valida;
     else {
-      if (v.ok) stat.innerHTML = '<span class="ok">✓ Sintaxe válida</span> <span style="color:#B45309">com avisos:</span>';
+      if (v.ok) stat.innerHTML = `${valida} <span style="color:#B45309">com avisos:</span>`;
       (v.erros || []).forEach(e => {
-        const a = el('span', 'er', `✖ ${e.linha ? `Linha ${e.linha}: ` : ''}${esc(e.mensagem)}`);
+        const a = el('span', 'er', `${svgIcone('fechar', 16)} ${e.linha ? `Linha ${e.linha}: ` : ''}${esc(e.mensagem)}`);
         a.addEventListener('click', () => irParaLinha(e.linha));
         stat.appendChild(a);
       });
-      (v.avisos || []).slice(0, 8).forEach(a => stat.appendChild(el('span', 'av', `! ${esc(a)}`)));
+      (v.avisos || []).slice(0, 8).forEach(a => stat.appendChild(el('span', 'av', `${svgIcone('alerta', 16)} ${esc(a)}`)));
     }
     bOk.disabled = !v.ok;
     bOk.style.opacity = v.ok ? '1' : '.5';

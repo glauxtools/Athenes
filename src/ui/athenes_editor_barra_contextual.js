@@ -246,16 +246,13 @@ export const metodosBarraContextual = {
     pillUnir.querySelector('#athBtnVariosExcluir').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); excluirVarios(); });
     pillUnir.querySelector('#athBtnVariosDuplicar').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); duplicarVarios(); });
     pillUnir.querySelector('#athBtnVariosLimpar').addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); this.limparSelecaoUniao(); });
-    if (!this._teclasVariosLigadas) {
-      this._teclasVariosLigadas = true;
-      document.addEventListener('keydown', (e) => {
-        if (!(this._idsParaUnir?.length >= 2) || !this.container?.isConnected) return;
-        if (e.key === 'Escape') { this.limparSelecaoUniao(); return; }
-        const ativo = document.activeElement;
-        const escrevendo = ativo?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ativo?.tagName || '');
-        if ((e.key === 'Delete' || e.key === 'Backspace') && !escrevendo) { e.preventDefault(); excluirVarios(); }
-      });
-    }
+    document.addEventListener('keydown', (e) => {
+      if (!(this._idsParaUnir?.length >= 2) || !this.container?.isConnected) return;
+      if (e.key === 'Escape') { this.limparSelecaoUniao(); return; }
+      const ativo = document.activeElement;
+      const escrevendo = ativo?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ativo?.tagName || '');
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !escrevendo) { e.preventDefault(); excluirVarios(); }
+    }, sinal);
     /** Mostra a pílula com o total e só as ações que valem para os blocos escolhidos (unir: só parágrafos). */
     this.mostrarPilulaVarios = (x, y) => {
       const ids = idsSelecionados();

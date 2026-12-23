@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Controles de citação exibidos apenas no editor, sem afetar a página exportada. */
 import { ESTILOS_CITACAO, eEstiloNumerico, estiloDoDocumento, formatarCitacaoTexto, indiceNaLista, urlExternaDaReferencia, destinoLinkCitacao } from '../core/athenes_citacao.js';
+import { svgIcone } from './athenes_icones.js';
 
 let fecharAtual = null;
 
@@ -34,7 +35,7 @@ export function abrirPopoverCitacao({ ancora, referencia, doc, aoAplicar }) {
   fechar.type = 'button';
   fechar.className = 'ath-citacao-popover-fechar';
   fechar.setAttribute('aria-label', 'Fechar');
-  fechar.textContent = '×';
+  fechar.innerHTML = svgIcone('fechar', 16);
   topo.append(titulo, fechar);
   const obra = document.createElement('p');
   obra.className = 'ath-citacao-popover-obra';
@@ -47,8 +48,8 @@ export function abrirPopoverCitacao({ ancora, referencia, doc, aoAplicar }) {
     blocoLink.target = '_blank';
     blocoLink.rel = 'noopener noreferrer';
     const rotuloCurto = urlParaAbrir.replace(/^https?:\/\/(?:www\.)?/i, '');
-    const rotuloTipo = /doi\.org\//i.test(urlParaAbrir) ? 'Abrir DOI vinculado ↗' : 'Abrir link da referência ↗';
-    blocoLink.innerHTML = `<span class="ath-citacao-popover-link-titulo">${rotuloTipo}</span><span class="ath-citacao-popover-link-url"></span>`;
+    const rotuloTipo = /doi\.org\//i.test(urlParaAbrir) ? 'Abrir DOI vinculado' : 'Abrir link da referência';
+    blocoLink.innerHTML = `<span class="ath-citacao-popover-link-titulo">${rotuloTipo} ${svgIcone('externo', 14)}</span><span class="ath-citacao-popover-link-url"></span>`;
     blocoLink.querySelector('.ath-citacao-popover-link-url').textContent = rotuloCurto;
     blocoLink.title = `${urlParaAbrir} (dica: Ctrl+Clique na citação abre direto)`;
   } else {

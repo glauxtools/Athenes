@@ -250,6 +250,6 @@ test('em tela pequena o aviso fixo espera a janela fechar; o passageiro continua
   const js = await readFile(new URL('../src/ui/athenes_aviso.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../src/css/athenes_tema_caneta.css', import.meta.url), 'utf8');
   assert.match(js, /ms > 0 \? '' : ' ath-aviso-fixo'/);
-  assert.match(css, /@media \(max-width: 1024px\) \{[^@]*\.ath-modal-backdrop[^{]*\) \.ath-aviso-fixo \{ display: none !important; \}/);
+  assert.match(css, /\nbody:has\(:is\(\.ath-modal-backdrop[^{]*\) \.ath-aviso-fixo \{ display: none !important; \}/);
   assert.doesNotMatch(css, /\.ath-aviso-card \{ display: none/);
 });

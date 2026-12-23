@@ -1623,7 +1623,7 @@ export function renderizarFolhaInterna(ref = {}, {
   const btnPagAnt = criarElemento('button', 'ath-folha-pag-btn ath-folha-pag-btn-ant');
   btnPagAnt.setAttribute('type', 'button');
   btnPagAnt.setAttribute('data-pag-alvo', 'ficha');
-  btnPagAnt.textContent = '‹ Ficha';
+  btnPagAnt.innerHTML = `${svgIcone('chevron_esq', 11)}Ficha`;
 
   const indPag = criarElemento('span', 'ath-folha-pag-ind');
   const btnPagProx = criarElemento('button', 'ath-folha-pag-btn ath-folha-pag-btn-prox');
@@ -1632,7 +1632,7 @@ export function renderizarFolhaInterna(ref = {}, {
 
   const atualizarPaginacaoUI = () => {
     const totalVarsPreenchidas = Object.keys(normalizarMapaVariaveis(ref?.variaveisPersonalizadas)).length;
-    btnPagProx.textContent = `Variáveis (${totalVarsPreenchidas}) ›`;
+    btnPagProx.innerHTML = `Variáveis (${totalVarsPreenchidas})${svgIcone('chevron_dir', 11)}`;
     indPag.textContent = paginaAtualFolha === 'ficha' ? '1 / 2 · Ficha' : `2 / 2 · Variáveis (${totalVarsPreenchidas})`;
     btnPagAnt.setAttribute('aria-pressed', String(paginaAtualFolha === 'ficha'));
     btnPagProx.setAttribute('aria-pressed', String(paginaAtualFolha === 'variaveis'));

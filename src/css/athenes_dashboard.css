@@ -1505,12 +1505,12 @@
 .ath-btn-zotero-ok {
   border-color: #A7F3D0 !important;
   background: #ECFDF5 !important;
-  color: #059669 !important;
+  color: var(--pen-ok) !important;
 }
 
 .ath-btn-zotero-ok svg {
-  stroke: #10B981 !important;
-  color: #10B981 !important;
+  stroke: var(--pen-ok) !important;
+  color: var(--pen-ok) !important;
 }
 
 .ath-btn-importar-coluna {
@@ -2328,7 +2328,8 @@ mark.ath-pdf-grifo-texto {
 }
 .ath-dash-btn-topo:hover { background: #EEF4FA; border-color: var(--ath-primary, #314F79); box-shadow: 0 1px 4px rgba(49, 79, 121, .15); }
 .ath-dash-btn-topo:focus-visible { outline: 2px solid var(--ath-primary, #314F79); outline-offset: 2px; }
-.ath-dash-btn-topo-seta { font-size: 11px; opacity: .65; }
+.ath-dash-btn-topo-seta { display: inline-flex; opacity: .65; }
+.ath-dash-btn-topo-seta svg { width: 14px; height: 14px; }
 
 /* Rodapé da janela de perfil: três botões da mesma altura; "Sair" discreto à esquerda, ação principal à direita */
 .ath-modal-foot-perfil { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -2461,7 +2462,7 @@ button.ath-dn-pasta { cursor: pointer; }
 button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-dn-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ath-dn-nome small { display: block; color: var(--pen-ink-soft); font-weight: 600; font-size: 11px; }
-.ath-dn-seta { color: var(--pen-ink-soft); }
+.ath-dn-seta { display: grid; place-items: center; flex: none; color: var(--pen-ink-soft); }
 .ath-dn-vazio { padding: 28px 12px; text-align: center; color: var(--pen-ink-soft); font-size: 12.5px; }
 .ath-dn-permissao { padding: 18px; border: 1px dashed #C8D7E6; border-radius: 12px; background: #fff; text-align: center; }
 .ath-dn-permissao strong { display: block; color: #314F79; margin-bottom: 6px; }

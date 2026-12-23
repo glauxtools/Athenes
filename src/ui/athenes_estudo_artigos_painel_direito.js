@@ -419,7 +419,7 @@ export const metodosEstudoPainelDireito = {
           <div class="ath-lista-citacoes-pdf">
             ${citacoes.length === 0 ? `
               <div style="padding:20px 12px; text-align:center; color:var(--pen-ink-soft); font-size:12px; background:#F8FAFC; border-radius:10px; border:1px dashed #CBD5E1;">
-                Selecione qualquer frase no PDF ao lado para abrir o menu flutuante e clique em <b>+ Citação Zotero</b>.
+                Selecione qualquer frase no PDF ao lado para abrir o menu flutuante e clique em <b>${svgIcone('citacao', 14)} Citação Zotero</b>.
               </div>
             ` : citacoes.map(c => `
               <div class="ath-citacao-pdf-card" style="border-left: 4px solid ${escapeHtml(c.cor || '#314F79')};">
@@ -583,7 +583,7 @@ export const metodosEstudoPainelDireito = {
 
             ${urlArquivoNoDrive ? `
               <a class="ath-zd-btn-sub abrir-drive" id="athLinkAbrirPdfNoDrive" href="${escapeHtml(urlArquivoNoDrive)}" target="_blank" rel="noopener noreferrer" title="Abrir este PDF no Google Drive, em outra aba">
-                ${svgGoogleDrive(12)} Abrir no Drive <span aria-hidden="true">↗</span>
+                ${svgGoogleDrive(12)} Abrir no Drive ${svgIcone('externo', 14)}
               </a>
             ` : ''}
 

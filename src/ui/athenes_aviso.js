@@ -38,7 +38,7 @@ const nadaAFechar = () => {};
  * Aviso flutuante, embaixo e ao centro: não cobre abas, busca nem a barra do editor (a altura vem de --ath-aviso-base, no tema).
  * `acao: { rotulo, icone, fn }` põe um botão que resolve; enquanto a promessa de `fn` não termina, ele fica desligado.
  * `ms: 0` é para o que não pode passar batido: fica até a pessoa fechar no X ou até quem chamou usar a função devolvida.
- * Em tela pequena o aviso fixo espera a janela aberta fechar para aparecer (`.ath-aviso-fixo`, no tema).
+ * O aviso fixo espera a janela aberta fechar para aparecer (`.ath-aviso-fixo`, no tema).
  * @returns {() => void} fecha o aviso
  */
 export function mostrarAviso(msg, { tipo = 'erro', ms = 9000, titulo = '', chips = [], forcar = false, acao = null } = {}) {

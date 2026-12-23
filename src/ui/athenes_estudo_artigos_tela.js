@@ -288,7 +288,7 @@ export const metodosEstudoTela = {
               </button>
               <button type="button" class="ath-sel-pop-btn primario" id="athSelBtnCitar" title="Salvar trecho selecionado como Citação no Zotero com página" aria-label="Criar citação no Zotero">
                 ${svgIcone('citacao', 13)}
-                <span>+ Citação Zotero</span>
+                <span>Citação Zotero</span>
               </button>
               <button type="button" class="ath-sel-pop-btn" id="athSelBtnNota" title="Criar uma Nota Adesiva na página com este trecho" aria-label="Criar nota">
                 ${svgIcone('nota', 13)}
@@ -797,7 +797,7 @@ export const metodosEstudoTela = {
              <div class="ath-pdf-sem-arquivo-acoes">
                ${art.anexoPdfZotero?.baixavel ? `<button type="button" class="glx-btn glx-btn-primary glx-btn-sm" data-baixar-pdf-zotero>${svgIcone('drive', 14)} Baixar do Zotero</button>` : ''}
                ${art.doi || art.isbn || art.camposZotero?.ISBN ? `<button type="button" class="glx-btn glx-btn-soft glx-btn-sm" data-buscar-pdf-identificador>${svgIcone('sincronizar', 14)} Buscar PDF aberto (DOI/ISBN)</button>` : ''}
-               ${art.doi ? `<a class="glx-btn glx-btn-soft glx-btn-sm" href="https://doi.org/${encodeURIComponent(String(art.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').trim())}" target="_blank" rel="noopener noreferrer" title="Abrir página oficial do DOI (para acesso institucional / CAPES)">${svgIcone('globo', 14)} Abrir DOI / CAPES ↗</a>` : ''}
+               ${art.doi ? `<a class="glx-btn glx-btn-soft glx-btn-sm" href="https://doi.org/${encodeURIComponent(String(art.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').trim())}" target="_blank" rel="noopener noreferrer" title="Abrir página oficial do DOI (para acesso institucional / CAPES)">${svgIcone('globo', 14)} Abrir DOI / CAPES ${svgIcone('externo', 14)}</a>` : ''}
                <label class="glx-btn glx-btn-primary glx-btn-sm" style="cursor:pointer;">${svgIcone('upload', 14)} Selecionar PDF no computador<input type="file" accept="application/pdf,.pdf" hidden></label>
                <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" data-sem-pdf-drive>${svgIcone('drive', 14)} Do Google Drive…</button>
              </div>`;
@@ -968,7 +968,7 @@ export const metodosEstudoTela = {
                     <input type="file" accept=".pdf" class="ath-input-vincular-pdf-palco" hidden>
                   </label>
                   <button type="button" class="glx-btn glx-btn-soft" data-abrir-pasta-drive-palco style="display:inline-flex; align-items:center; gap:8px;">
-                    ${svgIcone('drive', 14)} Abrir Google Drive ↗
+                    ${svgIcone('drive', 14)} Abrir Google Drive ${svgIcone('externo', 14)}
                   </button>
                 </div>
                 <div class="ath-pdf-vincular-dropzone">

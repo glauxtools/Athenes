@@ -103,7 +103,7 @@ const CSS = `
 .ath-sum-estilos-segmented .u { text-decoration: underline; }
 
 /* Subseções visuais */
-.ath-sum-subtit { margin: 4px 0 0; font: 800 10.5px var(--glx-font, inherit); letter-spacing: .05em; text-transform: uppercase; color: #64748B; display: flex; align-items: center; gap: 6px; }
+.ath-sum-subtit { margin: 4px 0 0; font: 800 11px var(--glx-font, inherit); letter-spacing: .05em; text-transform: uppercase; color: #64748B; display: flex; align-items: center; gap: 6px; }
 
 /* Ações do nível */
 .ath-sum-acoes-nivel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed #E2E8F0; }

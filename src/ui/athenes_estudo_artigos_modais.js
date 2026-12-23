@@ -32,7 +32,7 @@ export const metodosEstudoModais = {
       popZot.innerHTML = `
         <div class="rm-popover-head">
           <strong>Conexão Zotero Web API v3</strong>
-          <button type="button" class="rm-ic" data-fechar-pop-est>${svgIcone('fechar', 14)}</button>
+          <button type="button" class="rm-ic" data-fechar-pop-est aria-label="Fechar">${svgIcone('fechar', 14)}</button>
         </div>
         <div class="rm-popover-body">
           <label>Zotero API Key (Chave Privada)
@@ -87,7 +87,7 @@ export const metodosEstudoModais = {
             ${svgIcone('drive', 18)}
             <strong>Google Drive & Arquivo PDF</strong>
           </div>
-          <button type="button" class="rm-ic" data-fechar-pop-est>${svgIcone('fechar', 14)}</button>
+          <button type="button" class="rm-ic" data-fechar-pop-est aria-label="Fechar">${svgIcone('fechar', 14)}</button>
         </div>
 
         <div class="rm-popover-body ath-pop-drive-body">
@@ -102,7 +102,7 @@ export const metodosEstudoModais = {
               <input type="text" id="athPopDrivePastaInput" class="glx-input ath-pop-input" value="${escapeHtml(pastaAtual)}" placeholder="https://drive.google.com/drive/folders/...">
             </label>
             <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" id="athBtnPopAbrirPastaDrive" style="width:100%; justify-content:center; gap:6px;">
-              ${svgIcone('drive', 14)} Abrir Pasta no Google Drive Web ↗
+              ${svgIcone('drive', 14)} Abrir pasta no Google Drive ${svgIcone('externo', 14)}
             </button>
             <div class="ath-pop-drive-card-dica">
               Abre sua pasta do Drive em nova aba para baixar o PDF deste artigo para o computador.
@@ -221,7 +221,7 @@ export const metodosEstudoModais = {
       popCaneta.innerHTML = `
         <div class="rm-popover-head">
           <strong>Ajustes da Caneta & Zoom da Folha</strong>
-          <button type="button" class="rm-ic" data-fechar-pop-est>${svgIcone('fechar', 14)}</button>
+          <button type="button" class="rm-ic" data-fechar-pop-est aria-label="Fechar">${svgIcone('fechar', 14)}</button>
         </div>
         <div class="rm-popover-body">
           <label>Espessura do Traço da Caneta
@@ -234,9 +234,9 @@ export const metodosEstudoModais = {
           </label>
           <label id="athZoomRotulo">Escala / Zoom das Folhas PDF (${this.zoomPct}%)
             <div style="display:flex; gap:6px;">
-              <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athZoomMenos">- 10%</button>
+              <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athZoomMenos" aria-label="Diminuir 10%">${svgIcone('minimizar', 12)} 10%</button>
               <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athZoom100">100%</button>
-              <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athZoomMais">+ 10%</button>
+              <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athZoomMais" aria-label="Aumentar 10%">${svgIcone('mais', 12)} 10%</button>
             </div>
           </label>
         </div>
@@ -296,7 +296,7 @@ export const metodosEstudoModais = {
       <div class="ath-modal" style="max-width:640px; width:calc(100vw - 32px); max-height:88vh; display:flex; flex-direction:column;">
         <div class="ath-modal-head">
           <h2>Vincular a uma Referência do Zotero</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalEscRefFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalEscRefFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo" style="display:flex; flex-direction:column; gap:8px; min-height:0; flex:1;">
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -564,7 +564,7 @@ export const metodosEstudoModais = {
       <div class="ath-modal" style="max-width:580px;">
         <div class="ath-modal-head">
           <h2>Vincular PDF do Google Drive & Referência do Zotero</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalArtFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalArtFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:10px;">
@@ -838,7 +838,7 @@ export const metodosEstudoModais = {
       <div class="ath-modal" style="max-width:540px;">
         <div class="ath-modal-head">
           <h2>${editandoId ? 'Editar Citação do Fichamento' : 'Guardar Citação Direta no Zotero'}</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalCitFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalCitFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <div class="ath-linha2">

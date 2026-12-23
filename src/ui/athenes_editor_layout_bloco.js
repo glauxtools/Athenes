@@ -99,7 +99,7 @@ export class ModalLayoutBloco {
             <span style="font-size:11.5px; color:var(--glx-muted, #6B7585);">Subgrade paramétrica estilo Glaux Desk: configure caixas, variáveis, traços e SVG</span>
           </div>
         </div>
-        <button type="button" class="rm-ic" id="athModalFechar" title="Fechar">${svgIcone('fechar', 14)}</button>
+        <button type="button" class="rm-ic" id="athModalFechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 14)}</button>
       </div>
 
       ${this.ehTabelaOuQuadro() ? '<div id="athBarraTabela" style="flex:none; margin:12px 20px 0 20px;"></div>' : ''}
@@ -112,7 +112,7 @@ export class ModalLayoutBloco {
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <span class="rm-rot" style="margin:0;">Modelos de Apresentação</span>
               <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnSalvarComoModelo" title="Salvar configuração atual como novo modelo reutilizável">
-                + Salvar Modelo
+                ${svgIcone('mais', 16)}Salvar Modelo
               </button>
             </div>
             <div class="ath-lista-selecionavel" id="athListaPresetsBloco" style="max-height:135px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; padding-right:2px; scrollbar-width:thin;"></div>

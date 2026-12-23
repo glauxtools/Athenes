@@ -2,7 +2,7 @@
 /**
  * Athenes — Seletor inteligente de fonte (Estilo de Texto): busca no catálogo online (2.000+ famílias), "Baixar / Usar" com um
  * clique, fontes do computador, importação de arquivo e seções "Usadas neste documento" / "Baixadas".
- * Cada item mostra o próprio nome na fonte correspondente e o estado: ⬇ (catálogo, ainda não baixada) ou ✓ (offline, na biblioteca).
+ * Cada item mostra o próprio nome na fonte correspondente e o estado: ícone de baixar (catálogo, ainda não baixada) ou de certo (offline, na biblioteca).
  */
 import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
 import { listarFontesImportadas, fontesUsadasNoDocumento } from '../core/athenes_fontes.js';
@@ -11,6 +11,10 @@ import {
   pesquisarFontes, baixarFamilia, fonteBaixada, suportaFontesLocais, listarFontesLocais, importarFamiliaLocal, importarArquivoDeFonte, sincronizarDeclaracaoDeFontes
 } from './athenes_fontes_ui.js';
 import { escapeHtml } from '../core/athenes_seguranca.js';
+import { svgIcone } from './athenes_icones.js';
+
+const ESTADO_INSTALADA = `${svgIcone('check', 16)}Instalada / Offline`;
+const ESTADO_BAIXAR = `${svgIcone('download', 16)}Baixar / Usar`;
 
 const CSS = `
 .ath-sf{position:relative;width:100%}
@@ -20,15 +24,15 @@ const CSS = `
 .ath-sf-top{padding:10px;border-bottom:1px solid #EEF2F6;display:flex;flex-direction:column;gap:8px}
 .ath-sf-top input[type=text]{height:32px;padding:0 10px;border:1px solid #D5DEE9;border-radius:8px;font:600 12.5px var(--glx-font,inherit)}
 .ath-sf-acoes{display:flex;gap:6px;flex-wrap:wrap}
-.ath-sf-acoes button{height:26px;padding:0 9px;border:1px solid #D5DEE9;border-radius:8px;background:#fff;color:#314F79;font:700 11px var(--glx-font,inherit);cursor:pointer}
+.ath-sf-acoes button{height:28px;padding:0 9px;border:1px solid #D5DEE9;border-radius:8px;background:#fff;color:#314F79;font:700 11px var(--glx-font,inherit);cursor:pointer}
 .ath-sf-acoes button:hover{background:#EEF4FA}
 .ath-sf-lista{overflow-y:auto;padding:4px 6px 8px}
-.ath-sf-sec{font:800 10px var(--glx-font,inherit);text-transform:uppercase;letter-spacing:.05em;color:#64748B;padding:8px 6px 3px}
+.ath-sf-sec{font:800 11px var(--glx-font,inherit);text-transform:uppercase;letter-spacing:.05em;color:var(--pen-ink-soft);padding:8px 6px 3px}
 .ath-sf-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 8px;border:none;background:transparent;border-radius:8px;cursor:pointer;text-align:left}
 .ath-sf-item:hover{background:#EEF4FA}
 .ath-sf-item.on{background:#E3ECF6}
 .ath-sf-nome{font-size:15px;color:#1F2733;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ath-sf-est{font:700 10.5px var(--glx-font,inherit);color:#64748B;white-space:nowrap}
+.ath-sf-est{display:inline-flex;align-items:center;gap:4px;font:700 11px var(--glx-font,inherit);color:var(--pen-ink-soft);white-space:nowrap}
 .ath-sf-est.ok{color:#15803D}
 .ath-sf-msg{padding:6px 8px;font:600 11.5px var(--glx-font,inherit);color:#64748B}
 .ath-sf-msg.erro{color:#B42318}
@@ -67,7 +71,7 @@ export function criarSeletorFonte({ valor = 'nunito', doc = null, aoEscolher }) 
   let pop = null; let modo = 'busca'; let locais = null;
 
   const rotuloAtual = () => FONTES_SISTEMA[atual]?.rotulo || atual;
-  raiz.innerHTML = '<button type="button" class="ath-sf-btn" aria-haspopup="listbox"><span class="ath-sf-btn-nome"></span><span style="opacity:.7">▾</span></button>';
+  raiz.innerHTML = `<button type="button" class="ath-sf-btn" aria-haspopup="listbox"><span class="ath-sf-btn-nome"></span>${svgIcone('baixo', 16)}</button>`;
   const botao = raiz.querySelector('.ath-sf-btn'); const nomeBtn = raiz.querySelector('.ath-sf-btn-nome');
   const atualizarBotao = () => { nomeBtn.textContent = rotuloAtual(); nomeBtn.style.fontFamily = familiaCss(atual); };
   atualizarBotao();
@@ -109,7 +113,7 @@ export function criarSeletorFonte({ valor = 'nunito', doc = null, aoEscolher }) 
     const linhaSistema = (f) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = `ath-sf-item ${f.id === atual ? 'on' : ''}`; b.setAttribute('role', 'option');
       const instalada = f.importada;
-      b.innerHTML = `<span class="ath-sf-nome" style="font-family:${escapeHtml(f.familia)}">${escapeHtml(f.rotulo)}</span><span class="ath-sf-est ${instalada ? 'ok' : ''}">${instalada ? '✓ Instalada / Offline' : 'Sistema'}</span>`;
+      b.innerHTML = `<span class="ath-sf-nome" style="font-family:${escapeHtml(f.familia)}">${escapeHtml(f.rotulo)}</span><span class="ath-sf-est ${instalada ? 'ok' : ''}">${instalada ? ESTADO_INSTALADA : 'Sistema'}</span>`;
       b.addEventListener('click', () => escolher(f.id));
       return b;
     };
@@ -120,7 +124,7 @@ export function criarSeletorFonte({ valor = 'nunito', doc = null, aoEscolher }) 
     const linhaCatalogo = (item) => {
       const baixada = fonteBaixada(item);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ath-sf-item'; b.setAttribute('role', 'option');
-      b.innerHTML = `<span class="ath-sf-nome">${escapeHtml(item.familia)}</span><span class="ath-sf-est ${baixada ? 'ok' : ''}">${baixada ? '✓ Instalada / Offline' : '⬇ Baixar / Usar'}</span>`;
+      b.innerHTML = `<span class="ath-sf-nome">${escapeHtml(item.familia)}</span><span class="ath-sf-est ${baixada ? 'ok' : ''}">${baixada ? ESTADO_INSTALADA : ESTADO_BAIXAR}</span>`;
       const nomeEl = b.querySelector('.ath-sf-nome'); const est = b.querySelector('.ath-sf-est');
       if (baixada) nomeEl.style.fontFamily = FONTES_SISTEMA[baixada.id]?.familia || 'inherit'; else if (item.subsets?.length) carregarPrevia(item, nomeEl);
       b.addEventListener('click', async () => {
@@ -129,7 +133,7 @@ export function criarSeletorFonte({ valor = 'nunito', doc = null, aoEscolher }) 
         try {
           const f = await baixarFamilia(item, { aoProgresso: (p, t) => { est.textContent = t; } });
           escolher(f.id);
-        } catch (e) { b.disabled = false; est.textContent = '⬇ Baixar / Usar'; lista.prepend(msg(`Não foi possível baixar "${item.familia}": ${e.message}`, true)); }
+        } catch (e) { b.disabled = false; est.innerHTML = ESTADO_BAIXAR; lista.prepend(msg(`Não foi possível baixar "${item.familia}": ${e.message}`, true)); }
       });
       return b;
     };

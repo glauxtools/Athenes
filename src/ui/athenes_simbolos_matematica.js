@@ -188,7 +188,7 @@ export function criarSeletorSimbolosMatematica(onInserir) {
       btnAba.type = 'button';
       const ativa = cat.id === catAtivaId;
       btnAba.className = `glx-btn glx-btn-xs ${ativa ? 'glx-btn-primary' : 'glx-btn-soft'}`;
-      btnAba.style.fontSize = '10.5px';
+      btnAba.style.fontSize = '11px';
       btnAba.style.padding = '2px 7px';
       btnAba.style.whiteSpace = 'nowrap';
       btnAba.textContent = cat.categoria.split('&')[0].trim();
@@ -212,7 +212,7 @@ export function criarSeletorSimbolosMatematica(onInserir) {
       btnSimbolo.type = 'button';
       btnSimbolo.className = 'ath-btn-simbolo-mat';
       btnSimbolo.style.minWidth = '28px';
-      btnSimbolo.style.height = '26px';
+      btnSimbolo.style.height = '28px';
       btnSimbolo.style.padding = '0 6px';
       btnSimbolo.style.border = '1px solid #E2E8F0';
       btnSimbolo.style.borderRadius = '6px';

@@ -14,6 +14,9 @@ import {
 } from '../core/athenes_paginacao.js';
 import { obterConfigNotas, textoMarcadorNota, cssMarcadoresNota, FORMATOS_MARCADOR_NOTA } from '../core/athenes_notas_rodape.js';
 import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
+import { svgIcone } from './athenes_icones.js';
+
+const icFolha = (marca) => `<svg class="ath-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${marca}</svg>`;
 
 const CSS = `
 .ath-cfgpg{display:grid;grid-template-columns:minmax(380px,460px) 1fr;gap:16px;flex:1;min-height:0;padding:14px 18px;background:#F8FAFC}
@@ -33,17 +36,18 @@ const CSS = `
 .ath-sel-lista{position:relative}
 .ath-sel-lista-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 10px;border:1px solid #D5DEE9;border-radius:8px;background:#fff;cursor:pointer;font:600 12px var(--glx-font,inherit);color:#1F2733;text-align:left}
 .ath-sel-lista-btn:hover,.ath-sel-lista.aberto .ath-sel-lista-btn{border-color:#314F79}
-.ath-sel-lista-btn .ic,.ath-sel-lista-op .ic{flex:none;width:20px;text-align:center;color:#64748B;font-weight:800}
+.ath-sel-lista-btn .ic,.ath-sel-lista-op .ic{flex:none;display:inline-flex;justify-content:center;width:20px;color:#64748B}
 .ath-sel-lista-btn .tx,.ath-sel-lista-op .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ath-sel-lista .det{flex:none;color:#64748B;font-weight:600;font-size:11px;background:#F1F5F9;border-radius:6px;padding:1px 7px}
-.ath-sel-lista-btn .seta{flex:none;color:#64748B;transition:transform .12s}
+.ath-sel-lista .det{flex:none;color:var(--pen-ink-soft);font-weight:600;font-size:11px;background:#F1F5F9;border-radius:6px;padding:1px 7px}
+.ath-sel-lista-btn .seta{flex:none;display:inline-flex;color:#64748B;transition:transform .12s}
 .ath-sel-lista.aberto .seta{transform:rotate(180deg)}
 .ath-sel-lista-menu{display:none;margin-top:4px !important;border:1px solid #C8D7E6;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(15,23,42,.14);max-height:240px;overflow:auto;padding:4px}
 .ath-sel-lista.aberto .ath-sel-lista-menu{display:block}
 .ath-sel-lista-op{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:3px 8px;border:0;border-radius:7px;background:transparent;cursor:pointer;font:600 12px var(--glx-font,inherit);color:#334155;text-align:left}
 .ath-sel-lista-op:hover{background:#F1F5F9}
 .ath-sel-lista-op[aria-selected="true"]{background:#EAF1FA;color:#1F3B63}
-.ath-sel-lista-op[aria-selected="true"]::after{content:"✓";flex:none;font-weight:800;color:#314F79}
+.ath-sel-lista-op[aria-selected="true"]::after{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E");content:"";flex:none;width:14px;height:14px;color:#314F79;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+@media (pointer:coarse){#athCfgPgFechar{width:44px;height:44px}}
 .ath-cfgpg-prev{display:flex;flex-direction:column;gap:10px;overflow:auto}
 .ath-cfgpg-prev h4{margin:0;font:800 11px var(--glx-font,inherit);color:#64748B;text-transform:uppercase;letter-spacing:.04em}
 .ath-cfgpg-folhas{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
@@ -117,8 +121,8 @@ export class ModalConfigPagina {
     modal.innerHTML = `
       <div class="ath-modal-head" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #C8D7E6; padding:14px 20px; flex:none;">
         <div><h3 style="margin:0; font-size:16px; font-weight:800;">Configuração de Página</h3>
-        <span style="font-size:11.5px; color:#6B7585;">Cabeçalho, rodapé, paginação e notas de rodapé — mestra "${this.mestra.nome || this.mestra.id}"</span></div>
-        <button type="button" class="rm-ic" id="athCfgPgFechar" title="Fechar" aria-label="Fechar">✕</button>
+        <span style="font-size:11.5px; color:var(--pen-ink-soft);">Cabeçalho, rodapé, paginação e notas de rodapé — mestra "${this.mestra.nome || this.mestra.id}"</span></div>
+        <button type="button" class="rm-ic" id="athCfgPgFechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
       </div>
       <div class="ath-cfgpg"><div class="ath-cfgpg-form" id="athCfgPgForm"></div><div class="ath-cfgpg-prev" id="athCfgPgPrev"></div></div>
       <div class="ath-modal-foot" style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #C8D7E6; padding:12px 20px; flex:none; background:#fff;">
@@ -203,13 +207,13 @@ export class ModalConfigPagina {
     const mostrar = (v) => {
       if (placeholder) {
         // lista de ação (ex.: inserir variável): o campo mantém o texto-guia e nada fica "selecionado"
-        btn.innerHTML = `<span class="tx"></span><span class="seta">▾</span>`;
+        btn.innerHTML = `<span class="tx"></span><span class="seta">${svgIcone('baixo', 16)}</span>`;
         btn.querySelector('.tx').textContent = placeholder;
         return;
       }
       const o = opcoes.find(x => x.valor === v) || opcoes[0];
       preencher(btn, o);
-      btn.insertAdjacentHTML('beforeend', '<span class="seta">▾</span>');
+      btn.insertAdjacentHTML('beforeend', `<span class="seta">${svgIcone('baixo', 16)}</span>`);
       menu.querySelectorAll('.ath-sel-lista-op').forEach(b => b.setAttribute('aria-selected', String(b.dataset.valor === o.valor)));
     };
     opcoes.forEach(o => {
@@ -333,15 +337,15 @@ export class ModalConfigPagina {
       if (!n.ativo) return;
       dinamico.appendChild(this.rotulo('Posição vertical'));
       dinamico.appendChild(this.lista([
-        { valor: 'rodape', rotulo: 'No rodapé (base da folha)', icone: '▁' },
-        { valor: 'cabecalho', rotulo: 'No cabeçalho (topo da folha)', icone: '▔' }
+        { valor: 'rodape', rotulo: 'No rodapé (base da folha)', icone: icFolha('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 17.5h8"/>') },
+        { valor: 'cabecalho', rotulo: 'No cabeçalho (topo da folha)', icone: icFolha('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6.5h8"/>') }
       ], n.local, v => { n.local = v; }));
       dinamico.appendChild(this.rotulo('Posição horizontal'));
       dinamico.appendChild(this.lista([
-        { valor: 'esquerda', rotulo: 'Esquerda', icone: '⇤' },
-        { valor: 'centro', rotulo: 'Centro', icone: '↔' },
-        { valor: 'direita', rotulo: 'Direita', icone: '⇥' },
-        { valor: 'alternado', rotulo: 'Alternado — lado externo (livro/frente e verso)', icone: '⇆' }
+        { valor: 'esquerda', rotulo: 'Esquerda', icone: svgIcone('alinhamento_esq', 16) },
+        { valor: 'centro', rotulo: 'Centro', icone: svgIcone('alinhamento_cen', 16) },
+        { valor: 'direita', rotulo: 'Direita', icone: svgIcone('alinhamento_dir', 16) },
+        { valor: 'alternado', rotulo: 'Alternado — lado externo (livro/frente e verso)', icone: icFolha('<path d="M2 4h20v16H2zM12 4v16M5 16h3M16 16h3"/>') }
       ], n.horizontal, v => { n.horizontal = v; }));
       dinamico.appendChild(this.rotulo('Formato de exibição'));
       dinamico.appendChild(this.lista(

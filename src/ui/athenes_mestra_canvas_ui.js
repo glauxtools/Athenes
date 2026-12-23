@@ -35,8 +35,9 @@ const CSS = `
 .ath-mc-b:hover:not(:disabled){background:#FFEBD9}.ath-mc-b:active:not(:disabled){transform:translateY(1px)}.ath-mc-b:disabled{opacity:.35;cursor:default}.ath-mc-b.on{background:#314F79;color:#fff;border-color:#22344F}
 .ath-mc-b.pri{background:#314F79;color:#fff;border-color:#22344F}
 .ath-mc-corpo{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;gap:12px}
+@media (max-width:760px){.ath-mc-corpo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr)}}
 .ath-mc-area{position:relative;overflow:hidden;background:#E8EEF6;border:1.5px solid #22344F;border-radius:12px}
-.ath-mc-regua-h,.ath-mc-regua-v{position:absolute;background:#fff;z-index:5;color:#4A5A74;font:700 10px var(--glx-font,'Nunito',sans-serif);user-select:none;overflow:hidden}
+.ath-mc-regua-h,.ath-mc-regua-v{position:absolute;background:#fff;z-index:5;color:#4A5A74;font:700 11px var(--glx-font,'Nunito',sans-serif);user-select:none;overflow:hidden}
 .ath-mc-regua-h{left:26px;top:0;right:0;height:26px;border-bottom:1.5px solid #D5DEEA;cursor:s-resize}
 .ath-mc-regua-v{left:0;top:26px;bottom:0;width:26px;border-right:1.5px solid #D5DEEA;cursor:e-resize}
 .ath-mc-regua-h .zona,.ath-mc-regua-v .zona{position:absolute;background:#E6EFFA}
@@ -65,14 +66,22 @@ const CSS = `
 .ath-mc textarea{height:64px;padding:7px 9px;resize:vertical}.ath-mc input[type=color]{height:34px;width:100%;padding:2px;border:1.5px solid #C8D7E6;border-radius:8px}
 .ath-mc-chk{flex-direction:row!important;align-items:center;gap:8px!important;font:600 13px var(--glx-font,inherit)!important;color:#22344F!important}.ath-mc-chk input{width:16px!important;height:16px!important;accent-color:#314F79}
 .ath-mc-anc{display:grid;grid-template-columns:repeat(3,14px);gap:3px}.ath-mc-anc button{width:14px;height:14px;border:1px solid #9AB0C8;background:#fff;border-radius:3px;padding:0;cursor:pointer}.ath-mc-anc button.on{background:#314F79;border-color:#314F79}
-.ath-mc-cam{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid transparent;border-radius:7px;cursor:grab}.ath-mc-cam:hover{background:#F1F5F9}.ath-mc-cam.on{background:#EAF1FA;border-color:#9DB9DA}.ath-mc-cam.arrastando{opacity:.45}.ath-mc-cam.alvo-cima{border-top:2px solid #314F79}.ath-mc-cam.alvo-baixo{border-bottom:2px solid #314F79}
-.ath-mc-cam .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ath-mc-cam .t{color:#64748B;font-size:10px}
-.ath-mc-cam button{border:0;background:none;cursor:pointer;color:#64748B;font-size:12px;padding:0 2px;line-height:1}.ath-mc-cam button:hover:not(:disabled){color:#1E293B}.ath-mc-cam button:disabled{opacity:.3;cursor:default}
-.ath-mc-regra{display:grid;grid-template-columns:1fr 46px 46px 20px;gap:4px;align-items:center}
+.ath-mc-cam{display:flex;align-items:center;padding:4px 6px;border:1px solid transparent;border-radius:7px;cursor:grab}.ath-mc-cam:hover{background:#F1F5F9}.ath-mc-cam.on{background:#EAF1FA;border-color:#9DB9DA}.ath-mc-cam.arrastando{opacity:.45}.ath-mc-cam.alvo-cima{border-top:2px solid #314F79}.ath-mc-cam.alvo-baixo{border-bottom:2px solid #314F79}
+.ath-mc-cam .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ath-mc-cam .t{flex:0 1 auto;min-width:0;margin:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4A5A74;font-size:11px}
+.ath-mc-cam button{flex:none;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:none;cursor:pointer;color:#4A5A74}.ath-mc-cam button svg{width:14px;height:14px}.ath-mc-cam button:hover:not(:disabled){background:#FFEBD9;color:#22344F}.ath-mc-cam button:disabled{opacity:.3;cursor:default}
+.ath-mc-regra{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px 28px;gap:4px;align-items:center}
+.ath-mc-regra .ath-mc-b{min-width:28px;height:28px;padding:0}
 .ath-mc-zoom{position:absolute;right:22px;bottom:16px;z-index:7;display:flex;align-items:center;gap:2px;padding:3px;background:#fff;border:1.5px solid #22344F;border-radius:10px}
-.ath-mc-zoom button{height:30px;min-width:30px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#22344F;font:700 18px/1 var(--glx-font,'Nunito',sans-serif);cursor:pointer}
-.ath-mc-zoom button[data-zoom]{min-width:52px;font-size:13px}
+.ath-mc-zoom button{height:30px;min-width:30px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#22344F;font:700 13px/1 var(--glx-font,'Nunito',sans-serif);cursor:pointer}
+.ath-mc-zoom button[data-zoom]{min-width:52px}
 .ath-mc-zoom button:hover{background:#FFEBD9}
+@media (pointer:coarse){
+.ath-mc-zoom{gap:0;padding:0}
+.ath-mc-zoom button{position:relative;height:34px;min-width:44px}
+.ath-mc-zoom button::before{content:'';position:absolute;inset:-5px 0}
+.ath-mc-cam{flex-wrap:wrap}.ath-mc-cam .n{flex:1 1 100%}.ath-mc-cam .t{flex:1 1 0;margin-left:0}.ath-mc-cam button{width:44px;height:44px}
+.ath-mc-regra{grid-template-columns:minmax(0,1fr) 46px 46px 44px}.ath-mc-regra .ath-mc-b{min-width:44px;height:44px}
+}
 .ath-mc-estilos{display:flex;gap:6px}
 .ath-mc-tg{position:relative;width:38px;height:34px;display:inline-grid!important;place-items:center;border:1.5px solid #22344F;border-radius:6px;background:#fff;cursor:pointer;font:800 14px Georgia,serif;color:#22344F}
 .ath-mc-tg input{position:absolute;opacity:0;pointer-events:none}
@@ -85,7 +94,7 @@ const CSS = `
 .ath-mc-vars-tit{padding:6px 10px;background:#E8EEF6;border-bottom:1.5px solid #22344F;font:800 11px var(--glx-font,inherit);letter-spacing:.05em;text-transform:uppercase;color:#314F79}
 .ath-mc-vars button{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:0;border-top:1px solid #E6EDF5;background:#fff;cursor:pointer;text-align:left;font:700 13px var(--glx-font,inherit);color:#22344F}
 .ath-mc-vars button:first-of-type{border-top:0}
-.ath-mc-vars button .mais{width:18px;height:18px;display:grid;place-items:center;border:1.5px solid #22344F;border-radius:5px;font:800 13px/1 var(--glx-font,inherit);flex:none}
+.ath-mc-vars button .mais{width:18px;height:18px;display:grid;place-items:center;border:1.5px solid #22344F;border-radius:5px;flex:none}.ath-mc-vars button .mais svg{width:11px;height:11px}
 .ath-mc-vars button .r{flex:1}
 .ath-mc-vars button code{font:600 11.5px ui-monospace,Consolas,monospace;color:#64748B}
 .ath-mc-vars button:hover{background:#FFEBD9}.ath-mc-vars button:hover code{color:#22344F}
@@ -173,9 +182,9 @@ export class CanvasMestra {
           <div class="ath-mc-cant"></div><div class="ath-mc-regua-h" data-regua="h"></div><div class="ath-mc-regua-v" data-regua="v"></div>
           <div class="ath-mc-cena" data-cena><div class="ath-mc-mesa" data-mesa><div class="ath-mc-folha" data-folha></div></div></div>
           <div class="ath-mc-zoom" role="group" aria-label="Zoom da folha">
-            <button type="button" data-acao="zoom-menos" title="Reduzir zoom" aria-label="Reduzir zoom">−</button>
+            <button type="button" data-acao="zoom-menos" title="Reduzir zoom" aria-label="Reduzir zoom">${svgIcone('minimizar', 16)}</button>
             <button type="button" data-acao="zoom-ajustar" data-zoom title="Ajustar à tela (Ctrl + roda do mouse também dá zoom)">100%</button>
-            <button type="button" data-acao="zoom-mais" title="Ampliar zoom" aria-label="Ampliar zoom">+</button>
+            <button type="button" data-acao="zoom-mais" title="Ampliar zoom" aria-label="Ampliar zoom">${svgIcone('mais', 16)}</button>
           </div>
         </div>
         <aside class="ath-mc-lateral" data-lateral></aside>
@@ -474,7 +483,7 @@ export class CanvasMestra {
       const alins = [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita'], ['justificado', 'Justificado']];
       return `<div class="ath-mc-sec"><h4>Texto</h4>
         <label>Conteúdo<textarea data-p="texto">${(e.texto || '').replace(/</g, '&lt;')}</textarea></label>
-        <div class="ath-mc-vars"><div class="ath-mc-vars-tit">Inserir variável</div>${VARIAVEIS.map(([v, r]) => `<button type="button" data-var="${v}" title="Inserir ${v} no texto"><span class="mais">+</span><span class="r">${r}</span><code>${v}</code></button>`).join('')}</div>
+        <div class="ath-mc-vars"><div class="ath-mc-vars-tit">Inserir variável</div>${VARIAVEIS.map(([v, r]) => `<button type="button" data-var="${v}" title="Inserir ${v} no texto"><span class="mais">${svgIcone('mais', 11)}</span><span class="r">${r}</span><code>${v}</code></button>`).join('')}</div>
         <div class="ath-mc-g2"><label>Tamanho (pt)<input type="number" step="0.5" data-p="tamanho_pt" value="${e.tamanho_pt || 10}"></label>
           <label>Cor<input type="color" data-p="cor" value="${cor(e.cor, '#314F79')}"></label></div>
         <label>Fonte<select data-p="fonte"><option value="">Padrão do documento</option>${Object.values(FONTES_SISTEMA).map(f => `<option value="${f.id}" ${f.id === e.fonte ? 'selected' : ''}>${f.rotulo}</option>`).join('')}</select></label>
@@ -525,8 +534,8 @@ export class CanvasMestra {
       const rotulo = resumoTxt || e.titulo || e.tipo;
       return `<div class="ath-mc-cam ${this.sel.has(e.id) ? 'on' : ''}" data-cam="${e.id}" data-cam-idx="${idx}" draggable="true">
       <span class="n" title="${String(rotulo).replace(/"/g, '&quot;')}">${String(rotulo).replace(/</g, '&lt;')}</span><span class="t">${e.camada === 'fundo' ? 'fundo' : e.tipo}${e.grupo ? ' · grupo' : ''}</span>
-      <button type="button" data-cam-up="${e.id}" title="Subir camada (trazer para frente)" ${idx === 0 ? 'disabled' : ''}>↑</button>
-      <button type="button" data-cam-down="${e.id}" title="Descer camada (enviar para trás)" ${idx === lista.length - 1 ? 'disabled' : ''}>↓</button>
+      <button type="button" data-cam-up="${e.id}" title="Subir camada (trazer para frente)" aria-label="Subir camada" ${idx === 0 ? 'disabled' : ''}>${svgIcone('cima', 14)}</button>
+      <button type="button" data-cam-down="${e.id}" title="Descer camada (enviar para trás)" aria-label="Descer camada" ${idx === lista.length - 1 ? 'disabled' : ''}>${svgIcone('baixo', 14)}</button>
       <button type="button" data-vis="${e.id}" title="Mostrar/ocultar">${e.visivel === false ? IC.olho_off : IC.olho}</button>
       <button type="button" data-lock="${e.id}" title="Bloquear">${e.bloqueado ? IC.trancado : IC.aberto}</button></div>`;
     }).join('');
@@ -539,8 +548,8 @@ export class CanvasMestra {
         <select data-rf="mestraId">${opcoes(g.mestraId)}</select>
         <input type="number" min="1" data-rf="de" value="${g.de ?? 1}" title="Da página">
         <input type="number" min="1" data-rf="ate" value="${g.ate ?? ''}" placeholder="fim" title="Até a página (vazio = fim)">
-        <button type="button" class="ath-mc-b" data-rdel="${i}" style="padding:0;min-width:20px;height:24px">×</button></div>`).join('')}
-      <button type="button" class="ath-mc-b" data-radd>+ Regra (mestra → páginas)</button>
+        <button type="button" class="ath-mc-b" data-rdel="${i}" title="Remover regra" aria-label="Remover regra">${svgIcone('fechar', 16)}</button></div>`).join('')}
+      <button type="button" class="ath-mc-b" data-radd>${svgIcone('mais', 16)} Regra (mestra → páginas)</button>
       <div class="ath-mc-dica">Ex.: Capa nas páginas 1–1; Corpo da 2 em diante. Vence a regra mais específica.</div>`;
   }
 

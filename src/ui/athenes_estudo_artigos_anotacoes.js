@@ -117,7 +117,7 @@ export const metodosEstudoAnotacoes = {
             <span class="ath-pin-cab-titulo">${svgIcone('nota', 12)} Nota #${idx + 1} (Pág. ${numPag})</span>
             <div class="ath-pin-cab-acoes">
               <button type="button" class="ath-pin-edit-btn" data-min-edicao-pin="${escapeHtml(pin.id)}" title="Minimizar nota na folha">${svgIcone('minimizar', 11)}</button>
-              <button type="button" class="ath-pin-del" data-fechar-edicao-pin="${escapeHtml(pin.id)}" title="Concluir edição">${svgIcone('fechar', 11)}</button>
+              <button type="button" class="ath-pin-del" data-fechar-edicao-pin="${escapeHtml(pin.id)}" title="Concluir edição" aria-label="Concluir edição">${svgIcone('fechar', 11)}</button>
             </div>
           </div>
           <div class="ath-pdf-pin-form">
@@ -222,7 +222,7 @@ export const metodosEstudoAnotacoes = {
             <span class="ath-pin-cab-titulo" data-expandir-pin="${escapeHtml(pin.id)}">${svgIcone('nota', 11)} #${idx + 1} ${escapeHtml(pin.titulo || 'Nota')}</span>
             <div class="ath-pin-cab-acoes">
               <button type="button" class="ath-pin-edit-btn" data-expandir-pin="${escapeHtml(pin.id)}" title="Expandir nota">${svgIcone('mais', 11)}</button>
-              <button type="button" class="ath-pin-del" data-del-pin="${escapeHtml(pin.id)}" title="Excluir nota">${svgIcone('fechar', 11)}</button>
+              <button type="button" class="ath-pin-del" data-del-pin="${escapeHtml(pin.id)}" title="Excluir nota" aria-label="Excluir nota">${svgIcone('fechar', 11)}</button>
             </div>
           </div>
         `;
@@ -254,7 +254,7 @@ export const metodosEstudoAnotacoes = {
               <button type="button" class="ath-pin-edit-btn" data-tam-rapido-pin="${escapeHtml(pin.id)}" title="Alternar largura (${pin.tamanho === 'pequena' ? 'Compacta -> Normal' : 'Normal -> Compacta'})">${svgIcone('redimensionar', 10)}</button>
               <button type="button" class="ath-pin-edit-btn" data-minimizar-pin="${escapeHtml(pin.id)}" title="Minimizar nota em pílula">${svgIcone('minimizar', 11)}</button>
               <button type="button" class="ath-pin-edit-btn" data-abrir-edicao-pin="${escapeHtml(pin.id)}" title="Editar esta nota">${svgIcone('lapis', 10)}</button>
-              <button type="button" class="ath-pin-del" data-del-pin="${escapeHtml(pin.id)}" title="Excluir nota">${svgIcone('fechar', 11)}</button>
+              <button type="button" class="ath-pin-del" data-del-pin="${escapeHtml(pin.id)}" title="Excluir nota" aria-label="Excluir nota">${svgIcone('fechar', 11)}</button>
             </div>
           </div>
           <div class="ath-pdf-pin-txt" data-abrir-edicao-pin="${escapeHtml(pin.id)}" title="Clique para editar o texto desta nota">

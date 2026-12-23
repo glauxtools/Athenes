@@ -454,23 +454,31 @@ hr { border: 0; border-top: var(--pen-dash); }
 /* Altura em que o aviso começa: acima do contador, do zoom, da página atual do PDF e da barra de arquivos selecionados */
 .ath-avisos { --ath-aviso-base: 64px; }
 body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
+/* o aviso que fica até resolver cobriria os botões da janela aberta o tempo todo: espera ela fechar e volta sozinho */
+body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-at-fundo, .ath-cod-ov, .ath-mc)) .ath-aviso-fixo { display: none !important; }
 @media (min-width: 1025px) {
   /* com uma janela aberta no meio da tela, o aviso vai para o canto e não cobre os botões dela */
-  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-avisos { left: auto !important; right: 16px; transform: none !important; width: 360px !important; }
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-at-fundo, .ath-cod-ov, .ath-mc)) .ath-avisos { left: auto !important; right: 16px; transform: none !important; width: 360px !important; }
 }
 @media (max-width: 1024px) {
   /* a janela ocupa quase a tela toda: o aviso vai, mais baixo, para a faixa livre acima dela e não cobre os botões do rodapé */
-  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-avisos { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto !important; }
-  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-aviso-card { padding: 6px 10px !important; }
-  /* o aviso que fica até resolver cobriria o título e o X da janela o tempo todo: espera ela fechar e volta sozinho */
-  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-aviso-fixo { display: none !important; }
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-at-fundo, .ath-cod-ov, .ath-mc)) .ath-avisos { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto !important; }
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-at-fundo, .ath-cod-ov, .ath-mc)) .ath-aviso-card { padding: 6px 10px !important; }
 }
 @media (max-width: 640px) {
   body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 140px; } /* aqui a barra de selecionados tem duas linhas */
-  body:has(#athAppEditor) .ath-avisos { --ath-aviso-base: 104px; } /* faixa de blocos + contador e zoom logo acima dela */
+  body:has(#athAppEditor) .ath-avisos { --ath-aviso-base: 108px; } /* faixa de blocos + contador e zoom logo acima dela */
   body:has(#athAppEditor .rm-editor.ath-barra-no-teclado) .ath-avisos { --ath-aviso-base: 66px; } /* digitando: só a faixa, em cima do teclado */
 }
+/* desenho da página mestra: botões em cima e propriedades à direita. O aviso fica embaixo, sobre a folha, acima do zoom */
+body:has(.ath-mc) .ath-avisos { top: auto !important; bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (min-width: 761px) {
+  body:has(.ath-mc) .ath-avisos { left: calc(50% - 176px) !important; right: auto; transform: translateX(-50%) !important; width: min(520px, calc(100vw - 420px)) !important; }
+}
 @media (pointer: coarse) {
+  html body .ath-modal-foot .ath-btn { min-height: 44px; }
+  /* X das janelas: alvo de 44 px; a margem negativa mantém a altura do cabeçalho. O !important vence o tamanho escrito em algumas delas. */
+  html body .ath-modal-head [aria-label^="Fechar"] { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; margin-block: -5px; }
   .ath-aviso-fechar { width: 44px; height: 44px; margin: -7px -8px -7px 0; }
   html body .ath-aviso-card .ath-aviso-acao { min-height: 44px; }
   html body .ath-arq-menu button { height: 44px; }
@@ -1625,16 +1633,18 @@ body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
   display: flex;
   align-items: center;
   gap: 1px;
-  padding: 2px;
+  padding: 0 2px;
   background: var(--pen-sheet);
   background-clip: padding-box;
   border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-btn);
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador {
-  position: static;
+  position: relative;
+  inset: auto;
   min-width: 38px;
-  padding: 2px 4px;
+  height: 28px;
+  padding: 0 4px;
   border: 0;
   border-image: none;
   background: transparent;
@@ -1643,26 +1653,35 @@ body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
   text-align: center;
 }
 .ath-zoom-flutuante-bt {
-  width: 24px;
-  height: 24px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
+  padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--pen-ink);
-  font: 700 15px/1 var(--pen-font);
   cursor: pointer;
 }
 .ath-zoom-flutuante-bt:hover,
 :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador:hover { background: var(--pen-orange-1); }
 .rm-editor.ath-modo-revisao .ath-zoom-flutuante { display: none !important; }
 @media (max-width: 640px) {
-  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 8px); bottom: 8px; padding: 1px 3px; border-image: none; border-radius: 999px; border: 1px solid var(--pen-ink); }
-  .ath-zoom-flutuante-bt { width: 20px; height: 20px; font-size: 13px; }
-  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 32px; font-size: 11px; padding: 1px 2px; }
+  .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 8px); bottom: 8px; padding: 0; border-image: none; border-radius: 999px; border: 1px solid var(--pen-ink); }
+  .ath-zoom-flutuante-bt:first-child { border-radius: 999px 6px 6px 999px; }
+  .ath-zoom-flutuante-bt:last-child { border-radius: 6px 999px 999px 6px; }
+  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 34px; font-size: 11px; padding: 0 2px; }
   .rm-editor.ath-barra-no-teclado .ath-zoom-flutuante,
   .rm-editor.ath-barra-no-teclado .ath-contador-flutuante { display: none !important; }
+}
+/* no toque o desenho fica baixo sobre a folha e a área de 44px sobra para cima e para baixo; dos lados ela para no vizinho */
+@media (pointer: coarse) {
+  .ath-zoom-flutuante { gap: 0; padding: 0; }
+  .ath-zoom-flutuante-bt,
+  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { width: 44px; min-width: 44px; height: 32px; }
+  .ath-zoom-flutuante > button::before { content: ''; position: absolute; inset: -6px 0; }
 }
 
 /* ── Contador de palavras e caracteres (canto de baixo à esquerda da página) ─────────────────────────── */
@@ -1674,8 +1693,8 @@ body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 28px;
-  max-width: calc(100% - 170px);
+  height: 30px;
+  max-width: calc(100% - var(--ath-margem-esq, 0px) - var(--ath-margem-dir, 0px) - 152px); /* para antes da pílula de zoom */
   padding: 0 9px;
   background: var(--pen-sheet);
   background-clip: padding-box;
@@ -1691,14 +1710,25 @@ body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
   .ath-contador-flutuante {
     left: calc(var(--ath-margem-esq, 0px) + 8px);
     bottom: 8px;
-    height: 24px;
     padding: 0 8px;
     font-size: 11px;
     border-image: none;
     border-radius: 999px;
     border: 1px solid var(--pen-ink);
-    max-width: calc(100% - 110px);
+    max-width: calc(100% - var(--ath-margem-esq, 0px) - var(--ath-margem-dir, 0px) - 122px);
   }
+}
+@media (pointer: coarse) {
+  .ath-contador-flutuante { height: 34px; max-width: calc(100% - var(--ath-margem-esq, 0px) - var(--ath-margem-dir, 0px) - 184px); }
+}
+@media (pointer: coarse) and (max-width: 640px) {
+  .ath-contador-flutuante { max-width: calc(100% - var(--ath-margem-esq, 0px) - var(--ath-margem-dir, 0px) - 160px); }
+}
+@media (pointer: coarse) and (max-width: 359px) {
+  /* com texto selecionado, "320 de 8.450 palavras" não cabe ao lado do zoom: ficam só os números */
+  .ath-contador-un { display: none; }
+  .ath-contador-flutuante.ath-contador--selecao { padding: 0 7px; font-size: 11px; letter-spacing: -.1px; }
+  .ath-contador-flutuante.ath-contador--selecao b { margin-right: 0; }
 }
 .ath-contador-flutuante b { color: var(--pen-ink); font-weight: 700; margin-right: 3px; }
 .ath-contador-flutuante:hover,
@@ -1747,7 +1777,11 @@ body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
   cursor: pointer;
 }
 .ath-contador-bt:hover { background-color: var(--pen-orange-1); }
-.ath-contador-x { width: 28px; padding: 0; font-size: 17px; }
+.ath-contador-x { display: grid; place-items: center; width: 28px; padding: 0; }
+@media (pointer: coarse) {
+  .ath-contador-painel header .ath-contador-bt { height: 44px; }
+  .ath-contador-painel .ath-contador-x { width: 44px; }
+}
 .ath-contador-sel { margin: 0 0 8px; padding: 6px 8px; background: var(--pen-blue-1); border: var(--pen-dash); border-radius: 8px; }
 .ath-contador-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ath-contador-num { display: flex; flex-direction: column; gap: 2px; padding: 6px 7px; background: var(--pen-sheet-2); border-radius: 8px; min-width: 0; }
@@ -1822,7 +1856,6 @@ body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
 .ath-contador-modal-acoes { display: flex; gap: 8px; margin-left: auto; }
 
 @media (max-width: 640px) {
-  .ath-contador-flutuante { left: calc(var(--ath-margem-esq, 0px) + 8px); bottom: 8px; height: 24px; max-width: calc(100% - 110px); }
   .ath-contador-flutuante .ath-contador-car { display: none; }
   .ath-contador-painel { left: 10px; right: 10px; width: auto; bottom: 60px; }
   .ath-contador-modal-corpo { padding: 2px 12px 12px; }
@@ -1893,6 +1926,12 @@ html body .ath-at-contexto button:hover { background: var(--pen-orange-1); }
 html body .ath-at-contexto hr { border-top: var(--pen-dash); }
 html body .ath-at-modal { background: var(--pen-sheet); border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-panel); border-radius: 10px; color: var(--pen-ink); }
 html body .ath-at-modal header { background: var(--pen-blue-2); border-bottom: 1.5px solid var(--pen-ink); }
+html body .ath-at-modal header input { min-width: 0; height: 32px; box-sizing: border-box; padding: 0 10px; border: 1.5px solid var(--pen-ink); border-radius: 6px; background: var(--pen-sheet); color: var(--pen-ink); font: 600 13px var(--pen-font); }
+@media (max-width: 640px) {
+  /* no celular a busca dos atalhos ganha a linha de baixo, e 16px evita o zoom sozinho do iPhone */
+  html body .ath-at-modal header { flex-wrap: wrap; }
+  html body .ath-at-modal header input { order: 1; width: 100% !important; height: 40px; font-size: 16px; }
+}
 html body .ath-at-modal header h3, html body .ath-at-modal h4 { font-family: var(--pen-font); color: var(--pen-ink); }
 html body .ath-at-modal kbd { background: var(--pen-sheet-2); border-color: var(--pen-ink-faint); color: var(--pen-ink); }
 body *::highlight(ath-busca) { background: var(--pen-orange-2); }
@@ -1928,8 +1967,8 @@ body *::highlight(ath-busca-atual) { background: var(--pen-orange-3); color: #1B
     box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   }
   #athAppEditor #rmBarraBlocos > .ath-barra-rolagem .rm-ic-bt { width: 40px; height: 40px; }
-  /* contador e zoom ficam logo acima da faixa; a página ganha espaço no fim */
-  #athAppEditor .ath-zoom-flutuante, #athAppEditor .ath-contador-flutuante { bottom: 72px; }
+  /* contador e zoom ficam logo acima da faixa (somam-se os 12px de respiro do editor); a página ganha espaço no fim */
+  #athAppEditor .ath-zoom-flutuante, #athAppEditor .ath-contador-flutuante { bottom: 52px; }
   #athAppEditor .ath-contador-painel { bottom: 118px; }
   #athAppEditor #rmPrevPalco { scroll-padding-bottom: 84px; padding-bottom: 76px; }
   .ath-barra-no-teclado .ath-teclado-ok {
@@ -2214,7 +2253,11 @@ html body .rm-estilo-previa { border: var(--pen-dash) !important; border-radius:
   /* faixa de blocos mora no rodapé: modo e exibição sobem para a primeira linha, e a barra fica com uma linha só */
   #rmBarraBlocos::after { content: none; display: none; }
   #rmBarraBlocos { flex-wrap: nowrap !important; }
-  #rmBarraBlocos > .ath-caixa-estilo { flex: 1 1 60px; min-width: 0; }
+  #rmBarraBlocos > .ath-caixa-estilo { flex: 1 1 60px; min-width: 0; position: static; }
+  /* lista de estilos na largura da barra e à frente das alças laterais: presa à caixa, saía cortada pela direita */
+  .ath-caixa-estilo-menu { left: 0; right: 0; width: auto; }
+  #rmBarraBlocos:has(.ath-caixa-estilo-btn[aria-expanded="true"]) { position: relative; }
+  #rmColPrev:has(.ath-caixa-estilo-btn[aria-expanded="true"]) { z-index: 61 !important; }
   #rmBarraBlocos > :is(.ath-modo-wrap, .ath-grupo-exibir) { order: 6; flex: none; }
   /* lista de exibição alinhada pela direita, para não sair da tela */
   .ath-grupo-exibir.aberto .ath-grupo-exibir-lista { left: auto; right: 0; }

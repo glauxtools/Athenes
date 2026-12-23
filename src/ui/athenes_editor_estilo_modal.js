@@ -259,7 +259,7 @@ export class ModalEditorEstilo {
           <span style="color:#314F79;">${svgIcone('lapis', 18)}</span>
           <h2 style="margin:0; font:800 16px var(--glx-font); color:#1E293B;">Editar Estilo: ${escapeHtml(r.nome || 'Estilo')}</h2>
         </div>
-        <button type="button" class="ath-btn ath-btn-icon" id="athModalEstiloFechar" title="Fechar">${svgIcone('fechar', 16)}</button>
+        <button type="button" class="ath-btn ath-btn-icon" id="athModalEstiloFechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
       </div>
 
       <div class="ath-modal-corpo" style="padding:16px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px; flex:1;">
@@ -352,7 +352,7 @@ export class ModalEditorEstilo {
         ${secaoAvancadaHtml()}
       </div>
 
-      <div class="ath-modal-rodape" style="display:flex; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid #E2E8F0; background:#F8FAFC;">
+      <div class="ath-modal-foot">
         <button type="button" class="ath-btn" id="athModalEstiloCancelar">Cancelar</button>
         <button type="button" class="ath-btn ath-btn-primary" id="athModalEstiloSalvar" style="font-weight:700;">Salvar Estilo</button>
       </div>

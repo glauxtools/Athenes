@@ -24,7 +24,7 @@ import * as bib from '../core/athenes_biblioteca_artigos.js';
 const ehPastaBibPropria = (id) => id === 'pasta_bib_raiz' || id === 'pasta_bib_so_athenes';
 import { gravarConfigZotero, lerConfigZotero } from '../core/athenes_zotero_config.js';
 import { lerConta, gravarConta, obterContaAtiva } from '../core/athenes_conta.js';
-import { obterTokenOuConectar, obterTokenDrive, driveConectado, sincronizarZoteroComDrive, obterOuCriarPastaDoArtigoNoDrive, moverArquivosDoArtigoNoDrive, reconciliarArtigosComDrive, moverArquivoNoDrive, removerPastaExcluida, registrarPastasExcluidas } from '../core/athenes_drive_sync.js';
+import { obterTokenOuConectar, obterTokenDrive, driveConectado, sincronizarZoteroComDrive, obterOuCriarPastaDoArtigoNoDrive, reconciliarArtigosComDrive, moverArquivoNoDrive, removerPastaExcluida, registrarPastasExcluidas } from '../core/athenes_drive_sync.js';
 import { ZoteroClient } from '../core/athenes_zotero.js';
 import { obterPerfilColaborador, obterConfigGoogleDrive, salvarArquivoNoGoogleDrive, autenticarGoogleDrive, listarPdfsDoGoogleDrive, salvarDocumentoNoSupabase, obterPastasDriveLocais, salvarPastasDriveLocais, buscarPastaNaArvore } from '../core/athenes_colaboracao.js';
 import { escapeHtml } from '../core/athenes_seguranca.js';
@@ -58,7 +58,7 @@ import { metodosEstudoPainelDireito } from './athenes_estudo_artigos_painel_dire
 import { metodosEstudoAnotacoes } from './athenes_estudo_artigos_anotacoes.js';
 import { metodosEstudoModais } from './athenes_estudo_artigos_modais.js';
 import { metodosEstudoPastas, restaurarPastaAtiva, coletarPastasBibliografia, CORES_PASTAS_CRONOS, remapearSelecaoPastas } from './athenes_estudo_artigos_pastas.js';
-import { renderizarEstante3D, fecharTodosLivros3D, tratarTecladoLivro3D, moverLivroParaPasta, calcularLivrosPorPrateleira } from './athenes_estudo_artigos_estante.js';
+import { renderizarEstante3D, fecharTodosLivros3D, tratarTecladoLivro3D, calcularLivrosPorPrateleira } from './athenes_estudo_artigos_estante.js';
 
 export { ehArtigoExemploFicticio, criarArtigosEstudoExemplo, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, gerarHtmlNotaZoteroDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha } from './athenes_estudo_artigos_dados.js';
 
@@ -874,7 +874,7 @@ export class EstudoArtigosView {
     this._atalhoHistoricoEstudio = (e) => {
       if (!this.container?.isConnected) return;
       if (this.container.closest?.('[hidden]') || this.container.style.display === 'none') return;
-      if (typeof document !== 'undefined' && document.querySelector('.ath-modal-backdrop, .ath-modal-overlay')) {
+      if (typeof document !== 'undefined' && document.querySelector('.ath-modal-backdrop')) {
         return;
       }
       const acao = classificarAtalhoHistorico(e);
@@ -1812,7 +1812,7 @@ export class EstudoArtigosView {
     });
     menu.querySelector('[data-acao="mover"]')?.addEventListener('click', () => {
       fechar();
-      this.abrirModalMoverArtigo(art);
+      this.abrirModalMoverLivro(art.id);
     });
     menu.querySelector('[data-acao="editar"]')?.addEventListener('click', () => {
       fechar();
@@ -2181,7 +2181,7 @@ export class EstudoArtigosView {
           this.abrirModalVincularArtigo(art);
         },
         onMoverPasta: (art) => {
-          this.abrirModalMoverArtigo(art);
+          this.abrirModalMoverLivro(art.id);
         },
         onMudarCor: (art, cor) => {
           if (cor) {
@@ -2244,64 +2244,6 @@ export class EstudoArtigosView {
     });
 
     grid.appendChild(estanteEl);
-  }
-
-  abrirModalMoverArtigo(art) {
-    if (!art) return;
-    const pastas = coletarPastasBibliografia();
-    const modalExistente = document.getElementById('athModalMoverArtigo');
-    if (modalExistente) modalExistente.remove();
-
-    const overlay = document.createElement('div');
-    overlay.id = 'athModalMoverArtigo';
-    overlay.className = 'ath-modal-overlay ath-modal-overlay-visivel';
-    overlay.style.zIndex = '120';
-
-    const card = document.createElement('div');
-    card.className = 'ath-modal-card';
-    card.style.maxWidth = '420px';
-    card.style.padding = '24px';
-
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <h3 style="margin:0; font-size:16px; font-weight:800; color:#1E293B; display:flex; align-items:center; gap:8px;">${svgIcone('pasta', 17)} Mover para Pasta</h3>
-        <button type="button" class="ath-btn ath-btn-sm ath-btn-fechar" id="athBtnFecharMover" title="Fechar" aria-label="Fechar" style="border:none; background:transparent; cursor:pointer;">${svgIcone('fechar', 16)}</button>
-      </div>
-      <p style="font-size:12.5px; color:#64748B; margin:0 0 16px 0;">Selecione o destino para <strong>${escapeHtml(art.titulo || 'esta obra')}</strong>:</p>
-      <div id="athListaPastasDestino" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; margin-bottom:18px;">
-        <button type="button" class="ath-btn ath-btn-soft" data-pasta-dest="todas" style="text-align:left; padding:8px 12px; font-size:12.5px; font-weight:700;">
-          ${svgIcone('livro', 16)} Estante Geral (Raiz)
-        </button>
-        ${pastas.map(p => `
-          <button type="button" class="ath-btn ath-btn-soft" data-pasta-dest="${escapeHtml(p.id)}" style="text-align:left; padding:8px 12px; font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:8px;">
-            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${escapeHtml(p.cor || '#314F79')};"></span>
-            ${escapeHtml(p.nome)}
-          </button>
-        `).join('')}
-      </div>
-    `;
-
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-
-    const fechar = () => overlay.remove();
-    card.querySelector('#athBtnFecharMover')?.addEventListener('click', fechar);
-    let clicouNoFundoMover = false;
-    overlay.addEventListener('pointerdown', (e) => { clicouNoFundoMover = e.target === overlay; });
-    overlay.addEventListener('click', (e) => { if (clicouNoFundoMover && e.target === overlay) fechar(); clicouNoFundoMover = false; });
-
-    card.querySelectorAll('[data-pasta-dest]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const pId = btn.dataset.pastaDest;
-        moverLivroParaPasta(art.id, pId, this.artigos, pastas);
-        salvarArtigosEstudo(this.artigos);
-        this.registrarSnapshotCatalogo();
-        moverArquivosDoArtigoNoDrive(art, pId).catch(() => {});
-        fechar();
-        this.atualizarGridCatalogo();
-        mostrarAviso('Obra movida com sucesso!', { tipo: 'ok' });
-      });
-    });
   }
 
   abrirArtigoCompartilhadoRecebido(art) {
@@ -3798,7 +3740,7 @@ export class EstudoArtigosView {
       const { pastas, pdfs } = estado.itens;
       if (!pastas.length && !pdfs.length) { listaEl.innerHTML = '<div class="ath-dn-vazio">Nada por aqui: nenhuma pasta nem PDF.</div>'; return; }
       listaEl.innerHTML = [
-        ...pastas.map((p, i) => `<button type="button" class="ath-dn-item ath-dn-pasta" data-pasta="${i}"><span class="ath-dn-ic">${svgIcone('pasta', 16)}</span><span class="ath-dn-nome">${escapeHtml(p.name)}</span><span class="ath-dn-seta" aria-hidden="true">›</span></button>`),
+        ...pastas.map((p, i) => `<button type="button" class="ath-dn-item ath-dn-pasta" data-pasta="${i}"><span class="ath-dn-ic">${svgIcone('pasta', 16)}</span><span class="ath-dn-nome">${escapeHtml(p.name)}</span><span class="ath-dn-seta" aria-hidden="true">${svgIcone('chevron_dir', 14)}</span></button>`),
         ...pdfs.map((a, i) => `<div class="ath-dn-item ath-dn-pdf"><span class="ath-dn-ic">${svgIcone('pdf', 16)}</span><span class="ath-dn-nome" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}<small>${[fmtData(a.modifiedTime), fmtTam(a.size)].filter(Boolean).join(' · ')}</small></span><button type="button" class="ath-btn ath-btn-primary ath-btn-sm" data-pdf="${i}">${estado.aba === 'athenes' ? 'Usar este PDF' : 'Copiar e usar'}</button></div>`)
       ].join('');
       listaEl.querySelectorAll('[data-pasta]').forEach(b => b.addEventListener('click', () => { const p = estado.itens.pastas[Number(b.dataset.pasta)]; buscaEl.value = ''; estado.busca = ''; estado.trilha.push({ id: p.id, nome: p.name }); carregar(); }));

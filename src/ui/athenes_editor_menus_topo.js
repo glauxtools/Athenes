@@ -112,7 +112,7 @@ export const metodosMenusTopo = {
     popEstilos.innerHTML = `
       <div class="rm-popover-topo-head">
         <strong>Estilos de Texto <span class="rm-contagem">(${estilos.length})</span></strong>
-        <button type="button" class="rm-ic" data-fechar-popover title="Fechar">${svgIcone('fechar', 13)}</button>
+        <button type="button" class="rm-ic" data-fechar-popover title="Fechar" aria-label="Fechar">${svgIcone('fechar', 13)}</button>
       </div>
       <div style="display:flex; gap:6px; margin-top:6px; margin-bottom:8px;">
         <button type="button" class="glx-btn glx-btn-primary glx-btn-xs" id="rmBtnCentralEstilosTopo" style="flex:1; display:flex; align-items:center; justify-content:center; gap:6px; height:28px; font-weight:750;">
@@ -230,7 +230,7 @@ export const metodosMenusTopo = {
       popNuvem.innerHTML = `
         <div class="rm-popover-topo-head">
           <strong>Nuvem, Drive & Revisão</strong>
-          <button type="button" class="rm-ic" data-fechar-popover title="Fechar">${svgIcone('fechar', 13)}</button>
+          <button type="button" class="rm-ic" data-fechar-popover title="Fechar" aria-label="Fechar">${svgIcone('fechar', 13)}</button>
         </div>
 
         <!-- Identificação do Colaborador com Login Google / Gmail -->
@@ -459,8 +459,7 @@ export const metodosMenusTopo = {
 
       popNuvem.querySelector('#athBtnDesconectarGoogle')?.addEventListener('click', () => {
         fecharTodos();
-        encerrarSessao();
-        this.onLogout();
+        this.onLogout(); // encerra a sessão e volta ao login
       });
 
 
@@ -574,21 +573,14 @@ export const metodosMenusTopo = {
       });
     });
 
-    // Fechar ao clicar fora dos itens de menu topo
-    if (!this._menusTopoRegistrados) {
-      this._menusTopoRegistrados = true;
-      document.addEventListener('click', (ev) => {
-        if (!ev.target.closest('.rm-menu-topo-item')) {
-          fecharTodos();
-        }
-      });
-      document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape') fecharTodos();
-      });
-    }
+    // Fechar ao clicar fora dos itens de menu topo. Religado a cada montagem: preso à primeira, fechava os painéis de uma tela que já saiu
+    const daMontagem = { signal: this._ouvintes?.signal };
+    document.addEventListener('click', (ev) => { if (!ev.target.closest?.('.rm-menu-topo-item')) fecharTodos(); }, daMontagem);
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fecharTodos(); }, daMontagem);
 
     if (this.menuTopoAberto && popovers[this.menuTopoAberto]) {
       popovers[this.menuTopoAberto].hidden = false;
+      if (this.menuTopoAberto === 'semantica') this.semanticaUI?.renderizarConteudoPopover(popovers.semantica); // o painel remontado nasce vazio
       botoes[this.menuTopoAberto]?.setAttribute('aria-expanded', 'true');
       botoes[this.menuTopoAberto]?.classList.add('ativo');
     }

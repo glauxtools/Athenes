@@ -114,7 +114,7 @@ export function instalarBuscaArtigo(view,root,art,estado={}){
   button.addEventListener('click',aoClicarBotao);input.addEventListener('input',()=>{estado.consulta=input.value;abort?.abort();geracao++;clearTimeout(timer);resultados=[];ativo=-1;limpar();renderResultados();status.textContent='Pesquisando…';timer=setTimeout(()=>{timer=0;procurar();},200);});
   panel.addEventListener('click',e=>{const option=e.target.closest('[data-option]'),result=e.target.closest('[data-result]'),action=e.target.closest('[data-find]')?.dataset.find;if(option){const name=option.dataset.option;estado.opcoes[name]=!estado.opcoes[name];option.setAttribute('aria-pressed',String(estado.opcoes[name]));clearTimeout(timer);procurar();}if(result){ir(Number(result.dataset.result));input.focus({preventScroll:true});}if(action==='close')fechar();if(action==='next')ir(ativo+1);if(action==='prev')ir(ativo-1);});
   const teclado=e=>{
-    if(destruido||!visivel()||document.querySelector('.ath-modal-backdrop,.ath-modal-overlay'))return;
+    if(destruido||!visivel()||document.querySelector('.ath-modal-backdrop'))return;
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='f'){e.preventDefault();e.stopPropagation();abrir();return;}
     if(!estado.aberta)return;
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fechar();}

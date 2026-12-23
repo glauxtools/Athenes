@@ -19,6 +19,7 @@ import {
 import { FONTES_SISTEMA, estiloParaCssTipografia, localizarEstilo } from '../core/athenes_estilos.js';
 import { sincronizarTabelaOrigem } from '../core/athenes_fragmentos.js';
 import { csvParaTabela, aplicarCsvAoBloco, decodificarCsv, SEPARADORES } from '../core/athenes_csv.js';
+import { svgIcone } from './athenes_icones.js';
 
 // ───────────────────────────── DOM ─────────────────────────────
 
@@ -197,6 +198,7 @@ export function instalarSelecaoCelulas(table, aoMudar) {
   let foco = { r: 0, c: 0 };
   let marcadas = [];
   let arrastando = false;
+  const encerrarArraste = () => { arrastando = false; };
 
   const pos = (cel) => ({ r: cel.parentElement.rowIndex, c: cel.cellIndex });
 
@@ -225,6 +227,7 @@ export function instalarSelecaoCelulas(table, aoMudar) {
     } else {
       ancora = foco = p;
       arrastando = true;
+      document.addEventListener('mouseup', encerrarArraste, { once: true }); // só durante o arraste: fixo no document, prendia a tabela na memória
     }
     pintar();
     aoMudar?.();
@@ -240,8 +243,6 @@ export function instalarSelecaoCelulas(table, aoMudar) {
       aoMudar?.();
     }
   });
-  const encerrarArraste = () => { arrastando = false; };
-  document.addEventListener('mouseup', encerrarArraste);
   table.addEventListener('focusin', (e) => {
     const cel = e.target.closest?.('th,td');
     if (!cel || e.target !== cel) return;
@@ -300,7 +301,8 @@ const ROTULO_PRESET = {
 const CSS_PAINEL = `
 .ath-tb-tab{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;white-space:nowrap;background:#fff;border:1px solid #C8D7E6;border-radius:10px;padding:4px 8px;font-size:12px;color:#1F2733}
 .ath-tb-tab .sep{width:1px;height:20px;background:#D5DEE9;margin:0 3px}
-.ath-tb-tab .tb{min-width:26px;height:28px;border:0;border-radius:6px;background:transparent;color:#1F2733;cursor:pointer;display:inline-grid;place-items:center;padding:0 6px;font:inherit;font-weight:700}
+.ath-tb-tab .tb{min-width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#1F2733;cursor:pointer;display:inline-grid;place-items:center;padding:0 6px;font:inherit;font-weight:700}
+.ath-tb-tab .tb .par{display:inline-flex;align-items:center;gap:2px}
 .ath-tb-tab .tb:hover{background:#EEF4FA}.ath-tb-tab .tb.on{background:#DCE8F5;color:#314F79}
 .ath-tb-tab select{height:28px;border:1px solid transparent;border-radius:6px;background:transparent;font:inherit;padding:0 2px;cursor:pointer;color:#1F2733}
 .ath-tb-tab select:hover{background:#EEF4FA}
@@ -314,12 +316,15 @@ const CSS_PAINEL = `
 .ath-tb-tab .cor:hover{background:#EEF4FA}
 .ath-tb-tab .cor input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .ath-tb-tab .cor i{position:absolute;left:6px;right:6px;bottom:3px;height:3px;border-radius:1px;background:currentColor}
+@media (pointer:coarse){.ath-tb-tab .tb{min-width:44px;height:44px}.ath-tb-tab .cor{width:44px;height:44px}}
 .ath-sec-tab{display:flex;flex-direction:column;gap:10px;font-size:12px;color:#1F2733}
-.ath-sec-tab h4{margin:0;font-size:10.5px;font-weight:800;color:#314F79;text-transform:uppercase;letter-spacing:.04em}
+.ath-sec-tab h4{margin:0;font-size:11px;font-weight:800;color:#314F79;text-transform:uppercase;letter-spacing:.04em}
 .ath-sec-tab .lin{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ath-sec-tab .grade-bordas{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .ath-sec-tab .bt{display:grid;place-items:center;height:30px;border:1px solid #D5DEE9;border-radius:7px;background:#fff;color:#1F2733;cursor:pointer;padding:0}
 .ath-sec-tab .bt:hover{background:#EEF4FA}
+.ath-sec-tab .bt[data-cor-cel]{width:28px;height:28px;border-radius:5px}
+@media (pointer:coarse){.ath-sec-tab .bt[data-cor-cel]{width:44px;height:44px}}
 .ath-sec-tab select,.ath-sec-tab input[type=number]{height:28px;border:1px solid #D5DEE9;border-radius:6px;font-size:12px;padding:0 6px;background:#fff}
 /* mesmo tamanho dos seletores de cor de Fundo/Linha de borda do modal */
 .ath-sec-tab input[type=color]{width:32px;height:24px;border:none;cursor:pointer}
@@ -407,23 +412,23 @@ export function montarBarraFormatacaoTabela(el, ctx, { linhaUnica = true } = {})
     <button type="button" class="tb" data-a="sel-coluna" title="Selecionar toda a coluna da célula atual" style="font-size:11px;padding:0 6px;width:auto">Coluna</button>
     <button type="button" class="tb" data-a="sel-tudo" title="Selecionar todas as células da tabela" style="font-size:11px;padding:0 6px;width:auto">Tudo</button>
     <span class="sep"></span>
-    <button type="button" class="tb" data-a="dec-" title="Diminuir casas decimais">.0&#8592;</button>
-    <button type="button" class="tb" data-a="dec+" title="Aumentar casas decimais">.00&#8594;</button>
+    <button type="button" class="tb" data-a="dec-" title="Diminuir casas decimais" aria-label="Diminuir casas decimais"><span class="par">.0${svgIcone('voltar', 16)}</span></button>
+    <button type="button" class="tb" data-a="dec+" title="Aumentar casas decimais" aria-label="Aumentar casas decimais"><span class="par">.00${svgIcone('seta_direita', 16)}</span></button>
     <select id="tbFmt" title="Formato numérico">${opt('', '123 ▾')}${opt('automatico', 'Automático')}${opt('numero', 'Número')}${opt('porcentagem', 'Porcentagem')}${opt('moeda', 'Moeda (R$)')}</select>
     <span class="sep"></span>
     <select id="tbFonte" title="Fonte" style="max-width:130px">${fontesBarra.map(f => opt(f.id, f.rotulo.replace(/ \(.*\)/, ''))).join('')}</select>
     <span class="sep"></span>
-    <button type="button" class="tb" data-a="tam-" title="Diminuir fonte">&minus;</button>
+    <button type="button" class="tb" data-a="tam-" title="Diminuir fonte" aria-label="Diminuir fonte">${svgIcone('minimizar', 16)}</button>
     <input type="number" id="tbTam" min="${TAMANHO_MIN_PT}" max="${TAMANHO_MAX_PT}" step="0.5" title="Tamanho da fonte (pt)">
-    <button type="button" class="tb" data-a="tam+" title="Aumentar fonte">+</button>
+    <button type="button" class="tb" data-a="tam+" title="Aumentar fonte" aria-label="Aumentar fonte">${svgIcone('mais', 16)}</button>
     <span class="sep"></span>
     <button type="button" class="tb" data-a="negrito" title="Negrito"><b>B</b></button>
     <button type="button" class="tb" data-a="italico" title="Itálico"><i>I</i></button>
     <button type="button" class="tb" data-a="riscado" title="Tachado"><s>S</s></button>
     <label class="cor" title="Cor do texto"><span style="font-weight:800;text-decoration:none">A</span><i></i><input type="color" id="tbCorTexto" value="#1F2733"></label>
     <span class="sep"></span>
-    <label class="cor" title="Cor de preenchimento da célula"><span style="display:inline-grid;place-items:center;width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;font-size:9px">&#9632;</span><i style="background:#F1F5F9" id="tbFundoBarra"></i><input type="color" id="tbFundo" value="#F1F5F9"></label>
-    <button type="button" class="tb" data-a="limpar-fundo" title="Remover cor de preenchimento da célula" style="font-size:11px;min-width:22px">&times;</button>
+    <label class="cor" title="Cor de preenchimento da célula"><svg class="ath-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><rect x="7.5" y="7.5" width="9" height="9" rx="1" fill="currentColor" stroke="none"/></svg><i style="background:#F1F5F9" id="tbFundoBarra"></i><input type="color" id="tbFundo" value="#F1F5F9" aria-label="Cor de preenchimento da célula"></label>
+    <button type="button" class="tb" data-a="limpar-fundo" title="Remover cor de preenchimento da célula" aria-label="Remover cor de preenchimento da célula">${svgIcone('fechar', 16)}</button>
     <span class="sep"></span>
     <select id="tbH" title="Alinhamento horizontal">${opt('esquerda', '⇤ Esq.')}${opt('centro', '↔ Centro')}${opt('direita', 'Dir. ⇥')}${opt('justificado', '☰ Just.')}</select>
     <select id="tbV" title="Alinhamento vertical">${opt('topo', '⤒ Topo')}${opt('centro', '↕ Meio')}${opt('base', '⤓ Base')}</select>
@@ -548,7 +553,7 @@ export function montarSecoesEstiloTabela(el, ctx) {
       <div class="lin" style="flex-wrap:wrap;gap:5px;">
         <input type="color" id="tpCorFundoSel" value="#EEF4FA" title="Escolher cor de preenchimento para a seleção">
         ${['#EEF4FA', '#FEF3C7', '#DCFCE7', '#FEE2E2', '#F3E8FF', '#E2E8F0', '#314F79', '#1F2733'].map(c =>
-          `<button type="button" class="bt" data-cor-cel="${c}" title="Colorir seleção com ${c}" style="width:22px;height:22px;padding:0;background:${c};border:1px solid #CBD5E1;border-radius:5px;"></button>`
+          `<button type="button" class="bt" data-cor-cel="${c}" title="Colorir seleção com ${c}" aria-label="Colorir seleção com ${c}" style="background:${c};border:1px solid #CBD5E1;"></button>`
         ).join('')}
         <button type="button" class="bt" id="tpLimparFundo" style="padding:0 10px;width:auto">Limpar</button>
       </div>
@@ -563,8 +568,8 @@ export function montarSecoesEstiloTabela(el, ctx) {
       <div class="lin" style="justify-content:space-between;margin-bottom:4px;">
         <h4 style="margin:0;">Largura das colunas</h4>
         <div style="display:flex;gap:4px;">
-          <button type="button" class="bt" id="tpPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes" style="padding:0 8px;width:auto;height:24px;font-size:11px;">1ª larga</button>
-          <button type="button" class="bt" id="tpIgualarCols" style="padding:0 8px;width:auto;height:24px;font-size:11px;">Igualar</button>
+          <button type="button" class="bt" id="tpPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes" style="padding:0 8px;width:auto;height:28px;font-size:11px;">1ª larga</button>
+          <button type="button" class="bt" id="tpIgualarCols" style="padding:0 8px;width:auto;height:28px;font-size:11px;">Igualar</button>
         </div>
       </div>
       <div id="tpLargurasCols" style="display:flex;flex-direction:column;gap:5px;"></div>

@@ -29,7 +29,7 @@ export class PainelExportarModal {
       <div class="ath-modal" style="max-width: 680px;">
         <div class="ath-modal-head">
           <h2>Exportar Documento</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalExpFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalExpFechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
 
         <div class="ath-modal-corpo">

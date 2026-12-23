@@ -31,7 +31,8 @@
 .rel-stage button{width:28px;height:30px;min-width:28px;flex:0 0 28px;padding:0}
 .rel-stage-order-row{display:flex!important;align-items:center;justify-content:space-between;gap:8px;font-size:11px!important;color:#617792!important}
 .rel-stage-order-row select{flex:1;min-height:28px;padding:3px 7px;font-size:11.5px;background:#f8fafd}
-.rel-stage-arrow{text-align:center;color:var(--pen-ink-soft,#4a5a74);font-size:12px;line-height:1;user-select:none}
+.rel-stage-arrow{display:grid;place-items:center;color:var(--pen-ink-soft,#4a5a74);user-select:none}
+.rel-stage-arrow svg{width:14px;height:14px}
 
 /* Pastas / diretórios */
 .rel-folder-mode{display:flex;gap:12px;flex-wrap:wrap}
@@ -63,6 +64,7 @@
 .rel-chip-btn small{opacity:.85;font-size:11px}
 
 .relation-panel button{display:inline-flex;align-items:center;justify-content:center;gap:5px;font:inherit;border:1px solid #dce5f1;border-radius:8px;padding:7px 9px;background:#fff;color:inherit;cursor:pointer}
+.relation-panel button svg{flex:none}
 .relation-panel button:hover,.relation-panel button[aria-pressed=true]{background:#eaf1fa;color:#315887;border-color:#adc3e0}
 .relation-panel :focus-visible{outline:2px solid #5078ad;outline-offset:2px}
 .rel-layouts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -204,6 +206,13 @@
 @media(max-width:1180px){
   .relation-panel{grid-template-columns:300px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .rel-sidebar-info{grid-column:1 / -1;max-height:240px}
+}
+@media(max-width:760px){
+  /* título longo e seletor quebram o cabeçalho em linhas: o X fica preso no canto, em vez de cair sozinho para baixo */
+  .ath-modal.ath-relations-modal .ath-modal-head{position:relative;padding-right:68px}
+  .ath-modal.ath-relations-modal .ath-modal-head [data-rel-close]{position:absolute;top:10px;right:12px;margin:0}
+  .ath-rel-head-dest{flex:0 0 calc(100% + 46px);min-width:0;margin:4px -46px 0 0;white-space:nowrap}
+  .ath-modal.ath-relations-modal [data-rel-destination]{flex:1;min-width:0;max-width:none}
 }
 @media(max-width:850px){
   .relation-panel,.relation-panel.is-readonly{grid-template-columns:1fr;grid-template-rows:auto minmax(240px,1fr) auto}

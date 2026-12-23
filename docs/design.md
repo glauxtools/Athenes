@@ -128,7 +128,7 @@ Use `.ath-btn` em tudo que for novo. `.glx-btn` é a família antiga do inspetor
 | Principal | `.ath-btn .ath-btn-primary` | Azul cheio, letra branca. Um por área |
 | Comum | `.ath-btn` | Branco, contorno. Mouse: `--pen-orange-1` |
 | Pequeno | `.ath-btn .ath-btn-sm` | O mesmo, em painel |
-| Só ícone | `.ath-btn .ath-btn-icon` | 33×33, com `aria-label` e dica |
+| Só ícone | `.ath-btn .ath-btn-icon` | 34×34 (28 no mínimo em barra apertada, 44 no toque), com `aria-label` e dica |
 | Perigo | `.ath-btn` com `--pen-danger` | Branco com letra vermelha |
 
 Texto do botão é verbo ("Criar e Abrir"). O texto de ajuda que cita um botão usa o nome exato dele.
@@ -139,7 +139,9 @@ Altura 35 px, contorno 1,5 px, canto 5 px, letra 13 px. Foco: anel `0 0 0 3px --
 
 ### Janela
 
-Topo em `--pen-blue-2` com título e X; miolo rola; rodapé em `--pen-sheet-2` com os botões à direita, principal por último. Esc fecha; o foco entra na janela ao abrir e volta a quem abriu.
+Monte sempre com `.ath-modal-backdrop > .ath-modal > .ath-modal-head + .ath-modal-corpo + .ath-modal-foot`. Outro nome de classe não tem estilo, e a janela abre fora da tela (já aconteceu com duas; `tests/telas_icones_e_zoom.test.js` exige estilo para toda classe `ath-modal…`).
+
+Topo em `--pen-blue-2` com título e X; miolo rola; rodapé em `--pen-sheet-2` com os botões à direita, principal por último. Esc fecha; o foco entra na janela ao abrir e volta a quem abriu. O X tem `aria-label` e 44 px no toque.
 
 ### Aba
 
@@ -159,13 +161,15 @@ Livro, caderno e fichário são enfeite que também funciona, então o conteúdo
 
 ### Aviso
 
-Sempre por `mostrarAviso()`. Aparece embaixo, ao centro, acima da faixa de blocos, do teclado e da barra de seleção; nunca cobre abas, busca nem os botões de uma janela aberta. Tem até duas linhas e um X. O aviso fixo (`ms: 0`) espera a janela fechar em tela de até 1024 px.
+Sempre por `mostrarAviso()`. Aparece embaixo, ao centro, acima da faixa de blocos, do teclado e da barra de seleção; nunca cobre abas, busca nem os botões de uma janela aberta. Tem até duas linhas e um X. O aviso fixo (`ms: 0`) espera a janela fechar para aparecer. Janela com fundo próprio (classe nova que cobre a tela) entra na lista `body:has(...)` de `athenes_tema_caneta.css`.
 
 Se pede uma ação ("conecte o Google Drive"), leva o botão que faz isso (`acao: { rotulo, icone, fn }`). Some sozinho, **menos o de risco de perder texto**, que fica até o risco acabar ou a pessoa fechar (`ms: 0`).
 
 ### Folha e inspetor
 
 - Contorno de bloco, alça e linha de ordem aparecem só com mouse ou seleção. Nunca saem no PDF.
+- Até 1180 px de largura, as barras laterais viram gavetas por cima da folha: começam fechadas ao estreitar a janela e abrem uma por vez. O estado delas é lembrado à parte do das barras da tela larga.
+- Zoom: 28 px no mouse e 44 px de área no toque, sem encostar no contador de palavras.
 - Inspetor em grupos que abrem e fecham, do mais usado ao mais raro.
 - Medida sempre com unidade: `mm` para página, `pt` para letra.
 
@@ -174,13 +178,13 @@ Se pede uma ação ("conecte o Google Drive"), leva o botão que faz isso (`acao
 - **Vazio:** ícone, uma frase do que vai aparecer ali e **um botão** que resolve.
 - **Espera:** até 300 ms, nada; até 2 s, indicador no próprio botão; acima disso, diga o que está acontecendo.
 - **Erro:** o que houve e o que fazer, perto de onde aconteceu.
-- **Risco de perder texto** é o aviso mais importante do app: fica visível até resolver e traz o botão.
+- **Risco de perder texto** é o aviso mais importante do app: fica visível até resolver e traz o botão. Com uma janela aberta, espera ela fechar e volta sozinho.
 
 ## 7. Ícones
 
 - Traço, sem emoji. Grade de 24, traço de 2 px, ponta redonda. Tamanhos: 16 em botão, 18 na barra, 20 em título.
 - Sempre por `svgIcone(nome, tamanho)`. Ícone que falta entra em `athenes_icones.js`; não cole SVG solto na tela.
-- **Não use caractere como ícone** (✕ ▾ ○ ● ⋯). Exceção: marcadores de lista do documento, que são conteúdo.
+- **Não use caractere como ícone** (✕ ▾ ○ ● ⋯ ? ‹ ›); `tests/telas_icones_e_zoom.test.js` e `tests/janelas_secundarias.test.js` conferem. Exceções: `<option>`, que não aceita SVG (menus da tabela), e marcadores de lista do documento, que são conteúdo, e o `›` que separa um caminho.
 - Um desenho, um significado.
 
 ## 8. Teclado e acesso
@@ -218,3 +222,5 @@ Medido no código em 23/12/2026. A regra vale para tudo que for novo; o antigo m
 | Sombras | 178 | Janela, menu e estante |
 | Famílias de botão | 2 (`.ath-btn`, `.glx-btn`) | 1 |
 | Sobras do visual desenhado (`Kalam`, `--pen-frame-*`) | no tema | Remover |
+| Caractere no lugar de ícone | `❝` no contador da capa do livro; `✓` em textos curtos ("Copiado! ✓", "Salvo ✓") | `svgIcone` |
+| Botão com menos de 44 px no toque | painel de propriedades, barra da figura, painel de relações | 44 px |
