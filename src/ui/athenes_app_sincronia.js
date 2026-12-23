@@ -155,6 +155,7 @@ export const metodosAppSincronia = {
   marcarSalvo(onde) {
     this._salvoEm = Date.now();
     this._salvoOnde = onde;
+    if (this._fecharAvisoRisco) this.encerrarAvisoDeRisco(); // chegou ao Drive ou ao servidor: não há mais o que avisar
     this.atualizarIndicadorSalvo();
   },
 

@@ -122,7 +122,7 @@ export class ModalLayoutBloco {
           <div style="background:#fff; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span class="rm-rot" style="margin:0;">Estilos de Caixa e Moldura</span>
-              <span style="font-size:10px; color:var(--glx-muted);">Selecione na lista</span>
+              <span style="font-size:11px; color:var(--glx-muted);">Selecione na lista</span>
             </div>
             <div class="ath-lista-selecionavel" id="athListaMoldurasBox" style="max-height:140px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; padding-right:2px; scrollbar-width:thin;"></div>
 
@@ -192,7 +192,7 @@ export class ModalLayoutBloco {
         <div style="background:#fff; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; overflow:hidden;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span class="rm-rot" style="margin:0;">Prévia em Tempo Real na Folha</span>
-            <span id="athPreviaEscalaInfo" style="font-size:11px; color:#6B7585;">Fidelidade exata do layout aplicado</span>
+            <span id="athPreviaEscalaInfo" style="font-size:11px; color:var(--pen-ink-soft);">Fidelidade exata do layout aplicado</span>
           </div>
           <div id="athPreviaViewport" style="flex:1; min-height:0; background:#EFF2F6; border-radius:10px; border:1px solid #CBD5E1; padding:16px; display:block; overflow:auto;">
             <div id="athPreviaFolhaSlot" style="width:100%; background:#fff; border-radius:4px; box-shadow:0 3px 12px rgba(0,0,0,0.08); padding:20px; box-sizing:border-box; margin:0 auto;"></div>
@@ -317,10 +317,10 @@ export class ModalLayoutBloco {
       row.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:1px; min-width:0; flex:1;">
           <div style="display:flex; align-items:center; gap:6px;">
-            <strong style="font-size:11.5px; color:${isSel ? 'var(--ath-primary, #314F79)' : '#1F2733'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.nome}</strong>
-            <span class="rm-selo" style="font-size:9px; padding:1px 5px; flex:none;">${p.moldura_tipo}</span>
+            <strong style="font-size:11.5px; color:${isSel ? 'var(--ath-primary, #314F79)' : '#1F2733'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${p.nome}">${p.nome}</strong>
+            <span class="rm-selo" style="font-size:11px; padding:1px 5px; flex:none;">${p.moldura_tipo}</span>
           </div>
-          <span style="font-size:10px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.descricao || 'Modelo de apresentação'}</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${p.descricao || 'Modelo de apresentação'}">${p.descricao || 'Modelo de apresentação'}</span>
         </div>
         ${isSel ? `<div style="color:var(--ath-primary, #314F79); display:flex; align-items:center; margin-left:8px;">${svgIcone('check', 14)}</div>` : ''}
       `;
@@ -372,7 +372,7 @@ export class ModalLayoutBloco {
       item.innerHTML = `
         <div style="display:flex; flex-direction:column; gap:1px; min-width:0; flex:1;">
           <strong style="font-size:11.5px; color:${isSel ? 'var(--ath-primary, #314F79)' : '#1F2733'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.nome}</strong>
-          <span style="font-size:10px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.desc}</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${m.desc}">${m.desc}</span>
         </div>
         ${isSel ? `<div style="color:var(--ath-primary, #314F79); display:flex; align-items:center; margin-left:8px;">${svgIcone('check', 14)}</div>` : ''}
       `;
@@ -426,7 +426,7 @@ export class ModalLayoutBloco {
     sec.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
         <span class="rm-rot" style="margin:0;">Subgrade do Bloco (Estilo Glaux Desk)</span>
-        <span style="font-size:10px; color:var(--glx-muted);">Posicionamento interno</span>
+        <span style="font-size:11px; color:var(--glx-muted);">Posicionamento interno</span>
       </div>
 
       <!-- Seletor de Colunas da Subgrade -->
@@ -447,7 +447,7 @@ export class ModalLayoutBloco {
 
       <!-- Visualizador Interativo da Matriz do Subgrid -->
       <div style="background:#F1F5F9; border:1px dashed #CBD5E1; border-radius:8px; padding:8px; margin:4px 0;">
-        <div style="font-size:10.5px; font-weight:800; color:#314F79; margin-bottom:6px; text-transform:uppercase;">
+        <div style="font-size:11px; font-weight:800; color:#314F79; margin-bottom:6px; text-transform:uppercase;">
           Células da Subgrade Interna (${this.rascunho.subgrade_colunas || 1} colunas)
         </div>
         <div id="athMatrizSubgrid" style="display:grid; grid-template-columns:${this.rascunho.subgrade_colunas === 2 ? '1fr 1fr' : '1fr'}; gap:6px;"></div>
@@ -472,14 +472,14 @@ export class ModalLayoutBloco {
           matrizBox.innerHTML = `
             <div style="background:#fff; border:1px solid #CBD5E1; border-radius:6px; padding:8px; font-size:11px;">
               <strong>Coluna 1 (60%):</strong><br>
-              <span class="rm-selo" style="font-size:9.5px; margin-top:4px;">{conteudo} Objeto Principal</span>
+              <span class="rm-selo" style="font-size:11px; text-transform:none; letter-spacing:0; margin-top:4px;">{conteudo} Objeto Principal</span>
             </div>
             <div style="background:#fff; border:1px solid #CBD5E1; border-radius:6px; padding:8px; font-size:11px;">
               <strong>Coluna 2 (40%):</strong><br>
               <div style="display:flex; flex-direction:column; gap:3px; margin-top:4px;">
-                <span class="rm-selo" style="font-size:9.5px;">{titulo} Título / Número</span>
-                <span class="rm-selo" style="font-size:9.5px;">{legenda} Legenda</span>
-                <span class="rm-selo" style="font-size:9.5px;">{fonte} Fonte</span>
+                <span class="rm-selo" style="font-size:11px; text-transform:none; letter-spacing:0;">{titulo} Título / Número</span>
+                <span class="rm-selo" style="font-size:11px; text-transform:none; letter-spacing:0;">{legenda} Legenda</span>
+                <span class="rm-selo" style="font-size:11px; text-transform:none; letter-spacing:0;">{fonte} Fonte</span>
               </div>
             </div>
           `;

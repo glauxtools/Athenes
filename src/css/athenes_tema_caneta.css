@@ -38,9 +38,32 @@
   /* Só azuis e laranjas */
   --pen-blue-1: #E6EFFA;
   --pen-blue-2: #CFE0F5;
+  --pen-blue-3: #243C5E;      /* mouse sobre botão azul cheio */
   --pen-orange-1: #FFEBD9;
   --pen-orange-2: #FFD3AD;
   --pen-orange-3: #F5A15F;
+
+  /* Cores de texto com leitura garantida (docs/design.md) */
+  --pen-orange-text: #9A4110;
+  --pen-ok: #047857;
+  --pen-warn: #92400E;
+  --pen-danger: #B42318;
+
+  /* Escalas de letra, espaço e cantos (docs/design.md) */
+  --pen-fs-xs: 11px;
+  --pen-fs-sm: 12px;
+  --pen-fs-md: 13px;
+  --pen-fs-lg: 14px;
+  --pen-fs-xl: 16px;
+  --pen-fs-2xl: 19px;
+  --pen-sp-1: 4px;
+  --pen-sp-2: 8px;
+  --pen-sp-3: 12px;
+  --pen-sp-4: 16px;
+  --pen-sp-5: 24px;
+  --pen-r-panel: 10px;
+  --pen-r-btn: 6px;
+  --pen-r-field: 5px;
 
   /* Letra da interface (a mesma do resto do app) */
   --pen-font: var(--glx-font, 'Nunito'), 'Nunito', system-ui, sans-serif;
@@ -269,7 +292,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   background-color: #FFFDF6;
   box-shadow: 0 0 0 3px var(--pen-orange-2);
 }
-::placeholder { color: var(--pen-ink-faint); }
+::placeholder { color: var(--pen-ink-soft); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); }
 
 /* ── Barra lateral em papel kraft ────────────────────────────────────────── */
@@ -308,6 +331,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 .ath-pasta-item.active::before { display: none; }
 .ath-pasta-nome { font-size: 13.5px; }
 .ath-pasta-item-raiz .ath-pasta-nome { font-weight: 700; }
+/* "Documentos de outras pessoas" não cabe numa linha da lateral: quebra em duas em vez de cortar */
+.ath-pasta-item-duas-linhas .ath-pasta-nome { white-space: normal; line-height: 1.2; padding: var(--pen-sp-1) 0; }
+.ath-pasta-item .ath-pasta-badge { font-size: var(--pen-fs-xs); }
 
 /* Linha vertical ondulada no lugar da linha reta */
 .ath-pasta-filhos {
@@ -407,7 +433,48 @@ hr { border: 0; border-top: var(--pen-dash); }
 }
 .ath-aviso-card.ath-aviso-info > span[aria-hidden="true"]  { background: var(--pen-blue-2) !important; color: var(--pen-ink) !important; }
 .ath-aviso-card.ath-aviso-aviso > span[aria-hidden="true"] { background: var(--pen-orange-2) !important; color: var(--pen-ink) !important; }
-.ath-aviso-card button[aria-label="Fechar aviso"] { color: var(--pen-ink-soft) !important; }
+.ath-aviso-corpo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pen-sp-2) var(--pen-sp-3); min-height: 30px; }
+.ath-aviso-texto { flex: 1 1 220px; min-width: 0; }
+.ath-aviso-acao { flex: none; white-space: nowrap; }
+.ath-aviso-fechar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pen-r-btn);
+  background: none;
+  color: var(--pen-ink-soft);
+  cursor: pointer;
+}
+.ath-aviso-fechar:hover { background: var(--pen-orange-1); color: var(--pen-ink); }
+/* Altura em que o aviso começa: acima do contador, do zoom, da página atual do PDF e da barra de arquivos selecionados */
+.ath-avisos { --ath-aviso-base: 64px; }
+body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 84px; }
+@media (min-width: 1025px) {
+  /* com uma janela aberta no meio da tela, o aviso vai para o canto e não cobre os botões dela */
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-avisos { left: auto !important; right: 16px; transform: none !important; width: 360px !important; }
+}
+@media (max-width: 1024px) {
+  /* a janela ocupa quase a tela toda: o aviso vai, mais baixo, para a faixa livre acima dela e não cobre os botões do rodapé */
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-avisos { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto !important; }
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-aviso-card { padding: 6px 10px !important; }
+  /* o aviso que fica até resolver cobriria o título e o X da janela o tempo todo: espera ela fechar e volta sozinho */
+  body:has(:is(.ath-modal-backdrop, .ath-arq-fundo, .ath-modal-overlay-visivel)) .ath-aviso-fixo { display: none !important; }
+}
+@media (max-width: 640px) {
+  body:has(.ath-arq-barra) .ath-avisos { --ath-aviso-base: 140px; } /* aqui a barra de selecionados tem duas linhas */
+  body:has(#athAppEditor) .ath-avisos { --ath-aviso-base: 104px; } /* faixa de blocos + contador e zoom logo acima dela */
+  body:has(#athAppEditor .rm-editor.ath-barra-no-teclado) .ath-avisos { --ath-aviso-base: 66px; } /* digitando: só a faixa, em cima do teclado */
+}
+@media (pointer: coarse) {
+  .ath-aviso-fechar { width: 44px; height: 44px; margin: -7px -8px -7px 0; }
+  html body .ath-aviso-card .ath-aviso-acao { min-height: 44px; }
+  html body .ath-arq-menu button { height: 44px; }
+}
 
 /* ── Livros e cadernos no traço de caneta ────────────────────────────────────
    Só contorno (outline) e sombra: nada de transform, tamanho ou cor. A cor continua
@@ -466,6 +533,7 @@ hr { border: 0; border-top: var(--pen-dash); }
    por isso os seletores começam em .ath-modal para ganhar na especificidade. */
 .ath-modal-head h2 { flex: 0 1 auto; margin-right: auto; }
 .ath-modal .ath-ntpl-abas { border-bottom: var(--pen-dash); }
+@media (max-width: 480px) { .ath-modal .ath-ntpl-aba { flex: 1 1 auto; min-width: 0; padding: 8px 4px !important; } } /* as quatro abas cabem sem rolar a janela para o lado */
 .ath-modal .ath-ntpl-aba {
   font-family: var(--pen-font);
   font-size: 14px;
@@ -539,6 +607,13 @@ hr { border: 0; border-top: var(--pen-dash); }
 }
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
+/* Texto de apoio dos painéis: legível também sobre azul e laranja. A folha guarda o tom dela: documento não é interface. */
+:root { --glx-muted: var(--pen-ink-soft); }
+.ath-folha-a4 { --glx-muted: #6B7585; }
+/* Ícones que eram caracteres: seguem o tamanho da letra do botão (a pasta encolhe junto no celular) */
+.ath-bib-folder-opt-btn svg { display: block; width: 1em; height: 1em; }
+.ath-folha-var-limpar { display: inline-grid; place-items: center; width: 24px; height: 24px; }
+.ath-folha-var-limpar svg { width: 12px; height: 12px; }
 /* Títulos e rótulos (muitos com estilo inline no JS): letra de mão, fora da folha */
 :is(#athAppEditor, .ath-estudio-full-shell) [style*="text-transform:uppercase"]:not(.ath-folha-a4 *),
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-rot,
@@ -900,10 +975,10 @@ hr { border: 0; border-top: var(--pen-dash); }
   padding: 26px 14px 26px 14px;
   margin-bottom: 0;
 }
-.ath-bib-folder-card {
-  min-width: 46px;
-  max-width: 46px;
-  flex: 0 0 46px;
+.ath-bib-folder-card { /* --fich-larg: lombada; --fich-capa: capa do fichário aberto (as animações usam as mesmas) */
+  min-width: var(--fich-larg, 46px);
+  max-width: var(--fich-larg, 46px);
+  flex: 0 0 var(--fich-larg, 46px);
   height: 204px;
   padding: 0;
   perspective: 900px;
@@ -969,9 +1044,9 @@ hr { border: 0; border-top: var(--pen-dash); }
 /* Fichário escolhido: de frente e aberto */
 .ath-bib-folder-card--active,
 .ath-bib-folder-card--active:hover {
-  min-width: 178px;
-  max-width: 178px;
-  flex-basis: 178px;
+  min-width: calc(var(--fich-capa, 164px) + 14px);
+  max-width: calc(var(--fich-capa, 164px) + 14px);
+  flex-basis: calc(var(--fich-capa, 164px) + 14px);
   margin: 0 10px;
   transform: translateY(-10px) scale(1.04);
   z-index: 3;
@@ -979,7 +1054,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-bib-folder-card--active .ath-bib-folder-lombada { display: none; }
 .ath-bib-folder-card--active .ath-bib-folder-tab { display: none; }
 .ath-bib-folder-card--active .ath-bib-folder-body {
-  width: 164px;
+  width: var(--fich-capa, 164px);
   height: 204px;
   min-height: 204px;
   transform-origin: left center;
@@ -1003,7 +1078,7 @@ hr { border: 0; border-top: var(--pen-dash); }
   position: absolute;
   top: 4px;
   left: 6px;
-  width: 168px;
+  width: calc(var(--fich-capa, 164px) + 4px);
   height: 196px;
   background-color: #FFFDF6;
   background-image:
@@ -1033,9 +1108,9 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-bib-folder-card--saindo .ath-bib-folder-miolo { animation: ath-fich-miolo .75s ease both; }
 .ath-bib-folder-card--guardando { animation: ath-fich-guardar .4s cubic-bezier(.4, 0, .2, 1) both; }
 @keyframes ath-fich-largura {
-  0% { min-width: 46px; max-width: 46px; flex-basis: 46px; transform: translateY(0) scale(1); }
+  0% { min-width: var(--fich-larg, 46px); max-width: var(--fich-larg, 46px); flex-basis: var(--fich-larg, 46px); transform: translateY(0) scale(1); }
   35% { transform: translateY(-22px) scale(1.02); }
-  100% { min-width: 178px; max-width: 178px; flex-basis: 178px; transform: translateY(-10px) scale(1.04); }
+  100% { min-width: calc(var(--fich-capa, 164px) + 14px); max-width: calc(var(--fich-capa, 164px) + 14px); flex-basis: calc(var(--fich-capa, 164px) + 14px); transform: translateY(-10px) scale(1.04); }
 }
 @keyframes ath-fich-girar {
   0% { transform: rotateY(84deg); }
@@ -1048,8 +1123,8 @@ hr { border: 0; border-top: var(--pen-dash); }
   100% { opacity: 1; }
 }
 @keyframes ath-fich-guardar {
-  0% { min-width: 178px; max-width: 178px; flex-basis: 178px; transform: translateY(-10px); }
-  100% { min-width: 46px; max-width: 46px; flex-basis: 46px; transform: translateY(0); }
+  0% { min-width: calc(var(--fich-capa, 164px) + 14px); max-width: calc(var(--fich-capa, 164px) + 14px); flex-basis: calc(var(--fich-capa, 164px) + 14px); transform: translateY(-10px); }
+  100% { min-width: var(--fich-larg, 46px); max-width: var(--fich-larg, 46px); flex-basis: var(--fich-larg, 46px); transform: translateY(0); }
 }
 /* Como os livros e cadernos: a animação da pasta só sai se o próprio app pedir menos movimento
    (o "remover animações" do Android não a desliga). */
@@ -1057,7 +1132,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 :root.ath-reduzir-movimento .ath-bib-folder-card--saindo :is(.ath-bib-folder-body, .ath-bib-folder-miolo) { animation: none; }
 @media (max-width: 768px) {
   .ath-bib-pastas-faixa { gap: 5px; }
-  .ath-bib-folder-card { min-width: 42px; flex: 0 0 42px; }
+  .ath-bib-folder-card { --fich-larg: 42px; }
 }
 
 /* ── Prateleiras em cartoon (madeira chapada com contorno de caneta) ─────── */
@@ -1112,13 +1187,14 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-prateleira-sombra-inferior { display: none; }
 
 /* Cadernos também numa estante, distribuídos como os livros: o JS (ajustarEstanteCadernos) calcula quantos cabem
-   por fileira e estica todos para encher a prateleira; --cad-w e --cad-h chegam por estilo inline.
+   por fileira (--cad-min) ou obedece a --cad-fixos, e estica todos para encher a prateleira; --cad-w e --cad-h chegam por estilo inline.
    As tábuas saem de um fundo repetido (todas as fileiras têm a mesma altura) e os suportes ficam atrás, como na
    estante dos livros. Nada disso mexe na animação de abrir. */
 .ath-docs-grid {
   --cad-min: 184px;
   --cad-gap: 38px;
   position: relative; /* sem isolation: o caderno aberto (z-index 100) precisa ficar acima do véu, fora da grade */
+  align-content: flex-start; /* a altura que sobra não pode afastar as fileiras: elas sairiam de cima das tábuas */
 }
 .ath-docs-grid .ath-caderno-3d { width: var(--cad-w, 184px); flex-basis: var(--cad-w, 184px); }
 .ath-docs-grid > *:not(.aberto) { position: relative; z-index: 2; }
@@ -1163,13 +1239,13 @@ hr { border: 0; border-top: var(--pen-dash); }
   background-repeat: repeat-y;
 }
 @media (max-width: 620px) {
-  .ath-docs-grid { --cad-min: 76px; --cad-gap: 26px; gap: 26px 16px; padding: 8px 8px 200px 18px; }
+  .ath-docs-grid { --cad-fixos: 3; --cad-gap: 26px; gap: 26px 16px; padding: 8px 8px 200px 18px; }
   .ath-docs-grid::after { background-position: 0 6px; }
 }
 
 /* ── Celular: três cadernos e três livros por prateleira, só em escala ───────
    O caderno e o livro continuam com o tamanho e o desenho de sempre (184px e 164px de largura) e só são
-   reduzidos com `scale`, sem esconder nada nem espremer. O JS calcula a escala que enche a prateleira
+   reduzidos com `scale`, sem espremer. O JS calcula a escala que enche a prateleira
    (--cad-k em ajustarEstanteCadernos, --ath-livro-k em athenes_estudo_artigos.js). As margens negativas
    devolvem à fileira o espaço que a escala deixou sobrando. Aberto, a escala do caderno/livro aberto assume.
    Ao fechar, a escala da prateleira já vale: o livro encolhe direto para o tamanho dela (antes voltava ao tamanho
@@ -1203,6 +1279,85 @@ hr { border: 0; border-top: var(--pen-dash); }
   .ath-prateleira-base::after { right: calc(12% + 7px); }
   .ath-docs-grid::before { left: 12%; right: 12%; }
 }
+
+/* ── Celular: capa fechada só com o que dá para ler ──────────────────────────
+   Na escala da prateleira (perto de 0,43) o texto da capa ficava com 3 a 6px e os botões com 10px. --ath-px vale 1px de
+   verdade na tela, já descontada a escala: fechado, o título tem 11px e há um botão só, "Mais ações" (excluir está nele),
+   com 24px de desenho e 44px de toque. Tipo, autor, data e selos aparecem ao abrir. Só vale com :not(.aberto): o caderno
+   e o livro abertos, e o tamanho da capa na prateleira, não mudam. */
+@media (max-width: 620px) {
+  .ath-docs-grid .ath-caderno-3d { --ath-px: calc(1px / var(--cad-k, 1)); }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-livro-capa {
+    padding: calc(3 * var(--ath-px)) calc(3 * var(--ath-px)) calc(3 * var(--ath-px)) calc(9 * var(--ath-px));
+  }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-caderno-etiqueta { padding: calc(3 * var(--ath-px)) calc(4 * var(--ath-px)); }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) :is(.ath-doc-card-header, .ath-caderno-etiqueta-marca, .ath-caderno-etiqueta-subtitulo, .ath-caderno-etiqueta-autor, .ath-doc-card-meta > span, .ath-btn-excluir) { display: none; }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-caderno-etiqueta-titulo {
+    font-size: calc(11 * var(--ath-px));
+    line-height: 1.2;
+    -webkit-line-clamp: var(--cad-linhas, 4); /* o que cabe acima do botão, conforme a altura da capa */
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-doc-card-meta {
+    position: absolute;
+    right: calc(8 * var(--ath-px));
+    bottom: calc(8 * var(--ath-px));
+  }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-doc-card-actions .ath-doc-mais {
+    position: relative;
+    width: calc(24 * var(--ath-px));
+    height: calc(24 * var(--ath-px));
+    border: calc(1.5 * var(--ath-px)) solid var(--pen-ink);
+    border-radius: calc(6 * var(--ath-px));
+    background: var(--pen-sheet);
+    color: var(--pen-ink);
+    transition: opacity .15s ease;
+  }
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-doc-card-actions .ath-doc-mais::before {
+    content: '';
+    position: absolute;
+    inset: calc(-11.5 * var(--ath-px)); /* 44px contando a borda */
+  }
+  .ath-docs-grid .ath-caderno-3d.ath-livro-fechando .ath-doc-card-actions .ath-doc-mais { opacity: 0; } /* volta quando a capa já está no tamanho da prateleira */
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) :is(.ath-doc-mais, .ath-doc-chk) svg { width: calc(16 * var(--ath-px)); height: calc(16 * var(--ath-px)); }
+
+  /* Caixa de seleção: aparece quando a seleção começa (Mais ações ou toque longo); aí tocar em qualquer lugar do caderno marca */
+  .ath-docs-grid .ath-caderno-3d:not(.aberto) .ath-doc-chk { display: none; }
+  .ath-docs-grid.ath-modo-selecao .ath-caderno-3d:not(.aberto, .ath-livro-fechando) .ath-doc-chk {
+    display: grid;
+    top: auto;
+    right: auto;
+    left: calc(13 * var(--ath-px));
+    bottom: calc(8 * var(--ath-px));
+    width: calc(24 * var(--ath-px));
+    height: calc(24 * var(--ath-px));
+    border-width: calc(1.5 * var(--ath-px));
+    border-radius: calc(6 * var(--ath-px));
+  }
+  .ath-docs-grid .ath-caderno-3d.ath-sel:not(.aberto) .ath-livro-capa { outline-width: calc(3 * var(--ath-px)); outline-offset: calc(1 * var(--ath-px)); }
+
+  .ath-estante-3d .ath-livro-3d-wrap { --ath-px: calc(1px / var(--ath-livro-k, 1)); }
+  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto) .ath-livro-capa {
+    padding: calc(5 * var(--ath-px)) calc(4 * var(--ath-px)) calc(4 * var(--ath-px)) calc(8 * var(--ath-px));
+  }
+  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto) :is(.ath-livro-capa-header, .ath-livro-autores, .ath-livro-capa-footer) { display: none; }
+  .ath-estante-3d .ath-livro-3d-wrap:not(.aberto) .ath-livro-titulo {
+    font-size: calc(11 * var(--ath-px));
+    line-height: 1.2;
+    -webkit-line-clamp: var(--ath-livro-linhas, 5);
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
+}
+/* Telas de 320 a 370px: o caderno tem perto de 60px e a caixa de seleção cobria o "Mais ações"; cada um vai para a sua borda */
+@media (max-width: 370px) {
+  .ath-docs-grid.ath-modo-selecao .ath-caderno-3d:not(.aberto, .ath-livro-fechando) .ath-doc-chk { left: calc(3 * var(--ath-px)); }
+  .ath-docs-grid.ath-modo-selecao .ath-caderno-3d:not(.aberto) .ath-doc-card-meta { right: calc(4 * var(--ath-px)); }
+}
+/* linha "Situação" da ficha: no computador a capa já mostra os selos */
+.ath-caderno-dados .ath-caderno-so-celular { display: none; }
+@media (max-width: 620px) { .ath-caderno-dados .ath-caderno-so-celular { display: grid; } }
 
 /* ── Tablet e celular: cabeçalho ────────────────────────────────────────────
    A alça das pastas vira um botão dentro do cabeçalho da pasta (antes ficava por cima do ícone e do título). */
@@ -1505,7 +1660,7 @@ hr { border: 0; border-top: var(--pen-dash); }
 @media (max-width: 640px) {
   .ath-zoom-flutuante { right: calc(var(--ath-margem-dir, 0px) + 8px); bottom: 8px; padding: 1px 3px; border-image: none; border-radius: 999px; border: 1px solid var(--pen-ink); }
   .ath-zoom-flutuante-bt { width: 20px; height: 20px; font-size: 13px; }
-  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 30px; font-size: 10.5px; padding: 1px 2px; }
+  :is(#athAppEditor, .ath-estudio-full-shell) .ath-zoom-flutuante .ath-zoom-indicador { min-width: 32px; font-size: 11px; padding: 1px 2px; }
   .rm-editor.ath-barra-no-teclado .ath-zoom-flutuante,
   .rm-editor.ath-barra-no-teclado .ath-contador-flutuante { display: none !important; }
 }
@@ -1538,7 +1693,7 @@ hr { border: 0; border-top: var(--pen-dash); }
     bottom: 8px;
     height: 24px;
     padding: 0 8px;
-    font-size: 10.5px;
+    font-size: 11px;
     border-image: none;
     border-radius: 999px;
     border: 1px solid var(--pen-ink);
@@ -1611,13 +1766,13 @@ hr { border: 0; border-top: var(--pen-dash); }
 .ath-contador-painel .ath-contador-secao { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important; gap: 8px; margin: 0; padding: 5px 2px; border-bottom: 1px solid var(--ath-line-soft); font: 500 12.5px/1.3 'Nunito', system-ui, sans-serif; color: var(--pen-ink); cursor: pointer; }
 .ath-contador-secao .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ath-contador-secao .qt { color: var(--pen-ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ath-contador-secao.fora .nome, .ath-contador-secao.fora .qt { color: var(--pen-ink-faint); text-decoration: line-through; }
+.ath-contador-secao.fora .nome, .ath-contador-secao.fora .qt { color: var(--pen-ink-soft); text-decoration: line-through; }
 .ath-contador-painel input[type="checkbox"],
 .ath-contador-modal input[type="checkbox"],
 .ath-contador-modal input[type="radio"] { accent-color: var(--pen-ink); width: 15px; height: 15px; margin: 0; flex: none; }
 .ath-contador-painel footer { margin-top: 8px; padding-top: 8px; border-top: var(--pen-dash); color: var(--pen-ink-soft); }
 .ath-contador-link { border: 0; background: none; padding: 0 2px; color: var(--pen-ink); font: 700 12.5px var(--pen-font); text-decoration: underline wavy var(--pen-orange-3); cursor: pointer; }
-.ath-contador-vazio { color: var(--pen-ink-faint); font-style: italic; margin: 4px 0; }
+.ath-contador-vazio { color: var(--pen-ink-soft); font-style: italic; margin: 4px 0; }
 
 /* editor de regras */
 .ath-modal.ath-contador-modal { width: min(620px, 94vw); max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
@@ -1983,7 +2138,7 @@ html body .ath-citacao-popover-aplicar:hover { background: var(--pen-blue-3); }
     order: 2;
     margin-left: auto;
     font: 400 11.5px/1 'Nunito', system-ui, sans-serif;
-    color: var(--pen-ink-faint);
+    color: var(--pen-ink-soft);
   }
   .ath-grupo-exibir-lista > .rm-ic-bt[aria-pressed="true"]::before { content: 'ligado'; color: var(--pen-ink); font-weight: 700; }
 
@@ -2373,24 +2528,28 @@ html body #athInspectorContainer .rm-props label > small { color: var(--pen-ink-
 .ath-docs-grid::before,
 .ath-docs-grid::after { bottom: 0; }
 /* aviso de "nenhum documento": um bilhete preso na primeira prateleira, na frente dos suportes */
-.ath-docs-grid > div[style*="grid-column"] {
+.ath-docs-bilhete {
   flex: 0 1 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pen-sp-2);
   margin: 28px auto 0;
-  padding: 18px 20px !important;
+  padding: 18px 20px;
+  text-align: center;
   background: var(--pen-sheet);
   background-clip: padding-box;
   border: 1.5px solid var(--pen-ink);
   border-image: var(--pen-frame-panel);
   border-radius: 8px;
   box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
-  color: var(--pen-ink-soft) !important;
+  color: var(--pen-ink-soft);
 }
-.ath-docs-grid > div[style*="grid-column"] p:first-child {
-  font-family: var(--pen-font);
-  font-size: 19px !important;
-  color: var(--pen-ink);
-  margin: 0 0 6px !important;
-}
+.ath-docs-bilhete-icone { display: inline-flex; }
+.ath-docs-bilhete strong { font: 700 var(--pen-fs-2xl)/1.25 var(--pen-font); color: var(--pen-ink); overflow-wrap: anywhere; }
+.ath-docs-bilhete p { margin: 0; font-size: var(--pen-fs-md); line-height: 1.4; }
+.ath-docs-bilhete .ath-btn { margin-top: var(--pen-sp-2); }
+@media (pointer: coarse) { .ath-docs-bilhete .ath-btn { min-height: 44px; } }
 
 /* Aviso da estante vazia da bibliografia: o mesmo bilhete da estante de documentos */
 html body .ath-estante-vazia-card {
@@ -2406,28 +2565,8 @@ html body .ath-estante-vazia-card {
   box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink-soft);
 }
-html body .ath-estante-vazia-card p:first-child {
-  font-family: var(--pen-font);
-  font-size: 19px !important;
-  font-weight: 700 !important;
-  line-height: 1.3;
-  color: var(--pen-ink) !important;
-}
-html body .ath-estante-vazia-card p + p { color: var(--pen-ink-soft) !important; font-size: 13px !important; }
-html body .ath-estante-vazia-card .ath-btn {
-  background-color: var(--ath-primary);
-  background-clip: padding-box;
-  color: #fff;
-  border: 1.5px solid var(--pen-ink);
-  border-image: var(--pen-frame-btn);
-  border-radius: 6px;
-  box-shadow: none;
-  font-family: var(--pen-font);
-  font-size: 15px;
-  transition: transform .08s ease, background-color .12s ease;
-}
-html body .ath-estante-vazia-card .ath-btn:hover { background-color: var(--ath-primary-hover); }
-html body .ath-estante-vazia-card .ath-btn:active { transform: translateY(1px); }
+/* coluna: o tamanho do bilhete vem do texto, não da base de 380px que ele usa deitado na grade */
+html body .ath-estante-vazia-card.ath-docs-bilhete { flex: none; padding: 18px 20px; font-weight: 400; }
 
 /* ── Janela de perfil (Identificação do Usuário & Contas Conectadas) ─────── */
 html body .ath-modal-perfil .ath-google-user-badge,
@@ -2546,7 +2685,7 @@ html body .ath-modal-perfil #athBtnModalLoginGoogle {
 html body .ath-modal-perfil #athBtnModalLoginGoogle:hover { background-color: var(--pen-orange-1) !important; }
 
 /* ── Avisos: títulos na letra de caneta e etiquetas como adesivos ───────────── */
-.ath-aviso-card > div > div:first-child[style*="font-weight:800"] { font-family: var(--pen-font); font-size: 15px !important; color: var(--pen-ink) !important; }
+.ath-aviso-texto > div:first-child[style*="font-weight:800"] { font-family: var(--pen-font); font-size: 15px !important; color: var(--pen-ink) !important; }
 .ath-aviso-card .ath-aviso-chip {
   background: var(--pen-sheet-2) !important;
   color: var(--pen-ink) !important;
@@ -2804,7 +2943,7 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
   border: 1.5px solid var(--pen-ink);
   box-shadow: 0 1px 4px rgba(34, 52, 79, .14);
   color: var(--pen-ink);
-  font: 800 10.5px/1 var(--pen-font);
+  font: 800 var(--pen-fs-xs)/1 var(--pen-font);
   letter-spacing: .05em;
   text-shadow: none;
   top: 3px;
@@ -2812,20 +2951,66 @@ html body .ath-livro-3d.ath-livro-fechando:not(.aberto) .ath-livro-paginas-dir {
 .ath-prateleira-etiqueta::before,
 .ath-prateleira-etiqueta::after { display: none; }
 .ath-prateleira-etiqueta--principal { height: 24px; font-size: 11px; background: var(--pen-blue-1); }
-.ath-prateleira-etiqueta-caminho { color: var(--pen-ink-soft); opacity: 1; font-size: 9px; }
+.ath-prateleira-etiqueta-caminho { color: var(--pen-ink-soft); opacity: 1; font-size: var(--pen-fs-xs); }
 .ath-prateleira-etiqueta-qtd {
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--pen-orange-2);
   border: 1px solid var(--pen-ink);
   color: var(--pen-ink);
-  font-size: 9.5px;
+  font-size: var(--pen-fs-xs);
 }
 .ath-prateleira-etiqueta:not(:has(.ath-prateleira-etiqueta-qtd)) { padding-right: 10px; }
 .ath-estante-prateleira.ath-prateleira-inicio-secao { margin-top: 30px; }
 
 /* Celular: os fichários das pastas encolhem junto com os livros (mesma altura que eles na prateleira) */
 #athBibFoldersTrackContainer { zoom: min(1, calc(var(--ath-livro-k, 1) * 1.07)); }
+/* O que se lê e se toca fica em tamanho real (--ath-px, como nas capas): lombada de 34px com 10px entre elas, que dão
+   44px de toque sem buraco, e o nome em até duas linhas de 11px. No fichário aberto ficam ícone, contador, opções e nome;
+   o caminho (já escrito acima da faixa) e a argola saem para o nome caber. */
+@media (max-width: 620px) {
+  #athBibFoldersTrackContainer { --ath-px: calc(1px / min(1, var(--ath-livro-k, 1) * 1.07)); }
+  #athBibFoldersTrackContainer .ath-bib-pastas-faixa { gap: calc(10 * var(--ath-px)); }
+  #athBibFoldersTrackContainer .ath-bib-folder-card { --fich-larg: calc(34 * var(--ath-px)); --fich-capa: calc(88 * var(--ath-px)); }
+  #athBibFoldersTrackContainer .ath-bib-folder-card:not(.ath-bib-folder-card--active)::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-5 * var(--ath-px));
+  }
+  #athBibFoldersTrackContainer .ath-bib-folder-count {
+    padding: 0 calc(2 * var(--ath-px));
+    font-size: calc(11 * var(--ath-px));
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  #athBibFoldersTrackContainer .ath-bib-folder-lombada-etiqueta {
+    width: calc(26 * var(--ath-px) + 3px); /* duas linhas mais o contorno */
+    padding: calc(3 * var(--ath-px)) 0;
+    font-size: calc(11 * var(--ath-px));
+    line-height: calc(13 * var(--ath-px));
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    align-content: safe center; /* nome de uma linha fica no meio */
+  }
+  #athBibFoldersTrackContainer .ath-bib-folder-body { padding: calc(5 * var(--ath-px)) calc(3 * var(--ath-px)) calc(4 * var(--ath-px)) calc(7 * var(--ath-px)); }
+  #athBibFoldersTrackContainer .ath-bib-folder-icon { width: calc(16 * var(--ath-px)); height: calc(16 * var(--ath-px)); border-radius: calc(4 * var(--ath-px)); }
+  #athBibFoldersTrackContainer .ath-bib-folder-icon svg { width: calc(11 * var(--ath-px)); height: calc(11 * var(--ath-px)); }
+  #athBibFoldersTrackContainer .ath-bib-folder-opt-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: calc(20 * var(--ath-px));
+    height: calc(20 * var(--ath-px));
+    padding: 0;
+    font-size: calc(16 * var(--ath-px));
+  }
+  #athBibFoldersTrackContainer .ath-bib-folder-opt-btn::before { content: ''; position: absolute; inset: calc(-12 * var(--ath-px)); }
+  #athBibFoldersTrackContainer .ath-bib-folder-info { margin-top: calc(4 * var(--ath-px)); min-height: 0; padding: calc(3 * var(--ath-px)) calc(4 * var(--ath-px)); overflow: hidden; }
+  #athBibFoldersTrackContainer .ath-bib-folder-title { font-size: calc(11 * var(--ath-px)); }
+  #athBibFoldersTrackContainer :is(.ath-bib-folder-sub, .ath-bib-folder-footer) { display: none; }
+}
 
 /* Menus suspensos que rolam (ex.: Filtrar referências): barra visível, com trilho claro e afastada da borda */
 @supports selector(::-webkit-scrollbar) {

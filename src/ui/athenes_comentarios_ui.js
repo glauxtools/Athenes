@@ -10,6 +10,7 @@ import {
 import { modoSomenteLeitura } from '../core/athenes_colaboracao.js';
 import { svgIcone } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
+import { corLetraAvatar } from './athenes_dashboard_modais.js';
 
 export { SEL_MARCA_COMENTARIO };
 
@@ -47,7 +48,9 @@ function el(tag, classe, texto) {
 function linhaAutor(item) {
   const topo = el('div', 'ath-com-autor');
   const av = el('span', 'ath-com-avatar', (item.autor || '?').trim().charAt(0).toUpperCase());
-  av.style.background = /^#[0-9a-f]{3,8}$/i.test(item.corAutor || '') ? item.corAutor : '#F59E0B';
+  const cor = /^#[0-9a-f]{3,8}$/i.test(item.corAutor || '') ? item.corAutor : '#F59E0B';
+  av.style.background = cor;
+  av.style.color = corLetraAvatar(cor);
   const quem = el('div', 'ath-com-quem');
   quem.append(el('strong', '', item.autor || 'Colaborador'), el('span', '', quando(item.criadoEm)));
   topo.append(av, quem);

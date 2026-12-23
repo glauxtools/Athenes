@@ -106,9 +106,9 @@ export class PainelPropriedades {
     const lista = this.estilosNoTexto(b);
     if (!lista.length) return '';
     return `<div id="athEstilosNoTexto" style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:8px 10px; background:var(--ath-primary-soft, #EEF4FA); display:flex; flex-direction:column; gap:6px;">
-          <span style="font:800 10.5px var(--glx-font); text-transform:uppercase; letter-spacing:.05em; color:var(--ath-primary, #314F79);">Estilos neste texto (${lista.length})</span>
+          <span style="font:800 11px var(--glx-font); text-transform:uppercase; letter-spacing:.05em; color:var(--ath-primary, #314F79);">Estilos neste texto (${lista.length})</span>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            ${lista.map(x => `<button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-estilo-no-texto="${escapeHtml(x.id)}" title="Abrir o estilo ${escapeHtml(x.nome)}" style="display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 8px; font-weight:700; background:#fff; border:1px solid #CBD5E1;">${escapeHtml(x.nome)}<small style="font-weight:600; color:#64748B;">${x.deBloco ? 'bloco' : `${x.trechos} trecho${x.trechos > 1 ? 's' : ''}`}</small></button>`).join('')}
+            ${lista.map(x => `<button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-estilo-no-texto="${escapeHtml(x.id)}" title="Abrir o estilo ${escapeHtml(x.nome)}" style="display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 8px; font-weight:700; background:#fff; border:1px solid #CBD5E1;">${escapeHtml(x.nome)}<small style="font-weight:600; color:var(--pen-ink-soft);">${x.deBloco ? 'bloco' : `${x.trechos} trecho${x.trechos > 1 ? 's' : ''}`}</small></button>`).join('')}
           </div>
         </div>`;
   }
@@ -200,9 +200,9 @@ export class PainelPropriedades {
       const itensHtml = estilos.map(est => {
         const famCss = (FONTES_SISTEMA[est.fonte]?.familia || FONTES_SISTEMA.nunito.familia).replace(/"/g, "'");
         const tagSeq = est.marcador_tipo === 'numero'
-          ? `<span style="font-size:10px; font-weight:700; color:#314F79; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:999px; padding:1px 6px; white-space:nowrap;">${escapeHtml(est.marcador_familia ? `Seq · ${est.marcador_familia}` : 'Sequência')}</span>`
+          ? `<span style="font-size:11px; font-weight:700; color:#314F79; background:#EEF4FA; border:1px solid #C8D7E6; border-radius:999px; padding:1px 6px; white-space:nowrap;">${escapeHtml(est.marcador_familia ? `Seq · ${est.marcador_familia}` : 'Sequência')}</span>`
           : (est.marcador_tipo && est.marcador_tipo !== 'nenhum'
-            ? `<span style="font-size:10px; font-weight:700; color:#475569; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:999px; padding:1px 6px; white-space:nowrap;">Marcador</span>`
+            ? `<span style="font-size:11px; font-weight:700; color:#475569; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:999px; padding:1px 6px; white-space:nowrap;">Marcador</span>`
             : '');
         return `
           <button type="button" data-abrir-estilo="${escapeHtml(est.id)}" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; cursor:pointer; transition:border-color .12s, background .12s;">
@@ -211,9 +211,9 @@ export class PainelPropriedades {
                 <span style="font-family:${famCss}; font-weight:${Number(est.peso) || 600}; font-style:${est.italico ? 'italic' : 'normal'}; font-size:13px; color:${escapeHtml(est.cor || '#1F2733')}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(est.nome || est.id)}</span>
                 ${tagSeq}
               </div>
-              <span style="font-size:11px; color:#64748B;">${escapeHtml(resumoFonte(est.fonte))} · ${est.tamanho_pt || 12} pt · entrelinha ${est.entrelinha || 1.5}</span>
+              <span style="font-size:11px; color:var(--pen-ink-soft);">${escapeHtml(resumoFonte(est.fonte))} · ${est.tamanho_pt || 12} pt · entrelinha ${est.entrelinha || 1.5}</span>
             </div>
-            <span style="color:#64748B; flex-shrink:0; display:inline-flex;">${svgIcone('lapis', 13)}</span>
+            <span style="color:var(--pen-ink-soft); flex-shrink:0; display:inline-flex;">${svgIcone('lapis', 13)}</span>
           </button>
         `;
       }).join('');
@@ -225,10 +225,10 @@ export class PainelPropriedades {
               <h3 style="margin:0; font:800 14.5px var(--glx-font); color:var(--ath-text, #1F2733);">Estilos do documento</h3>
               <p style="margin:2px 0 0; font-size:11.5px; color:var(--glx-muted, #64748B); line-height:1.35;">Clique em um estilo para editar, ou clique em um bloco na folha.</p>
             </div>
-            <button type="button" id="athBtnNovoEstiloVazio" class="glx-btn glx-btn-xs glx-btn-soft" style="white-space:nowrap; font-weight:700;">+ Novo</button>
+            <button type="button" id="athBtnNovoEstiloVazio" class="glx-btn glx-btn-xs glx-btn-soft" style="height:28px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-weight:700;">${svgIcone('mais', 11)} Novo</button>
           </div>
           <div style="display:flex; flex-direction:column; gap:6px;">
-            ${itensHtml || '<p style="margin:0; font-size:12px; color:#64748B;">Nenhum estilo cadastrado.</p>'}
+            ${itensHtml || '<p style="margin:0; font-size:12px; color:var(--pen-ink-soft);">Nenhum estilo cadastrado.</p>'}
           </div>
         </div>
       `;
@@ -373,7 +373,7 @@ export class PainelPropriedades {
       r.className = 'rm-ln rm-ln-mais';
       r.textContent = '…';
       r.title = `${qtd} ${qtd === 1 ? 'linha' : 'linhas'} ${rot} (use a lista abaixo)`;
-      r.style.cssText = 'display:inline-grid;place-items:center;color:#94A3B8;cursor:default;border-style:dashed;';
+      r.style.cssText = 'display:inline-grid;place-items:center;color:var(--pen-ink-soft);cursor:default;border-style:dashed;';
       return r;
     };
     if (de > 1) lns.appendChild(reticencias(de - 1, 'antes'));
@@ -619,7 +619,7 @@ export class PainelPropriedades {
           <input type="checkbox" id="rmCampoForaSumario" ${b.ocultar_no_sumario ? 'checked' : ''}>
           Ocultar este título do sumário
         </label>
-        <p style="margin:2px 0 0; font-size:11px; color:#64748B; line-height:1.4;">Famílias diferentes (ex.: Texto, Etapas, Apêndices) têm contagens independentes entre si.</p>` : ''}
+        <p style="margin:2px 0 0; font-size:11px; color:var(--pen-ink-soft); line-height:1.4;">Famílias diferentes (ex.: Texto, Etapas, Apêndices) têm contagens independentes entre si.</p>` : ''}
       `;
 
       box.querySelector('#rmCampoTexto').addEventListener('input', e => { b.texto = sanearHtmlTexto(e.target.value); this.notificarMudanca(); });
@@ -788,7 +788,7 @@ export class PainelPropriedades {
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff;">
           <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <span>Apresentação da Imagem</span>
-            <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:10.5px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
+            <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:11px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
               ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? `${svgIcone('imagem', 12)} Só a imagem` : `${svgIcone('documento', 12)} Com rótulos`}
             </span>
           </div>
@@ -848,7 +848,7 @@ export class PainelPropriedades {
             </span>
             <input type="text" id="rmFigTitulo" value="${escapeHtml(textoPuro)}" placeholder="Escreva apenas o nome da ilustração..." style="border:none; padding:6px 10px; flex:1; outline:none; font-size:12px; margin:0;">
           </div>
-          <span style="font-size:10px; color:var(--ath-muted, #64748B); display:block; margin-top:3px;">A numeração é sequencial e automática. Escreva apenas o nome descritivo.</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft); display:block; margin-top:3px;">A numeração é sequencial e automática. Escreva apenas o nome descritivo.</span>
         </label>
 
         <!-- Disposição, moldura, sombra, enquadramento e posição no documento (seletores gráficos) -->
@@ -861,7 +861,7 @@ export class PainelPropriedades {
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-top:8px; background:#fff;">
           <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
             <span>Campos de Imagem (${qtdSlots})</span>
-            <span style="font-size:10px; color:var(--glx-muted); text-transform:none; font-weight:600;">Upload ou URL</span>
+            <span style="font-size:11px; color:var(--glx-muted); text-transform:none; font-weight:600;">Upload ou URL</span>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px;" id="athListaSlotsImagem">
             ${b.itens.slice(0, qtdSlots).map((it, idx) => `
@@ -878,7 +878,7 @@ export class PainelPropriedades {
                 </div>` : `
                 <div style="display:flex; gap:10px; align-items:center;">
                   <div style="width:52px; height:52px; border-radius:8px; background:#EFF2F6; border:1px solid #CBD5E1; overflow:hidden; display:grid; place-items:center; flex:none;">
-                    ${it.url ? `<img src="${it.url}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="color:#94A3B8; display:inline-flex;">${svgIcone('imagem', 20)}</span>`}
+                    ${it.url ? `<img src="${it.url}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="color:var(--pen-ink-soft); display:inline-flex;">${svgIcone('imagem', 20)}</span>`}
                   </div>
                   <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;">
                     <label class="glx-btn glx-btn-xs glx-btn-soft ath-btn-slot-img" style="cursor:pointer; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; gap:6px; height:28px; padding:0 10px; width:100%; box-sizing:border-box; font:700 11.5px var(--glx-font); color:var(--ath-primary, #314F79); border-radius:8px;">
@@ -1102,7 +1102,7 @@ export class PainelPropriedades {
             </span>
             <input type="text" id="rmMapaTitulo" value="${escapeHtml(obterTextoPuroTitulo(b))}" placeholder="Descrição do mapa territorial" style="border:none; padding:6px 10px; flex:1; outline:none; font-size:12px; margin:0;">
           </div>
-          <span style="font-size:10px; color:var(--ath-muted, #64748B); display:block; margin-top:3px;">Numeração automática intrínseca à posição.</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft); display:block; margin-top:3px;">Numeração automática intrínseca à posição.</span>
         </label>
         <div class="rm-linha2">
           <label>Escala Nominal
@@ -1159,7 +1159,7 @@ export class PainelPropriedades {
             </span>
             <input type="text" id="rmTabTitulo" value="${escapeHtml(obterTextoPuroTitulo(b))}" placeholder="Descrição da ${isQuadro ? 'estrutura' : 'tabela'}" style="border:none; padding:6px 10px; flex:1; outline:none; font-size:12px; margin:0;">
           </div>
-          <span style="font-size:10px; color:var(--ath-muted, #64748B); display:block; margin-top:3px;">Numeração automática intrínseca à posição.</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft); display:block; margin-top:3px;">Numeração automática intrínseca à posição.</span>
         </label>
         <div class="rm-linha2">
           <label>Colunas
@@ -1175,9 +1175,9 @@ export class PainelPropriedades {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <span id="rmTabSelInfo" style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Célula L1 · C1</span>
             <div style="display:flex; gap:4px;">
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelLinha" title="Selecionar toda a linha atual" style="height:22px; padding:0 7px; font-size:10.5px;">Linha</button>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelCol" title="Selecionar toda a coluna atual" style="height:22px; padding:0 7px; font-size:10.5px;">Coluna</button>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelTudo" title="Selecionar todas as células" style="height:22px; padding:0 7px; font-size:10.5px;">Tudo</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelLinha" title="Selecionar toda a linha atual" style="height:26px; padding:0 7px;">Linha</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelCol" title="Selecionar toda a coluna atual" style="height:26px; padding:0 7px;">Coluna</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabSelTudo" title="Selecionar todas as células" style="height:26px; padding:0 7px;">Tudo</button>
             </div>
           </div>
 
@@ -1188,7 +1188,7 @@ export class PainelPropriedades {
               ${['#EEF4FA', '#FEF3C7', '#DCFCE7', '#FEE2E2', '#F3E8FF', '#E2E8F0', '#314F79', '#1F2733'].map(c =>
                 `<button type="button" data-tab-cor="${c}" title="Colorir com ${c}" style="width:20px; height:20px; padding:0; border:1px solid #CBD5E1; border-radius:5px; background:${c}; cursor:pointer;"></button>`
               ).join('')}
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabLimparFundo" title="Remover cor da célula" style="height:22px; padding:0 7px; font-size:10.5px;">Limpar</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabLimparFundo" title="Remover cor da célula" style="height:26px; padding:0 7px;">Limpar</button>
             </div>
           </div>
 
@@ -1220,7 +1220,7 @@ export class PainelPropriedades {
               </select>
             </label>
           </div>
-          <span style="font-size:10px; color:#64748B;">Dica: clique em uma célula, arraste ou use Shift+clique para selecionar várias.</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft);">Dica: clique em uma célula, arraste ou use Shift+clique para selecionar várias.</span>
         </div>
 
         <!-- Largura das colunas -->
@@ -1228,12 +1228,12 @@ export class PainelPropriedades {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <span style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Largura das Colunas</span>
             <div style="display:flex; gap:4px;">
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes (ideal para cronogramas)" style="height:22px; padding:0 7px; font-size:10.5px;">1ª larga</button>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabIgualarCols" style="height:22px; padding:0 8px; font-size:10.5px;">Igualar</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabPrimeiraLarga" title="Deixa a 1ª coluna mais larga e todas as demais uniformes (ideal para cronogramas)" style="height:26px; padding:0 7px;">1ª larga</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmTabIgualarCols" style="height:26px; padding:0 8px;">Igualar</button>
             </div>
           </div>
           <div id="rmTabLargurasBox" style="display:flex; flex-direction:column; gap:5px;"></div>
-          <span style="font-size:10px; color:#64748B;">Você também pode arrastar a divisória entre colunas direto na tabela.</span>
+          <span style="font-size:11px; color:var(--pen-ink-soft);">Você também pode arrastar a divisória entre colunas direto na tabela.</span>
         </div>
 
         <label>Notas Explicativas
@@ -1450,7 +1450,7 @@ export class PainelPropriedades {
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:8px;">
           <label style="font-weight:700; margin:0;">Expressão matemática (LaTeX)</label>
-          <span style="font-size:10.5px; color:var(--glx-muted);">Aceita $…$, equation e \label</span>
+          <span style="font-size:11px; color:var(--glx-muted);">Aceita $…$, equation e \label</span>
         </div>
 
         <!-- Seletor Rico de Símbolos Especiais Matemáticos e Lógicos -->
@@ -1555,7 +1555,7 @@ export class PainelPropriedades {
         <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Itens (${b.itens.length})</strong>
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmBtnAddCampoItem">+ Novo Campo</button>
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="rmBtnAddCampoItem" style="height:28px; display:inline-flex; align-items:center; gap:4px;">${svgIcone('mais', 11)} Novo Campo</button>
           </div>
           <div id="rmListaCamposItens" style="display:flex; flex-direction:column; gap:6px;">
             ${b.itens.map((it, idx) => `
@@ -1689,7 +1689,7 @@ export class PainelPropriedades {
             ${normalizarCorLinks(this.doc.cor_links) && !COR_LINKS_SUGERIDAS.some(([v]) => v === normalizarCorLinks(this.doc.cor_links)) ? `<option value="${normalizarCorLinks(this.doc.cor_links)}" selected>Personalizada (${normalizarCorLinks(this.doc.cor_links)})</option>` : ''}
           </select>
         </label>
-        <div style="font-size:11px; color:#64748B; margin-top:6px; line-height:1.4;">A fonte, o tamanho, a cor e o recuo vêm do estilo de texto escolhido acima; negritos e itálicos exigidos pela norma (títulos de obras/periódicos) são preservados automaticamente.</div>
+        <div style="font-size:11px; color:var(--pen-ink-soft); margin-top:6px; line-height:1.4;">A fonte, o tamanho, a cor e o recuo vêm do estilo de texto escolhido acima; negritos e itálicos exigidos pela norma (títulos de obras/periódicos) são preservados automaticamente.</div>
       `;
       box.querySelector('#rmEstiloTextoRef')?.addEventListener('change', e => {
         b.estiloId = e.target.value;

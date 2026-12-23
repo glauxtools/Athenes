@@ -270,28 +270,28 @@ export class PainelZotero {
       <div class="ath-zotero-col-esq">
       <!-- Barra de Pesquisa Rápida -->
       <div style="position:relative; width:100%; box-sizing:border-box;">
-        <input type="text" class="ath-input" id="athZoteroBusca" value="${this.filtroTermo}" placeholder="Pesquisar referências (autor, título, ano, resumo)..." style="width:100%; box-sizing:border-box; padding-right:26px; height:32px; font-size:12px;">
-        ${this.filtroTermo ? `<button type="button" id="athZoteroLimparBusca" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); border:none; background:transparent; cursor:pointer; color:#94A3B8; font-size:12px;" title="Limpar busca">✕</button>` : ''}
+        <input type="text" class="ath-input" id="athZoteroBusca" value="${this.filtroTermo}" placeholder="Pesquisar referências (autor, título, ano, resumo)..." style="width:100%; box-sizing:border-box; padding-right:34px; height:32px; font-size:12px;">
+        ${this.filtroTermo ? `<button type="button" id="athZoteroLimparBusca" style="position:absolute; right:3px; top:50%; transform:translateY(-50%); border:none; background:transparent; cursor:pointer; width:28px; height:28px; padding:0; display:inline-grid; place-items:center; color:var(--pen-ink-soft);" title="Limpar busca" aria-label="Limpar busca">${svgIcone('fechar', 12)}</button>` : ''}
       </div>
 
       <!-- Filtros por Categoria / Tipo de Obra (Abas / Pills) -->
       <div style="display:flex; gap:4px; overflow-x:auto; padding-bottom:2px;" id="athZoteroTabsTipo">
-        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'todos' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="todos" style="border-radius:12px; font-size:10.5px; white-space:nowrap; padding:2px 8px;">
+        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'todos' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="todos" style="border-radius:12px; font-size:11px; white-space:nowrap; padding:2px 8px;">
           Todos (${totalRef})
         </button>
-        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'artigo' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="artigo" style="border-radius:12px; font-size:10.5px; white-space:nowrap; padding:2px 8px;">
+        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'artigo' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="artigo" style="border-radius:12px; font-size:11px; white-space:nowrap; padding:2px 8px;">
           Artigos (${nArt})
         </button>
-        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'livro' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="livro" style="border-radius:12px; font-size:10.5px; white-space:nowrap; padding:2px 8px;">
+        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'livro' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="livro" style="border-radius:12px; font-size:11px; white-space:nowrap; padding:2px 8px;">
           Livros (${nLiv})
         </button>
-        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'tese' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="tese" style="border-radius:12px; font-size:10.5px; white-space:nowrap; padding:2px 8px;">
+        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'tese' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="tese" style="border-radius:12px; font-size:11px; white-space:nowrap; padding:2px 8px;">
           Teses (${nTese})
         </button>
-        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'conferencia' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="conferencia" style="border-radius:12px; font-size:10.5px; white-space:nowrap; padding:2px 8px;">
+        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'conferencia' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="conferencia" style="border-radius:12px; font-size:11px; white-space:nowrap; padding:2px 8px;">
           Conferências (${nConf})
         </button>
-        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'fichados' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="fichados" style="border-radius:12px; font-size:10.5px; white-space:nowrap; padding:2px 8px;">
+        <button type="button" class="glx-btn glx-btn-xs ${this.filtroTipo === 'fichados' ? 'glx-btn-primary' : 'glx-btn-soft'}" data-tipo="fichados" style="border-radius:12px; font-size:11px; white-space:nowrap; padding:2px 8px;">
           Fichados / PDF (${nEstudo})
         </button>
       </div>
@@ -313,7 +313,7 @@ export class PainelZotero {
             <option value="anteriores" ${this.filtroPeriodo === 'anteriores' ? 'selected' : ''}>Anteriores a 2016</option>
           </select>
         </div>
-        <span id="athZoteroContador" style="font-size:11px; color:#64748B; font-weight:600; white-space:nowrap;"></span>
+        <span id="athZoteroContador" style="font-size:11px; color:var(--pen-ink-soft); font-weight:600; white-space:nowrap;"></span>
       </div>
 
       <!-- Barra de Citação Múltipla (aparece ao marcar 1+ obras) -->
@@ -522,9 +522,9 @@ export class PainelZotero {
 
     if (lista.length === 0) {
       listaEl.innerHTML = `
-        <div style="padding:28px 12px; text-align:center; color:var(--ath-muted); font-size:12px; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:8px;">
+        <div style="padding:28px 12px; text-align:center; color:var(--pen-ink-soft); font-size:12px; background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:8px;">
           Nenhuma referência encontrada com os filtros selecionados.<br>
-          <small style="color:#94A3B8;">Tente mudar os filtros de tipo/ano ou importar novas referências.</small>
+          <small style="color:var(--pen-ink-soft);">Tente mudar os filtros de tipo/ano ou importar novas referências.</small>
         </div>
       `;
       return;
@@ -554,7 +554,7 @@ export class PainelZotero {
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:4px;">
           <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;" title="Marcar para citar várias obras juntas">
             <input type="checkbox" class="ath-ref-check" ${marcada ? 'checked' : ''} style="width:14px; height:14px; accent-color:#314F79; cursor:pointer; margin:0;">
-            <span style="font-size:10px; font-weight:800; text-transform:uppercase; background:${cat.bg}; color:${cat.cor}; padding:2px 6px; border-radius:4px; letter-spacing:0.04em;">
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; background:${cat.bg}; color:${cat.cor}; padding:2px 6px; border-radius:4px; letter-spacing:0.04em;">
               ${cat.label}
             </span>
           </label>
@@ -563,14 +563,14 @@ export class PainelZotero {
         <div class="ath-ref-card-titulo" style="font-size:12.5px; font-weight:700; color:#0F172A; line-height:1.35; margin-bottom:4px;">${ref.titulo}</div>
         <div class="ath-ref-card-autores" style="font-size:11.5px; color:#475569; margin-bottom:6px;">${autoresTxt || 'Autoria não informada'}</div>
         <div class="ath-ref-card-meta" style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #F1F5F9; padding-top:6px; margin-top:4px; gap:8px;">
-          <span style="font-size:10.5px; color:#64748B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px;" title="${ref.publicacao || ref.editora || ''}">
+          <span style="font-size:11px; color:var(--pen-ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px;" title="${ref.publicacao || ref.editora || ''}">
             ${ref.publicacao || ref.editora || 'Biblioteca Geral'}
           </span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">
-          <label style="display:flex; align-items:center; gap:4px; font-size:10.5px; color:#475569; font-weight:700;" title="${escaparAttr(this.dicaPagina(ref))}">Pág.
-            <input type="text" class="ath-cit-pag" value="${escaparAttr(this.paginas[ref.id] || '')}" placeholder="${escaparAttr(intervaloDePaginas(ref)?.texto || '—')}" style="width:64px; height:22px; font-size:11px; padding:0 6px; border:1px solid #CBD5E1; border-radius:6px;">
-            <small class="ath-cit-pag-dica" style="font-weight:600; color:#64748B;">${escaparAttr(this.dicaCurta(ref))}</small>
+          <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:#475569; font-weight:700;" title="${escaparAttr(this.dicaPagina(ref))}">Pág.
+            <input type="text" class="ath-cit-pag" value="${escaparAttr(this.paginas[ref.id] || '')}" placeholder="${escaparAttr(intervaloDePaginas(ref)?.texto || '—')}" style="width:64px; height:26px; font-size:11px; padding:0 6px; border:1px solid #CBD5E1; border-radius:6px;">
+            <small class="ath-cit-pag-dica" style="font-weight:600; color:var(--pen-ink-soft);">${escaparAttr(this.dicaCurta(ref))}</small>
           </label>
           <div class="ath-cit-botoes" style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; width:100%; margin-top:6px;">${botoesCitar}</div>
         </div>
@@ -582,7 +582,7 @@ export class PainelZotero {
         const v = validarPaginas(campoPag.value, intervaloDePaginas(ref));
         campoPag.style.borderColor = v.ok ? '#CBD5E1' : '#DC2626';
         card.querySelector('.ath-cit-pag-dica').textContent = v.ok ? this.dicaCurta(ref) : v.mensagem;
-        card.querySelector('.ath-cit-pag-dica').style.color = v.ok ? '#64748B' : '#DC2626';
+        card.querySelector('.ath-cit-pag-dica').style.color = v.ok ? 'var(--pen-ink-soft)' : 'var(--pen-danger)';
         card.querySelector('.ath-cit-botoes').innerHTML = this.botoesDeCitacao(ref);
       });
 
@@ -696,9 +696,9 @@ export class PainelZotero {
     const base = { estilo: est.estilo, pagina: pag.ok ? pag.valor : '', indice: indiceNaLista(this.doc, ref) };
     const rotulo = (formato) => escaparAttr(est.estilo === 'zotero' ? (formato === 'narrativa' ? 'Narrativa' : 'Citar') : formatarCitacaoTexto(ref, { ...base, formato }));
     const lim = pag.ok ? '' : ' disabled';
-    const botao = (formato, classe, extra) => `<button type="button" class="glx-btn glx-btn-xs ${classe} ath-btn-citar" data-formato="${formato}"${lim} style="padding:2px 8px; font-weight:700; border-radius:6px; font-size:10.5px; ${pag.ok ? '' : 'opacity:.45; cursor:not-allowed;'}${extra}" title="${pag.ok ? 'Inserir no texto: ' + rotulo(formato) : escaparAttr(pag.mensagem)}">${rotulo(formato)}</button>`;
+    const botao = (formato, classe, extra) => `<button type="button" class="glx-btn glx-btn-xs ${classe} ath-btn-citar" data-formato="${formato}"${lim} style="padding:2px 8px; font-weight:700; border-radius:6px; font-size:11px; ${pag.ok ? '' : 'opacity:.45; cursor:not-allowed;'}${extra}" title="${pag.ok ? 'Inserir no texto: ' + rotulo(formato) : escaparAttr(pag.mensagem)}">${rotulo(formato)}</button>`;
     const unico = eEstiloNumerico(est.estilo) || est.estilo === 'zotero';
-    const longa = `<button type="button" class="glx-btn glx-btn-xs glx-btn-soft ath-btn-longa" style="padding:2px 8px; font-weight:700; border-radius:6px; font-size:10.5px; border:1px solid #CBD5E1;" title="Citação direta longa (mais de 3 linhas): bloco recuado com a referência">Longa</button>`;
+    const longa = `<button type="button" class="glx-btn glx-btn-xs glx-btn-soft ath-btn-longa" style="padding:2px 8px; font-weight:700; border-radius:6px; font-size:11px; border:1px solid #CBD5E1;" title="Citação direta longa (mais de 3 linhas): bloco recuado com a referência">Longa</button>`;
     return botao('parentese', 'glx-btn-primary', '') + (unico ? '' : botao('narrativa', 'glx-btn-soft', 'border:1px solid #CBD5E1;')) + longa;
   }
 
@@ -738,7 +738,7 @@ export class PainelZotero {
 
         <div class="ath-leitura-fichamento-label" style="font-size:11.5px; font-weight:700; margin-top:8px; color:#1E293B;">Meu Fichamento / Notas Pessoais:</div>
         <textarea class="ath-leitura-fichamento-input" id="athFichamentoTxt" placeholder="Escreva aqui suas sínteses, citações favoritas e reflexões sobre a obra..." style="width:100%; box-sizing:border-box; height:60px; font-size:11.5px; border-radius:6px; margin-top:4px; padding:6px 8px; border:1px solid #CBD5E1;">${nota.texto || ''}</textarea>
-        <span style="font-size:10px; color:#64748B; display:block; margin-top:2px;">Suas notas pessoais não sobrescrevem os dados originais do Zotero.</span>
+        <span style="font-size:11px; color:var(--pen-ink-soft); display:block; margin-top:2px;">Suas notas pessoais não sobrescrevem os dados originais do Zotero.</span>
       </div>
     `;
 
@@ -760,14 +760,14 @@ export class PainelZotero {
     caixa.style.cssText = 'margin-top:10px; padding-top:10px; border-top:1px dashed #CBD5E1;';
     caixa.innerHTML = `
       <strong style="display:block; font-size:11.5px; margin-bottom:4px; color:#314F79;">Citação direta longa (mais de 3 linhas)</strong>
-      ${marcadas.length ? `<div style="font-size:10.5px; color:#64748B; margin-bottom:4px;">Destaques marcados na leitura deste artigo (${marcadas.length}):</div>
+      ${marcadas.length ? `<div style="font-size:11px; color:var(--pen-ink-soft); margin-bottom:4px;">Destaques marcados na leitura deste artigo (${marcadas.length}):</div>
       <div id="athLongaLista" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
         ${marcadas.map((c, i) => `<div class="ath-longa-item" data-i="${i}" style="border:1px solid #E2E8F0; border-left:4px solid ${escaparAttr(c.cor || '#314F79')}; border-radius:6px; padding:6px 8px; background:#fff;">
           <div style="font-size:11px; line-height:1.35; color:#334155; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;">${escaparAttr(c.texto)}</div>
           <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
-            <span style="font-size:10px; font-weight:700; color:#64748B; flex:1;">${c.paginaCitacao ? 'p. ' + escaparAttr(c.paginaCitacao) : (c.pagina ? 'PDF p. ' + escaparAttr(c.pagina) : 'sem página')}</span>
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-longa-editar style="padding:1px 8px; font-size:10.5px;">Editar antes</button>
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-primary" data-longa-inserir style="padding:1px 8px; font-size:10.5px; font-weight:700;">Inserir como citação longa</button>
+            <span style="font-size:11px; font-weight:700; color:var(--pen-ink-soft); flex:1;">${c.paginaCitacao ? 'p. ' + escaparAttr(c.paginaCitacao) : (c.pagina ? 'PDF p. ' + escaparAttr(c.pagina) : 'sem página')}</span>
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" data-longa-editar style="padding:1px 8px;">Editar antes</button>
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-primary" data-longa-inserir style="padding:1px 8px; font-weight:700;">Inserir como citação longa</button>
           </div>
         </div>`).join('')}
       </div>` : ''}
@@ -776,7 +776,7 @@ export class PainelZotero {
         <label style="display:flex; align-items:center; gap:4px; font-size:11px; font-weight:700; color:#475569;">Pág.
           <input type="text" id="athLongaPag" placeholder="${escaparAttr(iv?.texto || '—')}" style="width:72px; height:24px; font-size:11px; padding:0 6px; border:1px solid #CBD5E1; border-radius:6px;">
         </label>
-        <small id="athLongaDica" style="font-size:10.5px; color:#64748B; flex:1;">${escaparAttr(this.dicaPagina(ref))}</small>
+        <small id="athLongaDica" style="font-size:11px; color:var(--pen-ink-soft); flex:1;">${escaparAttr(this.dicaPagina(ref))}</small>
         <button type="button" class="glx-btn glx-btn-xs glx-btn-primary" id="athBtnInserirLonga" style="padding:3px 10px; font-weight:700; border-radius:6px;">Inserir citação longa</button>
       </div>`;
     detalhesBox.appendChild(caixa);
@@ -789,7 +789,7 @@ export class PainelZotero {
       const v = validarPaginas(pag.value, iv);
       pag.style.borderColor = v.ok ? '#CBD5E1' : '#DC2626';
       dica.textContent = v.ok ? this.dicaPagina(ref) : v.mensagem;
-      dica.style.color = v.ok ? '#64748B' : '#DC2626';
+      dica.style.color = v.ok ? 'var(--pen-ink-soft)' : 'var(--pen-danger)';
       btn.disabled = !v.ok || !txt.value.trim();
       btn.style.opacity = btn.disabled ? '.5' : '1';
       return v;
@@ -797,7 +797,7 @@ export class PainelZotero {
     const paginaDoDestaque = (c) => c.paginaCitacao || (iv?.origem === 'pdf' ? (c.pagina || '') : '');
     const inserir = async (texto, pagina) => {
       const v = validarPaginas(pagina, iv);
-      if (!v.ok) { dica.textContent = v.mensagem; dica.style.color = '#DC2626'; return; }
+      if (!v.ok) { dica.textContent = v.mensagem; dica.style.color = 'var(--pen-danger)'; return; }
       if (!String(texto).trim()) return;
       const est = estiloDoDocumento(this.doc);
       const refTexto = await this.textoDaCitacao(ref, v.valor);
@@ -850,7 +850,7 @@ export class PainelZotero {
     const chipsHtml = lista.map((r, i) => {
       const sob = r.autores?.[0]?.sobrenome || r.titulo?.slice(0, 14) || 'Obra';
       const rot = `${sob}${r.ano ? ', ' + r.ano : ''}`;
-      return `<span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px; background:#fff; border:1px solid #C8D7E6; font-size:10.5px; font-weight:700; color:#314F79;">${escaparAttr(rot)}<button type="button" data-remover-multi="${i}" style="border:0; background:transparent; color:#64748B; cursor:pointer; font-size:12px; line-height:1; padding:0;" title="Remover">×</button></span>`;
+      return `<span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px; background:#fff; border:1px solid #C8D7E6; font-size:11px; font-weight:700; color:#314F79;">${escaparAttr(rot)}<button type="button" data-remover-multi="${i}" style="border:0; background:transparent; color:var(--pen-ink-soft); cursor:pointer; width:22px; height:22px; margin-right:-5px; display:inline-grid; place-items:center; padding:0;" title="Remover" aria-label="Remover ${escaparAttr(rot)}">${svgIcone('fechar', 11)}</button></span>`;
     }).join('');
     box.innerHTML = `
       <div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${chipsHtml}</div>

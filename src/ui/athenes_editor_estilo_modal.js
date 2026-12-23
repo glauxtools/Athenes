@@ -24,7 +24,7 @@ const grupo = (titulo, ativaPath, corpo) => `<fieldset style="border:1px solid #
   <legend style="font:800 11px var(--glx-font); text-transform:uppercase; letter-spacing:.05em; color:#475569; padding:0 4px;"><label style="cursor:pointer;"><input type="checkbox" data-av="${ativaPath}"> ${titulo}</label></legend>
   <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px;">${corpo}</div></fieldset>`;
 
-const wcampo = (rot, pw, extra = '', unidade = '') => `<label style="${LBL}">${rot}<span style="display:flex; align-items:center; gap:4px;"><input type="number" class="ath-input" data-pw="${pw}" ${extra} style="height:34px; line-height:normal;">${unidade ? `<span style="font:500 11.5px var(--glx-font); color:#64748B;">${unidade}</span>` : ''}</span></label>`;
+const wcampo = (rot, pw, extra = '', unidade = '') => `<label style="${LBL}">${rot}<span style="display:flex; align-items:center; gap:4px;"><input type="number" class="ath-input" data-pw="${pw}" ${extra} style="height:34px; line-height:normal;">${unidade ? `<span style="font:500 11.5px var(--glx-font); color:var(--pen-ink-soft);">${unidade}</span>` : ''}</span></label>`;
 const wselect = (rot, pw, opcoes) => `<label style="${LBL}">${rot}<select class="ath-select" data-pw="${pw}" style="height:34px; line-height:normal;">${opcoes.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
 const wgrupo = (titulo, corpo) => `<fieldset style="border:0; border-top:1px solid #D5DDE8; padding:6px 0 0; margin:0;"><legend style="font:700 12px var(--glx-font); color:#1E3A8A; padding:0 6px 0 0;">${titulo}</legend>${corpo}</fieldset>`;
 
@@ -265,7 +265,7 @@ export class ModalEditorEstilo {
       <div class="ath-modal-corpo" style="padding:16px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px; flex:1;">
         <!-- Prévia do Estilo em Tempo Real -->
         <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:14px 16px;">
-          <div style="font-size:11px; font-weight:800; color:#64748B; text-transform:uppercase; margin-bottom:6px;">Prévia do Texto</div>
+          <div style="font-size:11px; font-weight:800; color:var(--pen-ink-soft); text-transform:uppercase; margin-bottom:6px;">Prévia do Texto</div>
           <div id="athModalEstiloPrevia" style="min-height:56px; max-height:100px; overflow-y:auto; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; padding:10px 14px; ${estiloParaCss(r)}">
             Este é um exemplo de parágrafo formatado com o estilo <strong>${escapeHtml(r.nome || '')}</strong>. O texto reflete a tipografia, entrelinha, espaçamento e alinhamento em tempo real.
           </div>

@@ -31,6 +31,14 @@ const CSS = `
 .ath-arq-barra{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100001;display:flex;align-items:center;gap:8px;padding:9px 12px;background:#1B2D47;color:#fff;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.35);font:700 12.5px var(--glx-font,system-ui)}
 .ath-arq-barra button{height:30px;padding:0 12px;border:1px solid rgba(255,255,255,.25);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font:700 12px var(--glx-font,system-ui);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .ath-arq-barra button:hover{background:rgba(255,255,255,.18)}
+@media (pointer:coarse){.ath-arq-barra button{height:44px;min-width:44px;justify-content:center}}
+@media (max-width:640px){
+.ath-arq-barra{left:8px;right:8px;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:none;flex-wrap:wrap;padding:8px}
+.ath-arq-barra span{flex:1 1 calc(100% - 60px);min-width:0;padding-left:6px}
+.ath-arq-barra button{order:2;flex:1 1 0;height:44px;padding:0 6px;justify-content:center}
+.ath-arq-barra [data-a="limpar"]{order:1;flex:0 0 44px}
+body:has(.ath-arq-barra) .ath-arq-toasts{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+}
 .ath-arq-fundo{position:fixed;inset:0;z-index:100003;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center}
 .ath-arq-modal{width:min(520px,94vw);max-height:84vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.4);overflow:hidden;font:600 13px var(--glx-font,system-ui);color:#1F2733}
 .ath-arq-modal header{padding:16px 20px 10px}.ath-arq-modal header h3{margin:0;font:800 16px var(--glx-font,inherit)}
@@ -38,8 +46,8 @@ const CSS = `
 .ath-arq-crumb button{border:0;background:none;padding:2px 4px;border-radius:6px;cursor:pointer;color:#314F79;font:700 12px var(--glx-font,inherit)}.ath-arq-crumb button:hover{background:#EEF4FA}
 .ath-arq-lista{flex:1;min-height:180px;overflow:auto;border-top:1px solid #E3EAF2;border-bottom:1px solid #E3EAF2;padding:6px}
 .ath-arq-linha{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:9px;background:none;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.ath-arq-linha:hover{background:#F1F5F9}.ath-arq-linha[data-bloq="1"]{color:#94A3B8}
-.ath-arq-linha small{margin-left:auto;color:#94A3B8;font-weight:600}
+.ath-arq-linha:hover{background:#F1F5F9}.ath-arq-linha[data-bloq="1"]{color:var(--pen-ink-soft)}
+.ath-arq-linha small{margin-left:auto;color:var(--pen-ink-soft);font-weight:600}
 .ath-arq-modal .rod{display:flex;gap:8px;align-items:center;padding:12px 16px;flex-wrap:wrap}
 .ath-arq-modal .rod .esp{flex:1}
 .ath-arq-modal input[type=text]{height:32px;border:1px solid #D5DEE9;border-radius:8px;padding:0 10px;font:600 12.5px var(--glx-font,inherit);min-width:0}
@@ -205,10 +213,10 @@ export class GerenciadorArquivosUI {
       document.body.appendChild(this.barra);
     }
     this.barra.innerHTML = `<span>${this.sel.size} selecionado${this.sel.size > 1 ? 's' : ''}</span>
-      <button type="button" data-a="mover">${svgIcone('pasta', 14)} Mover selecionados</button>
-      <button type="button" data-a="duplicar">${svgIcone('copiar', 14)} Duplicar selecionados</button>
-      <button type="button" data-a="todos">Todos</button>
-      <button type="button" data-a="limpar" title="Limpar seleção (Esc)">${svgIcone('fechar', 14)}</button>`;
+      <button type="button" data-a="mover" title="Mover selecionados">${svgIcone('pasta', 14)} Mover</button>
+      <button type="button" data-a="duplicar" title="Duplicar selecionados">${svgIcone('copiar', 14)} Duplicar</button>
+      <button type="button" data-a="todos" title="Selecionar todos">${svgIcone('check', 14)} Todos</button>
+      <button type="button" data-a="limpar" title="Limpar seleção (Esc)" aria-label="Limpar seleção">${svgIcone('fechar', 14)}</button>`;
   }
 
   // ───────────── menu de contexto ─────────────
@@ -377,7 +385,7 @@ export class GerenciadorArquivosUI {
       const filhos = no ? no.subpastas : arvore;
       f.querySelector('[data-lista]').innerHTML = filhos.length
         ? filhos.map(n => `<button type="button" class="ath-arq-linha" data-ir="${escapeHtml(n.id)}" data-bloq="${n.habilitada ? 0 : 1}" role="option">${svgIcone(n.origem === 'compartilhada' ? 'usuarios' : 'pasta', 16)}<span>${escapeHtml(n.nome)}</span>${n.origem === 'compartilhada' ? '<small>Compartilhada</small>' : ''}${!n.habilitada && n.motivo ? `<small title="${escapeHtml(n.motivo)}">${escapeHtml(n.motivo.length > 34 ? n.motivo.slice(0, 32) + '…' : n.motivo)}</small>` : ''}</button>`).join('')
-        : '<div style="padding:28px;text-align:center;color:#94A3B8">Esta pasta não tem subpastas.</div>';
+        : '<div style="padding:28px;text-align:center;color:var(--pen-ink-soft)">Esta pasta não tem subpastas.</div>';
       const podeAqui = !!no && no.habilitada;
       f.querySelector('[data-rod]').innerHTML = criando
         ? `<input type="text" data-nome placeholder="Nome da nova pasta" style="flex:1"><button class="ath-arq-btn pri" data-criar>Criar</button><button class="ath-arq-btn" data-cancelar-criar>Cancelar</button>`

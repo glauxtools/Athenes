@@ -1541,7 +1541,8 @@ export function renderizarFolhaInterna(ref = {}, {
         const btnLimpar = criarElemento('button', 'ath-folha-var-limpar');
         btnLimpar.setAttribute('type', 'button');
         btnLimpar.setAttribute('title', 'Limpar valor');
-        btnLimpar.textContent = '×';
+        btnLimpar.setAttribute('aria-label', `Limpar valor de ${def.nome}`);
+        btnLimpar.innerHTML = svgIcone('fechar', 12);
         btnLimpar.addEventListener('click', (ev) => {
           if (ev?.stopPropagation) ev.stopPropagation();
           removerVariavelDoArtigo(ref, def.nome);

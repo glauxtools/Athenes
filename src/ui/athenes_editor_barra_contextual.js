@@ -101,10 +101,10 @@ export const metodosBarraContextual = {
       <div class="ath-ctx-dropdown-wrap" id="athWrapCtxEstilo">
         <button type="button" class="ath-ctx-dropdown-btn" id="athBtnContextEstiloMenu" title="Aplicar Estilo de Texto ao Bloco" style="height:26px; padding:0 10px; font-weight:700;">
           <span id="athRotuloCtxEstilo" style="font-size:11px; font-weight:700; max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Estilo</span>
-          <span style="font-size:10px; opacity:0.8;">▾</span>
+          ${svgIcone('baixo', 12)}
         </button>
         <div class="ath-ctx-dropdown-menu" id="athMenuContextEstilo" hidden style="width:240px; overflow:hidden; padding:4px;">
-          <div style="font:800 10.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.04em; padding:4px 8px; border-bottom:1px solid #EEF2F6; margin-bottom:4px;">
+          <div style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.04em; padding:4px 8px; border-bottom:1px solid #EEF2F6; margin-bottom:4px;">
             Estilos de Texto
           </div>
           <div id="athListaItensCtxEstilos" class="ath-rolagem-interna" style="display:flex; flex-direction:column; gap:2px; max-height:236px; overflow-y:auto; padding-right:4px;"></div>
@@ -120,7 +120,7 @@ export const metodosBarraContextual = {
       <div class="ath-ctx-dropdown-wrap" id="athWrapCtxSemantica">
         <button type="button" class="ath-pill-btn-circulo" id="athBtnContextSemanticaMenu" title="Estrutura de texto" aria-label="Estrutura de texto">${svgIcone('olho', 15)}</button>
         <div class="ath-ctx-dropdown-menu" id="athMenuContextSemantica" hidden style="width:250px; overflow:hidden; padding:4px;">
-          <div style="font:800 10.5px var(--glx-font); color:var(--ath-primary, #314F79); padding:4px 8px; border-bottom:1px solid #EEF2F6;">Estrutura de texto</div>
+          <div style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); padding:4px 8px; border-bottom:1px solid #EEF2F6;">Estrutura de texto</div>
           <div id="athListaItensCtxSemantica" class="ath-rolagem-interna" style="max-height:236px; overflow-y:auto;"></div>
         </div>
       </div>
@@ -148,10 +148,10 @@ export const metodosBarraContextual = {
         <div class="ath-ctx-dropdown-wrap" id="athWrapPillEstilo">
           <button type="button" class="ath-ctx-dropdown-btn" id="athBtnPillEstilo" title="Estilo de texto deste bloco" aria-label="Estilo de texto deste bloco" style="height:26px; padding:0 9px;">
             <span id="athRotuloPillEstilo" style="font-size:11px; font-weight:700; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Estilo</span>
-            <span style="font-size:10px; opacity:0.8;">▾</span>
+            ${svgIcone('baixo', 12)}
           </button>
           <div class="ath-ctx-dropdown-menu" id="athMenuPillEstilo" hidden style="width:240px; overflow:hidden; padding:4px;">
-            <div style="font:800 10.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.04em; padding:4px 8px; border-bottom:1px solid #EEF2F6; margin-bottom:4px;">Estilos de Texto</div>
+            <div style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.04em; padding:4px 8px; border-bottom:1px solid #EEF2F6; margin-bottom:4px;">Estilos de Texto</div>
             <div id="athListaItensPillEstilos" class="ath-rolagem-interna" style="display:flex; flex-direction:column; gap:2px; max-height:236px; overflow-y:auto; padding-right:4px;"></div>
           </div>
         </div>
@@ -331,8 +331,8 @@ export const metodosBarraContextual = {
       // Opção de Desmarcar
       const btnLimpar = document.createElement('button');
       btnLimpar.type = 'button';
-      btnLimpar.style.cssText = 'display:flex; align-items:center; gap:6px; width:100%; border:none; background:#FFF5F5; color:#DC2626; padding:5px 8px; border-radius:6px; font:700 11px var(--glx-font); cursor:pointer; text-align:left; margin-bottom:4px;';
-      btnLimpar.innerHTML = '<span>✕</span> <span>Remover Marcação Retórica</span>';
+      btnLimpar.style.cssText = 'display:flex; align-items:center; gap:6px; width:100%; border:none; background:#FFF5F5; color:var(--pen-danger); padding:5px 8px; border-radius:6px; font:700 11px var(--glx-font); cursor:pointer; text-align:left; margin-bottom:4px;';
+      btnLimpar.innerHTML = `${svgIcone('fechar', 12)} <span>Remover Marcação Retórica</span>`;
       btnLimpar.addEventListener('mousedown', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -350,7 +350,7 @@ export const metodosBarraContextual = {
         const bg = t.backgroundColor || 'transparent';
         const txt = t.textColor || '#1F2733';
         itemBtn.innerHTML = `
-          <span style="width:16px; height:16px; border-radius:3px; background:${bg}; color:${txt}; border:1px solid rgba(0,0,0,0.1); font-size:9px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; flex:none;">Aa</span>
+          <span style="width:20px; height:18px; border-radius:3px; background:${bg}; color:${txt}; border:1px solid rgba(0,0,0,0.1); font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; flex:none;">Aa</span>
           <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#1F2733;">${t.label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
         `;
         itemBtn.addEventListener('mousedown', (e) => {
@@ -389,7 +389,7 @@ export const metodosBarraContextual = {
         return `
           <button type="button" class="ath-ctx-menu-item ${ativo ? 'on' : ''}" data-ctx-estilo-id="${est.id}" style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; cursor:pointer; width:100%; border:none; background:${ativo ? 'var(--ath-primary-soft, #EEF4FA)' : 'transparent'}; border-radius:6px; text-align:left;">
             <span style="font-weight:${est.peso || 600}; font-size:12px; color:#1E293B;">${est.nome}</span>
-            <small style="color:#64748B; font-size:10.5px;">${est.tamanho_pt || 12}pt</small>
+            <small style="color:var(--pen-ink-soft); font-size:11px;">${est.tamanho_pt || 12}pt</small>
           </button>
         `;
       }).join('');

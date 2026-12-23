@@ -26,7 +26,7 @@ O projeto **Athenes** nasce da evolução conceitual e técnica de dois pilares 
 ### O que foi Reaproveitado:
 1. **Lógica Matemática do Grid**: O algoritmo de repartição da área útil em 12 colunas considerando margens esquerda/direita e gutters (`espaco_mm`) foi preservado e ampliado para permitir número variável de colunas (1 a 12).
 2. **Sistema de Formatação de Páginas Paged Media**: O CSS com `@page`, dimensionamento milimétrico, margens de encadernação, cabeçalhos, rodapés com caixas de margem (`@bottom-left`, `@bottom-right`) e contadores nativos (`counter(page)` de `counter(pages)`).
-3. **Identidade Visual Soft UI**: A paleta refinada de cinzas suaves (`#EFF2F6`), superfícies brancas com sombras leves, o laranja de marca `#FF6B2C`, a tipografia institucional **Nunito** e os ícones lineares com traço de 2px (sem emojis).
+3. **Identidade Visual**: A tipografia institucional **Nunito** e os ícones lineares com traço de 2px (sem emojis). O visual Soft UI original (cinzas suaves, sombras leves e laranja `#FF6B2C`) foi substituído pelo azul `#314F79` com contornos retos; o padrão atual está em [design.md](design.md).
 4. **Serialização Estruturada e Histórico**: O padrão de modelos serializados em JSON com validação estrita, versões imutáveis, registro de alterações com debounce e desfazer/refazer (Ctrl+Z / Ctrl+Y).
 
 ### O que foi Deixado de Fora:

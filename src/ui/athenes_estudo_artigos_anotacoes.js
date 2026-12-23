@@ -676,7 +676,7 @@ export const metodosEstudoAnotacoes = {
       const btn = popSel.querySelector('#athSelBtnCopiarAbnt span');
       if (btn) {
         const botaoCopiar = popSel.querySelector('#athSelBtnCopiarAbnt');
-        btn.textContent = 'Copiado ✓';
+        btn.innerHTML = `Copiado ${svgIcone('check', 12)}`;
         botaoCopiar?.setAttribute('aria-label', 'Citação ABNT copiada');
         setTimeout(() => {
           btn.textContent = 'Copiar ABNT';

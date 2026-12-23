@@ -309,9 +309,9 @@ export const metodosEstudoTela = {
           </span>
           <!-- Zoom na própria página (como no editor de relatórios): − / porcentagem / + no canto de baixo -->
           <div class="ath-zoom-flutuante" role="group" aria-label="Zoom das folhas">
-            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenos" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenos" title="Diminuir zoom" aria-label="Diminuir zoom">${svgIcone('minimizar', 12)}</button>
             <button type="button" class="ath-zoom-indicador" id="athBtnZoomIndicadorBarra" title="Clique para alternar a escala (100% · 125% · 150% · 75%)">${Math.round(this.zoomPct || 100)}%</button>
-            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMais" title="Aumentar zoom" aria-label="Aumentar zoom">+</button>
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMais" title="Aumentar zoom" aria-label="Aumentar zoom">${svgIcone('mais', 12)}</button>
           </div>
         </section>
 
@@ -857,7 +857,7 @@ export const metodosEstudoTela = {
         try { await navigator.clipboard.writeText(texto); } catch (_) {
           const r = document.createRange(); const alvo = b.closest('.ath-pdf-local')?.querySelector('code'); if (alvo) { r.selectNodeContents(alvo); getSelection().removeAllRanges(); getSelection().addRange(r); }
         }
-        const rot = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => { b.textContent = rot; }, 1500);
+        const rot = b.dataset.rotulo ||= b.textContent; b.innerHTML = `${svgIcone('check', 12)} Copiado`; setTimeout(() => { b.textContent = rot; }, 1500);
       }));
       aviso.querySelector('[data-sem-pdf-drive]')?.addEventListener('click', () => this.escolherPdfNoDrive(art));
       stack.appendChild(aviso);
@@ -1086,11 +1086,11 @@ export const metodosEstudoTela = {
               Artigos do Zotero <span class="rm-contagem">(${this.artigos.length})</span>
             </strong>
             <div style="display:flex; gap:4px; flex-shrink:0;">
-              <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athEsqBtnSyncZotero" title="Sincronizar com Zotero API" style="height:26px; padding:0 8px; font-size:11px; white-space:nowrap;">
+              <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athEsqBtnSyncZotero" title="Sincronizar com Zotero API" style="height:28px; padding:0 8px; font-size:11px; white-space:nowrap;">
                 ${svgIcone('zotero', 12)} Sync
               </button>
-              <button type="button" class="glx-btn glx-btn-primary glx-btn-xs" id="athEsqBtnNovoArtigo" title="Vincular novo artigo" style="height:26px; padding:0 8px; font-size:11px; white-space:nowrap;">
-                + Artigo
+              <button type="button" class="glx-btn glx-btn-primary glx-btn-xs" id="athEsqBtnNovoArtigo" title="Vincular novo artigo" style="height:28px; padding:0 8px; font-size:11px; white-space:nowrap; display:inline-flex; align-items:center; gap:4px;">
+                ${svgIcone('mais', 12)} Artigo
               </button>
             </div>
           </div>
@@ -1114,7 +1114,7 @@ export const metodosEstudoTela = {
                   </strong>
                 </div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
-                  <span class="rm-selo" style="font-size:10px; padding:3px 8px; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(formatarCitacaoAbntDoArtigo(item))}</span>
+                  <span class="rm-selo" style="font-size:11px; padding:3px 8px; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(formatarCitacaoAbntDoArtigo(item))}</span>
                   <span style="font-size:11px; color:#314F79; font-weight:700; white-space:nowrap;">${qtdCit} citaç${qtdCit === 1 ? 'ão' : 'ões'}</span>
                 </div>
               </div>
@@ -1130,8 +1130,8 @@ export const metodosEstudoTela = {
             <strong style="font:800 11.5px var(--glx-font); color:var(--glx-muted, #6B7585); text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0;">
               Páginas do PDF <span class="rm-contagem">(${paginasPdf.length})</span>
             </strong>
-            <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athEsqBtnNovaFolha" style="height:26px; padding:0 9px; font-size:11px; white-space:nowrap; flex-shrink:0;">
-              + Folha Extra
+            <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" id="athEsqBtnNovaFolha" style="height:28px; padding:0 9px; font-size:11px; white-space:nowrap; flex-shrink:0; display:inline-flex; align-items:center; gap:4px;">
+              ${svgIcone('mais', 12)} Folha Extra
             </button>
           </div>
         </div>
@@ -1154,8 +1154,8 @@ export const metodosEstudoTela = {
                   </button>
                   ${(ehExtra || !artAtivo.pdfBlobUrl) && paginasPdf.length > 1 ? `
                     <div class="rm-bl-acoes">
-                      <button type="button" class="rm-ic rm-ic-perigo" data-excluir-pag-pdf="${numPag}" title="Remover esta página">
-                        ${svgIcone('fechar', 11)}
+                      <button type="button" class="rm-ic rm-ic-perigo" data-excluir-pag-pdf="${numPag}" title="Remover esta página" aria-label="Remover a página ${numPag}">
+                        ${svgIcone('fechar', 14)}
                       </button>
                     </div>
                   ` : ''}

@@ -218,7 +218,7 @@
 }
 
 .ath-dash-user-info small {
-  font-size: 10.5px;
+  font-size: 11px;
   color: #64748B;
 }
 
@@ -426,15 +426,16 @@
   min-height: 20px;
 }
 .ath-caderno-3d .ath-doc-card-header .ath-badge {
-  font-size: calc(8.5px * var(--ath-capa-escala-texto, 1));
+  font-size: calc(11px * var(--ath-capa-escala-texto, 1));
   padding: 1px 6px;
-  letter-spacing: .03em;
+  letter-spacing: 0;
+  text-transform: none; /* em maiúsculas, dois selos de 11px não cabem na mesma linha */
   white-space: nowrap;
   max-width: 100%;
   background: rgba(255, 255, 255, .92);
   transition: font-size 0.28s cubic-bezier(0.4, 0, 0.2, 1) 0.5s;
 }
-.ath-caderno-3d .ath-badge-nuvem { color: #314F79; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.ath-caderno-3d .ath-doc-card-header .ath-badge-nuvem { align-self: stretch; display: inline-flex; align-items: center; padding: 1px 5px; color: #314F79; }
 
 /* Etiqueta colada na capa, com o título do documento */
 .ath-caderno-etiqueta {
@@ -443,7 +444,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 9px 10px 8px;
+  padding: 8px 10px 6px;
   background: #FFFDF6;
   border: 1px solid rgba(0, 0, 0, .18);
   border-radius: 5px;
@@ -452,10 +453,10 @@
   color: #22344B;
 }
 .ath-caderno-etiqueta-marca {
-  font-size: calc(7.5px * var(--ath-capa-escala-texto, 1));
+  font-size: calc(11px * var(--ath-capa-escala-texto, 1));
   font-weight: 800;
-  letter-spacing: .12em;
-  color: #8A7A66;
+  letter-spacing: .06em;
+  color: var(--pen-ink-soft);
 }
 .ath-caderno-etiqueta-titulo {
   margin: 0;
@@ -469,21 +470,23 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+/* com subtítulo, o título cede uma linha: a letra maior de baixo não pode cortar a etiqueta */
+.ath-caderno-etiqueta-titulo:has(+ .ath-caderno-etiqueta-subtitulo) { -webkit-line-clamp: 4; }
 .ath-caderno-etiqueta-subtitulo {
   margin: 0;
-  font-size: calc(9.5px * var(--ath-capa-escala-texto, 1));
+  font-size: calc(11px * var(--ath-capa-escala-texto, 1));
   line-height: 1.3;
   color: #586679;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--cad-linhas-sub, 1);
   overflow: hidden;
 }
 .ath-caderno-etiqueta-autor {
   margin-top: auto;
   padding-top: 5px;
   border-top: 1px solid #E4DCCB;
-  font-size: calc(9px * var(--ath-capa-escala-texto, 1));
+  font-size: calc(11px * var(--ath-capa-escala-texto, 1));
   font-weight: 650;
   color: #586679;
   white-space: nowrap;
@@ -516,7 +519,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  font-size: 9.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, .86);
 }
 .ath-caderno-3d .ath-doc-card-meta > span:first-child {
@@ -559,7 +562,7 @@
 .ath-caderno-3d .ath-caderno-verso .ath-livro-verso-resumo { color: #34465B; -webkit-line-clamp: 9; }
 .ath-caderno-3d .ath-caderno-verso .ath-livro-verso-resumo-rotulo,
 .ath-caderno-3d .ath-caderno-verso .ath-livro-verso-fonte { border-top-color: rgba(34, 52, 75, .18); }
-.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-fonte { color: #66788B; }
+.ath-caderno-3d .ath-caderno-verso .ath-livro-verso-fonte { color: var(--pen-ink-soft); }
 
 .ath-caderno-3d .ath-caderno-folha {
   padding: 18px 16px 12px 26px;
@@ -577,7 +580,7 @@
 .ath-caderno-sobretitulo {
   display: block;
   color: #9A5A22;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
 }
@@ -587,31 +590,50 @@
   z-index: 2;
   top: 8px;
   right: 8px;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 1px solid #C7D1DA;
   border-radius: 50%;
   background: #FFFFFF;
   color: #314F79;
-  font-size: 18px;
-  line-height: 1;
   cursor: pointer;
   display: grid;
   place-items: center;
   padding: 0;
 }
 .ath-caderno-fechar:hover { background: #EEF4FA; border-color: #314F79; }
+/* No toque, 44px de verdade mesmo com o caderno reduzido (--ath-open-scale). A folha corta o que passa dela, por isso a
+   área do X parte do canto da folha e a de abrir cresce para cima. */
+@media (pointer: coarse), (max-width: 620px) {
+  .ath-caderno-fechar::before {
+    content: '';
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    bottom: calc(35px - 44px / var(--ath-open-scale, 1));
+    left: calc(35px - 44px / var(--ath-open-scale, 1));
+  }
+  .ath-caderno-abrir-editor { position: relative; }
+  .ath-caderno-abrir-editor::before {
+    content: '';
+    position: absolute;
+    top: calc(100% + 8px - 44px / var(--ath-open-scale, 1));
+    right: 0;
+    bottom: -8px;
+    left: 0;
+  }
+}
 .ath-caderno-dados { margin: 0 0 14px; display: grid; gap: 5px; }
 .ath-caderno-dados div { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; font-size: 11.5px; line-height: 1.4; }
-.ath-caderno-dados dt { color: #69788A; font-weight: 700; }
+.ath-caderno-dados dt { color: var(--pen-ink-soft); font-weight: 700; }
 .ath-caderno-dados dd { margin: 0; color: #2E3F54; overflow-wrap: anywhere; }
 .ath-caderno-referencias h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; font-weight: 800; color: #22344B; }
-.ath-caderno-referencias h3 span { padding: 1px 7px; border-radius: 12px; background: #E3EAF2; color: #314F79; font-size: 10.5px; }
+.ath-caderno-referencias h3 span { padding: 1px 7px; border-radius: 12px; background: #E3EAF2; color: #314F79; font-size: 11px; }
 .ath-caderno-referencias ol { margin: 0; padding-left: 18px; }
 .ath-caderno-referencias li { padding: 0 0 6px; color: #34465B; font-size: 11.5px; line-height: 1.35; }
 .ath-caderno-referencias li strong { display: block; font-weight: 700; }
-.ath-caderno-referencias li small { display: block; color: #66788B; }
-.ath-caderno-sem-refs, .ath-caderno-mais-refs { margin: 0; color: #66788B; font-size: 11.5px; line-height: 1.4; }
+.ath-caderno-referencias li small { display: block; color: var(--pen-ink-soft); }
+.ath-caderno-sem-refs, .ath-caderno-mais-refs { margin: 0; color: var(--pen-ink-soft); font-size: 11.5px; line-height: 1.4; }
 .ath-caderno-abrir-editor { flex: 0 0 auto; margin-top: 10px; width: 100%; justify-content: center; }
 
 @media (max-width: 520px) {
@@ -734,7 +756,7 @@
 }
 
 .ath-artigo-capa-periodico {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   color: #64748B;
@@ -753,7 +775,7 @@
 }
 
 .ath-artigo-capa-autores {
-  font-size: 10px;
+  font-size: 11px;
   color: #475569;
   font-weight: 600;
 }
@@ -789,7 +811,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
@@ -820,7 +842,7 @@
 }
 
 .ath-tag-chip {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: #EEF4FA;
   color: #314F79;
@@ -1238,7 +1260,7 @@
 }
 
 .ath-citacao-pag-badge {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   background: #EEF4FA;
   color: #314F79;
@@ -1710,7 +1732,7 @@
 
 .ath-pdf-pin-dica-clique {
   margin-top: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #64748B;
   opacity: 0.78;
@@ -2181,7 +2203,7 @@ mark.ath-pdf-grifo-texto {
   align-items: center;
   gap: 12px;
   margin: 20px 0 16px 0;
-  color: #94A3B8;
+  color: var(--pen-ink-soft);
   font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
@@ -2369,7 +2391,7 @@ mark.ath-pdf-grifo-texto {
 .ath-zd-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .ath-zd-dot.ok { background: #16A34A; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2); }
 .ath-zd-dot.aviso { background: #D97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2); }
-.ath-zd-status-card-sub { font-size: 10.5px; color: #64748B; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ath-zd-status-card-sub { font-size: 11px; color: var(--pen-ink-soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Cards de Seção */
 .ath-zd-sec { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
@@ -2380,7 +2402,7 @@ mark.ath-pdf-grifo-texto {
 .ath-zd-arquivo-icone { flex: none; width: 32px; height: 32px; border-radius: 8px; background: #FEF2F2; color: #DC2626; display: flex; align-items: center; justify-content: center; }
 .ath-zd-arquivo-info { flex: 1; min-width: 0; }
 .ath-zd-arquivo-nome { font-size: 12px; font-weight: 750; color: #1E293B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ath-zd-arquivo-status { font-size: 10.5px; color: #64748B; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+.ath-zd-arquivo-status { font-size: 11px; color: var(--pen-ink-soft); display: flex; align-items: center; gap: 4px; margin-top: 1px; }
 
 /* Botões do PDF */
 .ath-zd-acoes-pdf { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 6px; }
@@ -2413,7 +2435,7 @@ mark.ath-pdf-grifo-texto {
 .ath-zd-det-sec > summary { cursor: pointer; list-style: none; }
 .ath-zd-det-sec > summary::-webkit-details-marker { display: none; }
 .ath-zd-det-sec[open] > summary { margin-bottom: 6px; }
-.ath-zd-dica { color: #64748B; font-size: 10.5px; line-height: 1.4; }
+.ath-zd-dica { color: #64748B; font-size: 11px; line-height: 1.4; }
 
 .ath-zd-rodape { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 4px; background: linear-gradient(to top, var(--ath-surface, #fff) 80%, transparent); }
 .ath-zd-sync { width: 100%; height: 34px; justify-content: center; font-weight: 800; font-size: 12px; color: #fff !important; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; }
@@ -2438,9 +2460,9 @@ mark.ath-pdf-grifo-texto {
 button.ath-dn-pasta { cursor: pointer; }
 button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-dn-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ath-dn-nome small { display: block; color: #94A3B8; font-weight: 600; font-size: 10.5px; }
-.ath-dn-seta { color: #94A3B8; }
-.ath-dn-vazio { padding: 28px 12px; text-align: center; color: #94A3B8; font-size: 12.5px; }
+.ath-dn-nome small { display: block; color: var(--pen-ink-soft); font-weight: 600; font-size: 11px; }
+.ath-dn-seta { color: var(--pen-ink-soft); }
+.ath-dn-vazio { padding: 28px 12px; text-align: center; color: var(--pen-ink-soft); font-size: 12.5px; }
 .ath-dn-permissao { padding: 18px; border: 1px dashed #C8D7E6; border-radius: 12px; background: #fff; text-align: center; }
 .ath-dn-permissao strong { display: block; color: #314F79; margin-bottom: 6px; }
 .ath-dn-permissao p { font-size: 12px; line-height: 1.5; color: #64748B; margin: 0 0 12px; }
@@ -2648,7 +2670,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 
 #athMenuFiltrarBibPopover { width: min(320px, calc(100vw - 24px)); max-height: min(78vh, 700px); overflow-y: auto; }
 #athMenuOrdenarBibPopover { min-width: 268px; max-height: min(78vh, 560px); overflow-y: auto; }
-.ath-menu-ordenar-subhead { padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid #E3EAF2; font-size: 10.5px; font-weight: 800; color: var(--ath-primary, #314F79); text-transform: uppercase; letter-spacing: 0.04em; }
+.ath-menu-ordenar-subhead { padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid #E3EAF2; font-size: 11px; font-weight: 800; color: var(--ath-primary, #314F79); text-transform: uppercase; letter-spacing: 0.04em; }
 .ath-menu-ordenar-var-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px 4px 10px; font-size: 12px; color: #334155; }
 .ath-menu-ordenar-var-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .ath-menu-ordenar-var-acoes { display: inline-flex; gap: 4px; flex: none; }
@@ -2663,7 +2685,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-filtro-var-grupo { display: grid; gap: 5px; padding: 6px 0 2px; border-top: 1px dashed #E2E8F0; }
 .ath-filtro-var-grupo:first-of-type { border-top: 0; padding-top: 2px; }
 .ath-filtro-var-titulo { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 700; font-size: 11.5px; color: #1E293B; }
-.ath-filtro-var-qtd { font-size: 10px; font-weight: 800; color: #314F79; background: #E8F0FA; border-radius: 999px; padding: 1px 6px; }
+.ath-filtro-var-qtd { font-size: 11px; font-weight: 800; color: #314F79; background: #E8F0FA; border-radius: 999px; padding: 1px 6px; }
 .ath-filtro-var-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .ath-filtro-var-chip { border: 1px solid #CBD5E1; border-radius: 999px; background: #F8FAFC; color: #334155; padding: 3px 8px; font: 600 11px/1.2 var(--glx-font, inherit); cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
 .ath-filtro-var-chip:hover { background: #EEF4FA; border-color: #93B5DC; }
@@ -2681,9 +2703,9 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 
 .ath-modal-cor-pasta { width:min(520px, calc(100vw - 24px)); max-width:520px; max-height:calc(100dvh - 24px); border-radius:18px; }
 .ath-modal-cor-pasta-head { align-items:flex-start; padding:22px 24px 18px; }
-.ath-modal-cor-pasta-sobretitulo { color:#60738B; font-size:10px; font-weight:800; letter-spacing:.12em; }
+.ath-modal-cor-pasta-sobretitulo { color:var(--pen-ink-soft); font-size:11px; font-weight:800; letter-spacing:.12em; }
 .ath-modal-cor-pasta-head h2 { margin:5px 0 0; color:#1D2D43; font-size:21px; line-height:1.25; }
-.ath-modal-cor-pasta-head p { margin:6px 0 0; color:#66788D; font-size:12px; }
+.ath-modal-cor-pasta-head p { margin:6px 0 0; color:var(--pen-ink-soft); font-size:12px; }
 .ath-modal-cor-pasta .ath-modal-corpo { padding:20px 24px 22px; }
 .ath-pasta-cor-preview { display:flex; align-items:center; gap:18px; padding:17px 18px; min-height:112px; background:#F5F8FC; border:1px solid #DDE6F0; border-radius:14px; }
 .ath-pasta-cor-preview-fichario { position:relative; flex:none; width:58px; height:78px; border-radius:5px 7px 6px 6px; background:linear-gradient(110deg, color-mix(in srgb, var(--ath-pasta-cor) 72%, #172B45), var(--ath-pasta-cor) 22%, color-mix(in srgb, var(--ath-pasta-cor) 82%, #FFFFFF)); box-shadow:inset 4px 0 5px rgba(255,255,255,.18), inset -3px 0 5px rgba(0,0,0,.16), 3px 6px 12px rgba(25,42,65,.2); }
@@ -2691,7 +2713,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-pasta-cor-preview-rotulo { position:absolute; left:10px; right:10px; top:15px; height:32px; border-radius:2px; background:#FFFFFF; box-shadow:inset 0 0 0 1px #D5DFE8; }
 .ath-pasta-cor-preview-anel { position:absolute; left:50%; bottom:9px; width:13px; height:13px; transform:translateX(-50%); border:3px solid #D7E1EA; border-radius:50%; background:#263D5B; box-shadow:0 0 0 1px rgba(0,0,0,.28); }
 .ath-pasta-cor-preview-texto { display:flex; flex-direction:column; gap:6px; min-width:0; }
-.ath-pasta-cor-preview-texto span { color:#718299; font-size:10px; font-weight:800; letter-spacing:.1em; }
+.ath-pasta-cor-preview-texto span { color:var(--pen-ink-soft); font-size:11px; font-weight:800; letter-spacing:.1em; }
 .ath-pasta-cor-preview-texto strong { color:#23354B; font-size:15px; line-height:1.35; overflow-wrap:anywhere; }
 .ath-pasta-cor-paleta { margin:22px 0 0; padding:0; border:0; min-width:0; }
 .ath-pasta-cor-paleta legend { margin:0 0 10px; padding:0; color:#2D4058; font-size:12px; font-weight:800; }
@@ -2779,7 +2801,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 }
 
 .ath-bib-breadcrumb-sep {
-  color: #94A3B8;
+  color: var(--pen-ink-soft);
   font-weight: 400;
   user-select: none;
 }
@@ -2836,7 +2858,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 }
 
 .ath-btn-estante-geral .ath-bib-count-pill {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   padding: 1px 7px;
   border-radius: 999px;
@@ -2871,7 +2893,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 }
 
 .ath-bib-count-pill {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   padding: 1px 6px;
   border-radius: 999px;
@@ -3049,7 +3071,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 /* Badge de Contagem de Obras */
 .ath-bib-folder-count,
 .ath-bib-folder-badge {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
@@ -3113,7 +3135,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-bib-folder-sub,
 .ath-bib-folder-desc {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   opacity: 1;
   color: #64748B;
   font-weight: 600;
@@ -3132,7 +3154,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
   min-height: 26px;
   padding-top: 0;
   border-top: 0;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .ath-bib-folder-footer::before {
@@ -3162,7 +3184,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 
 .ath-bib-folder-tag-comp,
 .ath-bib-tag-comp {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   opacity: 1;
   color: #FFFFFF;
@@ -3333,7 +3355,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 }
 
 /* Com a busca no cabeçalho: o nome da pasta ocupa só o que precisa (e encolhe com reticências); a busca fica com o resto */
-.ath-dash-pasta-banner:has(.ath-bib-busca-no-topo) .ath-dash-pasta-banner-info { flex: 0 1 auto; }
+.ath-dash-pasta-banner:has(.ath-bib-busca-no-topo) .ath-dash-pasta-banner-info { flex: 0 1 auto; margin-right: 12px; }
 .ath-dash-pasta-banner > .ath-bib-busca-no-topo { flex: 1 1 300px; max-width: 480px; margin-left: auto; }
 @media (max-width: 1100px) {
   .ath-dash-pasta-banner > .ath-bib-busca-no-topo { flex: 1 1 240px; max-width: none; }
@@ -3366,7 +3388,7 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 
 /* Menu único de importar/exportar referências */
 .ath-menu-importar-subtitulo {
-  padding: 6px 10px 3px; font-size: 10px; font-weight: 800; letter-spacing: .05em;
+  padding: 6px 10px 3px; font-size: 11px; font-weight: 800; letter-spacing: .05em;
   text-transform: uppercase; color: #64748B;
 }
 .ath-menu-importar-subtitulo:not(:first-child) { margin-top: 4px; border-top: 1px solid #E3EAF2; padding-top: 8px; }

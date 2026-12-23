@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /** Athenes — Avisos flutuantes e diálogos informativos personalizados (substitui alert() nativo). */
 import { escapeHtml } from '../core/athenes_seguranca.js';
+import { svgIcone } from './athenes_icones.js';
 
 let ultimo = { msg: '', em: 0 };
 
@@ -17,27 +18,47 @@ function garantirAnimacaoAviso() {
   if (typeof document.querySelector === 'function' && document.querySelector('#athAvisoAnimStyle')) return;
   const st = document.createElement('style');
   st.id = 'athAvisoAnimStyle';
-  st.textContent = '@keyframes athAvisoEntrar{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}';
+  st.textContent = '@keyframes athAvisoEntrar{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}';
   document.head.appendChild?.(st);
 }
 
-export function mostrarAviso(msg, { tipo = 'erro', ms = 9000, titulo = '', chips = [], forcar = false } = {}) {
+/** Com o teclado do celular aberto o aviso sobe junto: --ath-aviso-teclado é a parte da tela que o teclado cobre. */
+function acompanharTeclado(host) {
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  if (!vv?.addEventListener) return;
+  const medir = () => host.style.setProperty('--ath-aviso-teclado', `${Math.round(Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)))}px`);
+  vv.addEventListener('resize', medir);
+  vv.addEventListener('scroll', medir);
+  medir();
+}
+
+const nadaAFechar = () => {};
+
+/**
+ * Aviso flutuante, embaixo e ao centro: não cobre abas, busca nem a barra do editor (a altura vem de --ath-aviso-base, no tema).
+ * `acao: { rotulo, icone, fn }` põe um botão que resolve; enquanto a promessa de `fn` não termina, ele fica desligado.
+ * `ms: 0` é para o que não pode passar batido: fica até a pessoa fechar no X ou até quem chamou usar a função devolvida.
+ * Em tela pequena o aviso fixo espera a janela aberta fechar para aparecer (`.ath-aviso-fixo`, no tema).
+ * @returns {() => void} fecha o aviso
+ */
+export function mostrarAviso(msg, { tipo = 'erro', ms = 9000, titulo = '', chips = [], forcar = false, acao = null } = {}) {
   const agora = Date.now();
   const chave = `${titulo}|${msg}`;
-  if (!forcar && ultimo.msg === chave && agora - ultimo.em < 15000) return; // não repete o mesmo aviso em sequência
+  if (!forcar && ultimo.msg === chave && agora - ultimo.em < 15000) return nadaAFechar; // não repete o mesmo aviso em sequência
   ultimo = { msg: chave, em: agora };
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return nadaAFechar;
   garantirAnimacaoAviso();
   let host = document.querySelector('.ath-avisos');
   if (!host) {
     host = document.createElement('div');
     host.className = 'ath-avisos'; host.setAttribute('role', 'status'); host.setAttribute('aria-live', 'polite');
-    host.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:100005;display:flex;flex-direction:column;gap:10px;align-items:center;width:min(520px,calc(100vw - 24px));pointer-events:none';
+    host.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--ath-aviso-base,64px) + var(--ath-aviso-teclado,0px) + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100020;display:flex;flex-direction:column-reverse;gap:8px;align-items:center;width:min(520px,calc(100vw - 24px));pointer-events:none';
     document.body.appendChild(host);
+    acompanharTeclado(host);
   }
   const tema = TEMAS_AVISO[tipo] || TEMAS_AVISO.info;
   const el = document.createElement('div');
-  el.className = `ath-aviso-card ath-aviso-${tipo}`;
+  el.className = `ath-aviso-card ath-aviso-${tipo}${ms > 0 ? '' : ' ath-aviso-fixo'}`;
   el.style.cssText = [
     'pointer-events:auto',
     'display:flex',
@@ -68,25 +89,38 @@ export function mostrarAviso(msg, { tipo = 'erro', ms = 9000, titulo = '', chips
     <span aria-hidden="true" style="flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:${tema.iconeBg};color:${tema.iconeCor};margin-top:1px;">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${tema.svg}</svg>
     </span>
-    <div style="flex:1;min-width:0;">
+    <div class="ath-aviso-corpo" style="flex:1;min-width:0;">
+      <div class="ath-aviso-texto">
       ${titulo ? `<div style="font-size:13.5px;font-weight:800;color:#0F172A;line-height:1.3;margin-bottom:2px;">${escapeHtml(titulo)}</div>` : ''}
       ${msg ? `<div style="font-size:12.5px;font-weight:${titulo ? '500' : '600'};color:${titulo ? '#475569' : '#1E293B'};line-height:1.45;">${escapeHtml(msg)}</div>` : ''}
       ${chipsHtml}
+      </div>
+      ${acao?.rotulo ? `<button type="button" class="ath-btn ath-btn-primary ath-btn-sm ath-aviso-acao">${acao.icone ? svgIcone(acao.icone, 16) : ''}<span>${escapeHtml(acao.rotulo)}</span></button>` : ''}
     </div>
-    <button type="button" aria-label="Fechar aviso" style="flex:none;width:24px;height:24px;border:none;border-radius:7px;background:transparent;color:#94A3B8;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;padding:0;" title="Fechar">✕</button>
+    <button type="button" class="ath-aviso-fechar" aria-label="Fechar aviso" title="Fechar">${svgIcone('fechar', 16)}</button>
   `;
 
   const fechar = () => {
     if (!el.isConnected) return;
     el.style.transition = 'opacity .16s ease, transform .16s ease';
     el.style.opacity = '0';
-    el.style.transform = 'translateY(-6px)';
+    el.style.transform = 'translateY(6px)';
     setTimeout(() => el.remove(), 170);
   };
-  el.querySelector?.('button')?.addEventListener?.('click', (ev) => { ev.stopPropagation(); fechar(); });
-  el.addEventListener?.('click', fechar);
+  el.querySelector?.('.ath-aviso-fechar')?.addEventListener?.('click', (ev) => { ev.stopPropagation(); fechar(); });
+  el.querySelector?.('.ath-aviso-acao')?.addEventListener?.('click', async (ev) => {
+    ev.stopPropagation();
+    const btn = ev.currentTarget;
+    if (ms > 0) fechar(); // o que fica até resolver só sai quando quem chamou confirmar
+    btn.disabled = true;
+    try { await acao.fn?.(); } finally { btn.disabled = false; }
+  });
+  if (ms > 0) {
+    el.addEventListener?.('click', fechar);
+    setTimeout(fechar, ms);
+  }
   host.appendChild(el);
-  if (ms > 0) setTimeout(fechar, ms);
+  return fechar;
 }
 
 /** Diálogo informativo personalizado do Athenes (substitui alert() com múltiplas instruções). */
@@ -106,7 +140,7 @@ export function mostrarDialogoAviso({ titulo = 'Aviso', mensagem = '', itens = [
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${tema.svg}</svg>
         </span>
         <h2 style="flex:1;margin:0;font-size:15px;">${escapeHtml(titulo)}</h2>
-        <button type="button" class="ath-btn ath-btn-icon" data-fechar aria-label="Fechar">✕</button>
+        <button type="button" class="ath-btn ath-btn-icon" data-fechar aria-label="Fechar" title="Fechar">${svgIcone('fechar', 16)}</button>
       </div>
       <div class="ath-modal-corpo" style="padding:14px 18px;">
         ${mensagem ? `<p style="margin:0;font-size:13px;color:#334155;line-height:1.55;">${escapeHtml(mensagem)}</p>` : ''}

@@ -41,7 +41,7 @@ export const metodosEstudoPainelDireito = {
     return `<label class="ath-fichamento-rotulo" style="margin-top:10px;">Notas do Zotero (${notas.length})</label>
       <div class="ath-zot-notas">${notas.map(n => `
         <div class="ath-citacao-pdf-card" style="border-left:4px solid #314F79; padding:8px 10px; margin-bottom:6px;">
-          <div style="font-size:10px; color:#64748B; margin-bottom:3px;">Zotero${data(n.data) ? ` · ${escapeHtml(data(n.data))}` : ''} · somente leitura</div>
+          <div style="font-size:11px; color:var(--pen-ink-soft); margin-bottom:3px;">Zotero${data(n.data) ? ` · ${escapeHtml(data(n.data))}` : ''} · somente leitura</div>
           <div style="font-size:11.5px; color:#1E293B; line-height:1.38;">${sanitizarHtmlEditorial(n.html)}</div>
         </div>`).join('')}</div>`;
   },
@@ -100,7 +100,7 @@ export const metodosEstudoPainelDireito = {
               Proprietário: <strong>${escapeHtml(donoNome)}</strong>${donoEmail ? ` (${escapeHtml(donoEmail)})` : ''}
             </div>
             <div style="margin-top:5px; font-size:11px; font-weight:700; color:#0369A1;">
-              Sua permissão: <span class="ath-badge ath-badge-info" style="font-size:10px; text-transform:uppercase;">${rotuloPapel(meuPapel)}</span>
+              Sua permissão: <span class="ath-badge ath-badge-info" style="font-size:11px; text-transform:uppercase;">${rotuloPapel(meuPapel)}</span>
             </div>
           </div>
         ` : `
@@ -109,7 +109,7 @@ export const metodosEstudoPainelDireito = {
           </div>
         `}
 
-        <div style="font-size:11px; font-weight:700; color:#64748B; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.04em;">
+        <div style="font-size:11px; font-weight:700; color:var(--pen-ink-soft); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.04em;">
           Pessoas com acesso direto (${listaPessoas.length + 1})
         </div>
 
@@ -118,31 +118,31 @@ export const metodosEstudoPainelDireito = {
           <li style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; font-size:11px;">
             <div style="display:flex; flex-direction:column; min-width:0;">
               <strong style="color:#1E293B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(donoNome)}</strong>
-              ${donoEmail ? `<small style="color:#64748B; font-size:10px;">${escapeHtml(donoEmail)}</small>` : ''}
+              ${donoEmail ? `<small style="color:var(--pen-ink-soft); font-size:11px;">${escapeHtml(donoEmail)}</small>` : ''}
             </div>
-            <span class="ath-badge ath-badge-primary" style="font-size:9.5px; text-transform:uppercase;">Proprietário</span>
+            <span class="ath-badge ath-badge-primary" style="font-size:11px; text-transform:uppercase;">Proprietário</span>
           </li>
 
           <!-- Convidados -->
           ${listaPessoas.map(([email, papel]) => `
             <li style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; font-size:11px;">
               <span style="color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">${escapeHtml(email)}${meuEmail && normalizarEmail(email) === meuEmail ? ' (Você)' : ''}</span>
-              <span class="ath-badge ath-badge-info" style="font-size:9.5px; text-transform:uppercase;">${rotuloPapel(papel)}</span>
+              <span class="ath-badge ath-badge-info" style="font-size:11px; text-transform:uppercase;">${rotuloPapel(papel)}</span>
             </li>
           `).join('')}
 
           ${ehCompartilhadoComigo && !listaPessoas.some(([em]) => normalizarEmail(em) === meuEmail) ? `
             <li style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; font-size:11px;">
               <span style="color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">${escapeHtml(meuEmail || 'Você')} (Sua conta)</span>
-              <span class="ath-badge ath-badge-info" style="font-size:9.5px; text-transform:uppercase;">${rotuloPapel(meuPapel)}</span>
+              <span class="ath-badge ath-badge-info" style="font-size:11px; text-transform:uppercase;">${rotuloPapel(meuPapel)}</span>
             </li>
           ` : ''}
         </ul>
 
         <div style="padding:7px 10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; font-size:11px; color:#475569; display:flex; align-items:center; gap:6px;">
           ${linkPublico 
-            ? `<span style="color:#059669; font-weight:700; display:inline-flex; align-items:center; gap:6px;">${svgIcone('globo', 13)} Link Público: Qualquer pessoa com o link pode ler</span>` 
-            : `<span style="color:#64748B; display:inline-flex; align-items:center; gap:6px;">${svgIcone('cadeado', 13)} Acesso restrito apenas a pessoas convidadas</span>`}
+            ? `<span style="color:var(--pen-ok); font-weight:700; display:inline-flex; align-items:center; gap:6px;">${svgIcone('globo', 13)} Link Público: Qualquer pessoa com o link pode ler</span>` 
+            : `<span style="color:var(--pen-ink-soft); display:inline-flex; align-items:center; gap:6px;">${svgIcone('cadeado', 13)} Acesso restrito apenas a pessoas convidadas</span>`}
         </div>
       </section>
     `;
@@ -169,13 +169,13 @@ export const metodosEstudoPainelDireito = {
         <div class="ath-fichamento-bloco">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <strong class="ath-fichamento-rotulo" style="margin-bottom:0;">Notas Fixadas no PDF (${todasNotasPdf.length})</strong>
-            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnNovaNotaLateral" style="height:24px; padding:0 9px; font-size:11px;">+ Nova Nota</button>
+            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnNovaNotaLateral" style="height:28px; padding:0 9px; font-size:11px; gap:4px;">${svgIcone('mais', 12)} Nova Nota</button>
           </div>
 
           <div class="ath-lista-citacoes-pdf" style="margin-bottom:14px;">
             ${todasNotasPdf.length === 0 ? `
-              <div style="padding:12px; text-align:center; color:#64748B; font-size:11.5px; background:#F8FAFC; border-radius:10px; border:1px dashed #CBD5E1;">
-                Nenhuma nota fixada nas páginas ainda. Clique em <b>+ Nova Nota</b> ou use a ferramenta <b>Nota</b> na barra superior.
+              <div style="padding:12px; text-align:center; color:var(--pen-ink-soft); font-size:11.5px; background:#F8FAFC; border-radius:10px; border:1px dashed #CBD5E1;">
+                Nenhuma nota fixada nas páginas ainda. Clique em <b>Nova Nota</b> ou use a ferramenta <b>Nota</b> na barra superior.
               </div>
             ` : todasNotasPdf.map(({ numPag, idx, pin }) => `
               <div class="ath-citacao-pdf-card" style="border-left: 4px solid ${escapeHtml(pin.cor || '#F59E0B')}; padding:8px 10px;">
@@ -217,7 +217,7 @@ export const metodosEstudoPainelDireito = {
           <div class="ath-estudo-vars-bloco" id="athEstudoVariaveisBloco" style="margin-top:12px; padding:10px; border:1px solid #DCE5F1; border-radius:10px; background:#F8FAFC;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
               <label class="ath-fichamento-rotulo" style="margin:0;">Variáveis personalizadas</label>
-              <button type="button" class="ath-btn ath-btn-sm" id="athEstudoBtnPresetTriagem" style="height:22px; padding:0 8px; font-size:10.5px;">+ Triagem</button>
+              <button type="button" class="ath-btn ath-btn-sm" id="athEstudoBtnPresetTriagem" style="height:28px; padding:0 8px; font-size:11px; gap:4px;">${svgIcone('mais', 12)} Triagem</button>
             </div>
             <div id="athEstudoVarsLista"></div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
@@ -225,7 +225,7 @@ export const metodosEstudoPainelDireito = {
               <input type="text" id="athEstudoVarNovaVal" class="ath-input" placeholder="Valor (ex.: Incluído)">
             </div>
             <input type="text" id="athEstudoVarNovaOps" class="ath-input" style="margin-top:5px;" placeholder="Opções separadas por vírgula (opcional)">
-            <button type="button" class="ath-btn ath-btn-sm ath-btn-primary" id="athEstudoBtnAddVar" style="margin-top:6px; width:100%;">+ Adicionar variável</button>
+            <button type="button" class="ath-btn ath-btn-sm ath-btn-primary" id="athEstudoBtnAddVar" style="margin-top:6px; width:100%; gap:4px;">${svgIcone('mais', 12)} Adicionar variável</button>
           </div>
 
           ${this.htmlNotasDoZotero(art)}
@@ -329,7 +329,7 @@ export const metodosEstudoPainelDireito = {
         }
         const defs = [...mapa.values()];
         if (!defs.length) {
-          listaEl.innerHTML = '<div style="font-size:11px; color:#64748B;">Nenhuma variável ainda. Crie abaixo ou clique em + Triagem.</div>';
+          listaEl.innerHTML = '<div style="font-size:11px; color:var(--pen-ink-soft);">Nenhuma variável ainda. Crie abaixo ou clique em Triagem.</div>';
           return;
         }
         const valDe = (nomeVar) => {
@@ -344,12 +344,12 @@ export const metodosEstudoPainelDireito = {
           return `<div style="margin-bottom:7px; padding:7px; background:#fff; border:1px solid #E2E8F0; border-radius:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
               <strong style="font-size:11px; color:#1E293B;">${escapeHtml(def.nome)}</strong>
-              ${cur ? `<button type="button" data-dir-var-clear="${escapeHtml(def.nome)}" style="border:0;background:transparent;color:#64748B;cursor:pointer;font-size:13px;" title="Limpar">×</button>` : ''}
+              ${cur ? `<button type="button" data-dir-var-clear="${escapeHtml(def.nome)}" style="border:0;background:transparent;color:var(--pen-ink-soft);cursor:pointer;width:28px;height:24px;padding:0;display:inline-grid;place-items:center;" title="Limpar" aria-label="Limpar ${escapeHtml(def.nome)}">${svgIcone('fechar', 12)}</button>` : ''}
             </div>
             ${def.opcoes.length
               ? `<div style="display:flex; flex-wrap:wrap; gap:4px;">${def.opcoes.map(op => {
                   const ativo = cur && cur.toLocaleLowerCase('pt-BR') === op.toLocaleLowerCase('pt-BR');
-                  return `<button type="button" class="ath-btn ath-btn-sm ${ativo ? 'ath-btn-primary' : ''}" data-dir-var-name="${escapeHtml(def.nome)}" data-dir-var-op="${escapeHtml(op)}" style="height:22px; padding:0 8px; font-size:10.5px; border-radius:999px;">${escapeHtml(op)}</button>`;
+                  return `<button type="button" class="ath-btn ath-btn-sm ${ativo ? 'ath-btn-primary' : ''}" data-dir-var-name="${escapeHtml(def.nome)}" data-dir-var-op="${escapeHtml(op)}" style="height:26px; padding:0 9px; font-size:11px; border-radius:999px;">${escapeHtml(op)}</button>`;
                 }).join('')}</div>`
               : `<input type="text" class="ath-input" data-dir-var-input="${escapeHtml(def.nome)}" value="${escapeHtml(cur)}" placeholder="Valor...">`}
           </div>`;
@@ -412,25 +412,25 @@ export const metodosEstudoPainelDireito = {
         <div class="ath-fichamento-bloco">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <strong style="font-size:11.5px; color:#314F79; text-transform:uppercase;">Citações Marcadas (${citacoes.length})</strong>
-            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnNovaCitacaoPainel">+ Nova Citação</button>
+            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnNovaCitacaoPainel" style="gap:4px;">${svgIcone('mais', 12)} Nova Citação</button>
           </div>
 
-          <div style="font-size:10.5px; color:#64748B; margin:-2px 0 8px;">Para usar no texto: no editor, abra <b>Zotero</b>, escolha a obra e clique em <b>Longa</b>. Estes destaques aparecem lá, prontos para inserir como citação direta longa.</div>
+          <div style="font-size:11px; color:var(--pen-ink-soft); margin:-2px 0 8px;">Para usar no texto: no editor, abra <b>Zotero</b>, escolha a obra e clique em <b>Longa</b>. Estes destaques aparecem lá, prontos para inserir como citação direta longa.</div>
           <div class="ath-lista-citacoes-pdf">
             ${citacoes.length === 0 ? `
-              <div style="padding:20px 12px; text-align:center; color:#64748B; font-size:12px; background:#F8FAFC; border-radius:10px; border:1px dashed #CBD5E1;">
+              <div style="padding:20px 12px; text-align:center; color:var(--pen-ink-soft); font-size:12px; background:#F8FAFC; border-radius:10px; border:1px dashed #CBD5E1;">
                 Selecione qualquer frase no PDF ao lado para abrir o menu flutuante e clique em <b>+ Citação Zotero</b>.
               </div>
             ` : citacoes.map(c => `
               <div class="ath-citacao-pdf-card" style="border-left: 4px solid ${escapeHtml(c.cor || '#314F79')};">
-                <div class="ath-citacao-pdf-topo">
+                <div class="ath-citacao-pdf-topo" style="flex-wrap:wrap; gap:4px;">
                   <span class="ath-citacao-pag-badge" data-ir-pag="${escapeHtml(c.pagina)}" title="Rolar até a página ${escapeHtml(c.pagina)} do PDF">
                     Pág. PDF ${escapeHtml(c.pagina)}${c.paginaCitacao && String(c.paginaCitacao) !== String(c.pagina) ? ` · p. ${escapeHtml(c.paginaCitacao)}` : ''}
                   </span>
                   <div style="display:flex; gap:4px;">
-                    <button type="button" class="ath-btn ath-btn-sm" data-edit-cit="${escapeHtml(c.id)}" title="Editar esta citação" style="height:22px; padding:0 7px; font-size:10.5px;">✎ Editar</button>
-                    <button type="button" class="ath-btn ath-btn-sm" data-copiar-cit="${escapeHtml(c.id)}" style="height:22px; padding:0 7px; font-size:10.5px;">Copiar ABNT</button>
-                    <button type="button" class="ath-btn ath-btn-sm" data-del-cit="${escapeHtml(c.id)}" style="height:22px; padding:0 6px; font-size:10.5px; color:#B42318;">✕</button>
+                    <button type="button" class="ath-btn ath-btn-sm" data-edit-cit="${escapeHtml(c.id)}" title="Editar esta citação" style="height:28px; padding:0 7px; font-size:11px; gap:4px;">${svgIcone('lapis', 12)} Editar</button>
+                    <button type="button" class="ath-btn ath-btn-sm" data-copiar-cit="${escapeHtml(c.id)}" style="height:28px; padding:0 7px; font-size:11px; gap:4px;">Copiar ABNT</button>
+                    <button type="button" class="ath-btn ath-btn-sm" data-del-cit="${escapeHtml(c.id)}" title="Excluir esta citação" aria-label="Excluir esta citação" style="width:28px; height:28px; padding:0; color:var(--pen-danger);">${svgIcone('fechar', 12)}</button>
                   </div>
                 </div>
                 <blockquote class="ath-citacao-pdf-texto">"${escapeHtml(c.texto)}"</blockquote>
@@ -466,7 +466,7 @@ export const metodosEstudoPainelDireito = {
           if (!c) return;
           const formatada = `"${c.texto}" ${formatarCitacaoAbntDoArtigo(art, c.paginaCitacao || c.pagina)}`;
           navigator.clipboard?.writeText(formatada);
-          btn.textContent = 'Copiado ✓';
+          btn.innerHTML = `${svgIcone('check', 12)} Copiado`;
           setTimeout(() => { btn.textContent = 'Copiar ABNT'; }, 1400);
         });
       });
@@ -541,7 +541,7 @@ export const metodosEstudoPainelDireito = {
         <section class="ath-zd-sec">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h4>${svgIcone('pdf', 14)} PDF do Artigo</h4>
-            <span class="ath-badge ${situacaoPdfOk ? 'ath-badge-sucesso' : 'ath-badge-info'}" style="font-size:9.5px; text-transform:uppercase;">
+            <span class="ath-badge ${situacaoPdfOk ? 'ath-badge-sucesso' : 'ath-badge-info'}" style="font-size:11px; text-transform:uppercase;">
               ${situacaoPdfOk ? 'Vinculado' : 'Pendente'}
             </span>
           </div>
@@ -725,7 +725,7 @@ export const metodosEstudoPainelDireito = {
           sincronizarBibliotecaArtigosAgora();
           if (statusEl) {
             statusEl.style.color = '#15803D';
-            statusEl.textContent = '✓ PDF salvo com sucesso na sua pasta do Google Drive!';
+            statusEl.innerHTML = `${svgIcone('check', 12)} PDF salvo com sucesso na sua pasta do Google Drive!`;
           }
           this.renderizar();
         }
@@ -748,7 +748,7 @@ export const metodosEstudoPainelDireito = {
       try {
         await autenticarGoogleDrive(cfgDrivePainel.clientId);
         statusEl.style.color = '#15803D';
-        statusEl.textContent = 'Google Drive conectado com sucesso! ✓';
+        statusEl.innerHTML = `${svgIcone('check', 12)} Google Drive conectado com sucesso!`;
         this.renderizar();
       } catch (err) {
         statusEl.style.color = '#B42318';

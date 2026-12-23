@@ -22,13 +22,13 @@
 .ath-pan-linhas { padding-top:8px; }
 .ath-pan-linhas p { margin:6px 0; }
 .ath-pan-linhas small { color:#666; font-weight:600; }
-.ath-pan-dica { color:#7A7A7A; font-style:italic; }
+.ath-pan-dica { color:var(--pen-ink-soft); font-style:italic; }
 
 .ath-pan-graficos { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; }
 .ath-pan-graficos figure { margin:0; border:1px solid #EEE9DF; border-radius:12px; padding:8px; background:#fff; min-height:120px; display:flex; align-items:center; justify-content:center; }
 .ath-pan-graficos svg { width:100%; height:auto; display:block; }
-.ath-pan-sem-eixos { color:#7A7A7A; font-style:italic; padding:24px; text-align:center; }
-.ath-pan-rodape { margin:-6px 0 0; color:#7A7A7A; font-size:12px; }
+.ath-pan-sem-eixos { color:var(--pen-ink-soft); font-style:italic; padding:24px; text-align:center; }
+.ath-pan-rodape { margin:-6px 0 0; color:var(--pen-ink-soft); font-size:12px; }
 
 .ath-pan-config { border:1px solid #E1E8F1; border-radius:12px; background:#FBFCFE; }
 .ath-pan-config > summary { cursor:pointer; padding:10px 14px; font-weight:800; color:#314F79; }
@@ -46,7 +46,7 @@
 .ath-pan-eixo { display:grid; grid-template-columns:14px minmax(120px, 1fr) minmax(0, 3fr) 30px; gap:8px; align-items:center; }
 .ath-pan-eixo-cor { width:14px; height:14px; border-radius:4px; }
 .ath-pan-remover { width:30px; height:30px; border:0; border-radius:8px; background:#F4E9E9; color:#9B3B3B; font-size:17px; cursor:pointer; }
-.ath-pan-vazio { margin:0; color:#7A7A7A; font-weight:500; font-style:italic; }
+.ath-pan-vazio { margin:0; color:var(--pen-ink-soft); font-weight:500; font-style:italic; }
 .ath-pan-paises-cfg { flex-direction:row; align-items:center; flex-wrap:wrap; gap:10px; }
 .ath-pan-paises-cfg > span:first-child { flex:1 1 320px; }
 .ath-pan-status { font-weight:600; color:#4E6480; }

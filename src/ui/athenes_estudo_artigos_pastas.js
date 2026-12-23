@@ -352,7 +352,8 @@ export function renderizarPastasCronos(pastas = [], pastaAtivaId = 'todas', mapa
       btnOpt.setAttribute('data-acao-pasta', 'opcoes');
       btnOpt.setAttribute('data-pasta-id', p.id);
       btnOpt.setAttribute('aria-label', `Opções da pasta ${nomePasta}`);
-      btnOpt.textContent = '⋯';
+      btnOpt.title = 'Opções da pasta';
+      btnOpt.innerHTML = svgIcone('mais_opcoes', 16);
       btnOpt.addEventListener('click', (ev) => {
         ev.stopPropagation();
         onOpcoesPasta(p.id, btnOpt);
@@ -569,7 +570,7 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
           <span style="width:10px; height:10px; border-radius:50%; background:${p.cor || '#314F79'}; display:inline-block;"></span>
           ${escapeHtml(p.nome || 'Sem Nome')}
         </span>
-        <small style="color:#64748B; font-size:11px;">
+        <small style="color:var(--pen-ink-soft); font-size:11px;">
           ${ehAtual ? '(Pasta atual)' : (ehLeitura ? '(Somente leitura)' : '')}
         </small>
       </button>
@@ -593,13 +594,13 @@ export function abrirModalMoverLivro(livro, { pastas = coletarPastasBibliografia
               <span style="width:10px; height:10px; border-radius:50%; background:#314F79; display:inline-block;"></span>
               Coleção Principal (Raiz)
             </span>
-            <small style="color:#64748B; font-size:11px;">${pastaOrigemId === RAIZ_BIBLIOGRAFIA ? '(Pasta atual)' : ''}</small>
+            <small style="color:var(--pen-ink-soft); font-size:11px;">${pastaOrigemId === RAIZ_BIBLIOGRAFIA ? '(Pasta atual)' : ''}</small>
           </button>
           ${itensPastasHtml}
         </div>
       </div>
       <div class="ath-modal-rodape" style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
-        <button type="button" class="ath-btn ath-btn-sm" id="athBtnNovaPastaNoModalMover">+ Nova Pasta</button>
+        <button type="button" class="ath-btn ath-btn-sm" id="athBtnNovaPastaNoModalMover">${svgIcone('mais', 12)} Nova Pasta</button>
         <button type="button" class="ath-btn ath-btn-sm" id="athBtnCancelarMover">Cancelar</button>
       </div>
     </div>

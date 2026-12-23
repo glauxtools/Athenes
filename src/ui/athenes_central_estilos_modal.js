@@ -64,7 +64,7 @@ export class ModalCentralEstilos {
           </div>
           <div>
             <h3 style="margin:0; font-size:16px; font-weight:800; color:#1E293B;">Central de Estilos & Identidade Visual</h3>
-            <span style="font-size:12px; color:#64748B;">Importe, exporte e replique o estilo visual completo (tipografia, mestras e molduras)</span>
+            <span style="font-size:12px; color:var(--pen-ink-soft);">Importe, exporte e replique o estilo visual completo (tipografia, mestras e molduras)</span>
           </div>
         </div>
         <button type="button" class="rm-ic" id="athModalEstilosFechar" title="Fechar Janela" style="width:32px; height:32px; border-radius:8px;">
@@ -74,16 +74,16 @@ export class ModalCentralEstilos {
 
       <!-- Abas de Navegação -->
       <div style="display:flex; gap:8px; padding:8px 24px 0; background:#F8FAFC; border-bottom:1px solid #E2E8F0; flex:none;">
-        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'exportar' ? 'ativo' : ''}" data-aba="exportar" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'exportar' ? '#314F79' : '#64748B'}; border-bottom:2px solid ${this.abaAtiva === 'exportar' ? '#314F79' : 'transparent'}; cursor:pointer;">
+        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'exportar' ? 'ativo' : ''}" data-aba="exportar" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'exportar' ? '#314F79' : 'var(--pen-ink-soft)'}; border-bottom:2px solid ${this.abaAtiva === 'exportar' ? '#314F79' : 'transparent'}; cursor:pointer;">
           ${svgIcone('exportar', 14)} Exportar Estilo Atual
         </button>
-        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'importar' ? 'ativo' : ''}" data-aba="importar" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'importar' ? '#314F79' : '#64748B'}; border-bottom:2px solid ${this.abaAtiva === 'importar' ? '#314F79' : 'transparent'}; cursor:pointer;">
+        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'importar' ? 'ativo' : ''}" data-aba="importar" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'importar' ? '#314F79' : 'var(--pen-ink-soft)'}; border-bottom:2px solid ${this.abaAtiva === 'importar' ? '#314F79' : 'transparent'}; cursor:pointer;">
           ${svgIcone('pasta', 14)} Importar Pacote (.json)
         </button>
-        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'ia' ? 'ativo' : ''}" data-aba="ia" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'ia' ? '#314F79' : '#64748B'}; border-bottom:2px solid ${this.abaAtiva === 'ia' ? '#314F79' : 'transparent'}; cursor:pointer;">
-          ${svgIcone('lapis', 14)} <span>Extrair de Doc com IA</span> <span style="background:#E0E7FF; color:#4338CA; font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px;">Prompt Pronto</span>
+        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'ia' ? 'ativo' : ''}" data-aba="ia" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'ia' ? '#314F79' : 'var(--pen-ink-soft)'}; border-bottom:2px solid ${this.abaAtiva === 'ia' ? '#314F79' : 'transparent'}; cursor:pointer;">
+          ${svgIcone('lapis', 14)} <span>Extrair de Doc com IA</span> <span style="background:#E0E7FF; color:#4338CA; font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;">Prompt Pronto</span>
         </button>
-        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'fontes' ? 'ativo' : ''}" data-aba="fontes" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'fontes' ? '#314F79' : '#64748B'}; border-bottom:2px solid ${this.abaAtiva === 'fontes' ? '#314F79' : 'transparent'}; cursor:pointer;">
+        <button type="button" class="ath-tab-btn ${this.abaAtiva === 'fontes' ? 'ativo' : ''}" data-aba="fontes" style="display:flex; align-items:center; gap:6px; padding:10px 16px; border:none; background:transparent; font-size:12.5px; font-weight:750; color:${this.abaAtiva === 'fontes' ? '#314F79' : 'var(--pen-ink-soft)'}; border-bottom:2px solid ${this.abaAtiva === 'fontes' ? '#314F79' : 'transparent'}; cursor:pointer;">
           ${svgIcone('titulo', 14)} Fontes
         </button>
       </div>
@@ -117,7 +117,7 @@ export class ModalCentralEstilos {
         this.abaAtiva = btn.dataset.aba;
         modal.querySelectorAll('[data-aba]').forEach(b => {
           const ativo = b.dataset.aba === this.abaAtiva;
-          b.style.color = ativo ? '#314F79' : '#64748B';
+          b.style.color = ativo ? '#314F79' : 'var(--pen-ink-soft)';
           b.style.borderBottomColor = ativo ? '#314F79' : 'transparent';
         });
         this.renderizarConteudoAba();
@@ -158,25 +158,25 @@ export class ModalCentralEstilos {
           <h4 style="margin:0 0 6px 0; font-size:14px; font-weight:800; color:#1E293B;">
             Pacote de Estilo Editorial deste Relatório
           </h4>
-          <p style="margin:0 0 12px 0; font-size:12px; color:#64748B; line-height:1.5;">
+          <p style="margin:0 0 12px 0; font-size:12px; color:var(--pen-ink-soft); line-height:1.5;">
             Este arquivo contém o conjunto integral de design deste documento: todas as fontes, tamanhos pt, cores, recuos, margens, mestras (Capa, Corpo, IEEE), e o tipo de moldura e linhas de figuras. Você pode importá-lo em qualquer outro artigo ou relatório para manter identidade visual idêntica.
           </p>
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:14px;">
             <div style="background:#F1F5F9; border-radius:8px; padding:10px 12px;">
-              <span style="font-size:11px; color:#64748B; text-transform:uppercase; font-weight:800;">Estilos de Texto</span>
+              <span style="font-size:11px; color:var(--pen-ink-soft); text-transform:uppercase; font-weight:800;">Estilos de Texto</span>
               <strong style="display:block; font-size:16px; color:#1E293B; margin-top:2px;">${qtdEstilos} estilos</strong>
             </div>
             <div style="background:#F1F5F9; border-radius:8px; padding:10px 12px;">
-              <span style="font-size:11px; color:#64748B; text-transform:uppercase; font-weight:800;">Páginas Mestras</span>
+              <span style="font-size:11px; color:var(--pen-ink-soft); text-transform:uppercase; font-weight:800;">Páginas Mestras</span>
               <strong style="display:block; font-size:16px; color:#1E293B; margin-top:2px;">${qtdMestras} mestras</strong>
             </div>
             <div style="background:#F1F5F9; border-radius:8px; padding:10px 12px;">
-              <span style="font-size:11px; color:#64748B; text-transform:uppercase; font-weight:800;">Molduras de Figuras</span>
+              <span style="font-size:11px; color:var(--pen-ink-soft); text-transform:uppercase; font-weight:800;">Molduras de Figuras</span>
               <strong style="display:block; font-size:16px; color:#1E293B; margin-top:2px;">${pacote.layout_padrao_figuras?.figura?.moldura_tipo || 'Limpo'}</strong>
             </div>
             <div style="background:#F1F5F9; border-radius:8px; padding:10px 12px;">
-              <span style="font-size:11px; color:#64748B; text-transform:uppercase; font-weight:800;">Perfil Base</span>
+              <span style="font-size:11px; color:var(--pen-ink-soft); text-transform:uppercase; font-weight:800;">Perfil Base</span>
               <strong style="display:block; font-size:16px; color:#1E293B; margin-top:2px; text-transform:uppercase;">${pacote.configuracaoGlobal?.perfil || 'ABNT'}</strong>
             </div>
           </div>
@@ -240,7 +240,7 @@ export class ModalCentralEstilos {
         await navigator.clipboard.writeText(JSON.stringify(pkg, null, 2));
         const lbl = corpo.querySelector('#athLblCopiarJson');
         if (lbl) {
-          lbl.textContent = '✓ Copiado com Sucesso!';
+          lbl.innerHTML = `${svgIcone('check', 13)} Copiado com Sucesso!`;
           setTimeout(() => { lbl.textContent = 'Copiar JSON'; }, 2500);
         }
       } catch (err) {
@@ -259,7 +259,7 @@ export class ModalCentralEstilos {
           <h4 style="margin:0 0 6px 0; font-size:14px; font-weight:800; color:#1E293B;">
             Carregar Pacote de Estilo Externo
           </h4>
-          <p style="margin:0 0 14px 0; font-size:12px; color:#64748B; line-height:1.5;">
+          <p style="margin:0 0 14px 0; font-size:12px; color:var(--pen-ink-soft); line-height:1.5;">
             Selecione um arquivo <code>.athenes-tema.json</code> ou cole o código JSON gerado por outro documento Athenes ou pela IA para substituir os estilos e molduras deste relatório.
           </p>
 
@@ -269,7 +269,7 @@ export class ModalCentralEstilos {
               ${svgIcone('pasta', 28)}
             </div>
             <strong style="display:block; font-size:13px; color:#1E293B; margin-bottom:2px;">Arraste um arquivo .json de estilo aqui</strong>
-            <span style="font-size:11.5px; color:#64748B;">ou clique para selecionar do computador</span>
+            <span style="font-size:11.5px; color:var(--pen-ink-soft);">ou clique para selecionar do computador</span>
             <input type="file" id="athInputFileTema" accept=".json" style="display:none;">
           </div>
 
@@ -327,7 +327,7 @@ export class ModalCentralEstilos {
         const p = res.pacote;
         msgArea.innerHTML = `
           <div style="padding:10px 14px; background:#ECFDF5; border:1px solid #6EE7B7; border-radius:8px; color:#065F46; font-size:12px;">
-            <strong>✓ Tema Válido: "${escapeHtml(p.metadados.nome)}"</strong><br>
+            <strong>${svgIcone('check', 13)} Tema Válido: "${escapeHtml(p.metadados.nome)}"</strong><br>
             <span style="font-size:11px; color:#047857;">Contém ${p.estilos.length} estilos tipográficos, ${p.mestras.length} páginas mestras e molduras de ilustrações prontas para aplicação.</span>
           </div>
         `;
@@ -410,7 +410,7 @@ ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : '
       <div style="display:flex; flex-direction:column; gap:16px;">
         <div style="background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:16px;">
           <h4 style="margin:0 0 4px; font-size:14px; font-weight:800; color:#1E293B;">Importar fonte</h4>
-          <p style="margin:0 0 12px; font-size:12px; color:#64748B; line-height:1.5;">
+          <p style="margin:0 0 12px; font-size:12px; color:var(--pen-ink-soft); line-height:1.5;">
             Escolha o arquivo da fonte (.ttf, .otf, .woff ou .woff2). Ela fica guardada neste navegador, aparece em todas as listas de fonte e vai embutida no PDF exportado.
             <br><strong>Aptos:</strong> a fonte padrão do Word atual. Quem tem o Microsoft 365 encontra o arquivo em
             <code style="background:#F1F5F9; padding:1px 5px; border-radius:5px;">%LOCALAPPDATA%\\Microsoft\\FontCache\\4\\CloudFonts\\Aptos</code>.
@@ -427,7 +427,7 @@ ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : '
           <div style="display:flex; align-items:center; gap:14px; margin-top:12px;">
             <label class="rm-chk" style="font-size:12px;"><input type="checkbox" id="athFonteSerif"> Fonte com serifa (reserva: Georgia)</label>
             <span style="flex:1"></span>
-            <span id="athFonteMsg" style="font-size:12px; color:#64748B;"></span>
+            <span id="athFonteMsg" style="font-size:12px; color:var(--pen-ink-soft);"></span>
             <button type="button" class="glx-btn glx-btn-primary" id="athFonteImportar" disabled>Importar</button>
           </div>
         </div>
@@ -436,11 +436,11 @@ ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : '
           ${importadas.length ? importadas.map(f => `
             <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #F1F5F9;">
               <span style="font-family:${FONTES[f.id]?.familia || 'inherit'}; font-size:16px; flex:1;">${escapeHtml(f.nome)} — Aa Bb Cc 123</span>
-              <small style="color:#94A3B8;">.${f.formato}</small>
+              <small style="color:var(--pen-ink-soft);">.${f.formato}</small>
               <button type="button" class="glx-btn glx-btn-soft glx-btn-xs" data-excluir-fonte="${escapeHtml(f.id)}">Remover</button>
-            </div>`).join('') : '<p style="margin:0; font-size:12px; color:#94A3B8;">Nenhuma fonte importada ainda.</p>'}
+            </div>`).join('') : '<p style="margin:0; font-size:12px; color:var(--pen-ink-soft);">Nenhuma fonte importada ainda.</p>'}
         </div>
-        <div style="font-size:11.5px; color:#64748B;">Fontes do sistema disponíveis: ${sistema.map(f => escapeHtml(f.rotulo)).join(' · ')}</div>
+        <div style="font-size:11.5px; color:var(--pen-ink-soft);">Fontes do sistema disponíveis: ${sistema.map(f => escapeHtml(f.rotulo)).join(' · ')}</div>
       </div>`;
     const arq = corpo.querySelector('#athFonteArq'); const nome = corpo.querySelector('#athFonteNome');
     const msg = corpo.querySelector('#athFonteMsg'); const btn = corpo.querySelector('#athFonteImportar');
@@ -450,7 +450,7 @@ ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : '
       btn.disabled = !f; msg.textContent = '';
     });
     btn.addEventListener('click', async () => {
-      btn.disabled = true; msg.style.color = '#64748B'; msg.textContent = 'Importando…';
+      btn.disabled = true; msg.style.color = 'var(--pen-ink-soft)'; msg.textContent = 'Importando…';
       try {
         const entrada = await importarArquivoDeFonte(arq.files[0], { nome: nome.value, serif: corpo.querySelector('#athFonteSerif').checked });
         this.editor?.renderizar?.();
@@ -479,7 +479,7 @@ ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : '
               <h4 style="margin:0 0 4px 0; font-size:14px; font-weight:800; color:#1E293B;">
                 Prompt de Engenharia para Extração de Layout por IA
               </h4>
-              <p style="margin:0; font-size:12px; color:#64748B; line-height:1.5;">
+              <p style="margin:0; font-size:12px; color:var(--pen-ink-soft); line-height:1.5;">
                 Copie este prompt e cole no <strong>ChatGPT</strong>, <strong>Claude</strong> ou <strong>Google Gemini</strong> junto com o arquivo (PDF, imagem ou DOCX) cujo visual você deseja clonar para o Athenes.
               </p>
             </div>
@@ -524,8 +524,8 @@ ${resultado.templatesImportados} template(s) adicionados em Meus templates.` : '
         await navigator.clipboard.writeText(promptTexto);
         const lblTopo = corpo.querySelector('#athLblCopiarPromptTopo');
         const lblRodape = corpo.querySelector('#athLblCopiarPromptRodape');
-        if (lblTopo) lblTopo.textContent = '✓ Copiado!';
-        if (lblRodape) lblRodape.textContent = '✓ Prompt Copiado com Sucesso!';
+        if (lblTopo) lblTopo.innerHTML = `${svgIcone('check', 13)} Copiado!`;
+        if (lblRodape) lblRodape.innerHTML = `${svgIcone('check', 13)} Prompt Copiado com Sucesso!`;
         setTimeout(() => {
           if (lblTopo) lblTopo.textContent = 'Copiar Prompt';
           if (lblRodape) lblRodape.textContent = 'Copiar Prompt Completo para Área de Transferência';

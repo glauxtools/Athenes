@@ -276,13 +276,13 @@ export class ModalEditorMestra {
                 </div>
               </div>
               <div style="display:grid; grid-template-columns:1.5fr 0.75fr 1fr auto; gap:6px; align-items:end;">
-                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
+                <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
                   <select id="athMestraCabFonte" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">${opcoesFonteHtml(this.rascunho.cabecalho?.fonte)}</select>
                 </label>
-                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
+                <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
                   <input type="number" id="athMestraCabTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.cabecalho?.tamanho_pt ?? 9}" style="width:100%; height:30px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
                 </label>
-                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
+                <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
                   <select id="athMestraCabPeso" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">
                     <option value="400" ${Number(this.rascunho.cabecalho?.peso ?? 400) === 400 ? 'selected' : ''}>Normal</option>
                     <option value="500" ${Number(this.rascunho.cabecalho?.peso) === 500 ? 'selected' : ''}>Médio</option>
@@ -290,11 +290,11 @@ export class ModalEditorMestra {
                     <option value="700" ${Number(this.rascunho.cabecalho?.peso) === 700 ? 'selected' : ''}>Negrito</option>
                   </select>
                 </label>
-                <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
+                <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
                   <input type="color" id="athMestraCabCor" value="${this.rascunho.cabecalho?.cor || '#64748B'}" title="Cor do cabeçalho" style="width:30px; height:30px; padding:2px; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:6px; background:#fff; cursor:pointer; box-sizing:border-box;">
                 </label>
               </div>
-              <label style="font-size:10.5px; color:var(--glx-muted); display:flex; align-items:center; gap:6px;">Distância da borda superior (mm):
+              <label style="font-size:11px; color:var(--glx-muted); display:flex; align-items:center; gap:6px;">Distância da borda superior (mm):
                 <input type="number" id="athMestraCabDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.cabecalho?.distancia_borda_mm ?? 10}" style="width:58px; height:28px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
               </label>
             </div>
@@ -309,13 +309,13 @@ export class ModalEditorMestra {
 
                 <!-- Tipografia e Cor do Rodapé e Número da Página -->
                 <div style="display:grid; grid-template-columns:1.5fr 0.75fr 1fr auto; gap:6px; align-items:end;">
-                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
+                  <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Fonte:
                     <select id="athMestraRodFonte" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">${opcoesFonteHtml(this.rascunho.rodape?.fonte)}</select>
                   </label>
-                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
+                  <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Tam (pt):
                     <input type="number" id="athMestraRodTam" class="glx-input" min="6" max="24" step="0.5" value="${this.rascunho.rodape?.tamanho_pt ?? 9}" style="width:100%; height:30px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
                   </label>
-                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
+                  <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; gap:3px; min-width:0;">Peso:
                     <select id="athMestraRodPeso" class="glx-select" style="width:100%; height:30px; font-size:11.5px; padding:0 24px 0 8px; box-sizing:border-box;">
                       <option value="400" ${Number(this.rascunho.rodape?.peso ?? 400) === 400 ? 'selected' : ''}>Normal</option>
                       <option value="500" ${Number(this.rascunho.rodape?.peso) === 500 ? 'selected' : ''}>Médio</option>
@@ -323,12 +323,12 @@ export class ModalEditorMestra {
                       <option value="700" ${Number(this.rascunho.rodape?.peso) === 700 ? 'selected' : ''}>Negrito</option>
                     </select>
                   </label>
-                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
+                  <label style="font-size:11px; color:var(--glx-muted); display:flex; flex-direction:column; align-items:center; gap:3px;">Cor
                     <input type="color" id="athMestraRodCor" value="${this.rascunho.rodape?.cor || '#64748B'}" title="Cor do rodapé e da numeração" style="width:30px; height:30px; padding:2px; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:6px; background:#fff; cursor:pointer; box-sizing:border-box;">
                   </label>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                  <label style="font-size:10.5px; color:var(--glx-muted); display:flex; align-items:center; gap:5px;">Borda inf. (mm):
+                  <label style="font-size:11px; color:var(--glx-muted); display:flex; align-items:center; gap:5px;">Borda inf. (mm):
                     <input type="number" id="athMestraRodDist" class="glx-input" min="0" max="40" step="1" value="${this.rascunho.rodape?.distancia_borda_mm ?? 10}" style="width:58px; height:28px; font-size:11.5px; padding:0 6px; box-sizing:border-box;">
                   </label>
                   <div style="display:flex; align-items:center; gap:6px;">
@@ -420,7 +420,7 @@ export class ModalEditorMestra {
 
       <div class="ath-modal-foot" style="padding:12px 20px; border-top:1px solid var(--ath-primary-line, #C8D7E6); background:var(--ath-surface-elevated, #F8FAFC); display:flex; justify-content:space-between; align-items:center; flex:none;">
         <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" class="glx-btn glx-btn-perigo glx-btn-sm" id="athBtnExcluirMestra" style="display:flex; align-items:center; gap:6px; color:#DC2626; border-color:#FECACA; background:#FEF2F2;" title="Excluir esta página mestra do catálogo">
+          <button type="button" class="glx-btn glx-btn-perigo glx-btn-sm" id="athBtnExcluirMestra" style="display:flex; align-items:center; gap:6px; color:var(--pen-danger); border-color:#FECACA; background:#FEF2F2;" title="Excluir esta página mestra do catálogo">
             ${svgIcone('lixeira', 13)} Excluir Mestra
           </button>
           <span style="font-size:11.5px; color:var(--glx-muted, #6B7585);">Alterações serão aplicadas mantendo todos os blocos e textos.</span>
@@ -524,10 +524,10 @@ export class ModalEditorMestra {
                 </button>
               </div>
               <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px;">
-                <label>X: <input type="number" class="glx-input" data-prop="x_mm" value="${elem.x_mm || 0}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
-                <label>Y: <input type="number" class="glx-input" data-prop="y_mm" value="${elem.y_mm || 0}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
-                <label>Larg: <input type="number" class="glx-input" data-prop="largura_mm" value="${elem.largura_mm || 210}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
-                <label>Alt: <input type="number" class="glx-input" data-prop="altura_mm" value="${elem.altura_mm || 140}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
+                <label>X: <input type="number" class="glx-input" data-prop="x_mm" value="${elem.x_mm || 0}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
+                <label>Y: <input type="number" class="glx-input" data-prop="y_mm" value="${elem.y_mm || 0}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
+                <label>Larg: <input type="number" class="glx-input" data-prop="largura_mm" value="${elem.largura_mm || 210}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
+                <label>Alt: <input type="number" class="glx-input" data-prop="altura_mm" value="${elem.altura_mm || 140}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
               </div>
             ` : ''}
             <div style="display:flex; align-items:center; gap:8px;">
@@ -596,10 +596,10 @@ export class ModalEditorMestra {
                   </button>
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px;">
-                  <label>X: <input type="number" class="glx-input" data-prop="x_mm" value="${elem.x_mm || 20}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
-                  <label>Y: <input type="number" class="glx-input" data-prop="y_mm" value="${elem.y_mm || 20}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
-                  <label>Larg: <input type="number" class="glx-input" data-prop="largura_mm" value="${elem.largura_mm || 170}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
-                  <label>Alt: <input type="number" class="glx-input" data-prop="altura_mm" value="${elem.altura_mm || 50}" style="width:100%; padding:1px 3px; font-size:10.5px;">mm</label>
+                  <label>X: <input type="number" class="glx-input" data-prop="x_mm" value="${elem.x_mm || 20}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
+                  <label>Y: <input type="number" class="glx-input" data-prop="y_mm" value="${elem.y_mm || 20}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
+                  <label>Larg: <input type="number" class="glx-input" data-prop="largura_mm" value="${elem.largura_mm || 170}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
+                  <label>Alt: <input type="number" class="glx-input" data-prop="altura_mm" value="${elem.altura_mm || 50}" style="width:100%; padding:1px 3px; font-size:11px;">mm</label>
                 </div>
               ` : ''}
             ` : `

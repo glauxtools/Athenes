@@ -41,7 +41,7 @@ import { EstudoArtigosView, carregarArtigosEstudo } from './athenes_estudo_artig
 
 import * as repositorio from '../core/athenes_repositorio.js';
 
-import { caminhoDaPasta } from '../core/athenes_arquivos.js';
+import { caminhoDaPasta, podeEscreverNaPasta } from '../core/athenes_arquivos.js';
 import { listarCompartilhadosComigo, carregarDocumentoCompartilhado } from '../core/athenes_compartilhamento.js';
 import { svgIcone, svgLogo, svgGoogleDrive } from './athenes_icones.js';
 import { GerenciadorArquivosUI } from './athenes_arquivos_ui.js';
@@ -50,10 +50,10 @@ import { mostrarAviso } from './athenes_aviso.js';
 import { abrirNovoDocumentoModal, abrirImportadorDocxModal } from './athenes_novo_documento_modal.js';
 import { criarDocumentoDeTemplate } from '../core/athenes_templates.js';
 import { driveConectado, tokenDriveValido, obterTokenDrive, obterTokenOuConectar, sincronizarPastasComDrive, sincronizarDocumentosComDrive, marcarSessaoDriveExpirada, precisaEnviarAoDrive, registrarPastasExcluidas, processarPastasExcluidas, registrarExclusoes, idsExcluidos, processarExclusoesPendentes, baixarDocumentoDoDrive } from '../core/athenes_drive_sync.js';
-import { metodosDashboardModais } from './athenes_dashboard_modais.js';
+import { metodosDashboardModais, corLetraAvatar } from './athenes_dashboard_modais.js';
 import { metodosDashboardPastas } from './athenes_dashboard_pastas.js';
 import { metodosDashboardSincronia } from './athenes_dashboard_sincronia.js';
-import { criarCaderno3D } from './athenes_dashboard_caderno.js';
+import { criarCaderno3D, htmlBilheteEstante, larguraSoOscilou, medirFileira, nomeTipoDoc } from './athenes_dashboard_caderno.js';
 import { abrirLivro3D, fecharLivro3D, tratarTecladoLivro3D } from './athenes_estudo_artigos_estante.js';
 
 export class DashboardView {
@@ -264,7 +264,7 @@ export class DashboardView {
           <button type="button" class="ath-dash-user-pill" id="athBtnPerfilLoginDash" title="Clique para identificar quem está usando, trocar perfil ou conectar Google Drive e Zotero">
             ${this.perfilUsuario.autenticadoGoogle && this.perfilUsuario.foto 
               ? `<img src="${this.perfilUsuario.foto}" class="ath-dash-user-avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1px solid #CBD5E1; flex-shrink:0;" alt="Avatar">`
-              : `<span class="ath-dash-user-avatar" style="background:${this.perfilUsuario.cor || '#314F79'};">${iniciais}</span>`}
+              : `<span class="ath-dash-user-avatar" style="background:${this.perfilUsuario.cor || '#314F79'}; color:${corLetraAvatar(this.perfilUsuario.cor)};">${iniciais}</span>`}
             <span class="ath-dash-user-info">
               <strong>${this.perfilUsuario.nome || 'Autor Principal'}</strong>
               <small>${papelTxt} · ${instituicaoTxt}</small>
@@ -298,7 +298,7 @@ export class DashboardView {
             </div>
             <div style="display:flex; align-items:center; gap:4px;">
               <button type="button" class="ath-btn ath-btn-xs ath-dash-sidebar-fechar-btn" id="athBtnFecharPastasDrawer" title="Fechar painel de pastas" aria-label="Fechar pastas">
-                ✕
+                ${svgIcone('fechar', 14)}
               </button>
             </div>
           </div>
@@ -801,7 +801,7 @@ export class DashboardView {
     const el = this.container.querySelector('#athDriveStatus');
     if (!el) return;
     const cfg = obterConfigGoogleDrive();
-    const mostrar = (texto, cor, fundo) => { el.hidden = false; el.textContent = texto; el.style.color = cor; el.style.background = fundo; };
+    const mostrar = (icone, texto, cor, fundo) => { el.hidden = false; el.innerHTML = `${svgIcone(icone, 15)}<span>${texto}</span>`; el.style.color = cor; el.style.background = fundo; };
     if (cfg.accessToken && tokenDriveValido(cfg)) { el.hidden = true; return; }
     if (cfg.accessToken || cfg.accessTokenExpiraEm) {
       if (cfg.renovacaoServidor && !this._renovandoStatusDrive) {
@@ -811,15 +811,15 @@ export class DashboardView {
         obterTokenDrive().catch(() => null).then((token) => {
           this._renovandoStatusDrive = false;
           if (token) { el.hidden = true; return; }
-          mostrar('● Drive desconectado · toque para reconectar', '#92400E', '#FEF3C7');
+          mostrar('alerta', 'Drive desconectado · reconectar', 'var(--pen-warn)', '#FEF3C7');
         });
         return;
       }
       if (this._renovandoStatusDrive) return;
-      mostrar('● Drive desconectado · toque para reconectar', '#92400E', '#FEF3C7');
+      mostrar('alerta', 'Drive desconectado · reconectar', 'var(--pen-warn)', '#FEF3C7');
       return;
     }
-    mostrar('○ Drive desconectado — clique para conectar', '#64748B', '#F1F5F9');
+    mostrar('drive', 'Drive desconectado · conectar', 'var(--pen-ink-soft)', 'var(--pen-sheet-2)');
   }
 
   /** Conecta (ou renova) o Drive com um clique e já sincroniza pastas e documentos. */
@@ -843,14 +843,15 @@ export class DashboardView {
    * `aviso` mostra o resultado mesmo quando deu certo; erros sempre aparecem.
    */
   async sincronizarComDrive({ aviso = true, docs = true } = {}) {
+    const acao = (rotulo) => ({ rotulo, icone: 'drive', fn: () => this.conectarDrive() });
     if (!driveConectado()) {
-      if (aviso) mostrarAviso('Conecte o Google Drive para criar as pastas e enviar os documentos (menu da nuvem no editor ou tela de login).', { tipo: 'info' });
+      if (aviso) mostrarAviso('Conecte o Google Drive para criar as pastas e enviar os documentos.', { tipo: 'info', acao: acao('Conectar Drive') });
       return null;
     }
     const token = await obterTokenDrive();
     if (!token) {
       this.atualizarStatusDrive();
-      if (aviso) mostrarAviso('A conexão com o Google Drive venceu. Clique em "Conectar Drive" na barra lateral para renová-la.', { tipo: 'info' });
+      if (aviso) mostrarAviso('A conexão com o Google Drive venceu.', { tipo: 'info', acao: acao('Reconectar Drive') });
       return null;
     }
     const pastas = obterPastasDriveLocais();
@@ -860,7 +861,7 @@ export class DashboardView {
     if (!rp.sessaoExpirada && !rd.sessaoExpirada) salvarConfigGoogleDrive({ ...obterConfigGoogleDrive(), ultimaSincronizacao: new Date().toISOString() });
     if (rp.sessaoExpirada || rd.sessaoExpirada) {
       marcarSessaoDriveExpirada(token);
-      if (aviso) mostrarAviso('Sincronização pausada. Clique em “Reconectar Drive” na barra lateral.', { tipo: 'info' });
+      if (aviso) mostrarAviso('Sincronização pausada: a conexão com o Google Drive venceu.', { tipo: 'info', acao: acao('Reconectar Drive') });
     } else if (rp.erros.length || rd.erros.length) {
       const primeiro = rp.erros[0] ? `${rp.erros[0].pasta}: ${rp.erros[0].erro}` : `${rd.erros[0].documento}: ${rd.erros[0].erro}`;
       mostrarAviso(`Drive: ${rp.criadas} pasta(s) criada(s), ${rd.enviados} documento(s) enviado(s), ${rp.erros.length + rd.erros.length} falha(s). ${primeiro}`);
@@ -933,16 +934,19 @@ export class DashboardView {
       const pastaInfo = (this.pastaAtivaId && this.pastaAtivaId !== 'todas')
         ? buscarPastaNaArvore(this.pastasDrive, this.pastaAtivaId)
         : null;
-      gridEl.innerHTML = `
-        <div style="grid-column: 1 / -1; padding: 48px; text-align: center; color: var(--ath-muted);">
-          <p style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">
-            ${pastaInfo ? `Nenhum documento na pasta "${pastaInfo.nome}"` : 'Nenhum documento encontrado'}
-          </p>
-          <p style="font-size: 13px; margin: 0;">
-            ${pastaInfo ? 'Clique em "+ Novo Documento" acima para criar um documento diretamente aqui.' : 'Clique em "+ Novo Documento" para iniciar um artigo ou relatório.'}
-          </p>
-        </div>
-      `;
+      gridEl.innerHTML = htmlBilheteEstante({
+        nomePasta: pastaInfo?.nome,
+        filtrando: Boolean(this.filtroBusca) || this.filtroTipo !== 'todos',
+        compartilhados: this.pastaAtivaId === 'compartilhados_comigo',
+        somenteLeitura: Boolean(pastaInfo) && !podeEscreverNaPasta(this.pastasDrive, pastaInfo.id)
+      });
+      gridEl.querySelector('[data-bilhete="novo"]')?.addEventListener('click', () => this.abrirModalNovoDoc({ pastaId: this.pastaAtivaId }));
+      gridEl.querySelector('[data-bilhete="limpar"]')?.addEventListener('click', () => {
+        this.filtroBusca = '';
+        const busca = this.container.querySelector('#athDashBusca');
+        if (busca) busca.value = '';
+        this.container.querySelector('[data-filtro-tipo="todos"]')?.click(); // o menu já desmarca o filtro e refaz a lista
+      });
       return;
     }
 
@@ -961,12 +965,13 @@ export class DashboardView {
       // Caderno com capa: fechado mostra a capa; ao clicar, abre no lugar como o livro da estante de PDFs.
       const card = criarCaderno3D(doc, {
         autorCapa: autorPrincipal,
+        situacao: [doc.salvoNuvem && 'Na nuvem', this.arquivos.compartilhado(doc) && 'Compartilhado comigo'].filter(Boolean).join(' · '),
         seloHtml: `
-          <span class="ath-badge ath-badge-primary">${escapeHtml(doc.tipoDoc?.toUpperCase() || 'DOCUMENTO')}</span>
-          <span class="ath-badge ${st.classe}">${st.rotulo}</span>
-          ${doc.salvoNuvem ? `<span class="ath-badge ath-badge-nuvem">${svgIcone('nuvem_ok', 11)} NUVEM</span>` : ''}`,
+          <span class="ath-badge ath-badge-primary">${escapeHtml(nomeTipoDoc(doc.tipoDoc))}</span>
+          ${doc.salvoNuvem ? `<span class="ath-badge ath-badge-nuvem" role="img" aria-label="Salvo na nuvem" title="Salvo na nuvem">${svgIcone('nuvem_ok', 12)}</span>` : ''}
+          <span class="ath-badge ${st.classe}">${st.rotulo}</span>`,
         rodapeHtml: `
-          <span>Modificado em ${dataFormatada}</span>
+          <span title="Modificado em ${dataFormatada}">${svgIcone('tempo', 11)} ${dataFormatada}</span>
           <div class="ath-doc-card-actions">
             <button type="button" class="ath-btn ath-btn-sm ath-btn-excluir" title="Excluir" aria-label="Excluir documento">${svgIcone('lixeira', 12)}</button>
           </div>`
@@ -1003,6 +1008,8 @@ export class DashboardView {
       card.addEventListener('dragstart', ev => { if (card.classList.contains('aberto')) { ev.preventDefault(); ev.stopImmediatePropagation(); } });
 
       this.arquivos.decorarCard(card, doc, ordemIds);
+      const btnMais = card.querySelector('.ath-doc-mais');
+      if (btnMais) { btnMais.innerHTML = svgIcone('mais_opcoes', 14); btnMais.setAttribute('aria-label', 'Mais ações'); }
       gridEl.appendChild(card);
     }
     this.ajustarEstanteCadernos(gridEl);
@@ -1010,8 +1017,8 @@ export class DashboardView {
 
   /**
    * Distribui os cadernos como os livros da estante: cada fileira fica cheia, sem sobrar espaço no fim.
-   * Calcula quantos cabem com a largura mínima e estica todos igualmente. A altura sai da proporção do caderno
-   * e vai para --cad-h, que desenha as tábuas (athenes_tema_caneta.css).
+   * No computador, calcula quantos cabem com a largura mínima (--cad-min) e estica todos igualmente; no celular são sempre
+   * três (--cad-fixos). A altura sai da proporção do caderno e vai para --cad-h, que desenha as tábuas (athenes_tema_caneta.css).
    */
   ajustarEstanteCadernos(gridEl = this.container?.querySelector('#athDocsGrid')) {
     if (!gridEl || typeof getComputedStyle !== 'function') return;
@@ -1025,17 +1032,20 @@ export class DashboardView {
     }
     const cs = getComputedStyle(gridEl);
     const largura = gridEl.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-    if (!(largura > 0)) return;
-    const espaco = parseFloat(cs.columnGap) || 0;
-    const minimo = parseFloat(cs.getPropertyValue('--cad-min')) || 184;
-    const porFileira = Math.max(1, Math.floor((largura + espaco) / (minimo + espaco)));
-    const w = Math.floor(((largura - (porFileira - 1) * espaco) / porFileira) * 100) / 100;
-    const h = w * 226 / 164;
+    if (!(largura > 0) || larguraSoOscilou(gridEl._larguras ||= {}, largura)) return;
+    const { porFileira, w, h, k, linhas } = medirFileira({
+      largura, espaco: parseFloat(cs.columnGap) || 0,
+      minimo: parseFloat(cs.getPropertyValue('--cad-min')) || 184,
+      fixos: parseInt(cs.getPropertyValue('--cad-fixos'), 10) || 0,
+      reserva: 41 // 7 de margem em cima; embaixo, o botão "Mais ações" (24 + 8 de margem) e 2 de folga
+    });
     if (gridEl.style.getPropertyValue('--cad-w') === `${w}px`) return;
     gridEl.style.setProperty('--cad-w', `${w}px`);
     gridEl.style.setProperty('--cad-h', `${h}px`);
     // No celular o caderno mantém o tamanho normal (184px) e só é reduzido em escala, sem deformar.
-    gridEl.style.setProperty('--cad-k', String(Math.min(1, Math.round((w / 184) * 10000) / 10000)));
+    gridEl.style.setProperty('--cad-k', String(k));
+    gridEl.style.setProperty('--cad-linhas', String(linhas));
+    gridEl.style.setProperty('--cad-linhas-sub', h < 266 ? '1' : '2'); // capa baixa com os selos em duas linhas: o subtítulo cede uma
     gridEl.style.setProperty('--cad-por-fileira', String(porFileira));
   }
 

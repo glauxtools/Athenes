@@ -9,7 +9,7 @@ Este documento é o ponto de partida para qualquer desenvolvedor ou agente que r
 
 ## 1. O que é o Athenes
 
-O **Athenes** é um editor web completo para a escrita e diagramação de artigos científicos, relatórios técnicos, monografias e teses, construído sobre os alicerces do **Clux.js** com a linguagem visual **Soft UI** (Nunito, `#FF6B2C`, traços limpos).
+O **Athenes** é um editor web completo para a escrita e diagramação de artigos científicos, relatórios técnicos, monografias e teses, construído sobre os alicerces do **Clux.js** com letra Nunito, azul `#314F79`, laranja de apoio e contornos retos (design system em `docs/design.md`).
 
 ### Diretrizes Fundamentais
 1. **Nome Único**: O nome da aplicação é **Athenes** em toda a interface, documentação e metadados. A base técnica subjacente permanece o Clux.js.

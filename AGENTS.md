@@ -40,6 +40,9 @@ Aplicativo web editorial acadêmico para elaboração de artigos científicos, r
    - O repositório oficial do Athenes é `https://github.com/glauxtools/Athenes.git` (organização `glauxtools`, branch `main`), que substituiu o endereço antigo `jeffersonfreireribeiro-hash/Athenes.git`.
    - Sempre confirmar que o remote `origin` aponta para `https://github.com/glauxtools/Athenes.git` antes de publicar alterações.
 
+8. **Aparência da Interface:**
+   - Antes de criar ou mudar tela, painel, janela ou ícone, seguir o design system em `docs/design.md` (cores, letra, espaço, componentes e lista de conferência). Ele vale para a interface em volta da folha; o visual do documento continua na regra 3.
+
 ## Comandos
 
 | Para | Comando |

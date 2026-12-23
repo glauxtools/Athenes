@@ -46,6 +46,7 @@ import { obterCatalogoVariaveis, registrarVariavelNoCatalogo, definirVariavelNoA
 import { aplicarFilhosZoteroAoArtigo } from '../core/athenes_zotero_anexos_notas.js';
 import { tokenPodeLerTodoODrive, listarConteudoDoDrive, copiarPdfDoDriveParaAthenes, ESCOPOS_COM_LEITURA } from '../core/athenes_drive_navegar.js';
 import { mostrarAviso, mostrarDialogoAviso } from './athenes_aviso.js';
+import { larguraSoOscilou, medirFileira, htmlBilheteObras } from './athenes_dashboard_caderno.js';
 import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { listarCompartilhadosComigo, carregarDocumentoCompartilhado, salvarCompartilhamento } from '../core/athenes_compartilhamento.js';
 import { lerSessaoSupabase } from '../core/athenes_supabase_auth.js';
@@ -195,7 +196,7 @@ export class EstudoArtigosView {
     this._fecharRelacoes?.();
     const overlay=document.createElement('div');overlay.className='ath-modal-backdrop';
     const docs=documentosRelacoes.listar().filter(d=>podeEditarRelacoesDestino(d)&&!d.precisaCarregarConteudo&&d.secoes?.some(sec=>Array.isArray(sec.blocos)));
-    overlay.innerHTML=`<section class="ath-modal ath-relations-modal"><header class="ath-modal-head"><h2>Análise das referências</h2><label class="ath-rel-head-dest">Inserir em <select data-rel-destination><option value="">Escolha um documento aberto</option>${docs.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.titulo||'Documento')}</option>`).join('')}</select></label><button type="button" data-rel-close aria-label="Fechar">×</button></header><div class="ath-modal-corpo" data-rel-body></div></section>`;document.body.append(overlay);
+    overlay.innerHTML=`<section class="ath-modal ath-relations-modal"><header class="ath-modal-head"><h2>Análise das referências</h2><label class="ath-rel-head-dest">Inserir em <select data-rel-destination><option value="">Escolha um documento aberto</option>${docs.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.titulo||'Documento')}</option>`).join('')}</select></label><button type="button" data-rel-close title="Fechar" aria-label="Fechar">${svgIcone('fechar',16)}</button></header><div class="ath-modal-corpo" data-rel-body></div></section>`;document.body.append(overlay);
     const all=this.artigosCatalogo().filter(article=>!article.compartilhadoComigo),current=all.filter(a=>!this.pastaFiltroId||this.pastaFiltroId==='todas'||this.pastaFiltroId==='compartilhados_comigo'&&a.compartilhadoComigo||artigoEstaNaPasta(a,this.pastaFiltroId));
     const pastasArvore=obterPastasDriveLocais();
     const folders=construirListaPastasRelacoes(all,pastasArvore);
@@ -1987,36 +1988,39 @@ export class EstudoArtigosView {
     });
   }
 
+  /**
+   * Quantos livros vão em cada prateleira. No celular são sempre três: o livro mantém o desenho de 164px e só é reduzido em
+   * escala (--ath-livro-k), com --ath-livro-linhas de título. Os 620px são o mesmo corte de athenes_tema_caneta.css.
+   */
+  ajustarEstanteLivros(grid, largura) {
+    const tela = (max) => typeof window !== 'undefined' && Boolean(window.matchMedia?.(`(max-width: ${max}px)`).matches);
+    const espaco = tela(520) ? 24 : tela(1200) ? 38 : 48;
+    const { porFileira, k, linhas } = medirFileira({
+      largura: largura - 36, // padding da estante (8) + padding da prateleira (28)
+      espaco, base: 164, reserva: 9, maxLinhas: 6,
+      fixos: tela(620) ? 3 : calcularLivrosPorPrateleira(largura, espaco)
+    });
+    const emEscala = largura > 0 && largura < 650;
+    // a faixa de pastas (fichários) fica fora da grade: recebe a mesma escala para ter a altura dos livros
+    for (const el of [grid, grid.closest?.('.ath-estudo-catalogo')]) {
+      if (emEscala) { el?.style?.setProperty?.('--ath-livro-k', String(k)); el?.style?.setProperty?.('--ath-livro-linhas', String(linhas)); }
+      else { el?.style?.removeProperty?.('--ath-livro-k'); el?.style?.removeProperty?.('--ath-livro-linhas'); }
+    }
+    return porFileira;
+  }
+
   atualizarGridCatalogo() {
     const grid = this.container.querySelector('#athArtigosZoteroGrid');
     if (!grid) return;
-    const espacamentoEstante = () => {
-      if (typeof window === 'undefined' || !window.matchMedia) return 48;
-      if (window.matchMedia('(max-width: 520px)').matches) return 24;
-      if (window.matchMedia('(max-width: 1200px)').matches) return 38;
-      return 48;
-    };
-    const larguraGrade = grid.getBoundingClientRect?.().width || grid.clientWidth;
-    const maxPorPrateleira = calcularLivrosPorPrateleira(larguraGrade, espacamentoEstante());
+    const maxPorPrateleira = this.ajustarEstanteLivros(grid, grid.getBoundingClientRect?.().width || grid.clientWidth);
     this._livrosPorPrateleira = maxPorPrateleira;
-    // Celular: o livro mantém o desenho de 164px e só é reduzido em escala para caberem três por prateleira.
-    if (larguraGrade > 0 && larguraGrade < 650 && grid.style?.setProperty) {
-      const recuo = 8 + 28; // padding da estante + padding da prateleira (athenes_tema_caneta.css)
-      const k = (larguraGrade - recuo - (maxPorPrateleira - 1) * espacamentoEstante()) / (maxPorPrateleira * 164);
-      const kTxt = String(Math.max(0.3, Math.min(1, Math.round(k * 10000) / 10000)));
-      grid.style.setProperty('--ath-livro-k', kTxt);
-      // a faixa de pastas (fichários) fica fora da grade: recebe a mesma escala para ter a altura dos livros
-      grid.closest?.('.ath-estudo-catalogo')?.style?.setProperty('--ath-livro-k', kTxt);
-    } else {
-      grid.style?.removeProperty?.('--ath-livro-k');
-      grid.closest?.('.ath-estudo-catalogo')?.style?.removeProperty?.('--ath-livro-k');
-    }
     if (typeof ResizeObserver !== 'undefined' && !this._observadorEstante) {
+      const larguras = {};
       this._observadorEstante = new ResizeObserver(entradas => {
         const largura = entradas[0]?.contentRect?.width;
-        if (!this.artigoAberto && calcularLivrosPorPrateleira(largura, espacamentoEstante()) !== this._livrosPorPrateleira) {
-          this.atualizarCatalogoSeLivre(false);
-        }
+        if (this.artigoAberto || !(largura > 0) || larguraSoOscilou(larguras, largura)) return;
+        // mesma quantidade por prateleira: só a escala muda (celular virado, barra de rolagem que apareceu)
+        if (this.ajustarEstanteLivros(grid, largura) !== this._livrosPorPrateleira) this.atualizarCatalogoSeLivre(false);
       });
       this._observadorEstante.observe(grid);
     }
@@ -2105,42 +2109,32 @@ export class EstudoArtigosView {
 
     if (filtrados.length === 0) {
       const pastaInfo = buscarPastaNaArvore(obterPastasDriveLocais(), this.pastaFiltroId);
-      const rotuloLocal = pastaInfo?.nome ? `na pasta "${pastaInfo.nome}"` : 'para este filtro';
-      const temBusca = Boolean(this.filtroBusca);
-      const temFiltrosAtivos = temBusca || (this.filtroStatus && this.filtroStatus !== 'todos') ||
+      const temFiltrosAtivos = Boolean(this.filtroBusca) || (this.filtroStatus && this.filtroStatus !== 'todos') ||
         Object.values(this.filtrosObra || {}).some(Boolean) ||
         Object.keys(this.filtrosVariaveis || {}).length > 0;
       const estanteVazia = renderizarEstante3D([], { maxPorPrateleira });
       const cardVazio = estanteVazia.querySelector('.ath-estante-vazia-card');
       if (cardVazio) {
-        if (temFiltrosAtivos) {
-          const descFiltro = temBusca
-            ? `Nenhuma obra ${rotuloLocal} corresponde à busca "${this.filtroBusca}".`
-            : `Nenhuma obra ${rotuloLocal} corresponde aos filtros ativos.`;
-          cardVazio.innerHTML = `
-            <p style="font-size:15px; font-weight:800; color:#1F2733; margin:0 0 6px 0;">${escapeHtml(descFiltro)}</p>
-            <p style="font-size:12.5px; color:#64748B; margin:0 0 14px 0;">Limpe a busca ou os filtros para voltar a exibir todas as obras desta pasta.</p>
-            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnLimparFiltrosVazio">Limpar busca e filtros</button>
-          `;
-          cardVazio.querySelector('#athBtnLimparFiltrosVazio')?.addEventListener('click', () => {
-            this.filtroBusca = '';
-            this.filtroStatus = 'todos';
-            this.filtrosObra = { anoDe: '', anoAte: '', autor: '', editora: '', palavra: '' };
-            this.filtrosVariaveis = {};
-            const inp = this.container?.querySelector('#athEstudoBuscaInput');
-            if (inp) inp.value = '';
-            this.atualizarGridCatalogo();
-          });
-        } else {
-          cardVazio.innerHTML = `
-            <p style="font-size:15px; font-weight:800; color:#1F2733; margin:0 0 6px 0;">Nenhuma obra encontrada ${escapeHtml(rotuloLocal)}</p>
-            <p style="font-size:12.5px; color:#64748B; margin:0 0 14px 0;">${this.pastaFiltroId === 'compartilhados_comigo' ? 'Os artigos compartilhados com seu e-mail Google aparecerão aqui.' : 'Sincronize sua biblioteca Zotero ou vincule um novo PDF para esta pasta de bibliografia.'}</p>
-            ${this.pastaFiltroId === 'compartilhados_comigo' ? '' : `<button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnVincularArtigoVazio">${svgIcone('mais', 13)} Vincular Artigo & PDF</button>`}
-          `;
-          cardVazio.querySelector('#athBtnVincularArtigoVazio')?.addEventListener('click', () => {
-            this.abrirModalVincularArtigo({ pastaId: this.pastaFiltroId });
-          });
-        }
+        cardVazio.classList.add('ath-docs-bilhete');
+        cardVazio.innerHTML = htmlBilheteObras({
+          nomePasta: pastaInfo?.nome || '',
+          filtrando: temFiltrosAtivos,
+          compartilhados: this.pastaFiltroId === 'compartilhados_comigo',
+          temObras: this.artigos?.length > 0
+        });
+        cardVazio.querySelector('#athBtnLimparFiltrosVazio')?.addEventListener('click', () => {
+          this.filtroBusca = '';
+          this.filtroStatus = 'todos';
+          this.filtrosObra = { anoDe: '', anoAte: '', autor: '', editora: '', palavra: '' };
+          this.filtrosVariaveis = {};
+          // a busca fica no cabeçalho da pasta, fora do container desta tela
+          const inp = document.querySelector('#athEstudoBuscaInput');
+          if (inp) inp.value = '';
+          this.atualizarGridCatalogo();
+        });
+        cardVazio.querySelector('#athBtnVincularArtigoVazio')?.addEventListener('click', () => {
+          this.abrirModalVincularArtigo({ pastaId: this.pastaFiltroId });
+        });
       }
       grid.appendChild(estanteVazia);
       return;
@@ -2271,7 +2265,7 @@ export class EstudoArtigosView {
     card.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
         <h3 style="margin:0; font-size:16px; font-weight:800; color:#1E293B; display:flex; align-items:center; gap:8px;">${svgIcone('pasta', 17)} Mover para Pasta</h3>
-        <button type="button" class="ath-btn ath-btn-sm ath-btn-fechar" id="athBtnFecharMover" style="border:none; background:transparent; font-size:18px; cursor:pointer;">&times;</button>
+        <button type="button" class="ath-btn ath-btn-sm ath-btn-fechar" id="athBtnFecharMover" title="Fechar" aria-label="Fechar" style="border:none; background:transparent; cursor:pointer;">${svgIcone('fechar', 16)}</button>
       </div>
       <p style="font-size:12.5px; color:#64748B; margin:0 0 16px 0;">Selecione o destino para <strong>${escapeHtml(art.titulo || 'esta obra')}</strong>:</p>
       <div id="athListaPastasDestino" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; margin-bottom:18px;">

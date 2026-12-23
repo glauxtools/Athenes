@@ -22,7 +22,7 @@ Ao contrário do Glaux GIS (que lida com cartografia, PostGIS e parcelamento urb
 | **Clux.js — PDF Generator** | Geração HTML com CSS para impressão do navegador (`window.print`) | Motor de Paged Media (`src/core/athenes_export_pdf.js`) | Introdução de `@page` padrão W3C, margens milimétricas exatas, rodapés com `@bottom-right: counter(page)`, estilos de sumário dinâmico e tabelas limpas. |
 | **Glaux Desk — Pranchas e Folhas** | Modelo de folhas (`FolhaPrancha`), grade NBR 10068, margens fixas e carimbo paramétrico | Modelos de Página (`src/core/athenes_documento.js` e `athenes_grid.js`) | Separação entre o `ModeloPagina` (reutilizável para capa, corpo, sumário, anexos) e os blocos de conteúdo da folha. Grade modular com 1 a 12 colunas paramétricas. |
 | **Glaux Desk — Tipos de Texto** | Catálogo de estilos de parágrafo e caractere com herança (`TipoTexto`, `kTiposPadrao`) | Catálogo Tipográfico e Perfis (`src/core/athenes_estilos.js`) | Catálogo estendido com medidas tipográficas profissionais (pt, recuo 1ª linha, recuo francês, entrelinhas, `break-after: avoid`, hifenização) e perfis editoriais prontos (ABNT, APA, IEEE, Vancouver). |
-| **Linguagem Visual Soft UI** | Soft UI claro, Nunito (OFL), `#FF6B2C`, ícones vetoriais de traço | Design System Athenes (`src/css/` e `src/ui/athenes_icones.js`) | Componentes web leves em CSS vanilla, variáveis CSS e catálogo SVG vetorial com stroke 2px sem emojis. |
+| **Linguagem Visual** | Soft UI claro, Nunito (OFL), `#FF6B2C`, ícones vetoriais de traço | Design System Athenes (`docs/design.md`, `src/css/` e `src/ui/athenes_icones.js`) | Azul `#314F79` com contornos retos no lugar do Soft UI; componentes web leves em CSS vanilla, variáveis CSS e catálogo SVG vetorial com stroke 2px sem emojis. |
 
 ---
 

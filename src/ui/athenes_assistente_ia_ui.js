@@ -71,10 +71,13 @@ const CSS_IA = `
 .ath-ia-btn-fechar {
   background: transparent;
   border: none;
-  font-size: 15px;
-  color: #64748B;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--pen-ink-soft);
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 0;
   border-radius: 6px;
 }
 .ath-ia-btn-fechar:hover { background: #E2E8F0; color: #0F172A; }
@@ -201,7 +204,7 @@ const CSS_IA = `
 .ath-ia-btn-aceitar-preview {
   height: 30px;
   padding: 0 12px;
-  background: #10B981;
+  background: var(--pen-ok);
   color: #FFFFFF;
   border: none;
   border-radius: 6px;
@@ -209,7 +212,7 @@ const CSS_IA = `
   font-size: 12px;
   cursor: pointer;
 }
-.ath-ia-btn-aceitar-preview:hover { background: #059669; }
+.ath-ia-btn-aceitar-preview:hover { background: #065F46; }
 
 .ath-ia-btn-recusar-preview {
   height: 30px;
@@ -515,7 +518,7 @@ export class PainelFlutuanteIa {
     head.className = 'ath-ia-pop-header';
     head.innerHTML = `
       <span class="ath-ia-badge" style="display:inline-flex;align-items:center;gap:5px;">${svgIcone('ia', 13)} Assistente de IA · Athenes</span>
-      <button type="button" class="ath-ia-btn-fechar" title="Fechar (Esc)">✕</button>
+      <button type="button" class="ath-ia-btn-fechar" title="Fechar (Esc)" aria-label="Fechar">${svgIcone('fechar', 14)}</button>
     `;
     head.querySelector('.ath-ia-btn-fechar').addEventListener('click', () => this.fechar());
     pop.appendChild(head);
@@ -669,11 +672,11 @@ export class PainelFlutuanteIa {
       },
       onConcluido: (textoFinal) => {
         this.reqAtiva = null;
-        if (statusBar) statusBar.innerHTML = `<span>✓ Sugestão pronta</span>`;
+        if (statusBar) statusBar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;">${svgIcone('check', 13)} Sugestão pronta</span>`;
         this.exibirAcoesPreview(textoFinal);
       },
       onErro: (err) => {
-        if (statusBar) statusBar.innerHTML = `<span style="color:#EF4444">Erro ao gerar: ${err.message}</span>`;
+        if (statusBar) statusBar.innerHTML = `<span style="color:var(--pen-danger)">Erro ao gerar: ${err.message}</span>`;
       }
     });
   }

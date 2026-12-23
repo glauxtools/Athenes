@@ -35,7 +35,7 @@ const CSS = `
 .ath-ntpl-mini svg{height:100%;width:auto;max-width:100%}
 .ath-ntpl-card b{font-size:12px;color:#1F2733}
 .ath-ntpl-card small{font-size:11px;color:#64748B;line-height:1.3}
-.ath-ntpl-tag{position:absolute;top:10px;left:10px;font:700 9px sans-serif;background:#314F79;color:#fff;border-radius:3px;padding:1px 5px}
+.ath-ntpl-tag{position:absolute;top:10px;left:10px;font:700 11px sans-serif;background:#314F79;color:#fff;border-radius:3px;padding:1px 5px}
 .ath-ntpl-del{position:absolute;top:6px;right:6px;border:0;background:#fff;border-radius:4px;cursor:pointer;color:#B91C1C;padding:2px}
 .ath-ntpl-vazio{padding:22px;text-align:center;color:#64748B;font-size:12px;border:1.5px dashed #CBD5E1;border-radius:8px}
 .ath-ntpl-modo{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:12px;color:#334155}
@@ -50,7 +50,7 @@ function garantirCss() {
   document.head.appendChild(st);
 }
 
-const BRANCO = { id: '__branco__', titulo: 'Documento em branco', descricao: 'Uma página, estilos essenciais (Título e Parágrafo). Sem seções nem sobras.', categoria: 'user_custom', config: { mestras: [{ id: 'corpo', formato: 'a4', orientacao: 'retrato', margens_mm: { t: 25, r: 25, b: 25, l: 25 }, grade: { colunas: 1, gap_mm: 0 } }] }, secoes: [{ mestraId: 'corpo', blocos: [] }] };
+const BRANCO = { id: '__branco__', titulo: 'Documento em branco', descricao: 'Uma página, estilos essenciais (Título e Parágrafo). Sem seções nem sobras.', categoria: '', config: { mestras: [{ id: 'corpo', formato: 'a4', orientacao: 'retrato', margens_mm: { t: 25, r: 25, b: 25, l: 25 }, grade: { colunas: 1, gap_mm: 0 } }] }, secoes: [{ mestraId: 'corpo', blocos: [] }] };
 
 function importarDocxNoNavegador(dados, nome, incluirConteudo) {
   return importarTemplateDocx(dados, {
@@ -71,7 +71,7 @@ export function abrirNovoDocumentoModal(opcoes) {
   modal.innerHTML = `
     <div class="ath-modal" style="max-width:640px;width:calc(100vw - 24px)">
       <div class="ath-modal-head"><h2>Novo Documento</h2>
-        <button type="button" class="ath-btn ath-btn-icon" data-fechar>${svgIcone('fechar', 16)}</button></div>
+        <button type="button" class="ath-btn ath-btn-icon" data-fechar title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button></div>
       <div class="ath-modal-corpo">
         <div class="ath-ntpl-abas" role="tablist">${ABAS.map(a => `<button type="button" class="ath-ntpl-aba" role="tab" data-aba="${a.id}">${a.rotulo}</button>`).join('')}</div>
         <div id="athNtplLista"></div>
@@ -110,7 +110,7 @@ export function abrirNovoDocumentoModal(opcoes) {
     <div class="ath-ntpl-card ${estado.escolhido?.id === t.id ? 'on' : ''}" role="button" tabindex="0" data-tpl="${escapeHtml(t.id)}">
       <div class="ath-ntpl-mini">${t.id === BRANCO.id ? '<svg viewBox="0 0 120 170" width="120" height="170"><rect width="120" height="170" fill="#fff" stroke="#E2E8F0"/><rect x="14" y="16" width="92" height="138" fill="none" stroke="#CBD5E1" stroke-dasharray="2 2"/></svg>' : miniaturaSvg(t)}</div>
       <b>${escapeHtml(t.titulo)}</b><small>${escapeHtml(t.descricao || '')}</small>
-      <span class="ath-ntpl-tag">${escapeHtml(ROTULO_CATEGORIA[t.categoria] || '')}</span>${extra}
+      ${ROTULO_CATEGORIA[t.categoria] ? `<span class="ath-ntpl-tag">${escapeHtml(ROTULO_CATEGORIA[t.categoria])}</span>` : ''}${extra}
     </div>`;
 
   const desenharLista = () => {
@@ -214,7 +214,7 @@ export function abrirSalvarTemplateModal(doc, { storage, onSalvo } = {}) {
   modal.innerHTML = `
     <div class="ath-modal" style="max-width:460px;width:calc(100vw - 24px)">
       <div class="ath-modal-head"><h2>Salvar como Template</h2>
-        <button type="button" class="ath-btn ath-btn-icon" data-fechar>${svgIcone('fechar', 16)}</button></div>
+        <button type="button" class="ath-btn ath-btn-icon" data-fechar title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button></div>
       <div class="ath-modal-corpo">
         <div class="ath-prop-grupo"><label>Nome do template</label>
           <input type="text" class="ath-input" id="athTplNome" value="${escapeHtml(doc.titulo || '')}"></div>
@@ -278,7 +278,7 @@ export async function abrirImportadorDocxModal(arquivo, opcoes = {}) {
   modal.innerHTML = `
     <div class="ath-modal" style="max-width:700px;width:calc(100vw - 24px)">
       <div class="ath-modal-head"><h2>Template importado do Word</h2>
-        <button type="button" class="ath-btn ath-btn-icon" data-fechar>${svgIcone('fechar', 16)}</button></div>
+        <button type="button" class="ath-btn ath-btn-icon" data-fechar title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button></div>
       <div class="ath-modal-corpo" style="max-height:70vh;overflow:auto" id="athDocxCorpo"></div>
       <div class="ath-modal-foot">
         <button type="button" class="ath-btn" data-fechar>Cancelar</button>

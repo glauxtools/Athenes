@@ -10,6 +10,13 @@ import { obterPerfilColaborador, salvarPerfilColaborador, encerrarSessao, CORES_
 import { salvarArtigosEstudo } from './athenes_estudo_artigos.js';
 import { svgIcone } from './athenes_icones.js';
 import { obterTokenDrive, obterTokenOuConectar, sincronizarZoteroComDrive } from '../core/athenes_drive_sync.js';
+import { calcularRazaoContraste } from '../core/athenes_referencias.js';
+
+/** Letra das iniciais: clara ou escura, a que mais contrasta com a cor escolhida pela pessoa (branco no laranja dava 2,15:1). */
+export function corLetraAvatar(cor) {
+  const fundo = /^#[\da-f]{6}$/i.test(cor || '') ? cor : '#314F79';
+  return calcularRazaoContraste(fundo, '#FFFFFF') >= calcularRazaoContraste(fundo, '#0F172A') ? '#FFFFFF' : '#0F172A';
+}
 
 export const metodosDashboardModais = {
   abrirModalIdentificacaoLogin() {
@@ -33,7 +40,7 @@ export const metodosDashboardModais = {
       <div class="ath-modal ath-modal-perfil" style="max-width:460px;">
         <div class="ath-modal-head">
           <h2>Identificação do Usuário & Contas Conectadas</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalLoginFechar">${svgIcone('fechar', 16)}</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalLoginFechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo">
           <p style="font-size:11.5px; color:var(--ath-text-secondary); margin:0 0 8px;">
@@ -118,7 +125,7 @@ export const metodosDashboardModais = {
                 ${driveCfg.pastaUrl ? `<a class="ath-perfil-link" href="${driveCfg.pastaUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; color:#2563EB; font-weight:700; text-decoration:underline;">Abrir Pasta ↗</a>` : ''}
               </div>
               <input type="text" class="ath-input" id="athLoginDrivePastaUrl" value="${driveCfg.pastaUrl || ''}" placeholder="Aparece depois de conectar o Google Drive" readonly title="Pasta fixa da sua conta: a mesma em todos os computadores" style="height:30px; font-size:11.5px; background:#F1F5F9; color:#475569; cursor:default;">
-              <small style="font-size:10.5px; color:#64748B; margin-top:2px; display:block;">É a pasta "Athenes" do Drive desta conta: a mesma em todos os computadores e não pode ser trocada.</small>
+              <small style="font-size:11px; color:#64748B; margin-top:2px; display:block;">É a pasta "Athenes" do Drive desta conta: a mesma em todos os computadores e não pode ser trocada.</small>
             </div>
           </div>
 

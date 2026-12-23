@@ -87,6 +87,7 @@ import { pegarPropostasPendentes } from '../core/athenes_ia_link.js';
 import { aplicarPropostasNoDocumento } from '../core/athenes_ia_propostas.js';
 import { extrairPropostasDeTexto } from '../core/athenes_ia_formato.js';
 import { mostrarAviso } from './athenes_aviso.js';
+import { corLetraAvatar } from './athenes_dashboard_modais.js';
 import { temSessaoSupabase } from '../core/athenes_supabase_auth.js';
 import { geometriaCorpoMm, resolverAreasPagina } from '../core/athenes_paginacao.js';
 import { cssMarcadoresNota, obterConfigNotas, criarNotaRodape, htmlMarcadorNota, sanitizarHtmlNota, obterNota, removerNota, podarNotasOrfas } from '../core/athenes_notas_rodape.js';
@@ -130,10 +131,13 @@ import { metodosMenusTopo } from './athenes_editor_menus_topo.js';
 import { metodosBlocoNaFolha } from './athenes_editor_bloco_folha.js';
 import { TIPO_ROTULO, alinhamentoCss } from './athenes_editor_comum.js';
 
-function resumoBloco(b) {
+function resumoBloco(b, limite = 42) {
   const txt = String(b.titulo || b.texto || b.rotulo || b.latex || '').replace(/<[^>]+>/g, '').trim();
-  return txt.slice(0, 42) || '—';
+  return txt.slice(0, limite) || '—';
 }
+
+/** Texto já limpo de marcação (as entidades continuam) pronto para um atributo title. */
+const paraDica = (txt) => txt.replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 const MENUS_BLOCO = {
   figura: [
@@ -357,7 +361,7 @@ export class EditorView {
         .toUpperCase();
       const papelRot = col.papel === 'orientador' ? 'Orientador / Professor' : col.papel === 'revisor' ? 'Revisor' : 'Autor';
       const cor = /^#[0-9a-fA-F]{3,8}$/.test(col.cor || '') ? col.cor : '#314F79';
-      return `<span class="ath-avatar-bolinha" style="background:${cor};" title="${escapeHtml(col.nome || '')} (${papelRot}) — Online agora">${escapeHtml(iniciais)}</span>`;
+      return `<span class="ath-avatar-bolinha" style="background:${cor}; color:${corLetraAvatar(cor)};" title="${escapeHtml(col.nome || '')} (${papelRot}) — Online agora">${escapeHtml(iniciais)}</span>`;
     }).join('');
   }
 
@@ -373,6 +377,7 @@ export class EditorView {
         const badge = document.createElement('span');
         badge.className = 'ath-cursor-remoto-badge';
         badge.style.background = corR;
+        badge.style.color = corLetraAvatar(corR);
         badge.textContent = r.nome;
         elBloco.appendChild(badge);
       }
@@ -572,7 +577,7 @@ export class EditorView {
     const pop = document.createElement('div');
     pop.className = 'ath-override-mestra';
     pop.style.cssText = `position:fixed;z-index:99999;left:${Math.min(ev.clientX, innerWidth - 270)}px;top:${Math.min(ev.clientY, innerHeight - 290)}px;width:250px;padding:12px;background:#fff;border:1px solid #C8D7E6;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.2);font:600 12px var(--glx-font,system-ui);display:flex;flex-direction:column;gap:8px`;
-    const campo = (k, rot) => `<label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:#64748B">${rot}<input type="number" step="0.5" data-k="${k}" value="${efetivo[k] ?? 0}" style="height:26px;border:1px solid #D5DEE9;border-radius:7px;padding:0 6px"></label>`;
+    const campo = (k, rot) => `<label style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--pen-ink-soft)">${rot}<input type="number" step="0.5" data-k="${k}" value="${efetivo[k] ?? 0}" style="height:26px;border:1px solid #D5DEE9;border-radius:7px;padding:0 6px"></label>`;
     pop.innerHTML = `<div style="font-weight:800;color:#314F79">${(base.titulo || base.tipo).replace(/</g, '&lt;')} — só nesta página</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${campo('x_mm', 'X (mm)')}${campo('y_mm', 'Y (mm)')}${campo('largura_mm', 'Largura')}${campo('altura_mm', 'Altura')}${campo('rotacao_graus', 'Rotação (°)')}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-a="ocultar" class="glx-btn glx-btn-soft glx-btn-sm">Ocultar aqui</button><button type="button" data-a="restaurar" class="glx-btn glx-btn-soft glx-btn-sm">Restaurar herança</button><button type="button" data-a="fechar" class="glx-btn glx-btn-primary glx-btn-sm">OK</button></div>`;
@@ -618,7 +623,7 @@ export class EditorView {
           </button>
           <button type="button" class="ath-btn-modo-trab ${this.modoTrabalho === MODOS_TRABALHO.SUGESTAO ? 'on' : ''}" data-modo="sugestao" ${this.modoPermitido('sugestao') ? '' : 'disabled style="opacity:.4; cursor:not-allowed;"'} title="Modo Sugestão: alterações ficam marcadas para Aceitar (✓) ou Rejeitar (✗)">
             ${svgIcone('sugestao', 13)} <span>Sugestão</span>
-            ${(this.doc.sugestoes?.length > 0) ? `<span style="background:#FFFFFF; color:#059669; border-radius:999px; padding:0 5px; font-size:10px; font-weight:800;">${this.doc.sugestoes.length}</span>` : ''}
+            ${(this.doc.sugestoes?.length > 0) ? `<span style="background:#FFFFFF; color:var(--pen-ok); border-radius:999px; padding:0 5px; font-size:11px; font-weight:800;">${this.doc.sugestoes.length}</span>` : ''}
           </button>
           <button type="button" class="ath-btn-modo-trab ${this.modoTrabalho === MODOS_TRABALHO.COMPARAR ? 'on' : ''}" data-modo="comparar" ${this.modoPermitido('comparar') ? '' : 'disabled style="opacity:.4; cursor:not-allowed;"'} title="Comparar lado a lado: original × proposta, com diff e rolagem sincronizada">
             ${svgIcone('grade', 13)} <span>Comparar</span>
@@ -817,9 +822,9 @@ export class EditorView {
           <button type="button" class="ath-contador-flutuante" id="athContadorFlutuante" aria-haspopup="dialog" aria-expanded="false">…</button>
           <!-- Zoom na própria página (todas as telas): − / porcentagem / + no canto de baixo -->
           <div class="ath-zoom-flutuante" role="group" aria-label="Zoom das folhas">
-            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenosEditor" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMenosEditor" title="Diminuir zoom" aria-label="Diminuir zoom">${svgIcone('minimizar', 12)}</button>
             <button type="button" class="ath-zoom-indicador" id="athZoomIndicador" title="Clique para alternar a escala (100% · 125% · 150% · 80%) · Ctrl + roda do mouse também dá zoom">100%</button>
-            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMaisEditor" title="Aumentar zoom" aria-label="Aumentar zoom">+</button>
+            <button type="button" class="ath-zoom-flutuante-bt" id="athBtnZoomMaisEditor" title="Aumentar zoom" aria-label="Aumentar zoom">${svgIcone('mais', 12)}</button>
           </div>
         </section>
 
@@ -1310,21 +1315,21 @@ export class EditorView {
                 <option value="${m.id}">${m.nome} (${m.orientacao === 'paisagem' ? 'Paisagem' : 'Retrato'})</option>
               `).join('')}
             </select>
-            <button type="button" class="glx-btn glx-btn-primary" id="athBtnAdicionarMestra" title="Adicionar mestra selecionada à sequência do documento" style="width:32px; height:32px; padding:0; flex:none; display:flex; align-items:center; justify-content:center; border-radius:8px;">
+            <button type="button" class="glx-btn glx-btn-primary" id="athBtnAdicionarMestra" title="Adicionar mestra selecionada à sequência do documento" aria-label="Adicionar a mestra escolhida à sequência" style="width:32px; height:32px; padding:0; flex:none; display:flex; align-items:center; justify-content:center; border-radius:8px;">
               ${svgIcone('mais', 14)}
             </button>
           </div>
           <!-- Gerenciamento do Catálogo de Mestras -->
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnNovaMestraCatalogo" style="font-size:10.5px; padding:2px 8px; height:22px; display:inline-flex; align-items:center; gap:4px;" title="Criar nova página mestra do zero no catálogo">
+          <div class="rm-mestra-catalogo">
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnNovaMestraCatalogo" title="Criar nova página mestra do zero no catálogo">
               ${svgIcone('mais', 11)} Nova Mestra
             </button>
             <div style="display:flex; align-items:center; gap:4px;">
-              <button type="button" class="rm-ic" id="athBtnEditarMestraCatalogo" title="Editar propriedades da mestra selecionada no catálogo" style="width:22px; height:22px;">
-                ${svgIcone('lapis', 12)}
+              <button type="button" class="rm-ic" id="athBtnEditarMestraCatalogo" title="Editar propriedades da mestra selecionada no catálogo" aria-label="Editar a mestra escolhida no catálogo">
+                ${svgIcone('lapis', 14)}
               </button>
-              <button type="button" class="rm-ic rm-ic-perigo" id="athBtnExcluirMestraCatalogo" title="Excluir esta mestra do catálogo" style="width:22px; height:22px; color:#DC2626;">
-                ${svgIcone('lixeira', 12)}
+              <button type="button" class="rm-ic rm-ic-perigo" id="athBtnExcluirMestraCatalogo" title="Excluir esta mestra do catálogo" aria-label="Excluir a mestra escolhida do catálogo">
+                ${svgIcone('lixeira', 14)}
               </button>
             </div>
           </div>
@@ -1341,13 +1346,17 @@ export class EditorView {
       const ehSecaoAtiva = (sec.id === this.secaoAtivaId);
       const ehPrimeira = (idx === 0);
       const ehUltima = (idx === this.doc.secoes.length - 1);
+      const nomeMestra = escapeHtml(mestra ? mestra.nome : sec.nome);
+      const ehFixa = mestra?.modo_aplicacao === 'fixa';
+      const qtdBlocos = sec.blocos?.length || 0;
+      const resumoMestra = `${mestra?.orientacao === 'paisagem' ? 'Paisagem' : 'Retrato'} · ${qtdBlocos} ${qtdBlocos === 1 ? 'bloco' : 'blocos'}`;
 
       const item = document.createElement('div');
       item.className = `rm-mestra-card ${ehSecaoAtiva ? 'sel' : ''}`;
       item.style.display = 'flex';
       item.style.flexDirection = 'column';
-      item.style.gap = '4px';
-      item.style.padding = '8px 10px';
+      item.style.gap = '2px';
+      item.style.padding = '6px 10px 4px';
       item.style.borderRadius = '10px';
       item.style.border = `1px solid ${ehSecaoAtiva ? 'var(--ath-primary, #314F79)' : 'var(--ath-primary-line, #C8D7E6)'}`;
       item.style.background = ehSecaoAtiva ? 'var(--ath-primary-soft, #EEF4FA)' : '#fff';
@@ -1357,40 +1366,19 @@ export class EditorView {
       item.style.flexShrink = '0';
 
       item.innerHTML = `
-        <div class="rm-mestra-card-topo" style="display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%;">
-          <div style="display:flex; align-items:center; gap:6px; min-width:0; flex:1;">
-            <span style="display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:${ehSecaoAtiva ? 'var(--ath-primary, #314F79)' : '#E2E8F0'}; color:${ehSecaoAtiva ? '#fff' : '#475569'}; font:800 11px var(--glx-font); flex:none;">
-              ${idx + 1}
-            </span>
-            <strong class="rm-mestra-titulo" style="font-size:12.5px; font-weight:800; color:var(--ath-text, #1F2733); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;" title="${mestra ? mestra.nome : sec.nome}">
-              ${mestra ? mestra.nome : sec.nome}
-            </strong>
-          </div>
-          <div style="display:flex; align-items:center; gap:2px; flex:none;">
-            <button type="button" class="rm-ic" data-acao="subir-secao" title="Subir na sequência" style="width:22px; height:22px;" ${ehPrimeira ? 'disabled style="opacity:0.25; cursor:not-allowed;"' : ''}>
-              ${svgIcone('cima', 12)}
-            </button>
-            <button type="button" class="rm-ic" data-acao="descer-secao" title="Descer na sequência" style="width:22px; height:22px;" ${ehUltima ? 'disabled style="opacity:0.25; cursor:not-allowed;"' : ''}>
-              ${svgIcone('baixo', 12)}
-            </button>
-            <button type="button" class="rm-ic" data-acao="editar-mestra" title="Configurar Mestra (${mestra ? mestra.nome : ''})" style="width:22px; height:22px;">
-              ${svgIcone('lapis', 12)}
-            </button>
-            <button type="button" class="rm-ic rm-ic-perigo" data-acao="remover-secao" title="Tirar da sequência do documento" style="width:22px; height:22px; color:#DC2626;">
-              ${svgIcone('fechar', 12)}
-            </button>
-          </div>
+        <div class="rm-mestra-card-topo">
+          <span class="rm-mestra-num">${idx + 1}</span>
+          <strong class="rm-mestra-titulo" title="${nomeMestra}">${nomeMestra}</strong>
         </div>
-        <div class="rm-mestra-card-meta" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; width:100%; margin-top:2px;">
-          <span class="rm-selo" style="font-size:9.5px; padding:2px 7px; white-space:nowrap !important; flex:none;">
-            ${mestra?.modo_aplicacao === 'fixa' ? 'Fixa · Grade 2D' : 'Progressiva · Fluxo'}
-          </span>
-          <span style="font-size:10.5px; color:var(--glx-muted, #6B7585); white-space:nowrap; flex:none;">
-            ${mestra?.orientacao === 'paisagem' ? 'Paisagem' : 'Retrato'}
-          </span>
-          <span style="font-size:10px; color:var(--ath-primary, #314F79); font-weight:700; background:#EAF2FA; padding:1px 6px; border-radius:999px;">
-            ${sec.blocos?.length || 0} ${sec.blocos?.length === 1 ? 'bloco' : 'blocos'}
-          </span>
+        <div class="rm-mestra-card-meta" title="${ehFixa ? 'Fixa · Grade 2D' : 'Progressiva · Fluxo'} · ${resumoMestra}">
+          <span class="rm-selo">${ehFixa ? 'Fixa' : 'Progressiva'}</span>
+          <span class="rm-mestra-card-resumo">${resumoMestra}</span>
+        </div>
+        <div class="rm-mestra-card-acoes">
+          <button type="button" class="rm-ic" data-acao="subir-secao" title="Subir na sequência" aria-label="Subir na sequência" ${ehPrimeira ? 'disabled' : ''}>${svgIcone('cima', 14)}</button>
+          <button type="button" class="rm-ic" data-acao="descer-secao" title="Descer na sequência" aria-label="Descer na sequência" ${ehUltima ? 'disabled' : ''}>${svgIcone('baixo', 14)}</button>
+          <button type="button" class="rm-ic" data-acao="editar-mestra" title="Configurar Mestra (${nomeMestra})" aria-label="Configurar a mestra ${nomeMestra}">${svgIcone('lapis', 14)}</button>
+          <button type="button" class="rm-ic rm-ic-perigo" data-acao="remover-secao" title="Tirar da sequência do documento" aria-label="Tirar da sequência do documento">${svgIcone('fechar', 14)}</button>
         </div>
       `;
 
@@ -1718,7 +1706,7 @@ export class EditorView {
           <button type="button" class="rm-ic" data-acao="editar-estilo" title="Editar estilo (${est.nome})" style="width:auto; height:26px; padding:0 10px; gap:5px; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; font:700 11px var(--glx-font); flex:none; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#314F79;">
             ${svgIcone('lapis', 13)} Editar
           </button>
-          ${est.id === 'corpo' ? '' : `<button type="button" class="rm-ic" data-acao="excluir-estilo" title="Excluir estilo (${est.nome})" style="width:26px; height:26px; flex:none; border-radius:6px; color:#DC2626;">${svgIcone('lixeira', 13)}</button>`}
+          ${est.id === 'corpo' ? '' : `<button type="button" class="rm-ic" data-acao="excluir-estilo" title="Excluir estilo (${est.nome})" style="width:26px; height:28px; flex:none; border-radius:6px; color:var(--pen-danger);">${svgIcone('lixeira', 13)}</button>`}
         </div>
       `;
 
@@ -1810,11 +1798,11 @@ export class EditorView {
         </div>
       </div>
       <div class="rm-card-meio-a-meio-corpo">
-        <ol class="rm-blocos" id="rmListaBlocosSec"></ol>
+        <ol class="rm-blocos rm-blocos-editor" id="rmListaBlocosSec"></ol>
       </div>
       <div class="rm-card-meio-a-meio-rodape">
         <span class="rm-dica" style="margin:0; font-size:11px; line-height:1.3; color:var(--glx-muted, #6B7585); display:block;">
-          Arraste um bloco: solte na borda de outro para reordenar ou no centro para colocá-los lado a lado na mesma linha.
+          Arraste para mudar a ordem. Solte no centro de outro bloco para pôr lado a lado.
         </span>
       </div>
     `;
@@ -1849,18 +1837,19 @@ export class EditorView {
     li.dataset.blocoId = b.id;
     li.draggable = true;
     if (b.tipo === 'titulo') li.style.setProperty('--ath-outline-recuo', `${(nivelDe(b) - 1) * 10}px`); // mapa do documento: recuo por nível
+    const nomeBloco = escapeHtml(rotuloDoBloco(b, this.doc));
     li.innerHTML = `
-      <button type="button" class="rm-bl-nome">
-        <strong>${rotuloDoBloco(b, this.doc)}</strong>
+      <button type="button" class="rm-bl-nome" title="${nomeBloco}: ${paraDica(resumoBloco(b, 200))}">
+        <strong>${nomeBloco}</strong>
         <span>${resumoBloco(b)}</span>
       </button>
       <div class="rm-bl-acoes" draggable="false">
-        <button type="button" class="rm-ic" data-acao="subir" draggable="false" title="Subir uma linha">${svgIcone('cima', 14)}</button>
-        <button type="button" class="rm-ic" data-acao="descer" draggable="false" title="Descer uma linha">${svgIcone('baixo', 14)}</button>
-        <button type="button" class="rm-ic" data-acao="proximo" draggable="false" title="${(secAtiva.blocos || []).length > 1 ? 'Escolher o próximo bloco' : 'Adicione outro bloco para definir a ordem'}" ${(secAtiva.blocos || []).length > 1 ? '' : 'disabled'}>${svgIcone('seta_direita', 14)}</button>
-        <button type="button" class="rm-ic" data-acao="duplicar" draggable="false" title="Duplicar">${svgIcone('copiar', 14)}</button>
-        <button type="button" class="rm-ic" data-acao="dividir" draggable="false" title="Dividir este bloco em dois">${svgIcone('divisor', 14)}</button>
-        <button type="button" class="rm-ic rm-ic-perigo" data-acao="remover" draggable="false" title="Excluir">${svgIcone('fechar', 14)}</button>
+        <button type="button" class="rm-ic" data-acao="subir" draggable="false" title="Subir uma linha" aria-label="Subir uma linha">${svgIcone('cima', 14)}</button>
+        <button type="button" class="rm-ic" data-acao="descer" draggable="false" title="Descer uma linha" aria-label="Descer uma linha">${svgIcone('baixo', 14)}</button>
+        <button type="button" class="rm-ic" data-acao="proximo" draggable="false" title="${(secAtiva.blocos || []).length > 1 ? 'Escolher o próximo bloco' : 'Adicione outro bloco para definir a ordem'}" aria-label="Escolher o próximo bloco" ${(secAtiva.blocos || []).length > 1 ? '' : 'disabled'}>${svgIcone('seta_direita', 14)}</button>
+        <button type="button" class="rm-ic" data-acao="duplicar" draggable="false" title="Duplicar" aria-label="Duplicar">${svgIcone('copiar', 14)}</button>
+        <button type="button" class="rm-ic" data-acao="dividir" draggable="false" title="Dividir este bloco em dois" aria-label="Dividir este bloco em dois">${svgIcone('divisor', 14)}</button>
+        <button type="button" class="rm-ic rm-ic-perigo" data-acao="remover" draggable="false" title="Excluir" aria-label="Excluir">${svgIcone('fechar', 14)}</button>
       </div>
     `;
 

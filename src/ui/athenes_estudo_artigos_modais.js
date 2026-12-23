@@ -118,7 +118,7 @@ export const metodosEstudoModais = {
             
             <div class="ath-pop-drive-status-pdf">
               ${art.temPdfLocal || art.pdfBlobUrl ? `
-                <span class="ath-pop-tag-ok">✓ PDF Vinculado</span>
+                <span class="ath-pop-tag-ok" style="display:inline-flex; align-items:center; gap:4px;">${svgIcone('check', 12)} PDF Vinculado</span>
                 <span class="ath-pop-nome-arquivo" title="${escapeHtml(art.driveFileName || 'arquivo.pdf')}">${escapeHtml(art.driveFileName || 'arquivo.pdf')}</span>
               ` : `
                 <span class="ath-pop-tag-aviso">${svgIcone('alerta', 12)} Sem PDF Vinculado</span>
@@ -145,7 +145,7 @@ export const metodosEstudoModais = {
                 <input type="text" id="athPopDriveClientIdInput" class="glx-input ath-pop-input" value="${escapeHtml(cfgDrive.clientId || '')}">
               </label>
               <button type="button" class="glx-btn ${driveConectado ? 'ath-btn-zotero-ok' : 'glx-btn-soft'} glx-btn-xs" id="athBtnPopAutenticarDrive" style="width:100%; justify-content:center; margin-top:4px;">
-                ${svgIcone('drive', 12)} ${driveConectado ? 'Conta Conectada ✓ (Reconectar)' : 'Conectar Conta Google via OAuth'}
+                ${svgIcone('drive', 12)} ${driveConectado ? `Conta Conectada ${svgIcone('check', 12)} (Reconectar)` : 'Conectar Conta Google via OAuth'}
               </button>
               <div id="athPopDriveStatusMsg" style="font-size:11px; font-weight:700; color:#15803D; margin-top:4px;"></div>
               <label class="ath-pop-label" style="margin-top:8px;">Nome de Referência do Arquivo:
@@ -197,7 +197,7 @@ export const metodosEstudoModais = {
         try {
           await autenticarGoogleDrive(cid);
           msgEl.style.color = '#15803D';
-          msgEl.textContent = 'Google Drive conectado com sucesso! ✓';
+          msgEl.innerHTML = `${svgIcone('check', 12)} Google Drive conectado com sucesso!`;
           this.renderizar();
         } catch (err) {
           msgEl.style.color = '#B42318';
@@ -432,14 +432,14 @@ export const metodosEstudoModais = {
               <div style="font-size:11px; color:#314F79; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 ${escapeHtml(autTxt)}${r.ano ? ` (${escapeHtml(r.ano)})` : ''}${r.publicacao ? ` · ${escapeHtml(r.publicacao)}` : ''}
               </div>
-              <div style="font-size:10.5px; color:#64748B; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <div style="font-size:11px; color:var(--pen-ink-soft); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 <code>${escapeHtml(r.chave || '')}</code>${r.doi ? ` · DOI ${escapeHtml(r.doi)}` : ''}
               </div>
             </div>
             <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" data-vincular-ref-idx="${i}" style="flex:0 0 auto;">Vincular</button>
           </div>`;
       }).join('') + (filtradas.length > limite
-        ? `<div style="font-size:11px; color:#64748B; text-align:center; padding:4px;">Mostrando ${limite} de ${filtradas.length}. Refine a busca ou os filtros.</div>`
+        ? `<div style="font-size:11px; color:var(--pen-ink-soft); text-align:center; padding:4px;">Mostrando ${limite} de ${filtradas.length}. Refine a busca ou os filtros.</div>`
         : '');
       listaEl.innerHTML = html;
       listaEl._filtradas = filtradas;
@@ -486,7 +486,7 @@ export const metodosEstudoModais = {
       const c = this._cacheRefsZotero;
       if (!forcar && c && Date.now() - c.t < TTL_CACHE_MS) {
         catalogoRefs = c.itens.map(paraRef);
-        statusEl.textContent = `${catalogoRefs.length} referência(s) da sua biblioteca Zotero ✓`;
+        statusEl.innerHTML = `${svgIcone('check', 12)} ${catalogoRefs.length} referência(s) da sua biblioteca Zotero`;
         atualizarOpcoesFiltros();
         renderizarLista();
         return;
@@ -496,8 +496,8 @@ export const metodosEstudoModais = {
       const lista = Array.isArray(remotos) ? remotos : [];
       this._cacheRefsZotero = { t: Date.now(), itens: lista };
       catalogoRefs = lista.map(paraRef);
-      statusEl.textContent = catalogoRefs.length
-        ? `${catalogoRefs.length} referência(s) da sua biblioteca Zotero ✓`
+      statusEl.innerHTML = catalogoRefs.length
+        ? `${svgIcone('check', 12)} ${catalogoRefs.length} referência(s) da sua biblioteca Zotero`
         : 'Sua biblioteca online em zotero.org tem 0 itens.';
       atualizarOpcoesFiltros();
       renderizarLista();
@@ -510,7 +510,7 @@ export const metodosEstudoModais = {
       importados.map(paraRef).forEach(r => {
         if (!catalogoRefs.some(c => c.titulo === r.titulo)) catalogoRefs.unshift(r);
       });
-      statusEl.textContent = `${importados.length} referência(s) lida(s) do .bib ✓ (apenas para vincular; não entram no catálogo)`;
+      statusEl.innerHTML = `${svgIcone('check', 12)} ${importados.length} referência(s) lida(s) do .bib (apenas para vincular; não entram no catálogo)`;
       atualizarOpcoesFiltros();
       renderizarLista();
     });
@@ -652,7 +652,7 @@ export const metodosEstudoModais = {
       arquivoPdfSelecionado = f;
       inputDriveNome.value = f.name;
       badgePdf.style.color = '#15803D';
-      badgePdf.textContent = `✓ ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+      badgePdf.innerHTML = `${svgIcone('check', 12)} ${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
       if (!inputTitulo.value.trim()) {
         inputTitulo.value = f.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
       }
@@ -663,7 +663,7 @@ export const metodosEstudoModais = {
         driveFileIdSelecionado = arqDrive.id || '';
         inputDriveNome.value = arqDrive.name || '';
         badgePdf.style.color = '#15803D';
-        badgePdf.textContent = `✓ Drive: ${arqDrive.name}`;
+        badgePdf.innerHTML = `${svgIcone('check', 12)} Drive: ${escapeHtml(arqDrive.name || '')}`;
         if (!inputTitulo.value.trim() && arqDrive.name) {
           inputTitulo.value = arqDrive.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
         }
@@ -977,9 +977,9 @@ export const metodosEstudoModais = {
                 <label style="display:flex; align-items:center; gap:8px; padding:4px 6px; padding-left:${6 + p.nivel * 14}px; border-radius:6px; cursor:pointer; font-size:12.5px;">
                   <input type="checkbox" value="${escapeHtml(p.id)}" ${pastasMarcadas.has(p.id) ? 'checked' : ''}>
                   <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(p.caminho)}">${escapeHtml(p.nome)}</span>
-                  <small style="color:#64748b;">${p.qtd}</small>
+                  <small style="color:var(--pen-ink-soft);">${p.qtd}</small>
                 </label>
-              `).join('') : '<small style="color:#64748b;">Nenhuma pasta cadastrada.</small>'}
+              `).join('') : '<small style="color:var(--pen-ink-soft);">Nenhuma pasta cadastrada.</small>'}
             </div>
           </div>
 
@@ -1090,10 +1090,10 @@ export const metodosEstudoModais = {
               <label style="display:flex; align-items:center; gap:8px; padding:4px 6px; border-radius:6px; cursor:pointer; font-size:12.5px;">
                 <input type="checkbox" data-exp-ref-id="${escapeHtml(idStr)}" ${idsMarcados.has(idStr) ? 'checked' : ''}>
                 <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(a.titulo || '')}">${escapeHtml(a.titulo || 'Sem título')}</span>
-                ${meta ? `<small style="color:#64748b; white-space:nowrap;">${escapeHtml(meta)}</small>` : ''}
+                ${meta ? `<small style="color:var(--pen-ink-soft); white-space:nowrap;">${escapeHtml(meta)}</small>` : ''}
               </label>`;
           }).join('')
-        : '<small style="color:#64748b;">Nenhuma referência corresponde à busca.</small>';
+        : '<small style="color:var(--pen-ink-soft);">Nenhuma referência corresponde à busca.</small>';
       listaManual.querySelectorAll('[data-exp-ref-id]').forEach(cb => {
         cb.addEventListener('change', () => {
           const id = cb.dataset.expRefId;

@@ -100,7 +100,7 @@ export const metodosDashboardPastas = {
 
     if (minhasPastas.length === 0) {
       const avisoVazio = document.createElement('div');
-      avisoVazio.style.cssText = 'font-size:11px; color:#94A3B8; padding:6px 8px; font-style:italic;';
+      avisoVazio.style.cssText = 'font-size:11px; color:var(--pen-ink-soft); padding:6px 8px; font-style:italic;';
       avisoVazio.textContent = ehAbaBib ? 'Nenhuma pasta de bibliografia.' : 'Nenhuma pasta de documentos.';
       listaEl.appendChild(avisoVazio);
     } else {
@@ -151,13 +151,14 @@ export const metodosDashboardPastas = {
         : this.documentos.filter(d => d.compartilhadoComigo).length;
       const rotuloComigo = ehAbaBib ? 'Artigos de outras pessoas' : 'Documentos de outras pessoas';
       const itemComigo = criarLinhaPasta('compartilhados_comigo', rotuloComigo, 'usuarios', qtd, this.pastaAtivaId === 'compartilhados_comigo');
+      itemComigo.classList.add('ath-pasta-item-duas-linhas');
       itemComigo.querySelector('.ath-pasta-link').addEventListener('click', () => this.selecionarPasta('compartilhados_comigo'));
       listaEl.appendChild(itemComigo);
     }
 
     if (compartilhadas.length === 0) {
       const avisoVazio = document.createElement('div');
-      avisoVazio.style.cssText = 'font-size:11px; color:#94A3B8; padding:6px 8px; font-style:italic;';
+      avisoVazio.style.cssText = 'font-size:11px; color:var(--pen-ink-soft); padding:6px 8px; font-style:italic;';
       avisoVazio.textContent = ehAbaBib
         ? 'Nenhuma pasta de bibliografia compartilhada vinculada.'
         : 'Nenhuma pasta de relatórios compartilhada vinculada.';
@@ -377,7 +378,7 @@ export const metodosDashboardPastas = {
               ${svgIcone('pasta', 18)}
               <div style="min-width:0;">
               <strong style="display:block; font-size:13px; color:#1E293B;">Todas as Pastas de Documentos (Visão Geral)</strong>
-              <small style="font-size:11px; color:#64748B;">Exibindo todos os documentos locais e sincronizados (${this.documentos.length} no total)</small>
+              <small style="font-size:11px; color:var(--pen-ink-soft);">Exibindo todos os documentos locais e sincronizados (${this.documentos.length} no total)</small>
             </div>
           </div>
         `;
@@ -389,7 +390,7 @@ export const metodosDashboardPastas = {
               ${svgIcone('livro', 18)}
               <div style="min-width:0;">
               <strong style="display:block; font-size:13px; color:#1E293B;">Todas as Pastas de Bibliografia & Leituras</strong>
-              <small style="font-size:11px; color:#64748B;">Exibindo todos os artigos, fichamentos e PDFs vinculados (${totalArtigos} no total)</small>
+              <small style="font-size:11px; color:var(--pen-ink-soft);">Exibindo todos os artigos, fichamentos e PDFs vinculados (${totalArtigos} no total)</small>
             </div>
           </div>
         `;
@@ -397,7 +398,7 @@ export const metodosDashboardPastas = {
     } else {
       const pastaCompNuvem = this.estudoView?.buscarPastaCompartilhadaRecebida?.(this.pastaAtivaId) || null;
       const pastaInfo = pastaCompNuvem || buscarPastaNaArvore(this.pastasDrive, this.pastaAtivaId) || {
-        nome: this.pastaAtivaId === 'compartilhados_comigo' ? 'Artigos de outras pessoas' : (this.pastaAtivaId === 'zotero_grupos_macro' ? 'Grupos do Zotero' : 'Pasta Selecionada'),
+        nome: this.pastaAtivaId === 'compartilhados_comigo' ? (ehAbaBib ? 'Artigos de outras pessoas' : 'Documentos de outras pessoas') : (this.pastaAtivaId === 'zotero_grupos_macro' ? 'Grupos do Zotero' : 'Pasta Selecionada'),
         tipo: ehAbaBib ? 'bibliografia' : 'relatorios'
       };
 
@@ -413,11 +414,11 @@ export const metodosDashboardPastas = {
               ${svgIcone('pasta', 20)}
             <div style="min-width:0;">
               <div style="display:flex; align-items:center; gap:6px;">
-                <span class="ath-banner-rotulo" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Pasta de Documentos:</span>
+                <span class="ath-banner-rotulo" style="font-size:11px; font-weight:700; color:var(--pen-ink-soft); text-transform:uppercase;">Pasta de Documentos:</span>
                 <strong style="font-size:13.5px; color:#314F79; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${escapeHtml(pastaInfo.nome)}</strong>
-                <span class="ath-badge ath-badge-info" style="font-size:10px;">${pastaInfo.origem === 'compartilhada' ? 'Compartilhada' : 'Minha Pasta'}</span>
+                <span class="ath-badge ath-badge-info" style="font-size:11px;">${pastaInfo.origem === 'compartilhada' ? 'Compartilhada' : 'Minha Pasta'}</span>
               </div>
-              <small style="font-size:11px; color:#64748B; display:block; margin-top:1px;">
+              <small style="font-size:11px; color:var(--pen-ink-soft); display:block; margin-top:1px;">
                 ${docsNaPasta.length} documento(s) nesta pasta · Mostrando apenas relatórios e artigos selecionados
               </small>
             </div>
@@ -442,11 +443,11 @@ export const metodosDashboardPastas = {
               ${svgIcone((ehPastaCompNuvem || ehGrupoZotero) ? 'usuarios' : 'livro', 20)}
             <div style="min-width:0;">
               <div style="display:flex; align-items:center; gap:6px;">
-                <span class="ath-banner-rotulo" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">${rotuloTopo}</span>
+                <span class="ath-banner-rotulo" style="font-size:11px; font-weight:700; color:var(--pen-ink-soft); text-transform:uppercase;">${rotuloTopo}</span>
                 <strong style="font-size:13.5px; color:#314F79; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${escapeHtml(pastaInfo.nome)}</strong>
-                <span class="ath-badge ath-badge-info" style="font-size:10px;">${badgeTexto}</span>
+                <span class="ath-badge ath-badge-info" style="font-size:11px;">${badgeTexto}</span>
               </div>
-              <small style="font-size:11px; color:#64748B; display:block; margin-top:1px;">
+              <small style="font-size:11px; color:var(--pen-ink-soft); display:block; margin-top:1px;">
                 ${artigosNaPasta.length} artigo(s) / fichamento(s) nesta pasta${donoNome} · Mostrando apenas bibliografia selecionada
               </small>
             </div>

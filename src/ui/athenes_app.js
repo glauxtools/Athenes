@@ -31,6 +31,7 @@ import { fontesUsadasNoDocumento } from '../core/athenes_fontes.js';
 import { FONTES_SISTEMA } from '../core/athenes_estilos.js';
 
 import { mostrarAviso } from './athenes_aviso.js';
+import { svgIcone } from './athenes_icones.js';
 import { baixarVersaoMaisNova } from '../core/athenes_versao_nuvem.js';
 import { agoraISO, sincronizarRelogio } from '../core/athenes_relogio.js';
 import { mesmaVersao } from '../core/athenes_colaboracao.js';
@@ -38,7 +39,7 @@ import { temAlteracaoPendente } from '../core/athenes_perfil_servidor.js';
 import { listarPendentes } from '../core/athenes_pendentes_local.js';
 import { registrarVersaoDocumento } from '../core/athenes_historico_versoes.js';
 import { metodosAppSincronia } from './athenes_app_sincronia.js';
-import { driveConectado, enviarDocumentoAoDrive, marcarSessaoDriveExpirada, obterTokenDrive } from '../core/athenes_drive_sync.js';
+import { driveConectado, enviarDocumentoAoDrive, marcarSessaoDriveExpirada, obterTokenDrive, obterTokenOuConectar } from '../core/athenes_drive_sync.js';
 import { obterConfigGoogleDrive } from '../core/athenes_colaboracao.js';
 
 export class AthenesApp {
@@ -59,6 +60,7 @@ export class AthenesApp {
       // nada fica no navegador: se ainda há alteração a caminho do Drive/servidor, o navegador pergunta antes de fechar
       if (this.temEnvioPendente()) { ev.preventDefault(); ev.returnValue = ''; }
     });
+    window.addEventListener('athenes:drive-conectado', () => this.encerrarAvisoDeRisco()); // por qualquer tela: já há onde salvar
     this.documentoAtivo = null;
     this.tela = 'dashboard'; // 'dashboard' | 'editor'
 
@@ -254,6 +256,7 @@ export class AthenesApp {
   navegarParaLogin(docIdLink = null) {
     this.descarregarSalvamento();
     this.documentoAtivo = null; // o documento da conta que saiu não pode ser gravado na conta seguinte
+    this.encerrarAvisoDeRisco();
     document.querySelectorAll('.ath-modal-backdrop').forEach(m => m.remove());
     this.tela = 'login';
     this.container.innerHTML = '<div id="athAppLogin"></div>';
@@ -468,7 +471,7 @@ export class AthenesApp {
       <div class="ath-modal ath-modal-zotero" style="max-width: min(1100px, 94vw); width: min(1100px, 94vw);">
         <div class="ath-modal-head">
           <h2>Biblioteca Zotero & Fichamento de Leitura</h2>
-          <button type="button" class="ath-btn ath-btn-icon" id="athModalZoteroFechar">✕</button>
+          <button type="button" class="ath-btn ath-btn-icon" id="athModalZoteroFechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo" id="athModalZoteroCorpo" style="padding:0; overflow:hidden; display:flex; flex-direction:column;"></div>
       </div>
@@ -521,7 +524,7 @@ export class AthenesApp {
       <div class="ath-modal ath-relations-modal">
         <div class="ath-modal-head">
           <h2>Grafo de Conexões Bibliográficas (Obras, Autores, Temas e Variáveis)</h2>
-          <button type="button" data-rel-close id="athModalConexoesFechar" aria-label="Fechar">×</button>
+          <button type="button" data-rel-close id="athModalConexoesFechar" title="Fechar" aria-label="Fechar">${svgIcone('fechar', 16)}</button>
         </div>
         <div class="ath-modal-corpo" id="athModalConexoesCorpo" data-rel-body></div>
       </div>
@@ -538,6 +541,34 @@ export class AthenesApp {
     modal.addEventListener('click', e => { if (clicouNoFundoCon && e.target === modal) fechar(); clicouNoFundoCon = false; });
   }
 
+  /** Aviso com o botão que resolve. `fixo`: o texto só existe na memória, então o aviso fica até haver onde salvar. */
+  avisarRisco(msg, rotulo, { fixo = true } = {}) {
+    if (fixo) this._fecharAvisoRisco?.(); // um aviso fixo por vez: o anterior ficaria na tela sem ninguém para fechá-lo
+    const fechar = mostrarAviso(msg, {
+      tipo: 'aviso', forcar: true, ...(fixo ? { ms: 0 } : {}),
+      acao: { rotulo, icone: 'drive', fn: () => this.conectarDriveDoAviso() }
+    });
+    if (fixo) this._fecharAvisoRisco = fechar;
+  }
+
+  encerrarAvisoDeRisco() {
+    this._fecharAvisoRisco?.();
+    this._fecharAvisoRisco = null;
+    this._avisouSemDestino = false;
+    this._avisouReconectar = false;
+  }
+
+  /** Nada de `await` antes de pedir o acesso: o navegador só deixa abrir a janela do Google dentro do clique. */
+  async conectarDriveDoAviso() {
+    if (this.tela !== 'editor' && this.dashboardView) return this.dashboardView.conectarDrive(); // mostra "Conectando…" e já sincroniza tudo
+    try {
+      await obterTokenOuConectar();
+      this.agendarEnvioDrive();
+    } catch (e) {
+      mostrarAviso(`Não foi possível conectar ao Google Drive: ${e.message}`);
+    }
+  }
+
   /** Com o Drive conectado, o documento sobe (na pasta dele) alguns segundos depois da última alteração. */
   agendarEnvioDrive(doc = this.documentoAtivo) {
     if (!driveConectado() || !doc || doc.proprietarioExterno || doc.compartilhadoComigo) return; // documento de outra pessoa não vai para o SEU Drive
@@ -549,10 +580,13 @@ export class AthenesApp {
       try {
         const token = await obterTokenDrive();
         if (!token) {
-          if (!this._avisouReconectar) { this._avisouReconectar = true; mostrarAviso('A conexão com o Google Drive venceu. Abra a página inicial e clique em "Conectar Drive" para voltar a enviar os documentos.', { tipo: 'info' }); }
+          if (!this._avisouReconectar) {
+            this._avisouReconectar = true;
+            this.avisarRisco('A conexão com o Google Drive venceu.', 'Reconectar Drive', { fixo: !nuvemAutenticada() }); // com a nuvem ligada o texto está a salvo lá
+          }
           return;
         }
-        this._avisouReconectar = false;
+        this.encerrarAvisoDeRisco();
         const driveIdAntes = doc.driveFileId || '';
         await this._filaPersistencia.executar(doc.id,()=>conta===obterContaAtiva()?enviarDocumentoAoDrive(doc,token):undefined);
         if (!nuvemAutenticada()) this.marcarSalvo('no Google Drive');
@@ -634,7 +668,7 @@ export class AthenesApp {
 
   /**
    * Guarda o documento na lista da sessão (memória) e o leva ao Drive e à nuvem protegida. NADA vai para o armazenamento do
-   * navegador. Sem Drive nem nuvem conectados o documento só existe na memória: a pessoa é avisada (uma vez por sessão).
+   * navegador. Sem Drive nem nuvem conectados o documento só existe na memória: a pessoa é avisada, e o aviso fica até conectar.
    */
   gravarDocumento(doc, { semDrive = false, imediatoCopia = false } = {}) {
     if (!doc || this.visitante) return;
@@ -650,9 +684,11 @@ export class AthenesApp {
     if (semDrive) return;
     this.agendarEnvioDrive(doc);
     this.agendarEnvioNuvem(doc);
-    if (!driveConectado() && !nuvemAutenticada() && !this._avisouSemDestino) {
+    if (driveConectado() || nuvemAutenticada()) {
+      if (this._avisouSemDestino) this.encerrarAvisoDeRisco();
+    } else if (!this._avisouSemDestino) {
       this._avisouSemDestino = true;
-      mostrarAviso('Este documento ainda não está sendo salvo em lugar nenhum: o Athenes não guarda nada no navegador. Conecte o Google Drive (engrenagem → Nuvem & Drive) ou confirme a conta Google para salvar.', { tipo: 'info' });
+      this.avisarRisco('Este texto ainda não está salvo: conecte o Google Drive.', 'Conectar Drive');
     }
   }
 }

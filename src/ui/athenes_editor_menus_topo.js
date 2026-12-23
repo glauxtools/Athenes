@@ -157,7 +157,7 @@ export const metodosMenusTopo = {
           <button type="button" class="rm-ic" data-acao="editar-estilo" title="Editar estilo (${est.nome})" style="width:auto; height:26px; padding:0 10px; gap:5px; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; font:700 11px var(--glx-font); flex:none; border-radius:8px; border:1px solid #CBD5E1; background:#fff; color:#314F79;">
             ${svgIcone('lapis', 13)} Editar
           </button>
-          ${est.id === 'corpo' ? '' : `<button type="button" class="rm-ic" data-acao="excluir-estilo" title="Excluir estilo (${est.nome})" style="width:26px; height:26px; flex:none; border-radius:6px; color:#DC2626;">${svgIcone('lixeira', 13)}</button>`}
+          ${est.id === 'corpo' ? '' : `<button type="button" class="rm-ic" data-acao="excluir-estilo" title="Excluir estilo (${est.nome})" style="width:26px; height:28px; flex:none; border-radius:6px; color:var(--pen-danger);">${svgIcone('lixeira', 13)}</button>`}
         </div>
       `;
 
@@ -236,8 +236,8 @@ export const metodosMenusTopo = {
         <!-- Identificação do Colaborador com Login Google / Gmail -->
         <div style="padding:8px 10px; border-radius:10px; background:#F8FAFC; border:1px solid #E2E8F0; display:flex; flex-direction:column; gap:6px;">
           <div style="display:flex; align-items:center; justify-content:space-between;">
-            <span style="font:800 10.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Identificação / Conta Google</span>
-            ${perfilColab.autenticadoGoogle ? '<span style="font-size:9.5px; color:#15803D; font-weight:800; background:#DCFCE7; padding:1px 6px; border-radius:999px;">Conectado</span>' : ''}
+            <span style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase;">Identificação / Conta Google</span>
+            ${perfilColab.autenticadoGoogle ? '<span style="font-size:11px; color:#15803D; font-weight:800; background:#DCFCE7; padding:1px 6px; border-radius:999px;">Conectado</span>' : ''}
           </div>
 
           ${perfilColab.autenticadoGoogle ? `
@@ -245,9 +245,9 @@ export const metodosMenusTopo = {
               <img src="${perfilColab.foto || 'https://lh3.googleusercontent.com/avatar_exemplo.png'}" class="ath-google-user-avatar" alt="Avatar">
               <div style="display:flex; flex-direction:column; flex:1; min-width:0;">
                 <span style="font-size:11.5px; font-weight:700; color:#1F2733; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${perfilColab.nome}</span>
-                <span style="font-size:10px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${perfilColab.email}</span>
+                <span style="font-size:11px; color:var(--pen-ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${perfilColab.email}</span>
               </div>
-              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnDesconectarGoogle" style="font-size:10px; height:22px; padding:0 6px;" title="Sair da conta Google">Sair</button>
+              <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnDesconectarGoogle" style="height:28px;" title="Sair da conta Google">Sair</button>
             </div>
           ` : `
             <button type="button" class="glx-btn glx-btn-xs glx-btn-primary" id="athBtnLoginGmail" style="height:32px; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:700;">
@@ -275,7 +275,7 @@ export const metodosMenusTopo = {
             <strong style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; display:inline-flex; align-items:center; gap:5px;">
               ${svgIcone('nuvem_ok', 14)} Nuvem Supabase (Athenes)
             </strong>
-            <span id="athBadgeStatusSupabase" style="font:700 10px var(--glx-font); color:#15803D; background:#DCFCE7; padding:2px 7px; border-radius:999px;">Ativo · Realtime</span>
+            <span id="athBadgeStatusSupabase" style="display:inline-flex; align-items:center; gap:4px; font:700 11px var(--glx-font); color:#15803D; background:#DCFCE7; padding:2px 7px; border-radius:999px;">Ativo · Realtime</span>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <button type="button" class="glx-btn glx-btn-xs glx-btn-primary" id="athBtnSalvarSupabase" style="height:30px; display:flex; align-items:center; justify-content:center; gap:5px; font-weight:700;">
@@ -297,7 +297,7 @@ export const metodosMenusTopo = {
             <strong style="font:800 11px var(--glx-font); color:#1F2733; text-transform:uppercase; display:inline-flex; align-items:center; gap:5px;">
               ${svgIcone('drive', 14)} Google Drive (drive.file)
             </strong>
-            <span style="font-size:10px; color:#64748B;">Privacidade segura</span>
+            <span style="font-size:11px; color:var(--pen-ink-soft);">Privacidade segura</span>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnSalvarDrive" style="height:30px; display:flex; align-items:center; justify-content:center; gap:5px; font-weight:700;">
@@ -316,20 +316,20 @@ export const metodosMenusTopo = {
             <strong style="font:800 11px var(--glx-font); color:#065F46; text-transform:uppercase;">
               Sugestões de Revisão (${sugestoesPendentes.length})
             </strong>
-            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnNovaSugestaoDemo" style="font-size:10.5px; height:22px; padding:0 8px;" title="Registrar sugestão no bloco selecionado">
-              + Sugerir no bloco
+            <button type="button" class="glx-btn glx-btn-xs glx-btn-soft" id="athBtnNovaSugestaoDemo" style="height:28px; display:inline-flex; align-items:center; gap:4px;" title="Registrar sugestão no bloco selecionado">
+              ${svgIcone('mais', 11)} Sugerir no bloco
             </button>
           </div>
           <div id="athListaSugestoesPopover" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
             ${sugestoesPendentes.length === 0
-              ? `<span style="font-size:11.5px; color:#64748B;">Nenhuma sugestão pendente. Ative o modo <b>Sugestão</b> no topo para revisar com marcações verdes/vermelhas.</span>`
+              ? `<span style="font-size:11.5px; color:var(--pen-ink-soft);">Nenhuma sugestão pendente. Ative o modo <b>Sugestão</b> no topo para revisar com marcações verdes/vermelhas.</span>`
               : sugestoesPendentes.map(s => `
                 <div class="ath-balao-sugestao" data-sug-card="${s.id}">
                   <div class="ath-balao-sugestao-topo">
                     <span class="ath-balao-sugestao-autor">Sugestão de ${s.autor}</span>
                     <div class="ath-balao-sugestao-acoes">
-                      <button type="button" class="ath-btn-sug-aceitar" data-aceitar-sug="${s.id}" title="Aceitar sugestão (✓)">✓ Aceitar</button>
-                      <button type="button" class="ath-btn-sug-rejeitar" data-rejeitar-sug="${s.id}" title="Rejeitar sugestão (✗)">✗</button>
+                      <button type="button" class="ath-btn-sug-aceitar" data-aceitar-sug="${s.id}" title="Aceitar sugestão">${svgIcone('check', 12)} Aceitar</button>
+                      <button type="button" class="ath-btn-sug-rejeitar" data-rejeitar-sug="${s.id}" title="Rejeitar sugestão" aria-label="Rejeitar sugestão">${svgIcone('fechar', 12)}</button>
                     </div>
                   </div>
                   <div style="font-size:11.5px; color:#1F2733; line-height:1.35;">
@@ -347,7 +347,7 @@ export const metodosMenusTopo = {
           </strong>
           <div id="athListaComentariosPopover" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;">
             ${comentariosDoc.length === 0
-              ? `<span style="font-size:11.5px; color:#64748B;">Nenhum comentário aberto. Selecione um trecho e use o botão de comentário da barra (ou Ctrl+Alt+M).</span>`
+              ? `<span style="font-size:11.5px; color:var(--pen-ink-soft);">Nenhum comentário aberto. Selecione um trecho e use o botão de comentário da barra (ou Ctrl+Alt+M).</span>`
               : comentariosDoc.map(c => `
                 <button type="button" class="ath-item-comentario-lista" data-ir-comentario="${escapeHtml(c.id)}">
                   <span class="ath-item-com-autor">${escapeHtml(c.autor || 'Colaborador')}${(c.respostas || []).length ? ` · ${(c.respostas || []).length} resposta${(c.respostas || []).length > 1 ? 's' : ''}` : ''}</span>
@@ -388,7 +388,7 @@ export const metodosMenusTopo = {
           if (badge) { badge.textContent = 'Salvando...'; badge.style.background = '#FEF3C7'; badge.style.color = '#92400E'; }
           await salvarDocumentoNoSupabase(this.doc, this.perfilColaborador);
           this.sessaoRealtime?.transmitirDocumento(this.doc);
-          if (badge) { badge.textContent = 'Salvo na Nuvem ✓'; badge.style.background = '#DCFCE7'; badge.style.color = '#15803D'; }
+          if (badge) { badge.innerHTML = `Salvo na Nuvem ${svgIcone('check', 12)}`; badge.style.background = '#DCFCE7'; badge.style.color = '#15803D'; }
         } catch (err) {
           if (badge) { badge.textContent = 'Erro ao salvar'; badge.style.background = '#FEE2E2'; badge.style.color = '#991B1B'; }
           alert(err.message);
@@ -404,17 +404,17 @@ export const metodosMenusTopo = {
         const boxLista = popNuvem.querySelector('#athListaArquivosSupabase');
         if (!boxLista) return;
         boxLista.hidden = false;
-        boxLista.innerHTML = '<span style="font-size:11px; color:#64748B;">Buscando documentos no Supabase...</span>';
+        boxLista.innerHTML = '<span style="font-size:11px; color:var(--pen-ink-soft);">Buscando documentos no Supabase...</span>';
         try {
           const docs = await listarDocumentosDoSupabase();
           if (!docs.length) {
-            boxLista.innerHTML = '<span style="font-size:11px; color:#64748B;">Nenhum documento salvo na nuvem ainda.</span>';
+            boxLista.innerHTML = '<span style="font-size:11px; color:var(--pen-ink-soft);">Nenhum documento salvo na nuvem ainda.</span>';
             return;
           }
           boxLista.innerHTML = docs.map(d => `
             <button type="button" class="ath-ctx-menu-item" data-abrir-supa-id="${d.id}" style="background:#fff; border:1px solid #CBD5E1;">
               <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${d.titulo}</span>
-              <small style="color:#64748B; flex:none;">${d.atualizado_por || ''}</small>
+              <small style="color:var(--pen-ink-soft); flex:none;">${d.atualizado_por || ''}</small>
             </button>
           `).join('');
           boxLista.querySelectorAll('[data-abrir-supa-id]').forEach(bt => {
@@ -516,12 +516,12 @@ export const metodosMenusTopo = {
         const boxDrive = popNuvem.querySelector('#athListaArquivosDrive');
         if (!boxDrive) return;
         boxDrive.hidden = false;
-        boxDrive.innerHTML = '<span style="font-size:11px; color:#64748B;">Consultando Google Drive...</span>';
+        boxDrive.innerHTML = '<span style="font-size:11px; color:var(--pen-ink-soft);">Consultando Google Drive...</span>';
         try {
           const token = await obterTokenOuConectar(cfg);
           const arqs = await listarArquivosDoGoogleDrive(token);
           if (!arqs.length) {
-            boxDrive.innerHTML = '<span style="font-size:11px; color:#64748B;">Nenhum arquivo .athenes encontrado no seu Drive.</span>';
+            boxDrive.innerHTML = '<span style="font-size:11px; color:var(--pen-ink-soft);">Nenhum arquivo .athenes encontrado no seu Drive.</span>';
             return;
           }
           boxDrive.innerHTML = arqs.map(f => `

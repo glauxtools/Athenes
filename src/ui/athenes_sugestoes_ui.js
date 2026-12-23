@@ -15,6 +15,7 @@ import {
   aceitarSugestaoNoDocumento, rejeitarSugestaoNoDocumento
 } from '../core/athenes_colaboracao.js';
 import { svgIcone } from './athenes_icones.js';
+import { corLetraAvatar } from './athenes_dashboard_modais.js';
 
 export const SEL_MARCA = 'ins.ath-sug-mark, del.ath-sug-mark';
 
@@ -238,7 +239,9 @@ export function abrirCardSugestao({ doc, sugestaoId, ancora, aoResolver }) {
   cabec.className = 'ath-card-sug-topo';
   const avatar = document.createElement('span');
   avatar.className = 'ath-card-sug-avatar';
-  avatar.style.background = /^#[0-9a-f]{3,8}$/i.test(sug.corAutor || '') ? sug.corAutor : '#10B981';
+  const cor = /^#[0-9a-f]{3,8}$/i.test(sug.corAutor || '') ? sug.corAutor : '#10B981';
+  avatar.style.background = cor;
+  avatar.style.color = corLetraAvatar(cor);
   avatar.textContent = (sug.autor || '?').trim().charAt(0).toUpperCase();
   const quem = document.createElement('div');
   quem.className = 'ath-card-sug-quem';

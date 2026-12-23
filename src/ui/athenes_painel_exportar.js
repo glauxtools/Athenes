@@ -41,7 +41,7 @@ export class PainelExportarModal {
                   Índice de Compatibilidade DOCX: ${r.score}%
                 </span>
               </div>
-              <span style="font-size:12px; color:var(--ath-muted); font-weight:700;">${r.totalBlocos} blocos auditados</span>
+              <span style="font-size:12px; color:var(--pen-ink-soft); font-weight:700;">${r.totalBlocos} blocos auditados</span>
             </div>
             <p style="margin:0; font-size:12.5px; color:var(--ath-text-secondary); line-height:1.4;">
               ${r.resumoStatus}
@@ -49,18 +49,18 @@ export class PainelExportarModal {
           </div>
 
           <!-- Lista de Itens Auditados -->
-          <strong style="display:block; font-size:12px; text-transform:uppercase; color:var(--ath-muted); letter-spacing:.05em; margin-bottom:10px;">
+          <strong style="display:block; font-size:12px; text-transform:uppercase; color:var(--pen-ink-soft); letter-spacing:.05em; margin-bottom:10px;">
             Diagnóstico de Compatibilidade Preventiva (${r.itens.length} observações)
           </strong>
 
           <div style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:20px; padding-right:4px;">
             ${r.itens.length === 0 ? `
-              <div style="font-size:12px; color:var(--ath-muted); font-style:italic;">Todos os blocos possuem correspondência semântica 1:1 com Word e Google Docs.</div>
+              <div style="font-size:12px; color:var(--pen-ink-soft); font-style:italic;">Todos os blocos possuem correspondência semântica 1:1 com Word e Google Docs.</div>
             ` : r.itens.map(it => `
               <div style="background:#FFFFFF; border:1px solid var(--ath-line); border-left:3px solid ${it.nivel === 'aviso' ? 'var(--ath-warn)' : 'var(--ath-primary)'}; border-radius:4px; padding:8px 12px; font-size:12px;">
                 <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
                   <strong style="color:var(--ath-text);">${it.titulo}</strong>
-                  <span style="font-size:10.5px; color:var(--ath-muted);">Página ${it.pagina}</span>
+                  <span style="font-size:11px; color:var(--pen-ink-soft);">Página ${it.pagina}</span>
                 </div>
                 <div style="color:var(--ath-text-secondary); margin-bottom:4px;">${it.mensagem}</div>
                 <div style="color:var(--ath-primary-ink); font-weight:600; font-size:11px;">Alternativa segura: ${it.alternativa}</div>
@@ -76,7 +76,7 @@ export class PainelExportarModal {
                   <div style="color:var(--ath-primary);">${svgIcone('docx', 22)}</div>
                   <strong style="font-size:15px;">Documento Editável (.docx)</strong>
                 </div>
-                <p style="font-size:12px; color:var(--ath-muted); margin:0 0 14px 0;">
+                <p style="font-size:12px; color:var(--pen-ink-soft); margin:0 0 14px 0;">
                   Compatível com Microsoft Word e Google Docs. Preserva estilos, títulos, cabeçalhos, rodapés, tabelas e notas.
                 </p>
               </div>
@@ -88,10 +88,10 @@ export class PainelExportarModal {
             <div style="border:1.5px solid var(--ath-line); border-radius:var(--ath-radius); padding:16px; background:#FFFFFF; display:flex; flex-direction:column; justify-content:space-between;">
               <div>
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                  <div style="color:#DC2626;">${svgIcone('pdf', 22)}</div>
+                  <div style="color:var(--pen-danger);">${svgIcone('pdf', 22)}</div>
                   <strong style="font-size:15px;">Documento PDF Fiel</strong>
                 </div>
-                <p style="font-size:12px; color:var(--ath-muted); margin:0 0 8px 0;">
+                <p style="font-size:12px; color:var(--pen-ink-soft); margin:0 0 8px 0;">
                   Renderização em W3C Paged Media com quebras de página exatas, margens milimétricas e fontes incorporadas.
                 </p>
                 <p style="font-size:11px; color:#1E40AF; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:6px 8px; margin:0 0 12px 0; line-height:1.35;">
