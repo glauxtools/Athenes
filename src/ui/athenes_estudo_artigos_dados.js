@@ -937,14 +937,14 @@ function sincronizarArtigoNaLista(lista, artAlvo, carimbarAgora = false) {
     }
     artAlvo.fichamento.atualizadoEm = agora;
   }
-  // primeiro o id: duas obras podem ter a mesma chave do Zotero, e gravar na primeira que aparece apagaria a outra
-  let idx = lista.findIndex(x => x && String(x.id) === String(artAlvo.id));
-  if (idx < 0 && artAlvo.chaveZotero) idx = lista.findIndex(x => x && x.chaveZotero === artAlvo.chaveZotero);
+  // Só pelo id: a chave do Zotero se repete, e gravar em outra obra com a mesma chave apagaria o que é dela (e trocaria o id).
+  const idx = lista.findIndex(x => x && String(x.id) === String(artAlvo.id));
   if (idx >= 0) {
     if (lista[idx] !== artAlvo) {
       Object.assign(lista[idx], artAlvo);
     }
-  } else if (!ehArtigoExemploFicticio(artAlvo)) {
+  } else if (carimbarAgora && !ehArtigoExemploFicticio(artAlvo)) {
+    // Obra nova, ou editada aqui depois de excluída em outro aparelho: a edição vence. Sem edição, só fechar a leitura não a traz de volta.
     lista.unshift(artAlvo);
   }
 }
@@ -992,7 +992,7 @@ export function salvarArtigosEstudoDebounced(lista, delayMs = 320, artModificado
   }, delayMs);
 }
 
-export function descarregarSalvarArtigosDebounced() {
+export function descarregarSalvarArtigosDebounced({ soPendente = false } = {}) {
   if (_timerDebounceSalvarArtigos) {
     clearTimeout(_timerDebounceSalvarArtigos);
     _timerDebounceSalvarArtigos = null;
@@ -1001,8 +1001,8 @@ export function descarregarSalvarArtigosDebounced() {
     const p = _pendenteDebounce;
     _pendenteDebounce = null;
     salvarArtigosEstudo(p.lista, p.artModificado);
-  } else if (_artigoAbertoAtivo) {
-    salvarArtigosEstudo(carregarArtigosEstudo(), _artigoAbertoAtivo);
+  } else if (_artigoAbertoAtivo && !soPendente) {
+    salvarArtigosEstudo(carregarArtigosEstudo()); // sem informar a obra: esconder a aba não é editar, e o carimbo só vem se algo mudou
   }
 }
 

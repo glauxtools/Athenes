@@ -725,7 +725,7 @@ export const metodosEstudoModais = {
         sincronizarBibliotecaArtigosAgora();
         renomearPdfDoArtigoNoDrive(novoArt).catch(() => {}); // o PDF escolhido no Drive ganha o nome do artigo
       }
-      this.registrarSnapshotCatalogo?.();
+      this.registrarSnapshotCatalogo?.({ criadas: [novoArt.id] });
       fechar();
       this.abrirArtigoNoEstudio(novoArt);
     });

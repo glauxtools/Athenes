@@ -33,6 +33,8 @@ export const definirArtigos = (l) => {
   if(Array.isArray(l)&&!avisoLocalAgendado){avisoLocalAgendado=true;queueMicrotask(()=>{avisoLocalAgendado=false;for(const callback of ouvintesLocais){try{callback(lista.obter());}catch(error){console.warn('[Athenes] Atualização local da biblioteca:',error);}}});}
   return result;
 };
+/** Junta à biblioteca a cópia guardada pela aba, pela data da última edição. Devolve null se a obra foi excluída depois dela. */
+export const juntarCopia = (artigo) => lista.juntarCopia(artigo);
 /** Separate from remote UI refreshes: local typing must not rebuild the study screen. */
 export const aoEditarBiblioteca = callback => {ouvintesLocais.add(callback);return ()=>ouvintesLocais.delete(callback);};
 export const aoMudarBiblioteca = (cb) => lista.aoMudar(cb);

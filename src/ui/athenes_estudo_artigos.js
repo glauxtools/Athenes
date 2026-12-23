@@ -31,9 +31,9 @@ import { escapeHtml } from '../core/athenes_seguranca.js';
 import {
   HistoricoLinear,
   clonarEstadoArtigo,
+  mesmoEstado,
   aplicarEstadoArtigo,
-  clonarEstadoCatalogo,
-  restaurarEstadoCatalogo,
+  HistoricoCatalogo,
   classificarAtalhoHistorico
 } from '../core/athenes_estudo_historico.js';
 import { svgIcone } from './athenes_icones.js';
@@ -51,7 +51,7 @@ import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { listarCompartilhadosComigo, carregarDocumentoCompartilhado, salvarCompartilhamento } from '../core/athenes_compartilhamento.js';
 import { lerSessaoSupabase } from '../core/athenes_supabase_auth.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
-import { removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
+import { descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
 import { metodosEstudoPainelDireito } from './athenes_estudo_artigos_painel_direito.js';
@@ -75,8 +75,11 @@ export class EstudoArtigosView {
     // a biblioteca vem do servidor: chegou algo de outro computador → atualiza a tela (sem interromper quem está lendo um artigo)
     this._cancelarBib = bib.aoMudarBiblioteca(() => {
       this.artigos = carregarArtigosEstudo();
+      this._juntarCopiaDaSessao();
+      this.registrarSnapshotCatalogo(); // o que veio do servidor não é ação da pessoa: o Ctrl+Z não mexe nisso
       if (this.artigoAberto) {
-        const atualizado = (this.artigos || []).find(a => String(a.id) === String(this.artigoAberto.id) || (this.artigoAberto.chaveZotero && a.chaveZotero === this.artigoAberto.chaveZotero));
+        // só pelo id: outra obra pode ter a mesma chave do Zotero, e as notas dela não são desta
+        const atualizado = (this.artigos || []).find(a => String(a.id) === String(this.artigoAberto.id));
         if (atualizado && atualizado !== this.artigoAberto) {
           mesclarFichamentoPreservandoDados(this.artigoAberto, atualizado);
           this.salvarCacheArtigoAbertoSessao(this.artigoAberto);
@@ -90,10 +93,12 @@ export class EstudoArtigosView {
     });
     this._bibliotecaInicial = bib.sincronizarBiblioteca()
       .catch(e => console.warn('[Athenes] Biblioteca no servidor:', e.message))
-      .then(() => {
+      .then((chegou) => {
+        if (chegou) this._juntarCopiaDaSessao();
         // última chance de retomar o artigo da sessão (a lista chegou do servidor); depois disso, nada abre sozinho
         if (!this.artigoAberto) this.restaurarArtigoAbertoSessao();
         this.encerrarRestauracaoDeSessao();
+        this.registrarSnapshotCatalogo();
       })
       .finally(() => { migrarPdfsLocaisParaODrive().catch(() => {}); }); // PDFs que ficaram só neste computador vão para o Drive assim que a biblioteca carrega
     if (typeof window !== 'undefined' && !window.__athenesOuvinteDrivePdfs) {
@@ -151,10 +156,7 @@ export class EstudoArtigosView {
     this.carregarConfigZotero();
     this._historicosArtigo = new Map();
     this._aplicandoHistorico = false;
-    this._historicoCatalogo = new HistoricoLinear({
-      limite: 50,
-      estadoInicial: clonarEstadoCatalogo(this.artigos, coletarPastasBibliografia())
-    });
+    this.registrarSnapshotCatalogo(); // ponto de partida do Ctrl+Z da estante
     this._instalarAtalhosHistoricoEstudio();
     this.hidratarSnapshotIndexedDb();
     this.restaurarArtigoAbertoSessao();
@@ -269,7 +271,7 @@ export class EstudoArtigosView {
           }
         }
         if(mudou){
-          this.registrarSnapshotCatalogo();
+          this.registrarSnapshotCatalogo({campos:['variaveis'],obras:[...ids]});
           if(!this.artigoAberto)this.atualizarGridCatalogo();
         }
       },
@@ -691,7 +693,7 @@ export class EstudoArtigosView {
         ...novas
       ];
     }
-    this.artigoAberto = null;
+    if (this.artigoAberto) this.fecharObraAberta();
     this.filtrarPorPasta(pastaId || 'compartilhados_comigo');
     this.aoMudarPastas?.();
     this.carregarCompartilhados().catch(() => {});
@@ -734,9 +736,7 @@ export class EstudoArtigosView {
         if (rawCache) {
           const objCache = JSON.parse(rawCache);
           if (objCache && (String(objCache.id) === String(idSalvo) || (objCache.chaveZotero && String(objCache.chaveZotero) === String(idSalvo)))) {
-            achado = objCache;
-            if (!Array.isArray(this.artigos)) this.artigos = [];
-            this.artigos.unshift(achado);
+            achado = this._copiaDaSessao = objCache; // abre já, mas só entra na biblioteca quando a do servidor chegar
           }
         }
       }
@@ -748,6 +748,53 @@ export class EstudoArtigosView {
     } catch (_) {
       return false;
     }
+  }
+
+  /**
+   * A obra reaberta pela cópia da aba fica fora da biblioteca até a lista chegar do servidor. Aí as duas versões se juntam pela data da
+   * última edição: a cópia velha não vence só porque a página foi recarregada, e o que ainda não tinha sido enviado não se perde.
+   */
+  _juntarCopiaDaSessao() {
+    const copia = this._copiaDaSessao;
+    if (!copia) return;
+    this._copiaDaSessao = null;
+    if (ehArtigoExemploFicticio(copia)) return;
+    descarregarSalvarArtigosDebounced({ soPendente: true }); // o que a pessoa acabou de escrever nela conta como edição de agora
+    const { conteudoPaginasPdf, totalPaginas, temPdfLocal, fichamento } = copia, antes = clonarEstadoArtigo(copia);
+    if (!bib.juntarCopia(copia)) return;
+    // o que a leitura já montou (páginas do PDF na tela) continua valendo se o servidor não tem
+    if (!copia.conteudoPaginasPdf?.length) Object.assign(copia, { conteudoPaginasPdf: conteudoPaginasPdf || [], totalPaginas });
+    copia.fichamento ||= fichamento;
+    if (temPdfLocal) copia.temPdfLocal = temPdfLocal;
+    if (this.artigoAberto !== copia) return;
+    this._conferirHistoricoArtigo(copia);
+    this.salvarCacheArtigoAbertoSessao(copia);
+    if (!mesmoEstado(antes, clonarEstadoArtigo(copia))) this.renderizar(); // só redesenha se veio algo diferente: não tira a pessoa do que está escrevendo
+  }
+
+  /** Fecha a leitura: grava o que falta e esquece a obra aberta em todos os lugares (senão a cópia dela é gravada por cima da lista). */
+  fecharObraAberta() {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('athenes_estudio_artigo_id');
+        sessionStorage.removeItem('athenes_estudio_pag');
+        sessionStorage.setItem('athenes_nav_tela', 'dashboard');
+      }
+    } catch (_) {}
+    if (typeof window !== 'undefined' && window.history) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('artigo');
+        if (url.searchParams.get('tela') === 'estudio') {
+          url.searchParams.set('tela', 'dashboard');
+        }
+        window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
+      } catch (_) {}
+    }
+    salvarArtigosEstudo(this.artigos);
+    definirArtigoAbertoAtivo(null);
+    this.artigoAberto = null;
+    this.encerrarRestauracaoDeSessao(); // fechou o artigo: nada o reabre sozinho depois
   }
 
   hidratarSnapshotIndexedDb() {
@@ -765,6 +812,7 @@ export class EstudoArtigosView {
           }
         }
         if (recuperouDados) salvarArtigosEstudo(this.artigos);
+        if (mudou) this.registrarSnapshotCatalogo();
         if (this.artigoAberto) {
           const dadosAberto = snapshot.porChave[String(this.artigoAberto.id)] || (this.artigoAberto.chaveZotero && snapshot.porChave[`zot:${this.artigoAberto.chaveZotero}`]);
           if (dadosAberto) {
@@ -936,6 +984,15 @@ export class EstudoArtigosView {
     return this._historicosArtigo.get(chave);
   }
 
+  /**
+   * A obra mudou enquanto não estava em leitura (na estante ou em outro aparelho): o histórico guardado não é mais dela, e um Ctrl+Z
+   * desfaria também essa mudança. Recomeça daqui. (Só ao abrir: durante a leitura há edição ainda não registrada, que não é de fora.)
+   */
+  _conferirHistoricoArtigo(art) {
+    const historico = this._historicosArtigo?.get(String(art?.id));
+    if (historico && !mesmoEstado(historico.atual(), clonarEstadoArtigo(art))) this._historicosArtigo.delete(String(art.id));
+  }
+
   registrarSnapshotArtigo(art = this.artigoAberto) {
     if (!art || this._aplicandoHistorico) return false;
     const hist = this.garantirHistoricoArtigo(art);
@@ -945,14 +1002,27 @@ export class EstudoArtigosView {
     return gravou;
   }
 
-  registrarSnapshotCatalogo() {
+  /**
+   * Ctrl+Z da estante. Quem muda algo diz em `acao` o que mudou (ver HistoricoCatalogo.registrar) e isso vira um passo.
+   * Sem `acao`, só atualiza o ponto de partida: o que chegou do servidor, do Zotero ou da leitura não vira passo.
+   */
+  registrarSnapshotCatalogo(acao = null) {
     if (this._aplicandoHistorico) return false;
-    if (!this._historicoCatalogo) {
-      this._historicoCatalogo = new HistoricoLinear({ limite: 50 });
+    const historico = this._historicoDaEstante();
+    const pastas = obterPastasDriveLocais();
+    if (acao) return historico.registrar(this.artigos, pastas, acao);
+    historico.acolher(this.artigos, pastas);
+    return false;
+  }
+
+  /** O histórico é de uma conta só: entrou outra, começa vazio. */
+  _historicoDaEstante() {
+    const conta = obterContaAtiva() || '';
+    if (!this._historicoCatalogo || this._contaDoHistorico !== conta) {
+      this._historicoCatalogo = new HistoricoCatalogo({ limite: 50 });
+      this._contaDoHistorico = conta;
     }
-    return this._historicoCatalogo.registrar(
-      clonarEstadoCatalogo(this.artigos, coletarPastasBibliografia())
-    );
+    return this._historicoCatalogo;
   }
 
   atualizarBotoesHistoricoEstudio(root = this.container) {
@@ -1045,18 +1115,23 @@ export class EstudoArtigosView {
       return true;
     }
 
-    const histCat = this._historicoCatalogo;
-    const snap = direcao === 'desfazer' ? histCat?.desfazer() : histCat?.refazer();
-    if (!snap) return false;
+    const historico = this._historicoDaEstante();
+    this.artigos = carregarArtigosEstudo(); // a biblioteca de agora: o passo muda só o que é dele, nada é posto de volta por cima
+    const pastas = obterPastasDriveLocais();
+    const feito = direcao === 'desfazer' ? historico.desfazer(this.artigos, pastas) : historico.refazer(this.artigos, pastas);
+    if (!feito) return false;
     this._aplicandoHistorico = true;
     try {
-      const restaurado = restaurarEstadoCatalogo(this.artigos, snap);
-      this.artigos = restaurado.artigos;
-      salvarPastasDriveLocais(restaurado.pastas);
-      salvarArtigosEstudo(this.artigos);
-      this.aoMudarPastas?.({});
-      this.renderizar();
-      mostrarAviso(direcao === 'desfazer' ? 'Ação desfeita.' : 'Ação refeita.', { tipo: 'ok' });
+      if (feito.pastasMudaram) salvarPastasDriveLocais(pastas);
+      if (feito.mudou) {
+        salvarArtigosEstudo(this.artigos);
+        this.aoMudarPastas?.({});
+        this.renderizar();
+      }
+      const pronto = direcao === 'desfazer' ? 'Ação desfeita.' : 'Ação refeita.';
+      if (feito.mantidas) mostrarAviso(`${feito.mudou ? `${pronto} ` : ''}O que ganhou conteúdo depois foi mantido na biblioteca.`, { tipo: 'info' });
+      else if (feito.mudou) mostrarAviso(pronto, { tipo: 'ok' });
+      else mostrarAviso('Nada para mudar aqui: isto foi alterado depois desta ação.', { tipo: 'info' });
     } finally {
       this._aplicandoHistorico = false;
     }
@@ -1427,15 +1502,16 @@ export class EstudoArtigosView {
       const reader = new FileReader();
       reader.onload = ev => {
         const importados = this.zoteroClient.importarBibTeX(ev.target.result || '');
-        let adicionados = 0;
+        const criadas = [];
         importados.forEach(item => {
           if (!this.artigos.some(a => a.titulo === item.titulo)) {
-            this.artigos.unshift(this.converterItemZoteroParaEstudo(item));
-            adicionados++;
+            const nova = this.converterItemZoteroParaEstudo(item);
+            this.artigos.unshift(nova);
+            criadas.push(nova.id);
           }
         });
         salvarArtigosEstudo(this.artigos);
-        this.registrarSnapshotCatalogo();
+        this.registrarSnapshotCatalogo({ criadas });
         this.atualizarGridCatalogo();
       };
       reader.readAsText(arq);
@@ -1827,9 +1903,10 @@ export class EstudoArtigosView {
     menu.querySelector('[data-acao="excluir"]')?.addEventListener('click', () => {
       fechar();
       if (!confirm(`Remover "${art.titulo || 'esta obra'}" da biblioteca do Athenes?`)) return;
-      this.artigos = this.artigos.filter(a => String(a.id) !== String(art.id));
+      const removidas = this.artigos.filter(a => String(a.id) === String(art.id));
+      this.artigos = this.artigos.filter(a => !removidas.includes(a));
       salvarArtigosEstudo(this.artigos);
-      this.registrarSnapshotCatalogo?.();
+      this.registrarSnapshotCatalogo?.({ removidas });
       this.atualizarGridCatalogo();
       mostrarAviso('Obra removida da biblioteca.', { tipo: 'info' });
     });
@@ -2167,11 +2244,11 @@ export class EstudoArtigosView {
         },
         onStatusChange: (status) => {
           salvarArtigosEstudo(this.artigos);
-          this.registrarSnapshotCatalogo();
+          this.registrarSnapshotCatalogo({ campos: ['status'] });
         },
         onSalvarNota: (nota) => {
           salvarArtigosEstudo(this.artigos);
-          this.registrarSnapshotCatalogo();
+          this.registrarSnapshotCatalogo({ campos: ['nota'] });
           mostrarAviso('Anotação de fichamento salva com sucesso!', { tipo: 'ok' });
         },
         onEditarMeta: (art) => {
@@ -2187,14 +2264,14 @@ export class EstudoArtigosView {
           if (cor) {
             art.corCapa = cor;
             salvarArtigosEstudo(this.artigos, art);
-            this.registrarSnapshotCatalogo();
+            this.registrarSnapshotCatalogo({ campos: ['cor'], obras: [art.id] });
           }
         },
         onAlterarCorCapa: (art, cor) => {
           if (cor) {
             art.corCapa = cor;
             salvarArtigosEstudo(this.artigos, art);
-            this.registrarSnapshotCatalogo();
+            this.registrarSnapshotCatalogo({ campos: ['cor'], obras: [art.id] });
           }
         },
         onAtualizarVariaveis: (art, meta = {}) => {
@@ -2223,7 +2300,7 @@ export class EstudoArtigosView {
             }
             salvarArtigosEstudo(this.artigos, art);
             sincronizarBibliotecaArtigosAgora();
-            this.registrarSnapshotCatalogo();
+            this.registrarSnapshotCatalogo({ campos: ['variaveis'], obras: alvos.map(a => a.id) });
             if (meta.remover) {
               mostrarAviso(`Variável "${meta.nome}" removida de ${alvos.length} artigo(s).`, { tipo: 'sucesso' });
             } else if (meta.valor) {
@@ -2235,7 +2312,7 @@ export class EstudoArtigosView {
           }
           salvarArtigosEstudo(this.artigos, art);
           sincronizarBibliotecaArtigosAgora();
-          this.registrarSnapshotCatalogo();
+          this.registrarSnapshotCatalogo({ campos: ['variaveis'], obras: [art.id] });
         },
         obterCatalogoVariaveisFn: () => obterCatalogoVariaveis(this.artigos),
         obterPastasFn: () => construirListaPastasRelacoes(this.artigos),
@@ -2480,6 +2557,7 @@ export class EstudoArtigosView {
     }
     definirArtigoAbertoAtivo(art);
     this.artigoAberto = art;
+    this._conferirHistoricoArtigo(art);
     this.garantirHistoricoArtigo(art);
     this.paginaAtual = Math.max(1, parseInt(paginaInicial, 10) || 1);
     this.pinEditandoId = null;
@@ -3568,6 +3646,7 @@ export class EstudoArtigosView {
     }
     const houveMudancaCatalogo = novos > 0 || (removidos?.length || 0) > 0 || (esp.criadas?.length || 0) > 0 || limpeza.removidas.length > 0;
     salvarArtigosEstudo(this.artigos);
+    this.registrarSnapshotCatalogo(); // obras e pastas que o Zotero trouxe não são um passo do Ctrl+Z
     if (automatico && !this.artigoAberto && houveMudancaCatalogo) this.atualizarCatalogoSeLivre(true);
     if (automatico) this.aoMudarPastas?.({ pastasNovas: esp.criadas });
     // PDFs vinculados, notas e anotações de PDF do Zotero (só metadados: o arquivo é baixado sob demanda)
@@ -3577,6 +3656,7 @@ export class EstudoArtigosView {
       this.artigos = carregarArtigosEstudo();
       this.artigos.forEach(a => { if (a.zoteroBiblioteca === vigente.biblioteca) aplicarFilhosZoteroAoArtigo(a, a.chaveZotero, filhos); });
       salvarArtigosEstudo(this.artigos);
+      this.registrarSnapshotCatalogo();
       this._zoteroVerificado = espelho;
     } catch (e) { console.warn('[Athenes] Anexos e notas do Zotero:', e.message); }
     if (this._estudioDestruido || obterContaAtiva() !== conta) return;

@@ -10,6 +10,7 @@
 import { lerConta, removerConta, obterContaAtiva } from './athenes_conta.js';
 import { nuvemAutenticada } from './athenes_colaboracao.js';
 import { sincronizarDado } from './athenes_dados_servidor.js';
+import { PASTA_BIBLIOGRAFIA_LOCAL } from './athenes_zotero_pastas.js';
 
 const canon = (o) => JSON.stringify(o, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v)); // o banco reordena as chaves
 
@@ -35,6 +36,23 @@ function variaveisTemDados(v) {
   return Object.values(v).some(val => Array.isArray(val) ? val.some(x => String(x || '').trim()) : Boolean(String(val || '').trim()));
 }
 
+const CAMPOS_DA_PASTA = ['pastaId', 'pastasIds', 'pastaEscolhidaNoAthenes', 'pastaEscolhidaEm'];
+
+/**
+ * De qual lado vem a pasta de uma obra que não é do Zotero: 'outro', 'vencedor' ou '' (ninguém escolheu depois do outro: segue a regra
+ * das coleções). Quem escolheu a pasta no Athenes vale mais que a arrumação automática feita quando o Zotero foi conectado, que
+ * manda para "Só no Athenes" as obras que estavam na raiz.
+ */
+function ladoDaPastaEscolhida(vencedor, outro) {
+  if (vencedor.zoteroBiblioteca || outro.zoteroBiblioteca) return '';
+  const emVenc = vencedor.pastaEscolhidaEm || '', emOut = outro.pastaEscolhidaEm || '';
+  if (emOut !== emVenc) return emOut > emVenc ? 'outro' : 'vencedor';
+  if (emVenc || Boolean(vencedor.pastaEscolhidaNoAthenes) === Boolean(outro.pastaEscolhidaNoAthenes)) return '';
+  // escolhas da versão que só marcava, sem a hora
+  if (vencedor.pastaEscolhidaNoAthenes) return 'vencedor';
+  return vencedor.pastaId === PASTA_BIBLIOGRAFIA_LOCAL && vencedor.zoteroColecoesEm ? 'outro' : '';
+}
+
 function enriquecerItemMesclado(vencedor, outro) {
   if (!vencedor || !outro) return vencedor;
   const fVenc = vencedor.fichamento;
@@ -42,9 +60,14 @@ function enriquecerItemMesclado(vencedor, outro) {
   let copia = vencedor;
   const clonar = () => { if (copia === vencedor) copia = { ...vencedor }; return copia; };
   if ((outro.ultimoAcessoEm || '') > (vencedor.ultimoAcessoEm || '')) clonar().ultimoAcessoEm = outro.ultimoAcessoEm;
+  const ladoDaPasta = ladoDaPastaEscolhida(vencedor, outro);
   if ((outro.zoteroColecoesEm || '') > (vencedor.zoteroColecoesEm || '')) {
     const atual = clonar();
-    for (const campo of ['zoteroColecoesEm', 'zoteroBiblioteca', 'colecoesZotero', 'pastaId', 'pastasIds']) atual[campo] = outro[campo];
+    for (const campo of ['zoteroColecoesEm', 'zoteroBiblioteca', 'colecoesZotero', ...(ladoDaPasta ? [] : ['pastaId', 'pastasIds'])]) atual[campo] = outro[campo];
+  }
+  if (ladoDaPasta === 'outro') {
+    const atual = clonar();
+    for (const campo of CAMPOS_DA_PASTA) { if (outro[campo] === undefined) delete atual[campo]; else atual[campo] = outro[campo]; }
   }
   if (!fichamentoTemDados(fVenc) && fichamentoTemDados(fOut) && !fVenc?.atualizadoEm) {
     clonar().fichamento = fOut;
@@ -110,6 +133,24 @@ export function mesclarLista(servidor, local) {
   return { valor, mudouServidor: !servidor || resumo(servidor) !== resumo(valor) };
 }
 
+const ehObjeto = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Passa o conteúdo de `novo` para `alvo` sem trocar os objetos: a tela aberta guarda referência ao item e ao que há dentro dele (o campo
+ * de anotação escreve em `item.fichamento`). Com um objeto novo no lugar, o que se digitasse depois da sincronização não seria salvo.
+ */
+function trocarConteudo(alvo, novo, manter = []) {
+  const antes = { ...alvo };
+  for (const k of Object.keys(alvo)) if (!manter.includes(k)) delete alvo[k];
+  for (const [k, v] of Object.entries(novo)) {
+    if (ehObjeto(antes[k]) && ehObjeto(v) && antes[k] !== v) {
+      const dentro = antes[k];
+      for (const c of Object.keys(dentro)) delete dentro[c];
+      alvo[k] = Object.assign(dentro, v);
+    } else alvo[k] = v;
+  }
+}
+
 /**
  * Cria uma lista sincronizada.
  *  - chave: nome do dado no servidor
@@ -166,6 +207,28 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
     return lista;
   }
 
+  /**
+   * Junta à lista uma cópia que estava fora dela (a da aba, depois de recarregar a página) pela MESMA regra do servidor: vale a edição
+   * mais recente, não a hora de agora. A cópia passa a ser o item da lista, já com o conteúdo que venceu. Devolve null (e não entra)
+   * se o item foi excluído depois dela.
+   */
+  function juntarCopia(copia) {
+    const itens = obter();
+    const id = String(copia?.id || '');
+    if (!id) return null;
+    const i = itens.findIndex(a => String(a.id) === id);
+    if (itens[i] === copia) return copia;
+    const excluida = memoria.excluidos[id];
+    const [final] = mesclarLista({ itens: i >= 0 ? [itens[i]] : [], excluidos: excluida ? { [id]: excluida } : {} }, { itens: [semEfemeros(copia)] }).valor.itens;
+    if (!final) return null;
+    const daSessao = Object.fromEntries(efemeros.map(k => [k, copia[k] ?? null]));
+    trocarConteudo(copia, { ...final, ...daSessao });
+    if (i >= 0) itens[i] = copia; else itens.unshift(copia);
+    memoria.assin.set(id, assinatura(copia));
+    agendarEnvio();
+    return copia;
+  }
+
   function agendarEnvio() {
     clearTimeout(memoria.temporizador);
     memoria.temporizador = setTimeout(() => { memoria.temporizador = null; sincronizar().catch(e => console.warn(`[Athenes] "${chave}" no servidor:`, e.message)); }, atrasoEnvioMs);
@@ -194,9 +257,14 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
         let mudouDuranteEnvio = false;
         const atuais = new Map(memoria.itens.map(a => [String(a.id), a]));
         const resultado = [];
-        for (const n of r.valor.itens) {
-          const idStr = String(n.id);
+        for (const doServidor of r.valor.itens) {
+          const idStr = String(doServidor.id);
           const atual = atuais.get(idStr);
+          let n = doServidor;
+          if (atual && !sigEnviada.has(idStr)) { // entrou aqui enquanto o servidor respondia: vale a edição mais recente dos dois
+            [n] = mesclarLista({ itens: [doServidor] }, { itens: [semEfemeros(atual)] }).valor.itens;
+            if (n !== doServidor) mudouDuranteEnvio = true;
+          }
           if (atual && sigEnviada.has(idStr) && assinatura(atual) !== sigEnviada.get(idStr)) {
             atual.atualizadoEm = new Date().toISOString();
             resultado.push(atual);
@@ -207,8 +275,7 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
           mudou = true;
           const extras = Object.fromEntries(efemeros.map(k => [k, atual?.[k] ?? null]));
           if (atual) {
-            for (const k of Object.keys(atual)) { if (!efemeros.includes(k)) delete atual[k]; }
-            Object.assign(atual, n, extras);
+            trocarConteudo(atual, { ...n, ...extras }, efemeros);
             resultado.push(atual);
           } else {
             resultado.push({ ...n, ...extras });
@@ -239,7 +306,7 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
   }
 
   return {
-    obter, definir, sincronizar,
+    obter, definir, juntarCopia, sincronizar,
     aoMudar(cb) { memoria.ouvintes.add(cb); return () => memoria.ouvintes.delete(cb); },
     definirFiltroLegado(fn) { filtro = fn; },
     legadoPendente: () => lerLegado().length > 0,

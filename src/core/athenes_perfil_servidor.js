@@ -90,8 +90,11 @@ function mesclarArvore(base = [], extra = [], mapa = {}, excluidas = {}, paiId) 
     const outra = manterColecao ? igual : p;
     if (mantida.id !== outra.id) mapa[outra.id] = mantida.id;
     if (!mantida.driveId && outra.driveId) mantida.driveId = outra.driveId;
-    // cor da pasta: vale a escolha mais recente (`corEm`); sem carimbo, a primeira cor conhecida
-    if (outra.cor && (!mantida.cor || (outra.corEm || '') > (mantida.corEm || ''))) { mantida.cor = outra.cor; if (outra.corEm) mantida.corEm = outra.corEm; }
+    // cor da pasta: vale a escolha mais recente (`corEm`), mesmo que seja voltar a ficar sem cor; sem carimbo, a primeira cor conhecida
+    if ((outra.corEm || '') > (mantida.corEm || '')) { mantida.cor = outra.cor; mantida.corEm = outra.corEm; if (!mantida.cor) delete mantida.cor; }
+    else if (outra.cor && !mantida.cor && !mantida.corEm) mantida.cor = outra.cor;
+    // nome: vale a mudança mais recente feita no Athenes (`nomeEm`); o nome de uma coleção é sempre o do Zotero
+    if (!mantida.zoteroKey && outra.nome && (outra.nomeEm || '') > (mantida.nomeEm || '')) { mantida.nome = outra.nome; mantida.nomeEm = outra.nomeEm; }
     mantida.subpastas = mesclarArvore(mantida.subpastas || [], outra.subpastas || [], mapa, excluidas, mantida.id);
     if (manterColecao) saida[saida.indexOf(igual)] = mantida;
   };

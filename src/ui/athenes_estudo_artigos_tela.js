@@ -376,27 +376,7 @@ export const metodosEstudoTela = {
         document.removeEventListener('selectionchange', this._selectionChangeHandler);
         this._selectionChangeHandler = null;
       }
-      try {
-        if (typeof sessionStorage !== 'undefined') {
-          sessionStorage.removeItem('athenes_estudio_artigo_id');
-          sessionStorage.removeItem('athenes_estudio_pag');
-          sessionStorage.setItem('athenes_nav_tela', 'dashboard');
-        }
-      } catch (_) {}
-      if (typeof window !== 'undefined' && window.history) {
-        try {
-          const url = new URL(window.location.href);
-          url.searchParams.delete('artigo');
-          if (url.searchParams.get('tela') === 'estudio') {
-            url.searchParams.set('tela', 'dashboard');
-          }
-          window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
-        } catch (_) {}
-      }
-      salvarArtigosEstudo(this.artigos);
-      definirArtigoAbertoAtivo(null);
-      this.artigoAberto = null;
-      this.encerrarRestauracaoDeSessao?.(); // fechou o artigo: nada o reabre sozinho depois
+      this.fecharObraAberta();
       this.renderizar();
     };
     root.querySelector('#athBrandVoltarCatalogo').addEventListener('click', voltarParaCatalogo);
@@ -1067,6 +1047,7 @@ export const metodosEstudoTela = {
 
   renderizarColunaEsquerdaEstudio(colEsq, artAtivo, paginasPdf) {
     if (!colEsq) return;
+    paginasPdf ||= []; // obra que veio do servidor sem páginas guardadas
     const listaOrdenada = typeof this.ordenarArtigos === 'function' ? this.ordenarArtigos(this.artigos) : this.artigos;
     const artigosFiltrados = listaOrdenada.filter(a => {
       if (this.pastaFiltroId && this.pastaFiltroId !== 'todas') {

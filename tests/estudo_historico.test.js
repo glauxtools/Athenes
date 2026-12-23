@@ -5,8 +5,7 @@ import {
   HistoricoLinear,
   clonarEstadoArtigo,
   aplicarEstadoArtigo,
-  clonarEstadoCatalogo,
-  restaurarEstadoCatalogo,
+  HistoricoCatalogo,
   deveIgnorarAtalhoHistoricoEmElemento,
   classificarAtalhoHistorico
 } from '../src/core/athenes_estudo_historico.js';
@@ -108,37 +107,91 @@ test('clonarEstadoArtigo e aplicarEstadoArtigo preservam tracos, grifos, notas, 
   assert.deepEqual(art.palavrasChave, ['acustica', 'teatro']);
 });
 
-test('clonarEstadoCatalogo e restaurarEstadoCatalogo desfazem movimentos e edicoes preservando binarios', () => {
-  const artigos = [
-    {
-      id: 'a1',
-      titulo: 'Artigo 1',
-      pastaId: 'pasta_bib_raiz',
-      corCapa: '#1E3A5F',
-      pdfBlobUrl: 'blob:pdf-a1',
-      temPdfLocal: true
-    }
-  ];
-  const pastas = [{ id: 'p_nova', nome: 'Metodologia', cor: '#314F79' }];
-  const snapAntes = clonarEstadoCatalogo(artigos, pastas);
+const obra = (id, extra = {}) => ({ id, titulo: `Obra ${id}`, pastaId: 'raiz', pastasIds: ['raiz'], ...extra });
+const pasta = (id, subpastas = [], extra = {}) => ({ id, nome: id, subpastas, ...extra });
 
-  artigos[0].pastaId = 'p_nova';
+test('HistoricoCatalogo desfaz e refaz movimento, cor e nome de pasta sem trocar os objetos nem perder o PDF aberto', () => {
+  const artigos = [obra('a1', { corCapa: '#1E3A5F', pdfBlobUrl: 'blob:pdf-a1', temPdfLocal: true })];
+  const pastas = [pasta('raiz', [pasta('nova', [], { nome: 'Metodologia', cor: '#314F79' })])];
+  const hist = new HistoricoCatalogo({ artigos, pastas });
+  assert.equal(hist.podeDesfazer(), false, 'o estado inicial não é um passo');
+
+  Object.assign(artigos[0], { pastaId: 'nova', pastasIds: ['nova'], pastaEscolhidaNoAthenes: true, pastaEscolhidaEm: '2026-01-01T00:00:00.000Z' });
+  assert.equal(hist.registrar(artigos, pastas, { campos: ['pasta'], obras: ['a1'] }), true);
   artigos[0].corCapa = '#D97706';
-  const pastasDepois = [{ id: 'p_nova', nome: 'Metodologia Renomeada', cor: '#15803D' }];
-  const snapDepois = clonarEstadoCatalogo(artigos, pastasDepois);
+  hist.registrar(artigos, pastas, { campos: ['cor'], obras: ['a1'] });
+  pastas[0].subpastas[0].nome = 'Métodos';
+  hist.registrar(artigos, pastas, { camposPasta: { id: 'nova', campos: ['nome'] } });
+  assert.equal(hist.registrar(artigos, pastas, { campos: ['cor'], obras: ['a1'] }), false, 'ação que não mudou nada não vira passo');
 
-  assert.equal('pdfBlobUrl' in snapAntes.artigos[0], false);
+  const mesma = artigos[0], T = '2026-02-02T00:00:00.000Z';
+  assert.deepEqual(hist.desfazer(artigos, pastas, T), { mudou: true, pastasMudaram: true, mantidas: 0 });
+  assert.deepEqual([pastas[0].subpastas[0].nome, pastas[0].subpastas[0].nomeEm], ['Metodologia', T]);
+  hist.desfazer(artigos, pastas, T);
+  assert.equal(artigos[0].corCapa, '#1E3A5F');
+  hist.desfazer(artigos, pastas, T);
+  assert.deepEqual([artigos[0].pastaId, artigos[0].pastasIds, 'pastaEscolhidaNoAthenes' in artigos[0], artigos[0].pastaEscolhidaEm], ['raiz', ['raiz'], false, T]);
+  assert.equal(hist.desfazer(artigos, pastas), null);
 
-  const restauradoAntes = restaurarEstadoCatalogo(artigos, snapAntes);
-  assert.equal(restauradoAntes.artigos[0].pastaId, 'pasta_bib_raiz');
-  assert.equal(restauradoAntes.artigos[0].corCapa, '#1E3A5F');
-  assert.equal(restauradoAntes.artigos[0].pdfBlobUrl, 'blob:pdf-a1');
-  assert.equal(restauradoAntes.pastas[0].nome, 'Metodologia');
+  for (let i = 0; i < 3; i++) hist.refazer(artigos, pastas, T);
+  assert.deepEqual([artigos[0].pastaId, artigos[0].corCapa, pastas[0].subpastas[0].nome], ['nova', '#D97706', 'Métodos']);
+  assert.equal(hist.refazer(artigos, pastas), null);
+  assert.equal(artigos[0], mesma);
+  assert.equal(artigos[0].pdfBlobUrl, 'blob:pdf-a1');
+});
 
-  const restauradoDepois = restaurarEstadoCatalogo(restauradoAntes.artigos, snapDepois);
-  assert.equal(restauradoDepois.artigos[0].pastaId, 'p_nova');
-  assert.equal(restauradoDepois.artigos[0].corCapa, '#D97706');
-  assert.equal(restauradoDepois.pastas[0].nome, 'Metodologia Renomeada');
+test('HistoricoCatalogo só tira a obra que o passo criou, e nem ela se já ganhou conteúdo', () => {
+  const artigos = [obra('a')], pastas = [pasta('raiz')];
+  const hist = new HistoricoCatalogo({ artigos, pastas });
+  artigos.push(obra('criada'));
+  hist.registrar(artigos, pastas, { criadas: ['criada'] });
+  artigos.push(obra('do_zotero')); // chegou sem passar pelo histórico
+  hist.desfazer(artigos, pastas);
+  assert.deepEqual(artigos.map(a => a.id), ['a', 'do_zotero']);
+  hist.refazer(artigos, pastas);
+  assert.deepEqual(artigos.map(a => a.id).sort(), ['a', 'criada', 'do_zotero']);
+  artigos.find(a => a.id === 'criada').fichamento = { resumoPessoal: 'já anotei' };
+  assert.deepEqual(hist.desfazer(artigos, pastas), { mudou: false, pastasMudaram: false, mantidas: 1 });
+  assert.equal(artigos.length, 3);
+});
+
+test('HistoricoCatalogo devolve a obra excluída, mesmo havendo outra com a mesma chave do Zotero, e não a duplica se o Zotero já a trouxe', () => {
+  const artigos = [obra('x1', { chaveZotero: 'silva2020' }), obra('x2', { chaveZotero: 'silva2020' })], pastas = [pasta('raiz')];
+  const hist = new HistoricoCatalogo({ artigos, pastas });
+  const [tirada] = artigos.splice(1, 1);
+  hist.registrar(artigos, pastas, { removidas: [tirada] });
+  hist.desfazer(artigos, pastas);
+  assert.deepEqual(artigos.map(a => a.id), ['x1', 'x2']);
+  hist.refazer(artigos, pastas);
+  assert.deepEqual(artigos.map(a => a.id), ['x1'], 'refazer a exclusão tira só ela');
+  artigos.push(obra('zot_novo', { chaveZotero: 'silva2020' }));
+  assert.equal(hist.desfazer(artigos, pastas).mudou, false);
+  assert.deepEqual(artigos.map(a => a.id), ['x1', 'zot_novo']);
+});
+
+test('HistoricoCatalogo respeita o que mudou depois do passo e não apaga pasta que já tem obra', () => {
+  const artigos = [obra('a'), obra('b')], pastas = [pasta('raiz')];
+  const hist = new HistoricoCatalogo({ artigos, pastas });
+  pastas[0].subpastas.push(pasta('p'), pasta('q'));
+  hist.registrar(artigos, pastas, { pastasCriadas: ['p'] });
+  Object.assign(artigos[0], { pastaId: 'p', pastasIds: ['p'] });
+  hist.registrar(artigos, pastas, { campos: ['pasta'], obras: ['a'] });
+  Object.assign(artigos[0], { pastaId: 'q', pastasIds: ['q'] }); // outro aparelho a levou para q
+  Object.assign(artigos[1], { pastaId: 'p', pastasIds: ['p'] }); // e pôs b na pasta nova
+  hist.acolher(artigos, pastas);
+  assert.equal(hist.desfazer(artigos, pastas).mudou, false, 'a pasta de agora não é a que o passo deixou');
+  assert.equal(artigos[0].pastaId, 'q');
+  assert.equal(hist.desfazer(artigos, pastas).mantidas, 1);
+  assert.deepEqual(pastas[0].subpastas.map(p => p.id), ['p', 'q']);
+});
+
+test('Ctrl+Z na leitura não mexe na pasta da obra', () => {
+  const art = obra('a', { fichamento: { resumoPessoal: '' } });
+  const antes = clonarEstadoArtigo(art);
+  Object.assign(art, { pastaId: 'm', pastasIds: ['m'] });
+  art.fichamento.resumoPessoal = 'nota';
+  aplicarEstadoArtigo(art, antes);
+  assert.deepEqual([art.pastaId, art.pastasIds, art.fichamento.resumoPessoal], ['m', ['m'], '']);
 });
 
 test('classificarAtalhoHistorico reconhece Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y e ignora campos editaveis', () => {

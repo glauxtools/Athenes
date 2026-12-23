@@ -13,6 +13,13 @@ function clonarJsonSeguro(valor, fallback) {
   }
 }
 
+/** Mesmo conteúdo, em qualquer ordem de chaves (o banco reordena as chaves do que volta do servidor). */
+export function mesmoEstado(a, b) {
+  const canonico = (valor) => JSON.stringify(valor, (_, v) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
+  return canonico(a) === canonico(b);
+}
+
 export class HistoricoLinear {
   constructor({ limite = 50, estadoInicial = null } = {}) {
     this.limite = Math.max(2, Number(limite) || 50);
@@ -66,6 +73,7 @@ export class HistoricoLinear {
   }
 }
 
+/** Estado da leitura de uma obra. A pasta fica de fora: quem a muda é a estante, e um Ctrl+Z na leitura a devolveria pela metade. */
 export function clonarEstadoArtigo(art) {
   if (!art) return null;
   const f = art.fichamento || {};
@@ -86,7 +94,6 @@ export function clonarEstadoArtigo(art) {
     driveFileId: art.driveFileId || '',
     tags: clonarJsonSeguro(Array.isArray(art.tags) ? art.tags : [], []),
     palavrasChave: clonarJsonSeguro(Array.isArray(art.palavrasChave) ? art.palavrasChave : [], []),
-    pastaId: art.pastaId ?? null,
     corCapa: art.corCapa || '',
     status: art.status || '',
     statusLeitura: art.statusLeitura || '',
@@ -122,7 +129,6 @@ export function aplicarEstadoArtigo(art, snapshot) {
   if (snapshot.driveFileId !== undefined) art.driveFileId = snapshot.driveFileId;
   art.tags = clonarJsonSeguro(Array.isArray(snapshot.tags) ? snapshot.tags : [], []);
   if (Array.isArray(snapshot.palavrasChave)) art.palavrasChave = clonarJsonSeguro(snapshot.palavrasChave, []);
-  art.pastaId = snapshot.pastaId ?? null;
   if (snapshot.corCapa !== undefined) art.corCapa = snapshot.corCapa;
   if (snapshot.status !== undefined) art.status = snapshot.status;
   if (snapshot.statusLeitura !== undefined) art.statusLeitura = snapshot.statusLeitura;
@@ -147,44 +153,248 @@ export function aplicarEstadoArtigo(art, snapshot) {
   return art;
 }
 
-function sanitizarArtigoParaCatalogo(art) {
-  const { pdfBlobUrl, pdfDataUrl, pdfBlob, ...resto } = art || {};
-  return clonarJsonSeguro(resto, {});
-}
+/* ==========================================================================
+   Estante: desfazer por diferença
+   ========================================================================== */
 
-export function clonarEstadoCatalogo(artigos, pastas) {
+const jsonDe = (valor) => JSON.stringify(valor ?? {});
+
+function campoSimples(chave) {
   return {
-    artigos: Array.isArray(artigos) ? artigos.map(sanitizarArtigoParaCatalogo) : [],
-    pastas: clonarJsonSeguro(Array.isArray(pastas) ? pastas : [], [])
+    ler: (obra) => ({ valor: obra[chave] }),
+    igual: (a, b) => jsonDe(a) === jsonDe(b),
+    gravar: (obra, lido) => { if (lido.valor === undefined) delete obra[chave]; else obra[chave] = lido.valor; }
   };
 }
 
-export function restaurarEstadoCatalogo(artigosAtuais, snapshot) {
-  const mapaBinarios = new Map();
-  for (const art of (Array.isArray(artigosAtuais) ? artigosAtuais : [])) {
-    if (!art?.id) continue;
-    mapaBinarios.set(art.id, {
-      pdfBlobUrl: art.pdfBlobUrl,
-      pdfDataUrl: art.pdfDataUrl,
-      pdfBlob: art.pdfBlob,
-      temPdfLocal: art.temPdfLocal
-    });
+function gravarChaves(obra, chaves, lido) {
+  for (const chave of chaves) {
+    if (lido[chave] === undefined) delete obra[chave];
+    else obra[chave] = clonarJsonSeguro(lido[chave], null);
   }
-  const artigos = (Array.isArray(snapshot?.artigos) ? snapshot.artigos : []).map((item) => {
-    const copia = clonarJsonSeguro(item, {});
-    const vivo = mapaBinarios.get(copia.id);
-    if (vivo) {
-      if (vivo.pdfBlobUrl !== undefined) copia.pdfBlobUrl = vivo.pdfBlobUrl;
-      if (vivo.pdfDataUrl !== undefined) copia.pdfDataUrl = vivo.pdfDataUrl;
-      if (vivo.pdfBlob !== undefined) copia.pdfBlob = vivo.pdfBlob;
-      if (vivo.temPdfLocal !== undefined && copia.temPdfLocal === undefined) {
-        copia.temPdfLocal = vivo.temPdfLocal;
+}
+
+/**
+ * O que o Ctrl+Z da estante desfaz numa obra. Cada ação diz quais destes mudou; o resto da obra (PDF, anotações da leitura,
+ * dados do Zotero) nunca é tocado. Os carimbos próprios (nota, variáveis, pasta) recebem a hora do desfazer: sem isso, na
+ * sincronização o valor desfeito voltaria do servidor.
+ */
+const CAMPOS_DA_ESTANTE = {
+  pasta: {
+    ler: (obra) => ({ pastaId: obra.pastaId, pastasIds: obra.pastasIds, pastaEscolhidaNoAthenes: obra.pastaEscolhidaNoAthenes }),
+    igual: (a, b) => (a.pastaId || '') === (b.pastaId || ''),
+    gravar: (obra, lido, agora) => { gravarChaves(obra, ['pastaId', 'pastasIds', 'pastaEscolhidaNoAthenes'], lido); obra.pastaEscolhidaEm = agora; }
+  },
+  status: campoSimples('statusLeitura'),
+  cor: campoSimples('corCapa'),
+  nota: {
+    ler: (obra) => ({ resumoPessoal: obra.fichamento?.resumoPessoal || '', pinnedNotes: obra.pinnedNotes }),
+    igual: (a, b) => a.resumoPessoal === b.resumoPessoal,
+    gravar: (obra, lido, agora) => {
+      gravarChaves(obra, ['pinnedNotes'], lido);
+      obra.fichamento = { ...(obra.fichamento || {}), resumoPessoal: lido.resumoPessoal, atualizadoEm: agora };
+    }
+  },
+  variaveis: {
+    ler: (obra) => ({ valor: obra.variaveisPersonalizadas || {} }),
+    igual: (a, b) => jsonDe(a) === jsonDe(b),
+    gravar: (obra, lido, agora) => { obra.variaveisPersonalizadas = clonarJsonSeguro(lido.valor, {}); obra.variaveisAtualizadoEm = agora; }
+  }
+};
+
+const DADOS_DA_OBRA = ['titulo', 'autores', 'ano', 'resumo', 'publicacao', 'volume', 'numero', 'paginas', 'doi', 'tags', 'palavrasChave', 'driveFileId'];
+
+/** O que há de conteúdo na obra (ficha, PDF, anotações): se mudou desde que ela entrou, o desfazer não a leva embora. */
+function trabalhoNaObra(obra) {
+  const f = obra?.fichamento || {};
+  const comItens = (mapa) => Object.fromEntries(Object.entries(mapa || {}).filter(([, v]) => Array.isArray(v) && v.length));
+  return jsonDe({
+    dados: DADOS_DA_OBRA.map(chave => obra?.[chave] || ''),
+    resumo: f.resumoPessoal || '', metodologia: f.metodologiaNotas || '', citacoes: f.citacoesMarcadas || [],
+    tracos: comItens(f.tracosPorPagina), grifos: comItens(f.grifosPorPagina), notas: comItens(f.notasPagina),
+    grifadas: (obra?.conteudoPaginasPdf || []).filter(p => p?.htmlGrifado || p?.extra),
+    fixadas: obra?.pinnedNotes || [], variaveis: obra?.variaveisPersonalizadas || {}
+  });
+}
+
+/** Ids das obras com a mesma chave do Zotero (a chave pode se repetir em obras diferentes). */
+const gemeasDa = (obra, artigos) => (obra?.chaveZotero
+  ? artigos.filter(a => a?.chaveZotero === obra.chaveZotero && a.zoteroBiblioteca === obra.zoteroBiblioteca && String(a.id) !== String(obra.id)).map(a => String(a.id))
+  : []);
+
+function acharPastaComPai(lista, id, pai = null) {
+  for (let indice = 0; indice < (lista || []).length; indice++) {
+    const pasta = lista[indice];
+    if (pasta?.id === id) return { pasta, pai, lista, indice };
+    const dentro = acharPastaComPai(pasta?.subpastas, id, pasta);
+    if (dentro) return dentro;
+  }
+  return null;
+}
+
+const idsDaPasta = (pasta) => [String(pasta.id), ...(pasta.subpastas || []).flatMap(idsDaPasta)];
+const obraEstaEm = (obra, ids) => (obra?.pastasIds?.length ? obra.pastasIds : [obra?.pastaId]).some(id => ids.has(String(id)));
+
+/**
+ * Desfazer/refazer da estante. Em vez de guardar a biblioteca inteira e colocá-la de volta (o que apagava no servidor toda obra
+ * que o estado guardado não conhecia), guarda só o que cada ação mudou e aplica essa diferença sobre a biblioteca de agora:
+ *  - obra só sai se o passo a criou (e se ninguém escreveu nela depois); obra só volta se foi este histórico que a tirou;
+ *  - um campo só volta se ainda está como o passo deixou (se mudou depois, aqui ou em outro aparelho, fica como está);
+ *  - o que chega sem ação da pessoa (servidor, Zotero, leitura) entra por `acolher`: não vira passo.
+ */
+export class HistoricoCatalogo {
+  constructor({ limite = 50, artigos = [], pastas = [] } = {}) {
+    this.limite = Math.max(2, Number(limite) || 50);
+    this.passos = [];
+    this.indice = 0; // quantos passos estão aplicados
+    this.acolher(artigos, pastas);
+  }
+
+  podeDesfazer() { return this.indice > 0; }
+
+  podeRefazer() { return this.indice < this.passos.length; }
+
+  /** A biblioteca mudou sem ação da pessoa: passa a ser o ponto de partida do próximo passo. */
+  acolher(artigos, pastas) {
+    this.obras = new Map();
+    (artigos || []).forEach((obra, posicao) => {
+      if (!obra?.id) return;
+      const campos = Object.fromEntries(Object.entries(CAMPOS_DA_ESTANTE).map(([nome, campo]) => [nome, jsonDe(campo.ler(obra))]));
+      this.obras.set(String(obra.id), { campos, posicao });
+    });
+    this.pastas = clonarJsonSeguro(Array.isArray(pastas) ? pastas : [], []);
+  }
+
+  /**
+   * Registra uma ação já feita. `acao`:
+   *  - campos: nomes de CAMPOS_DA_ESTANTE que ela mudou; obras: ids das obras mexidas (sem isso, procura em todas)
+   *  - criadas: ids das obras que ela pôs na biblioteca; removidas: as obras (objetos) que ela tirou
+   *  - pastasCriadas / pastasRemovidas: ids; camposPasta: { id, campos: ['nome' | 'cor'] }
+   */
+  registrar(artigos, pastas, acao = {}) {
+    const passo = { campos: [], obras: [], pastas: [], camposPasta: [] };
+    const porId = new Map((artigos || []).filter(a => a?.id).map(a => [String(a.id), a]));
+    const alvos = acao.obras ? acao.obras.map(String) : [...porId.keys()];
+    for (const nome of acao.campos || []) {
+      const campo = CAMPOS_DA_ESTANTE[nome];
+      for (const id of alvos) {
+        const antes = this.obras.get(id)?.campos[nome], obra = porId.get(id);
+        if (antes === undefined || !obra) continue;
+        const depois = jsonDe(campo.ler(obra));
+        if (depois !== antes) passo.campos.push({ id, nome, antes: JSON.parse(antes), depois: JSON.parse(depois) });
       }
     }
-    return copia;
-  });
-  const pastas = clonarJsonSeguro(Array.isArray(snapshot?.pastas) ? snapshot.pastas : [], []);
-  return { artigos, pastas };
+    for (const id of (acao.criadas || []).map(String)) {
+      const obra = porId.get(id);
+      if (obra && !this.obras.has(id)) passo.obras.push({ id, criou: true, obra, fora: false, gemeas: [], posicao: artigos.indexOf(obra), trabalho: trabalhoNaObra(obra) });
+    }
+    for (const obra of acao.removidas || []) {
+      const id = String(obra?.id || '');
+      if (!this.obras.has(id) || porId.has(id)) continue;
+      passo.obras.push({ id, criou: false, obra, fora: true, gemeas: gemeasDa(obra, artigos), posicao: this.obras.get(id).posicao, trabalho: trabalhoNaObra(obra) });
+    }
+    for (const id of acao.pastasCriadas || []) {
+      const achada = acharPastaComPai(pastas, id);
+      if (achada && !acharPastaComPai(this.pastas, id)) passo.pastas.push(this._anotarPasta(achada, { criou: true, fora: false }));
+    }
+    for (const id of acao.pastasRemovidas || []) {
+      const achada = acharPastaComPai(this.pastas, id);
+      if (achada && !acharPastaComPai(pastas, id)) passo.pastas.push(this._anotarPasta(achada, { criou: false, fora: true }));
+    }
+    for (const nome of acao.camposPasta?.campos || []) {
+      const { id } = acao.camposPasta;
+      const antes = acharPastaComPai(this.pastas, id)?.pasta?.[nome], depois = acharPastaComPai(pastas, id)?.pasta?.[nome];
+      if (antes !== depois) passo.camposPasta.push({ id, nome, antes, depois });
+    }
+    this.acolher(artigos, pastas);
+    if (!Object.values(passo).some(lista => lista.length)) return false;
+    this.passos.splice(this.indice, Infinity, passo);
+    if (this.passos.length > this.limite) this.passos.splice(0, this.passos.length - this.limite);
+    this.indice = this.passos.length;
+    return true;
+  }
+
+  _anotarPasta({ pasta, pai, indice }, estado) {
+    return { id: pasta.id, copia: clonarJsonSeguro(pasta, {}), paiId: pai?.id || null, posicao: indice, ...estado };
+  }
+
+  /** Muda `artigos` e `pastas` no lugar. Devolve null (sem passo) ou { mudou, pastasMudaram, mantidas }. */
+  desfazer(artigos, pastas, agora) {
+    if (!this.podeDesfazer()) return null;
+    return this._aplicar(this.passos[--this.indice], 'antes', artigos, pastas, agora);
+  }
+
+  refazer(artigos, pastas, agora) {
+    if (!this.podeRefazer()) return null;
+    return this._aplicar(this.passos[this.indice++], 'depois', artigos, pastas, agora);
+  }
+
+  _aplicar(passo, lado, artigos, pastas, agora = new Date().toISOString()) {
+    const r = { mudou: false, pastasMudaram: false, mantidas: 0 };
+    const deOnde = lado === 'antes' ? 'depois' : 'antes';
+    const tirarQuandoCriou = lado === 'antes';
+    for (const p of passo.pastas) if (p.criou !== tirarQuandoCriou && p.fora) this._devolverPasta(p, pastas, r);
+    for (const o of passo.obras) {
+      if (o.criou === tirarQuandoCriou) this._tirarObra(o, artigos, r);
+      else if (o.fora) this._devolverObra(o, artigos, r);
+    }
+    for (const m of passo.campos) {
+      const campo = CAMPOS_DA_ESTANTE[m.nome], obra = artigos.find(a => String(a?.id) === m.id);
+      if (!obra || !campo.igual(campo.ler(obra), m[deOnde])) continue;
+      campo.gravar(obra, m[lado], agora);
+      r.mudou = true;
+    }
+    for (const m of passo.camposPasta) {
+      const pasta = acharPastaComPai(pastas, m.id)?.pasta;
+      if (!pasta || pasta[m.nome] !== m[deOnde]) continue;
+      if (m[lado] === undefined) delete pasta[m.nome]; else pasta[m.nome] = m[lado];
+      pasta[`${m.nome}Em`] = agora;
+      r.mudou = r.pastasMudaram = true;
+    }
+    for (const p of passo.pastas) if (p.criou === tirarQuandoCriou) this._tirarPasta(p, artigos, pastas, r);
+    this.acolher(artigos, pastas);
+    return r;
+  }
+
+  _tirarObra(o, artigos, r) {
+    const i = artigos.findIndex(a => String(a?.id) === o.id);
+    if (i < 0) return; // já saiu por outro caminho: não é este histórico que a devolve
+    if (trabalhoNaObra(artigos[i]) !== o.trabalho) { r.mantidas++; return; }
+    o.obra = artigos[i];
+    o.fora = true;
+    artigos.splice(i, 1);
+    o.gemeas = gemeasDa(o.obra, artigos);
+    r.mudou = true;
+  }
+
+  _devolverObra(o, artigos, r) {
+    o.fora = false;
+    // já está aqui, ou o Zotero a trouxe de novo com outro id enquanto estava fora
+    if (artigos.some(a => String(a?.id) === o.id) || gemeasDa(o.obra, artigos).some(id => !o.gemeas.includes(id))) return;
+    artigos.splice(Math.min(o.posicao, artigos.length), 0, o.obra);
+    r.mudou = true;
+  }
+
+  _tirarPasta(p, artigos, pastas, r) {
+    const achada = acharPastaComPai(pastas, p.id);
+    if (!achada) return;
+    const conhecidas = new Set(idsDaPasta(p.copia)), deAgora = new Set(idsDaPasta(achada.pasta));
+    if ([...deAgora].some(id => !conhecidas.has(id)) || artigos.some(a => obraEstaEm(a, deAgora))) { r.mantidas++; return; } // já tem coisa dentro
+    p.copia = clonarJsonSeguro(achada.pasta, {});
+    p.fora = true;
+    achada.lista.splice(achada.indice, 1);
+    r.mudou = r.pastasMudaram = true;
+  }
+
+  _devolverPasta(p, pastas, r) {
+    p.fora = false;
+    if (acharPastaComPai(pastas, p.id)) return;
+    const pai = p.paiId ? acharPastaComPai(pastas, p.paiId)?.pasta : null;
+    if (p.paiId && !pai) return;
+    const lista = pai ? (pai.subpastas ||= []) : pastas;
+    lista.splice(Math.min(p.posicao, lista.length), 0, clonarJsonSeguro(p.copia, {}));
+    r.mudou = r.pastasMudaram = true;
+  }
 }
 
 export function deveIgnorarAtalhoHistoricoEmElemento(target) {

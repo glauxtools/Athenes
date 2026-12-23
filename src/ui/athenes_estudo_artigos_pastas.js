@@ -856,7 +856,7 @@ export const metodosEstudoPastas = {
           this.renderizarBarraPastasTopo(topoWrapper);
         }
         this.selecionarPastaBib(nova.id);
-        this.registrarSnapshotCatalogo?.();
+        this.registrarSnapshotCatalogo?.({ pastasCriadas: [nova.id] });
       }
     });
   },
@@ -920,12 +920,12 @@ export const metodosEstudoPastas = {
 
     // Muda só a pasta, no próprio objeto da lista. Passar a obra a salvarArtigosEstudo carimbaria o fichamento como recém-editado,
     // e na sincronização ele venceria a anotação feita em outro aparelho.
-    const { pastaId, pastasIds, pastaEscolhidaNoAthenes, atualizadoEm } = resultado.livroModificado;
-    const mudanca = { pastaId, pastasIds, pastaEscolhidaNoAthenes, atualizadoEm };
+    const { pastaId, pastasIds, pastaEscolhidaNoAthenes, pastaEscolhidaEm, atualizadoEm } = resultado.livroModificado;
+    const mudanca = { pastaId, pastasIds, pastaEscolhidaNoAthenes, pastaEscolhidaEm, atualizadoEm };
     Object.assign(artigo, mudanca);
     levarPastaAoArtigoAberto(artigo.id, mudanca);
     salvarArtigosEstudo(this.artigos);
-    this.registrarSnapshotCatalogo?.();
+    this.registrarSnapshotCatalogo?.({ campos: ['pasta'], obras: [artigo.id] });
     // uma cópia: o Drive anota a pasta dele na obra ao terminar, e na lista isso passaria por edição nova no próximo salvamento
     moverArquivosDoArtigoNoDrive({ ...artigo }, pastaDestinoId).catch(() => {});
     this.atualizarBarraPastasContadores();
@@ -996,9 +996,15 @@ export const metodosEstudoPastas = {
       fecharMenu();
       const novoNome = prompt('Novo nome para a pasta:', pasta.nome);
       if (novoNome && novoNome.trim()) {
-        pasta.nome = novoNome.trim();
-        salvarPastasDriveLocais(obterPastasDriveLocais());
-        this.registrarSnapshotCatalogo?.();
+        // a mudança vai na MESMA árvore que é gravada (`pasta` é uma cópia); `nomeEm` faz o nome novo valer nos outros aparelhos
+        const arvore = obterPastasDriveLocais();
+        const alvo = buscarPastaNaArvore(arvore, pastaId);
+        if (!alvo) { mostrarAviso('Esta pasta não existe mais.', { tipo: 'aviso' }); return; }
+        alvo.nome = novoNome.trim();
+        alvo.nomeEm = new Date().toISOString();
+        salvarPastasDriveLocais(arvore);
+        this.registrarSnapshotCatalogo?.({ camposPasta: { id: pastaId, campos: ['nome'] } });
+        this.aoMudarPastas?.({}); // a lateral mostra o nome novo
         const topoWrapper = this.container?.querySelector('#athBibTopoPastasWrapper');
         if (topoWrapper) this.renderizarBarraPastasTopo(topoWrapper);
         mostrarAviso('Pasta renomeada com sucesso!', { tipo: 'sucesso' });
@@ -1017,7 +1023,7 @@ export const metodosEstudoPastas = {
           }
         }
         salvarArtigosEstudo(this.artigos);
-        this.registrarSnapshotCatalogo?.();
+        this.registrarSnapshotCatalogo?.({ campos: ['pasta'], pastasRemovidas: [pastaId] });
         if (this.pastaFiltroId === pastaId) {
           this.selecionarPastaBib('todas');
         } else {
@@ -1111,7 +1117,7 @@ export const metodosEstudoPastas = {
       pasta.cor = corEscolhida;
       pasta.corEm = corEm;
       salvarPastasDriveLocais(arvore);
-      this.registrarSnapshotCatalogo?.();
+      this.registrarSnapshotCatalogo?.({ camposPasta: { id: pastaId, campos: ['cor'] } });
       fechar();
       const topoWrapper = this.container?.querySelector('#athBibTopoPastasWrapper');
       if (topoWrapper) this.renderizarBarraPastasTopo(topoWrapper);

@@ -847,6 +847,7 @@ export function moverReferenciaEntrePastas(itens = [], livroId, pastaDestinoId, 
     pastaId: destinoId,
     pastasIds: [destinoId],
     pastaEscolhidaNoAthenes: true,
+    pastaEscolhidaEm: agora,
     atualizadoEm: agora
   };
 

@@ -136,6 +136,39 @@ export async function obterPastaRaizDrive(token, fetchImpl = globalThis.fetch, p
   return id;
 }
 
+/** Pastas que a pessoa apagou aqui: não voltam pelo Drive. */
+function idsDePastasExcluidas() {
+  const ids = new Set();
+  for (const x of lerPastasExcluidas()) {
+    if (x.id) ids.add(x.id);
+    if (x.driveId) { ids.add(x.driveId); ids.add('drive_' + x.driveId); }
+  }
+  return ids;
+}
+
+/**
+ * O Drive demora; enquanto isso a pessoa pode criar, renomear ou apagar pastas. No fim, em vez de gravar por cima a árvore lida no
+ * começo, põe na árvore de agora só o que veio do Drive: `ids` (idDaPasta → driveId) e as pastas `novas` ({ pasta, paiId }, pais antes
+ * dos filhos). Pasta nova cujo pai foi apagado no meio do caminho não entra.
+ */
+function gravarOQueVeioDoDrive(ids, novas = []) {
+  const deAgora = obterPastasDriveLocais();
+  const excluidas = idsDePastasExcluidas();
+  let mudou = false;
+  for (const { pasta, paiId } of novas) {
+    const pai = paiId ? acharPasta(deAgora, paiId) : null;
+    if ((paiId && !pai) || excluidas.has(pasta.id) || acharPasta(deAgora, pasta.id)) continue;
+    (pai ? (pai.subpastas ||= []) : deAgora).push({ ...pasta, subpastas: [] });
+    mudou = true;
+  }
+  const visitar = (lista) => { for (const p of lista || []) {
+    if (ids.has(p.id) && p.driveId !== ids.get(p.id)) { p.driveId = ids.get(p.id); mudou = true; }
+    visitar(p.subpastas);
+  } };
+  visitar(deAgora);
+  if (mudou) salvarPastasDriveLocais(deAgora);
+}
+
 /**
  * Garante `driveId` em toda pasta própria da árvore local (pais antes dos filhos).
  * Devolve { criadas, existentes, erros: [{ pasta, erro }], sessaoExpirada }.
@@ -143,6 +176,7 @@ export async function obterPastaRaizDrive(token, fetchImpl = globalThis.fetch, p
 export async function sincronizarPastasComDrive(token, { fetchImpl = globalThis.fetch, pastas = obterPastasDriveLocais() } = {}) {
   const r = { criadas: 0, existentes: 0, erros: [], sessaoExpirada: false };
   let raizId;
+  const ids = new Map();
   try { raizId = await obterPastaRaizDrive(token, fetchImpl, pastas); } catch (e) { r.erros.push({ pasta: NOME_RAIZ, erro: e.message }); r.sessaoExpirada = !!e.sessaoExpirada; return r; }
 
   const visitar = async (lista, paiDriveId) => {
@@ -160,12 +194,13 @@ export async function sincronizarPastasComDrive(token, { fetchImpl = globalThis.
           continue; // sem o pai no Drive não dá para criar os filhos
         }
       } else r.existentes++;
+      ids.set(p.id, driveId);
       await visitar(p.subpastas, driveId);
       if (r.sessaoExpirada) return;
     }
   };
   await visitar(pastas, raizId);
-  salvarPastasDriveLocais(pastas);
+  gravarOQueVeioDoDrive(ids);
   return r;
 }
 
@@ -542,11 +577,8 @@ async function listarSubpastasDoDrive(token, paiId, fetchImpl) {
 export async function importarPastasDoDrive(token, { fetchImpl = globalThis.fetch, pastas = obterPastasDriveLocais() } = {}) {
   const r = { importadas: 0, vinculadas: 0, mapa: {} };
   const raizId = await obterPastaRaizDrive(token, fetchImpl, pastas);
-  const excluidas = new Set();
-  for (const x of lerPastasExcluidas()) {
-    if (x.id) excluidas.add(x.id);
-    if (x.driveId) { excluidas.add(x.driveId); excluidas.add('drive_' + x.driveId); }
-  }
+  const excluidas = idsDePastasExcluidas();
+  const ids = new Map(), novas = [];
   let total = 0;
   // Com o Zotero espelhado, o ramo "Bibliografia & Leituras" tem só as coleções do Zotero: uma pasta que sobrou no Drive de uma
   // coleção apagada no Zotero não volta a aparecer (o arquivo no Drive não é mexido).
@@ -566,15 +598,17 @@ export async function importarPastasDoDrive(token, { fetchImpl = globalThis.fetc
       } else {
         local = { id: `drive_${f.id}`, nome: f.name, tipo: paiLocal?.tipo || 'relatorios', origem: 'minhas', ...(paiLocal ? { parentId: paiLocal.id } : {}), driveId: f.id, subpastas: [] };
         lista.push(local);
+        novas.push({ pasta: local, paiId: paiLocal?.id || null });
         r.importadas++;
       }
+      ids.set(local.id, local.driveId);
       r.mapa[f.id] = local.id;
       if (!Array.isArray(local.subpastas)) local.subpastas = [];
       await visitar(local.subpastas, f.id, local, nivel + 1);
     }
   };
   await visitar(pastas, raizId, null, 0);
-  salvarPastasDriveLocais(pastas);
+  gravarOQueVeioDoDrive(ids, novas);
   return r;
 }
 
