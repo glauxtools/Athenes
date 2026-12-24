@@ -525,3 +525,52 @@ for (const [caso, noComeco] of [['chegou do servidor', []], ['mudou em outro com
     });
   }
 }
+
+/* ───────────── 7. A faixa da estante mostra as mesmas pastas da lateral ───────────── */
+
+/** O painel com a lateral e a faixa de verdade. Devolve ele e as pastas (com a cor) de cada redesenho da faixa. */
+function painelComFaixa(t, tela) {
+  const criar = document.createElement, comPartes = () => ({ ...elemento(), contains: () => false, replaceWith() {}, querySelector: comPartes });
+  document.createElement = comPartes;
+  t.after(() => { document.createElement = criar; });
+  const desenhos = [], p = painel();
+  delete p.renderizarPastasLateral; // a de verdade
+  Object.assign(p, { estudoView: tela, pastasDrive: obterPastasDriveLocais(), pastaAtivaId: 'todas', abaAtiva: 'artigos_zotero', agendarPerfil() {} });
+  p.container = { ...elemento(), querySelector: s => (s === '#athDashPastasLista' ? comPartes() : null) };
+  const topo = comPartes();
+  tela.aoMudarPastas = (d) => p.aoMudarPastasNaEstante(d);
+  tela.container = { ...elemento(), querySelector: s => (s === '#athBibTopoPastasWrapper' ? topo : null) };
+  tela.renderizarBarraPastasTopo = (alvo) => {
+    desenhos.push(coletarPastasBibliografia().map(x => x.id + (x.cor || '')));
+    return Tela.prototype.renderizarBarraPastasTopo.call(tela, alvo);
+  };
+  tela.renderizarBarraPastasTopo(topo); // como ao abrir a estante
+  return { p, desenhos };
+}
+
+test('7. pastas que chegam do servidor com a estante aberta aparecem também na faixa, com nome e cor de agora', async (t) => {
+  const tela = await comecar(t, { pastas: raizes() });
+  const { p, desenhos } = painelComFaixa(t, tela);
+  assert.deepEqual(desenhos, [[RAIZ]]);
+  por(PERFIL, { ...indice(), pastas: pastasParaExcluir() });
+  await p.sincronizarPerfilServidor();
+  assert.deepEqual(desenhos.at(-1), [RAIZ, 'm', 'm2', 'outra'], 'as pastas novas estão na faixa');
+  await espera();
+  por(PERFIL, { ...indice(), pastas: raizes(bibl('m', 'Métodos', [bibl('m2', 'Entrevistas')], { cor: '#222222', corEm: new Date().toISOString(), nomeEm: new Date().toISOString() }), bibl('outra', 'Outra')) });
+  await p.sincronizarPerfilServidor();
+  assert.deepEqual(desenhos.at(-1), [RAIZ, 'm#222222', 'm2', 'outra'], 'a cor escolhida em outro computador também');
+});
+
+test('7. a faixa não se redesenha à toa: só quando as pastas mudaram desde o último desenho', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir() });
+  const { p, desenhos } = painelComFaixa(t, tela);
+  p.renderizarPastasLateral();
+  await p.sincronizarPerfilServidor();
+  p.renderizarPastasLateral();
+  assert.equal(desenhos.length, 1, 'nada mudou');
+  adicionarSubpastaDriveLocal({ parentId: 'outra', id: 'nova', nome: 'Nova', tipo: 'bibliografia' });
+  p.pastasDrive = obterPastasDriveLocais();
+  p.renderizarPastasLateral();
+  p.renderizarPastasLateral();
+  assert.deepEqual([desenhos.length, desenhos.at(-1).includes('nova')], [2, true]);
+});

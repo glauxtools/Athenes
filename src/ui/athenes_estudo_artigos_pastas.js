@@ -110,6 +110,9 @@ export function coletarPastasBibliografia(pastasRaiz = obterPastasDriveLocais())
   return lista;
 }
 
+/** O que a faixa mostra das pastas: se isto não mudou, ela não precisa ser redesenhada. */
+const assinaturaDaFaixa = (pastas = coletarPastasBibliografia()) => JSON.stringify(pastas.map(p => [p.id, p.nome, p.cor, p.parentId]));
+
 /** As pastas dadas e tudo o que há dentro delas, numa lista só. */
 export const pastasComSubpastas = (lista) => (lista || []).flatMap(p => [p, ...pastasComSubpastas(p.subpastas)]);
 
@@ -736,9 +739,25 @@ export function configurarDragAndDropPastas(container, { onMoverLivro = null } =
  * Métodos acrescentados ao protótipo de EstudoArtigosView para gerenciamento de pastas
  */
 export const metodosEstudoPastas = {
+  /**
+   * A lateral acabou de mostrar as pastas de agora. Se elas mudaram desde o último desenho da faixa (chegaram do servidor ou do Drive),
+   * a faixa acompanha, sem perder a rolagem nem o foco: a pessoa não pediu este redesenho.
+   */
+  acompanharPastasDaLateral() {
+    const topo = this.container?.querySelector('#athBibTopoPastasWrapper');
+    if (!topo || assinaturaDaFaixa() === this._faixaDesenhada) return;
+    const rolagem = topo.querySelector('.ath-bib-pastas-faixa')?.scrollLeft || 0;
+    const focado = document.activeElement?.closest?.('[data-pasta-id], #athBtnEstanteGeral, #athBtnNovaPastaBib');
+    const seletor = focado && topo.contains(focado) ? (focado.id ? `#${focado.id}` : `[data-pasta-id="${CSS.escape(focado.dataset.pastaId)}"]`) : '';
+    this.renderizarBarraPastasTopo(topo);
+    if (rolagem) topo.querySelector('.ath-bib-pastas-faixa')?.scrollTo({ left: rolagem, behavior: 'instant' });
+    if (seletor) topo.querySelector(seletor)?.focus({ preventScroll: true });
+  },
+
   renderizarBarraPastasTopo(containerAlvo) {
     if (!containerAlvo) return;
     const pastas = coletarPastasBibliografia();
+    this._faixaDesenhada = assinaturaDaFaixa(pastas);
     const mapaAgrupado = this.obterAgrupamentoPastas();
     const totalGeral = (this.artigos || []).filter(a => !a.compartilhadoComigo).length;
 

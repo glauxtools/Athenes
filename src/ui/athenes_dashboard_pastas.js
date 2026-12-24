@@ -168,6 +168,7 @@ export const metodosDashboardPastas = {
         this.montarItemPastaComSubpastas(listaEl, pasta, 0, true, revelarSelecao);
       }
     }
+    if (ehAbaBib) this.estudoView?.acompanharPastasDaLateral?.();
     listaEl.scrollTop = rolagem;
     if (itemFocado && getComputedStyle(listaEl.closest('.ath-dash-sidebar') || listaEl).visibility === 'visible') {
       const linha = listaEl.querySelector(`[data-pasta-lateral="${CSS.escape(itemFocado.dataset.pastaLateral)}"]`);
