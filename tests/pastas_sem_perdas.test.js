@@ -34,8 +34,8 @@ const indice = () => servidor.linhas.get(PERFIL).c;
 const { gravarSessaoSupabase } = await import('../src/core/athenes_supabase_auth.js');
 gravarSessaoSupabase({ access_token: 'JWT', refresh_token: 'R', expira_em: Date.now() + 36e5, user_id: 'U1', email: 'teste@exemplo.com' });
 const bib = await import('../src/core/athenes_biblioteca_artigos.js');
-const { obterPastasDriveLocais, salvarPastasDriveLocais, adicionarSubpastaDriveLocal, removerPastaDriveLocal, buscarPastaNaArvore } = await import('../src/core/athenes_colaboracao.js');
-const { registrarPastasExcluidas, pastasExcluidasRegistradas, processarPastasExcluidas } = await import('../src/core/athenes_drive_sync.js');
+const { obterPastasDriveLocais, salvarPastasDriveLocais, adicionarSubpastaDriveLocal, adicionarPastaCompartilhadaDriveLocal, removerPastaDriveLocal, buscarPastaNaArvore } = await import('../src/core/athenes_colaboracao.js');
+const { registrarPastasExcluidas, pastasExcluidasRegistradas, processarPastasExcluidas, devolverPastasExcluidas, esquecerPastasExcluidas } = await import('../src/core/athenes_drive_sync.js');
 const { mesclarPerfil } = await import('../src/core/athenes_perfil_servidor.js');
 const { montarEstadoLocal } = await import('../src/core/athenes_perfil_local.js');
 const { definirArtigoAbertoAtivo } = await import('../src/ui/athenes_estudo_artigos_dados.js');
@@ -324,3 +324,204 @@ test('o estado enviado ao servidor leva exclusões e devoluções de pastas', as
   const e = montarEstadoLocal([]);
   assert.deepEqual([Object.keys(e.pastasExcluidas), Object.keys(e.pastasDevolvidas).sort()], [[], ['m', 'm2']]);
 });
+
+/* ───────────── 4. Excluir pela lixeira da barra lateral ───────────── */
+
+/** O painel com a estante aberta, ligados como na tela. `faixa` guarda as pastas mostradas a cada redesenho da faixa. */
+function painelComEstante(tela, documentos = [], resposta = true) {
+  const p = Object.assign(painel(documentos), { estudoView: tela, pastasDrive: obterPastasDriveLocais(), pastaAtivaId: 'todas', agendarPerfil() {}, perguntas: [], faixa: [] });
+  p.arquivos = { confirmar: async (pergunta) => { p.perguntas.push(pergunta.texto); return resposta; } };
+  tela.aoMudarPastas = (d) => p.aoMudarPastasNaEstante(d);
+  tela.container = { ...elemento(), querySelector: s => (s === '#athBibTopoPastasWrapper' ? elemento() : null) };
+  tela.renderizarBarraPastasTopo = () => p.faixa.push(coletarPastasBibliografia().map(x => x.id));
+  return p;
+}
+const pelaLateral = (p, id) => p.excluirPasta(buscarPastaNaArvore(obterPastasDriveLocais(), id));
+const obrasNoServidor = () => Object.fromEntries(servidor.linhas.get(BIBLIOTECA).c.valor.itens.map(a => [a.id, a.pastaId]));
+
+test('4. pasta excluída pela barra lateral leva as obras dela e das subpastas para a pasta de cima, aqui e no servidor', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir(), itens: OBRAS() });
+  const p = painelComEstante(tela);
+  await pelaLateral(p, 'm');
+  assert.deepEqual(pastaDe(tela), { na_pasta: RAIZ, na_subpasta: RAIZ, em_duas: 'outra', fora: RAIZ });
+  assert.deepEqual(tela.artigos.find(a => a.id === 'em_duas').pastasIds, ['outra'], 'continua na outra pasta em que também estava');
+  assert.deepEqual(p.faixa.at(-1), [RAIZ, 'outra'], 'a faixa da estante foi redesenhada sem a pasta');
+  await p.sincronizarPerfilServidor();
+  await bib.sincronizarBiblioteca();
+  assert.deepEqual(obrasNoServidor(), { na_pasta: RAIZ, na_subpasta: RAIZ, em_duas: 'outra', fora: RAIZ });
+  assert.equal(buscarPastaNaArvore(indice().pastas, 'm'), null);
+});
+
+test('4. as obras de uma subpasta vão para a pasta-mãe, junto com os documentos, e a pergunta diz isso', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir(), itens: [obra('a', 'm2'), obra('b', 'm2', { pastasIds: ['m2'] }), ...OBRAS().slice(2)] });
+  const doc = { id: 'd', titulo: 'Doc', pastaId: 'm2', dataModificacao: T };
+  const p = painelComEstante(tela, [doc]);
+  await pelaLateral(p, 'm2');
+  assert.deepEqual([pastaDe(tela), doc.pastaId], [{ a: 'm', b: 'm', em_duas: 'outra', fora: RAIZ }, 'm']);
+  assert.match(p.perguntas[0], /^1 documento e 2 obras dentro dela irão para a pasta "Metodologia"\. Nenhum documento ou obra é apagado\./);
+});
+
+test('4. respondendo "Cancelar", nada muda; pasta vazia não promete mover nada', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir(), itens: OBRAS() });
+  const p = painelComEstante(tela, [], false);
+  await pelaLateral(p, 'm');
+  await pelaLateral(p, 'outra');
+  assert.deepEqual([pastaDe(tela).na_pasta, pastasExcluidasRegistradas(), tela._historicoDaEstante().podeDesfazer()], ['m', {}, false]);
+  assert.match(p.perguntas[0], /^2 obras dentro dela irão para a pasta "Bibliografia"\./);
+  assert.match(p.perguntas[1], /^Nenhum documento/, 'a obra que também está em outra pasta não muda de lugar');
+});
+
+test('4. o que muda nas pastas com a pergunta aberta conta: subpasta nova sai junto, e pasta de cima que sumiu não recebe obra', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir(), itens: [obra('a', 'm2'), obra('b', RAIZ)] });
+  const p = painelComEstante(tela);
+  p.arquivos.confirmar = async () => {
+    adicionarSubpastaDriveLocal({ parentId: 'm2', id: 'nova', nome: 'Criada no meio', tipo: 'bibliografia' });
+    tela.artigos.find(a => a.id === 'b').pastaId = 'nova';
+    const agora = obterPastasDriveLocais(), m = buscarPastaNaArvore(agora, 'm');
+    agora[0].subpastas = [...m.subpastas, ...agora[0].subpastas.filter(x => x !== m)]; // "Metodologia" saiu e a subpasta ficou no lugar dela
+    salvarPastasDriveLocais(agora);
+    return true;
+  };
+  await pelaLateral(p, 'm2');
+  assert.deepEqual([pastaDe(tela), Object.keys(pastasExcluidasRegistradas()).sort()], [{ a: RAIZ, b: RAIZ }, ['m2', 'nova']]);
+});
+
+test('4. Ctrl+Z da estante devolve a pasta excluída pela lateral, com as obras e os documentos; refazer exclui de novo', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir(), itens: OBRAS() });
+  const antes = tela.artigos.map(a => [a.id, a.pastaId, a.pastasIds]);
+  const docs = [{ id: 'd', titulo: 'Doc', pastaId: 'm2', dataModificacao: T }, { id: 'movido', titulo: 'Movido depois', pastaId: 'm', dataModificacao: T }];
+  const p = painelComEstante(tela, docs);
+  await pelaLateral(p, 'm');
+  assert.deepEqual(docs.map(d => d.pastaId), [RAIZ, RAIZ]);
+  docs[1].pastaId = 'r1'; // a pessoa o levou para outro lugar depois
+  await p.sincronizarPerfilServidor();
+  await espera();
+  tela.desfazerEstudo();
+  await p.sincronizarPerfilServidor();
+  assert.deepEqual(tela.artigos.map(a => [a.id, a.pastaId, a.pastasIds]), antes);
+  assert.deepEqual([docs.map(d => d.pastaId), Boolean(buscarPastaNaArvore(indice().pastas, 'm2'))], [['m2', 'r1'], true]);
+  docs[0].pastaId = RAIZ; // movido à mão: outro aviso da estante não o puxa de volta
+  p.aoMudarPastasNaEstante();
+  assert.equal(docs[0].pastaId, RAIZ);
+  await espera();
+  tela.refazerEstudo();
+  assert.deepEqual([pastaDe(tela).na_subpasta, buscarPastaNaArvore(obterPastasDriveLocais(), 'm')], [RAIZ, null]);
+});
+
+for (const [origem, chegar] of [
+  ['que chegou do servidor', async (p) => { por(PERFIL, { ...indice(), pastas: pastasParaExcluir() }); await p.sincronizarPerfilServidor(); }],
+  ['criada pela lateral', async () => { for (const [id, parentId] of [['m', RAIZ], ['m2', 'm']]) adicionarSubpastaDriveLocal({ parentId, id, nome: id, tipo: 'bibliografia' }); }]
+]) {
+  test(`4. Ctrl+Z também devolve a pasta ${origem} com a estante já aberta, em vez de deixar as obras numa pasta que não existe`, async (t) => {
+    const tela = await comecar(t, { pastas: raizes(), itens: OBRAS() });
+    const p = painelComEstante(tela);
+    await painel().sincronizarPerfilServidor();
+    await chegar(p);
+    assert.ok(buscarPastaNaArvore(obterPastasDriveLocais(), 'm2'), 'a pasta está na árvore');
+    await pelaLateral(p, 'm');
+    assert.equal(pastaDe(tela).na_subpasta, RAIZ);
+    await espera();
+    tela.desfazerEstudo();
+    assert.deepEqual([pastaDe(tela).na_pasta, pastaDe(tela).na_subpasta], ['m', 'm2']);
+    assert.ok(buscarPastaNaArvore(obterPastasDriveLocais(), 'm2'), 'a pasta voltou junto com as obras');
+    await p.sincronizarPerfilServidor();
+    assert.ok(buscarPastaNaArvore(indice().pastas, 'm2') && !indice().pastasExcluidas?.m, 'também no servidor');
+  });
+}
+
+test('4. com o Zotero espelhado, coleção não recebe as obras: elas vão para "Só no Athenes"', async (t) => {
+  const colecao = bibl('zot_col_A', 'Coleção A', [bibl('m', 'Metodologia')], { zoteroKey: 'A', origemZotero: true });
+  const pastas = raizes(colecao, bibl('pasta_bib_so_athenes', 'Só no Athenes', [bibl('x', 'Minha', [bibl('x2', 'Dentro')])]));
+  pastas[0].zoteroEspelho = { biblioteca: 'users/1', versao: 3, sincronizadoEm: T, colecoes: [{ key: 'A', nome: 'Coleção A', parentCollection: false }] };
+  const tela = await comecar(t, { pastas, itens: [obra('a', 'm'), obra('b', 'x2'), obra('c', 'x')] });
+  const doc = { id: 'd', titulo: 'Doc', pastaId: 'm', dataModificacao: T };
+  const p = painelComEstante(tela, [doc]);
+  await pelaLateral(p, 'm');
+  await pelaLateral(p, 'x2');
+  assert.deepEqual([pastaDe(tela), doc.pastaId], [{ a: 'pasta_bib_so_athenes', b: 'x', c: 'x' }, 'zot_col_A']);
+  assert.match(p.perguntas[0], /^1 documento dentro dela irá para a pasta "Coleção A"\. 1 obra dentro dela irá para a pasta "Só no Athenes"\./);
+});
+
+test('4. com a estante fechada (aba Escrita), a exclusão pela lateral também cuida das obras', async (t) => {
+  await comecar(t, { pastas: pastasParaExcluir(), itens: OBRAS() });
+  const p = painelComEstante(new Tela(elemento(), {}));
+  p.estudoView = null;
+  await pelaLateral(p, 'm');
+  assert.deepEqual(Object.fromEntries(bib.obterArtigos().map(a => [a.id, a.pastaId])), { na_pasta: RAIZ, na_subpasta: RAIZ, em_duas: 'outra', fora: RAIZ });
+});
+
+/* ───────────── 5. Religar uma pasta compartilhada que tinha sido removida ───────────── */
+
+const COMP = 'PASTA_DA_COLEGA';
+const compartilhada = (extra = {}) => ({ id: COMP, nome: 'Da colega', tipo: 'compartilhada', origem: 'compartilhada', driveId: COMP, ...extra, subpastas: [] });
+
+for (const [onde, registroDaqui] of [['neste computador', true], ['em outro computador', false]]) {
+  test(`5. pasta compartilhada removida ${onde} e religada aqui continua depois de sincronizar, também no outro`, async (t) => {
+    await comecar(t, { pastas: [...arvore(), compartilhada()] });
+    registrarPastasExcluidas([{ ...compartilhada(), lixeira: true }]); // é assim que o "Desvincular" registra
+    removerPastaDriveLocal(COMP);
+    await painel().sincronizarPerfilServidor();
+    assert.ok(indice().pastasExcluidas[COMP], 'a exclusão está no servidor');
+    if (!registroDaqui) esquecerPastasExcluidas([COMP]);
+    await espera();
+    adicionarPastaCompartilhadaDriveLocal({ url: `https://drive.google.com/drive/folders/${COMP}`, nome: 'Da colega' });
+    for (let i = 0; i < 2; i++) {
+      await painel().sincronizarPerfilServidor();
+      assert.ok(buscarPastaNaArvore(obterPastasDriveLocais(), COMP), 'continua aqui');
+      assert.ok(buscarPastaNaArvore(indice().pastas, COMP) && !indice().pastasExcluidas[COMP], 'e no servidor');
+    }
+    assert.ok(buscarPastaNaArvore(mesclarPerfil(indice(), estado(arvore(), { pastasExcluidas: { [COMP]: T } })).pastas, COMP), 'o outro computador, que a tinha removido antes, a recebe');
+    await espera();
+    registrarPastasExcluidas([{ ...compartilhada(), lixeira: true }]);
+    removerPastaDriveLocal(COMP);
+    await painel().sincronizarPerfilServidor();
+    assert.equal(buscarPastaNaArvore(indice().pastas, COMP), null, 'removida outra vez, sai de novo');
+  });
+}
+
+test('5. a pasta compartilhada que volta não perde o endereço no Drive: é a pasta de outra pessoa', async (t) => {
+  await comecar(t);
+  const daColega = { ...compartilhada(), subpastas: [{ id: 'sub', nome: 'Dentro', driveId: 'D_SUB', subpastas: [] }] };
+  const minha = { id: 'm', nome: 'Metodologia', driveId: 'D_M', subpastas: [] };
+  registrarPastasExcluidas([{ ...daColega, lixeira: true }, { ...daColega.subpastas[0], lixeira: true }, { ...minha, lixeira: true }]);
+  devolverPastasExcluidas([daColega, minha]);
+  assert.deepEqual([daColega.driveId, daColega.subpastas[0].driveId, minha.driveId], [COMP, 'D_SUB', undefined]);
+});
+
+/* ───────────── 6. Desfazer o nome e a cor de uma pasta que mudou fora da estante ───────────── */
+
+function renomearPelaFaixa(tela, id, nome) {
+  globalThis.prompt = () => nome;
+  try { clicarNoMenu(tela, id, 'renomear'); } finally { delete globalThis.prompt; }
+}
+/** Escolhe a cor na janela "Escolher cor" e clica em "Aplicar cor". */
+function colorirPelaFaixa(tela, id, cor) {
+  const partes = {}, criar = document.createElement, clicavel = (extra) => ({ ...elemento(), ...extra, addEventListener(_, f) { this.clicar = f; } });
+  const amostra = clicavel({ dataset: { cor } });
+  document.createElement = () => ({ ...elemento(), querySelector: s => (partes[s] ??= clicavel()), querySelectorAll: s => (s === '[data-cor]' ? [amostra] : []) });
+  try { tela.abrirModalAlterarCorPasta(id); amostra.clicar(); partes['#athBtnSalvarCor'].clicar(); } finally { document.createElement = criar; }
+}
+
+for (const [caso, noComeco] of [['chegou do servidor', []], ['mudou em outro computador', [bibl('m', 'Nome antigo', [], { cor: '#111111' })]]]) {
+  for (const [acao, mudar, depois] of [
+    ['renomear', (tela) => renomearPelaFaixa(tela, 'm', 'Métodos'), ['Métodos', '#222222']],
+    ['mudar a cor', (tela) => colorirPelaFaixa(tela, 'm', '#333333'), ['Metodologia', '#333333']]
+  ]) {
+    test(`6. Ctrl+Z de ${acao} devolve o que a pasta tinha, mesmo que ela seja das que o app recebeu com a estante já aberta (${caso})`, async (t) => {
+      const tela = await comecar(t, { pastas: raizes(...noComeco) });
+      const p = painelComEstante(tela), m = (pastas) => { const { nome, cor } = buscarPastaNaArvore(pastas, 'm'); return [nome, cor]; };
+      por(PERFIL, { ...indice(), pastas: raizes(bibl('m', 'Metodologia', [], { nomeEm: T, cor: '#222222', corEm: T })) });
+      await p.sincronizarPerfilServidor();
+      mudar(tela);
+      assert.deepEqual(m(obterPastasDriveLocais()), depois);
+      await p.sincronizarPerfilServidor();
+      await espera();
+      tela.desfazerEstudo();
+      assert.deepEqual(m(obterPastasDriveLocais()), ['Metodologia', '#222222']);
+      await p.sincronizarPerfilServidor();
+      assert.deepEqual(m(indice().pastas), ['Metodologia', '#222222'], 'também no servidor');
+      tela.refazerEstudo();
+      assert.deepEqual(m(obterPastasDriveLocais()), depois);
+    });
+  }
+}

@@ -9,6 +9,7 @@ import { cabecalhosSupabase, limparSessaoSupabase, temSessaoSupabase, trocarIdTo
 import { servidorRenovaDrive, marcarServidorIndisponivel, trocarCodigoNoServidor, guardarRenovacaoNoServidor } from './athenes_drive_renovacao.js';
 import { sanearBlocoDeTexto, sanearDocumentoEstilos } from './athenes_estilo_exclusivo.js';
 import { lerConta, gravarConta, definirContaAtiva, limparContaAtiva, obterContaAtiva } from './athenes_conta.js';
+import { devolverPastasExcluidas, removerPastaExcluida } from './athenes_pastas_excluidas.js';
 export const SUPABASE_CONFIG_PADRAO = Object.freeze({
   url: 'https://xizxdtaxgvouopkqdbie.supabase.co',
   anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpenhkdGF4Z3ZvdW9wa3FkYmllIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NjEyNjMsImV4cCI6MjEwOTEzNzI2M30.QRzjuLjDWiRHVI0cZsDXUc2E-RgVxeJTqRc4Ji38_Cg',
@@ -1559,19 +1560,11 @@ export function adicionarPastaCompartilhadaDriveLocal({ id, nome, url, dono = 'C
   const pastaId = id || extrairIdPastaDrive(url);
   if (!pastaId) throw new Error('ID ou link da pasta inválido.');
 
-  // Se o pastaId existia em athenes_pastas_excluidas, removê-lo para permitir re-vinculação limpa
+  // Religar uma pasta já removida: o registro daqui sai, e o servidor fica sabendo (a remoção pode ter sido feita em outro computador)
   try {
-    const raw = lerConta('athenes_pastas_excluidas');
-    if (raw) {
-      const excluidas = JSON.parse(raw);
-      if (Array.isArray(excluidas)) {
-        const filtradas = excluidas.filter(x => x && x.id !== pastaId && x.driveId !== pastaId);
-        if (filtradas.length !== excluidas.length) {
-          gravarConta('athenes_pastas_excluidas', JSON.stringify(filtradas));
-        }
-      }
-    }
-  } catch (_) {}
+    removerPastaExcluida(pastaId);
+    devolverPastasExcluidas([{ id: pastaId, origem: 'compartilhada' }]);
+  } catch (_) {} // navegador sem espaço: a pasta é ligada mesmo assim
 
   const existente = buscarPastaNaArvore(pastas, pastaId);
   if (existente) return existente;

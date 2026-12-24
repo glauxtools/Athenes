@@ -27,7 +27,6 @@ import {
   obterInfoUsuarioGoogle,
   obterOuCriarEstruturaPastasAthenes,
   obterPastasDriveLocais,
-  salvarPastasDriveLocais,
   adicionarSubpastaDriveLocal,
   adicionarPastaCompartilhadaDriveLocal,
   removerPastaDriveLocal,
@@ -38,6 +37,7 @@ import {
 } from '../core/athenes_colaboracao.js';
 
 import { EstudoArtigosView, carregarArtigosEstudo } from './athenes_estudo_artigos.js';
+import { excluirPastaComObras, obrasSoNasPastas, pastaQueRecebeAsObras, pastasDaExclusao } from './athenes_estudo_artigos_pastas.js';
 
 import * as repositorio from '../core/athenes_repositorio.js';
 
@@ -49,12 +49,21 @@ import { escapeHtml } from '../core/athenes_seguranca.js';
 import { mostrarAviso } from './athenes_aviso.js';
 import { abrirNovoDocumentoModal, abrirImportadorDocxModal } from './athenes_novo_documento_modal.js';
 import { criarDocumentoDeTemplate } from '../core/athenes_templates.js';
-import { driveConectado, tokenDriveValido, obterTokenDrive, obterTokenOuConectar, sincronizarPastasComDrive, sincronizarDocumentosComDrive, marcarSessaoDriveExpirada, precisaEnviarAoDrive, registrarPastasExcluidas, processarPastasExcluidas, registrarExclusoes, idsExcluidos, processarExclusoesPendentes, baixarDocumentoDoDrive } from '../core/athenes_drive_sync.js';
+import { driveConectado, tokenDriveValido, obterTokenDrive, obterTokenOuConectar, sincronizarPastasComDrive, sincronizarDocumentosComDrive, marcarSessaoDriveExpirada, precisaEnviarAoDrive, processarPastasExcluidas, registrarExclusoes, idsExcluidos, processarExclusoesPendentes, baixarDocumentoDoDrive } from '../core/athenes_drive_sync.js';
 import { metodosDashboardModais, corLetraAvatar } from './athenes_dashboard_modais.js';
 import { metodosDashboardPastas } from './athenes_dashboard_pastas.js';
 import { metodosDashboardSincronia } from './athenes_dashboard_sincronia.js';
 import { criarCaderno3D, htmlBilheteEstante, larguraSoOscilou, medirFileira, nomeTipoDoc } from './athenes_dashboard_caderno.js';
 import { abrirLivro3D, fecharLivro3D, tratarTecladoLivro3D } from './athenes_estudo_artigos_estante.js';
+
+/** "2 documentos e 3 obras dentro dela irão para …. " Destinos diferentes viram frases diferentes; sem nada dentro, fica vazio. */
+function textoDoQueMudaDePasta(itens) {
+  const porDestino = new Map();
+  for (const [quantos, nome, destino] of itens) {
+    if (quantos) porDestino.set(destino, [...(porDestino.get(destino) || []), { quantos, texto: `${quantos} ${nome}${quantos === 1 ? '' : 's'}` }]);
+  }
+  return [...porDestino].map(([destino, lista]) => `${lista.map(x => x.texto).join(' e ')} dentro dela ${lista.length === 1 && lista[0].quantos === 1 ? 'irá' : 'irão'} para ${destino}. `).join('');
+}
 
 export class DashboardView {
   constructor(containerEl, opcoes = {}) {
@@ -679,12 +688,7 @@ export class DashboardView {
         pastaFiltroId: this.pastaAtivaId,
         artigoInicialId,
         // coleções do Zotero chegaram como pastas: atualiza a lateral e espelha a estrutura no Drive
-        aoMudarPastas: ({ pastasNovas = 0 } = {}) => {
-          this.pastasDrive = obterPastasDriveLocais();
-          this.renderizarPastasLateral();
-          this.renderizarBannerPasta();
-          if (pastasNovas) this.sincronizarComDrive({ aviso: false, docs: false }).then(() => { this.pastasDrive = obterPastasDriveLocais(); this.renderizarPastasLateral(); }).catch(() => {});
-        },
+        aoMudarPastas: (dados) => this.aoMudarPastasNaEstante(dados),
         // botão "Sincronizar" da bibliografia: leva também as pastas e os documentos ao Drive
         aoSincronizarDrive: async () => {
           await this.sincronizarComDrive({ aviso: false });
@@ -763,34 +767,65 @@ export class DashboardView {
   }
 
   /**
-   * Exclui a pasta (e as subpastas): documentos de dentro vão para a pasta de cima, nada é apagado. O servidor passa a saber,
+   * Exclui a pasta (e as subpastas): documentos e obras de dentro vão para a pasta de cima, nada é apagado. O servidor passa a saber,
    * então ela some em todos os computadores; a pasta do Drive vai para a lixeira quando estiver vazia.
    */
   async excluirPasta(pasta) {
-    const caminho = caminhoDaPasta(this.pastasDrive, pasta.id);
-    const pai = caminho.length > 1 ? caminho[caminho.length - 2] : null;
-    const todas = [];
-    const coletar = (p) => { todas.push(p); (p.subpastas || []).forEach(coletar); };
-    coletar(pasta);
-    const ids = new Set(todas.map(p => p.id));
-    const afetados = this.documentos.filter(d => ids.has(d.pastaId));
+    const situacao = () => {
+      const pai = caminhoDaPasta(obterPastasDriveLocais(), pasta.id).at(-2);
+      const ids = new Set(pastasDaExclusao(pasta).map(p => p.id));
+      return { pai, ids, destinoObras: pastaQueRecebeAsObras(pai?.id), documentos: this.documentos.filter(d => ids.has(d.pastaId)) };
+    };
+    let { pai, ids, destinoObras, documentos } = situacao();
     const ok = await this.arquivos.confirmar({
       titulo: `Excluir a pasta "${pasta.nome}"?`,
-      texto: `${afetados.length ? `${afetados.length} documento(s) dentro dela irão para ${pai ? `a pasta "${pai.nome}"` : 'a pasta principal'}. ` : ''}Nenhum documento é apagado. A pasta também sai dos outros computadores e, no Google Drive, vai para a lixeira quando estiver vazia.`,
+      texto: `${textoDoQueMudaDePasta([
+        [documentos.length, 'documento', pai ? `a pasta "${pai.nome}"` : 'a pasta principal'],
+        [obrasSoNasPastas(this.estudoView?.artigos || carregarArtigosEstudo(), ids).length, 'obra', `a pasta "${destinoObras.nome}"`]
+      ])}Nenhum documento ou obra é apagado. A pasta também sai dos outros computadores e, no Google Drive, vai para a lixeira quando estiver vazia.`,
       ok: 'Excluir pasta'
     });
     if (!ok) return;
-    const destino = pai ? pai.id : undefined;
-    for (const d of afetados) d.pastaId = destino;
-    const remover = (lista) => lista.filter(p => { if (p.id === pasta.id) return false; p.subpastas = remover(p.subpastas || []); return true; });
-    salvarPastasDriveLocais(remover(obterPastasDriveLocais()));
-    registrarPastasExcluidas(todas);
+    ({ pai, ids, destinoObras, documentos } = situacao()); // as pastas podem ter mudado com a pergunta aberta
+    const irPara = pai ? pai.id : 'todas';
+    if (ids.has(this.pastaAtivaId)) this.pastaAtivaId = irPara;
+    this._documentosDePastasExcluidas = [...(this._documentosDePastasExcluidas || []), ...documentos.map(d => ({ id: d.id, de: d.pastaId, para: pai?.id, fora: false }))];
+    if (this.estudoView) this.estudoView.excluirPastaDaEstante(pasta, { destino: destinoObras.id, irPara });
+    else excluirPastaComObras(carregarArtigosEstudo(), pasta, destinoObras.id);
     this.pastasDrive = obterPastasDriveLocais();
-    if (ids.has(this.pastaAtivaId)) this.pastaAtivaId = pai ? pai.id : 'todas';
+    this.levarDocumentosDasPastasExcluidas();
     this.salvarDocumentosLocais();
     this.renderizarPastasLateral(); this.renderizarBannerPasta(); this.atualizarGrid();
     this.agendarPerfil(200);
     try { const t = driveConectado() ? await obterTokenDrive() : null; if (t) await this.sincronizarComDrive({ aviso: false }); if (t) await processarPastasExcluidas(t); } catch (e) { console.warn('[Athenes] Pasta no Drive:', e.message); }
+  }
+
+  /**
+   * Os documentos acompanham a pasta excluída pela lateral: saem dela na exclusão, voltam com o Ctrl+Z da estante e saem de novo ao refazer.
+   * Só mexe quando a pasta acabou de sair ou de voltar, e só no documento que continua onde foi deixado.
+   */
+  levarDocumentosDasPastasExcluidas() {
+    let mudou = false;
+    for (const x of this._documentosDePastasExcluidas || []) {
+      const fora = !buscarPastaNaArvore(this.pastasDrive, x.de);
+      if (fora === x.fora) continue;
+      x.fora = fora;
+      const [antes, depois] = fora ? [x.de, x.para] : [x.para, x.de];
+      const doc = this.documentos.find(d => d.id === x.id);
+      if (!doc || (doc.pastaId || undefined) !== antes) continue;
+      doc.pastaId = depois;
+      mudou = true;
+    }
+    return mudou;
+  }
+
+  /** A estante mudou as pastas (criou, excluiu, desfez, ou chegaram coleções do Zotero): a lateral e os documentos acompanham. */
+  aoMudarPastasNaEstante({ pastasNovas = 0 } = {}) {
+    this.pastasDrive = obterPastasDriveLocais();
+    if (this.levarDocumentosDasPastasExcluidas()) this.salvarDocumentosLocais();
+    this.renderizarPastasLateral();
+    this.renderizarBannerPasta();
+    if (pastasNovas) this.sincronizarComDrive({ aviso: false, docs: false }).then(() => { this.pastasDrive = obterPastasDriveLocais(); this.renderizarPastasLateral(); }).catch(() => {});
   }
 
   /**

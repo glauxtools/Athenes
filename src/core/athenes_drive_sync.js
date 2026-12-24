@@ -19,6 +19,7 @@ import {
 import { tokenSupabaseValido } from './athenes_supabase_auth.js';
 import { pedirTokenAoServidor } from './athenes_drive_renovacao.js';
 import { lerConta, gravarConta } from './athenes_conta.js';
+import { lerPastasExcluidas, gravarPastasExcluidas } from './athenes_pastas_excluidas.js';
 import { decidirConfigZotero } from './athenes_zotero_config.js';
 
 const API = 'https://www.googleapis.com/drive/v3/files';
@@ -780,67 +781,7 @@ export async function docsRemovidosDoDrive(documentos, arquivos, token, { fetchI
 
 // ───────────────────────────── Pastas excluídas ─────────────────────────────
 
-const CHAVE_PASTAS_EXCLUIDAS = 'athenes_pastas_excluidas';
-const CHAVE_PASTAS_DEVOLVIDAS = 'athenes_pastas_devolvidas';
-const lerListaDaConta = (chave) => { try { const v = JSON.parse(lerConta(chave) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-const lerPastasExcluidas = () => lerListaDaConta(CHAVE_PASTAS_EXCLUIDAS);
-const lerPastasDevolvidas = () => lerListaDaConta(CHAVE_PASTAS_DEVOLVIDAS);
-
-/** { idDaPasta: quando } das pastas excluídas neste computador (vai para o servidor, para valer em todos). */
-export const pastasExcluidasRegistradas = () => Object.fromEntries(lerPastasExcluidas().filter(x => x && x.id).map(x => [x.id, x.em || new Date().toISOString()]));
-
-/** { idDaPasta: quando } das pastas excluídas que voltaram com o Ctrl+Z (o servidor precisa saber, senão as tira de novo). */
-export const pastasDevolvidasRegistradas = () => Object.fromEntries(lerPastasDevolvidas().filter(x => x?.id && x.em).map(x => [x.id, x.em]));
-
-/** Registra a exclusão de pastas (a do Drive vai para a lixeira quando estiver vazia; pastas compartilhadas têm lixeira: true e não tocam no Drive). */
-export function registrarPastasExcluidas(pastas) {
-  const lista = lerPastasExcluidas();
-  for (const p of pastas || []) {
-    if (!p) continue;
-    if (!lista.some(x => (p.id && x.id === p.id) || (p.driveId && x.driveId && x.driveId === p.driveId))) {
-      const lixeiraVal = p.lixeira !== undefined ? Boolean(p.lixeira) : !p.driveId;
-      lista.push({ id: p.id || '', driveId: p.driveId || '', nome: p.nome || '', lixeira: lixeiraVal, em: new Date().toISOString() });
-    }
-  }
-  gravarConta(CHAVE_PASTAS_EXCLUIDAS, JSON.stringify(lista.slice(-300)));
-  const ids = new Set((pastas || []).map(p => p?.id)), devolvidas = lerPastasDevolvidas();
-  if (devolvidas.some(x => ids.has(x?.id))) gravarConta(CHAVE_PASTAS_DEVOLVIDAS, JSON.stringify(devolvidas.filter(x => !ids.has(x?.id))));
-}
-
-/**
- * Desfaz a exclusão destas pastas (e das subpastas), aqui e, na próxima sincronização, no servidor. A que já tinha ido para a lixeira do
- * Drive perde o `driveId`, no próprio objeto recebido: ganha outra pasta no Drive, em vez de receber arquivos dentro da lixeira.
- */
-export function devolverPastasExcluidas(pastas) {
-  const excluidas = lerPastasExcluidas(), ids = new Set(), em = new Date().toISOString();
-  const visitar = (lista) => { for (const p of lista || []) {
-    ids.add(p.id);
-    if (p.driveId && excluidas.some(x => x?.lixeira && x.driveId === p.driveId)) delete p.driveId;
-    visitar(p.subpastas);
-  } };
-  visitar(pastas);
-  if (!ids.size) return;
-  esquecerPastasExcluidas(ids);
-  const devolvidas = lerPastasDevolvidas().filter(x => !ids.has(x?.id));
-  gravarConta(CHAVE_PASTAS_DEVOLVIDAS, JSON.stringify([...devolvidas, ...[...ids].map(id => ({ id, em }))].slice(-300)));
-}
-
-/** Tira da lista daqui as exclusões que deixaram de valer (desfeitas aqui ou em outro computador). */
-export function esquecerPastasExcluidas(ids) {
-  const anuladas = new Set(ids), lista = lerPastasExcluidas();
-  const ficam = lista.filter(x => !anuladas.has(x?.id));
-  if (ficam.length !== lista.length) gravarConta(CHAVE_PASTAS_EXCLUIDAS, JSON.stringify(ficam));
-}
-
-/** Remove uma pasta da lista de excluídas (ex: ao revincular uma pasta compartilhada previamente removida). */
-export function removerPastaExcluida(idOuDriveId) {
-  if (!idOuDriveId) return;
-  const lista = lerPastasExcluidas();
-  const filtrada = lista.filter(x => x && x.id !== idOuDriveId && x.driveId !== idOuDriveId);
-  if (filtrada.length !== lista.length) {
-    gravarConta(CHAVE_PASTAS_EXCLUIDAS, JSON.stringify(filtrada));
-  }
-}
+export { pastasExcluidasRegistradas, pastasDevolvidasRegistradas, registrarPastasExcluidas, devolverPastasExcluidas, esquecerPastasExcluidas, removerPastaExcluida } from './athenes_pastas_excluidas.js';
 
 /**
  * Leva para a lixeira do Drive as pastas excluídas que já estão VAZIAS (os documentos de dentro foram movidos para outra pasta
@@ -866,6 +807,6 @@ export async function processarPastasExcluidas(token, { fetchImpl = globalThis.f
     }
   }
   // marca na lista de agora: a do começo desfaria o que foi excluído ou devolvido enquanto o Drive respondia
-  if (naLixeira.size) gravarConta(CHAVE_PASTAS_EXCLUIDAS, JSON.stringify(lerPastasExcluidas().map(x => (naLixeira.has(x.driveId) ? { ...x, lixeira: true } : x))));
+  if (naLixeira.size) gravarPastasExcluidas(lerPastasExcluidas().map(x => (naLixeira.has(x.driveId) ? { ...x, lixeira: true } : x)));
   return n;
 }

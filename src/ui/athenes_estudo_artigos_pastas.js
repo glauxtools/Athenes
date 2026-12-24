@@ -113,17 +113,52 @@ export function coletarPastasBibliografia(pastasRaiz = obterPastasDriveLocais())
 /** As pastas dadas e tudo o que há dentro delas, numa lista só. */
 export const pastasComSubpastas = (lista) => (lista || []).flatMap(p => [p, ...pastasComSubpastas(p.subpastas)]);
 
+const pastasDaObra = (art) => (art?.pastasIds?.length ? art.pastasIds : [art?.pastaId]).filter(Boolean);
+
+/** Obras que só estão nestas pastas: são as que mudam de lugar quando elas são excluídas. */
+export const obrasSoNasPastas = (artigos, ids) => (artigos || []).filter(art => pastasDaObra(art).length && pastasDaObra(art).every(id => ids.has(id)));
+
 /** Tira as obras das pastas excluídas. A que só estava nelas vai para `destino`; a que também está em outra pasta continua lá. */
 function tirarObrasDasPastas(artigos, idsExcluidos, destino) {
   const agora = new Date().toISOString();
+  let mudou = false;
   for (const art of artigos || []) {
-    const daObra = art?.pastasIds?.length ? art.pastasIds : [art?.pastaId];
+    const daObra = pastasDaObra(art);
     if (![art?.pastaId, ...daObra].some(id => idsExcluidos.has(id))) continue;
-    const ficam = daObra.filter(id => id && !idsExcluidos.has(id));
+    const ficam = daObra.filter(id => !idsExcluidos.has(id));
     art.pastasIds = ficam.length ? ficam : [destino];
     if (!art.pastasIds.includes(art.pastaId)) art.pastaId = art.pastasIds[0];
     art.pastaEscolhidaEm = agora; // vence, em outro aparelho, a cópia da obra que ainda aponta para a pasta excluída
+    mudou = true;
   }
+  return mudou;
+}
+
+/**
+ * Pasta que recebe as obras de uma pasta excluída: a de cima (`paiId`) ou, se ela não é da bibliografia, a raiz. A raiz e as coleções
+ * espelhadas do Zotero só mudam pelo Zotero: no lugar delas vale a "Só no Athenes".
+ */
+export function pastaQueRecebeAsObras(paiId = RAIZ_BIBLIOGRAFIA) {
+  const pastas = coletarPastasBibliografia(), raiz = pastas.find(p => p.id === RAIZ_BIBLIOGRAFIA);
+  const pai = pastas.find(p => p.id === paiId) || raiz;
+  if (pastaDoEspelhoZotero(raiz?.zoteroEspelho, pai)) return pastas.find(p => p.id === PASTA_BIBLIOGRAFIA_LOCAL) || { id: PASTA_BIBLIOGRAFIA_LOCAL, nome: 'Só no Athenes' };
+  return pai || { id: RAIZ_BIBLIOGRAFIA, nome: 'Bibliografia & Leituras' };
+}
+
+/** A pasta e as subpastas que ela tem agora (a que a tela mostrava pode estar velha). */
+export const pastasDaExclusao = (pasta) => pastasComSubpastas([buscarPastaNaArvore(obterPastasDriveLocais(), pasta.id) || pasta]);
+
+/**
+ * Exclui a pasta e as subpastas, aqui e (na próxima sincronização) no servidor, e leva as obras delas para `destino`.
+ * Serve ao menu da faixa e à barra lateral. Devolve os ids excluídos.
+ */
+export function excluirPastaComObras(artigos, pasta, destino) {
+  const excluidas = pastasDaExclusao(pasta);
+  const ids = new Set(excluidas.map(p => p.id));
+  registrarPastasExcluidas(excluidas); // sem isso ela volta do servidor
+  removerPastaDriveLocal(pasta.id);
+  if (tirarObrasDasPastas(artigos, ids, destino)) salvarArtigosEstudo(artigos);
+  return ids;
 }
 
 /**
@@ -953,6 +988,18 @@ export const metodosEstudoPastas = {
     return resultado;
   },
 
+  /** Exclui a pasta e as subpastas, como um passo do Ctrl+Z, e redesenha a estante. Quem estava vendo uma delas vai para `irPara`. */
+  excluirPastaDaEstante(pasta, { destino, irPara = 'todas' }) {
+    this.registrarSnapshotCatalogo?.(); // a pasta pode ter chegado do servidor ou da lateral depois que a estante abriu: o Ctrl+Z só devolve a que conhece
+    const ids = excluirPastaComObras(this.artigos, pasta, destino);
+    this.registrarSnapshotCatalogo?.({ campos: ['pasta'], pastasRemovidas: [pasta.id] });
+    this.aoMudarPastas?.({}); // a pasta some da lateral
+    if (ids.has(this.pastaFiltroId)) { this.selecionarPastaBib(irPara); return; }
+    const topoWrapper = this.container?.querySelector('#athBibTopoPastasWrapper');
+    if (topoWrapper) this.renderizarBarraPastasTopo(topoWrapper);
+    this.atualizarCatalogoSeLivre(); // a pasta aberta pode ter recebido as obras
+  },
+
   abrirMenuOpcoesPasta(pastaId, anchorEl, pos = null) {
     const pastas = coletarPastasBibliografia();
     const pasta = pastas.find(p => p && p.id === pastaId);
@@ -1016,6 +1063,7 @@ export const metodosEstudoPastas = {
         const arvore = obterPastasDriveLocais();
         const alvo = buscarPastaNaArvore(arvore, pastaId);
         if (!alvo) { mostrarAviso('Esta pasta não existe mais.', { tipo: 'aviso' }); return; }
+        this.registrarSnapshotCatalogo?.(); // o Ctrl+Z devolve o que a pasta tem agora, não o que tinha quando a estante abriu
         alvo.nome = novoNome.trim();
         alvo.nomeEm = new Date().toISOString();
         salvarPastasDriveLocais(arvore);
@@ -1030,20 +1078,7 @@ export const metodosEstudoPastas = {
     menu.querySelector('[data-acao="excluir"]')?.addEventListener('click', () => {
       fecharMenu();
       if (confirm(`Deseja realmente excluir a pasta "${pasta.nome}"? As obras dela e das subpastas voltam para a Coleção Principal.`)) {
-        const excluidas = pastasComSubpastas([buscarPastaNaArvore(obterPastasDriveLocais(), pastaId) || pasta]);
-        const ids = new Set(excluidas.map(p => p.id));
-        registrarPastasExcluidas(excluidas); // sem isso ela volta do servidor
-        removerPastaDriveLocal(pastaId);
-        tirarObrasDasPastas(this.artigos, ids, espelho ? PASTA_BIBLIOGRAFIA_LOCAL : RAIZ_BIBLIOGRAFIA);
-        salvarArtigosEstudo(this.artigos);
-        this.registrarSnapshotCatalogo?.({ campos: ['pasta'], pastasRemovidas: [pastaId] });
-        this.aoMudarPastas?.({}); // a pasta some da lateral
-        if (ids.has(this.pastaFiltroId)) {
-          this.selecionarPastaBib('todas');
-        } else {
-          const topoWrapper = this.container?.querySelector('#athBibTopoPastasWrapper');
-          if (topoWrapper) this.renderizarBarraPastasTopo(topoWrapper);
-        }
+        this.excluirPastaDaEstante(pasta, { destino: pastaQueRecebeAsObras().id });
         mostrarAviso('Pasta excluída com sucesso.', { tipo: 'sucesso' });
       }
     });
@@ -1126,6 +1161,7 @@ export const metodosEstudoPastas = {
       // aplicada na MESMA árvore que será gravada, senão a alteração se perde.
       const arvore = obterPastasDriveLocais();
       const alvo = buscarPastaNaArvore(arvore, pastaId);
+      this.registrarSnapshotCatalogo?.(); // o Ctrl+Z devolve o que a pasta tem agora, não o que tinha quando a estante abriu
       const corEm = new Date().toISOString();
       if (alvo) { alvo.cor = corEscolhida; alvo.corEm = corEm; }
       pasta.cor = corEscolhida;
