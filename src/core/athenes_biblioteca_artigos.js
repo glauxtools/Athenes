@@ -16,12 +16,16 @@ const lista = criarListaSincronizada({
   efemeros: ['pdfBlobUrl']
 });
 
-/** Junta a biblioteca do servidor com a local ({ artigos[], excluidos{} }). */
-export function mesclarBiblioteca(servidor, local, mapaPastas = {}) {
+/**
+ * Junta a biblioteca do servidor com a local ({ artigos[], excluidos{} }). `recolher(artigos)` tira as obras das pastas que já não
+ * existem e diz se mexeu em alguma: roda aqui dentro para valer sobre o que está no servidor agora.
+ */
+export function mesclarBiblioteca(servidor, local, mapaPastas = {}, recolher = null) {
   const r = mesclarLista(servidor && { itens: servidor.artigos, excluidos: servidor.excluidos }, { itens: local.artigos, excluidos: local.excluidos });
-  const artigos = Object.keys(mapaPastas).length ? r.valor.itens.map(artigo => ({ ...artigo })) : r.valor.itens;
+  const artigos = Object.keys(mapaPastas).length || recolher ? r.valor.itens.map(artigo => ({ ...artigo })) : r.valor.itens;
   const remapeou = remapearPastasDosArtigos(artigos, mapaPastas);
-  return { valor: { artigos, excluidos: r.valor.excluidos }, mudouServidor: r.mudouServidor || remapeou };
+  const recolheu = Boolean(recolher?.(artigos));
+  return { valor: { artigos, excluidos: r.valor.excluidos }, mudouServidor: r.mudouServidor || remapeou || recolheu };
 }
 
 /** Registra como reconhecer os artigos de exemplo antigos (fictícios) para não os enviar ao servidor como se fossem reais. */
@@ -38,11 +42,11 @@ export const juntarCopia = (artigo) => lista.juntarCopia(artigo);
 /** Separate from remote UI refreshes: local typing must not rebuild the study screen. */
 export const aoEditarBiblioteca = callback => {ouvintesLocais.add(callback);return ()=>ouvintesLocais.delete(callback);};
 export const aoMudarBiblioteca = (cb) => lista.aoMudar(cb);
-export function sincronizarBiblioteca({ mapaPastas, ...opcoes } = {}) {
-  if (!Object.keys(mapaPastas || {}).length) return lista.sincronizar(opcoes);
+export function sincronizarBiblioteca({ mapaPastas, recolher = null, ...opcoes } = {}) {
+  if (!Object.keys(mapaPastas || {}).length && !recolher) return lista.sincronizar(opcoes);
   return lista.sincronizar({ ...opcoes, mesclar(servidor, local) {
     const r = mesclarBiblioteca(servidor && { artigos: servidor.itens || servidor.artigos, excluidos: servidor.excluidos },
-      { artigos: local.itens, excluidos: local.excluidos }, mapaPastas);
+      { artigos: local.itens, excluidos: local.excluidos }, mapaPastas, recolher);
     return { valor: { itens: r.valor.artigos, excluidos: r.valor.excluidos }, mudouServidor: r.mudouServidor };
   } });
 }

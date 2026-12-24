@@ -38,8 +38,8 @@ const { obterPastasDriveLocais, salvarPastasDriveLocais, adicionarSubpastaDriveL
 const { registrarPastasExcluidas, pastasExcluidasRegistradas, processarPastasExcluidas, devolverPastasExcluidas, esquecerPastasExcluidas } = await import('../src/core/athenes_drive_sync.js');
 const { mesclarPerfil } = await import('../src/core/athenes_perfil_servidor.js');
 const { montarEstadoLocal } = await import('../src/core/athenes_perfil_local.js');
-const { definirArtigoAbertoAtivo } = await import('../src/ui/athenes_estudo_artigos_dados.js');
-const { coletarPastasBibliografia } = await import('../src/ui/athenes_estudo_artigos_pastas.js');
+const { definirArtigoAbertoAtivo, salvarArtigosEstudo } = await import('../src/ui/athenes_estudo_artigos_dados.js');
+const { coletarPastasBibliografia, recolherObrasPresas } = await import('../src/ui/athenes_estudo_artigos_pastas.js');
 const { EstudoArtigosView } = await import('../src/ui/athenes_estudo_artigos.js');
 const { ModalCompartilhar } = await import('../src/ui/athenes_compartilhar_modal.js');
 const { DashboardView } = await import('../src/ui/athenes_dashboard.js');
@@ -573,4 +573,97 @@ test('7. a faixa não se redesenha à toa: só quando as pastas mudaram desde o 
   p.renderizarPastasLateral();
   p.renderizarPastasLateral();
   assert.deepEqual([desenhos.length, desenhos.at(-1).includes('nova')], [2, true]);
+});
+
+/* ───────────── 8. Obras que ficaram presas a pastas já excluídas (a lateral, até a v258, só cuidava dos documentos) ───────────── */
+
+const PRESAS = () => [obra('na_pasta', 'm'), obra('na_subpasta', 'm2', { pastasIds: ['m2'] }), obra('em_duas', 'm2', { pastasIds: ['m2', 'outra'] }), obra('fora', RAIZ)];
+const semM = () => raizes(bibl('outra', 'Outra'));
+/** Como o servidor ficou: as pastas saíram, com a data, e as obras continuam apontando para elas. */
+async function comecarComPresas(t, { itens = PRESAS(), pastas = semM(), excluidas = { m: T, m2: T } } = {}) {
+  const tela = await comecar(t, { pastas, itens });
+  por(PERFIL, { ...indice(), pastasExcluidas: excluidas });
+  return tela;
+}
+async function sincronizarTudo(p = painel()) {
+  await p.sincronizarPerfilServidor();
+  await bib.sincronizarBiblioteca(); // espera a que o painel começou
+}
+
+test('8. obra presa a uma pasta excluída vai para a pasta principal, aqui e no servidor; a que também está em outra pasta fica só nela', async (t) => {
+  const tela = await comecarComPresas(t);
+  await sincronizarTudo();
+  const certo = { na_pasta: RAIZ, na_subpasta: RAIZ, em_duas: 'outra', fora: RAIZ };
+  assert.deepEqual([pastaDe(tela), obrasNoServidor()], [certo, certo]);
+  assert.deepEqual(tela.artigos.find(a => a.id === 'em_duas').pastasIds, ['outra']);
+  assert.ok(tela.artigos.every(a => a.atualizadoEm === T), 'a obra não passa por editada agora: uma edição de outro aparelho não perde para ela');
+  const versao = servidor.linhas.get(BIBLIOTECA).v;
+  await sincronizarTudo();
+  assert.equal(servidor.linhas.get(BIBLIOTECA).v, versao, 'consertado uma vez, não grava de novo');
+});
+
+test('8. com o Zotero espelhado, a obra presa vai para "Só no Athenes"; a referência do Zotero fica para ele arrumar', async (t) => {
+  const pastas = raizes(bibl('pasta_bib_so_athenes', 'Só no Athenes'));
+  pastas[0].zoteroEspelho = { biblioteca: 'users/1', versao: 3, sincronizadoEm: T, colecoes: [] };
+  const tela = await comecarComPresas(t, { pastas, itens: [obra('a', 'm'), obra('z', 'm', { chaveZotero: 'K1', zoteroBiblioteca: 'users/1' })] });
+  await sincronizarTudo();
+  const certo = { a: 'pasta_bib_so_athenes', z: 'm' };
+  assert.deepEqual([pastaDe(tela), obrasNoServidor()], [certo, certo]);
+});
+
+test('8. sem prova de que a pasta foi excluída, a obra não muda: pasta desconhecida, ainda na árvore, ou compartilhada que pode ser religada', async (t) => {
+  const DRIVE = '1AbCdEfGhIjKlMnOpQrStUvWxYz012345';
+  const itens = [obra('desconhecida', 'sub_que_nao_chegou'), obra('viva', 'outra'), obra('da_colega', DRIVE)];
+  const tela = await comecarComPresas(t, { itens, excluidas: { [DRIVE]: T } });
+  await sincronizarTudo();
+  assert.deepEqual(pastaDe(tela), { desconhecida: 'sub_que_nao_chegou', viva: 'outra', da_colega: DRIVE });
+});
+
+test('8. obra devolvida à pasta há pouco, em outro computador, espera a pasta voltar; se ela não volta em um dia, a obra é recolhida', async (t) => {
+  const ha = (horas) => new Date(Date.now() - horas * 36e5).toISOString();
+  const tela = await comecarComPresas(t, { excluidas: { m: ha(50), m2: ha(50) }, itens: [obra('agora', 'm', { pastaEscolhidaEm: ha(0.1) }), obra('antiga', 'm', { pastaEscolhidaEm: ha(30) })] });
+  await sincronizarTudo();
+  assert.deepEqual(pastaDe(tela), { agora: 'm', antiga: RAIZ });
+});
+
+test('8. a lista de exclusões pode estar velha: vale a pasta que está na árvore agora ou que foi devolvida aqui', async (t) => {
+  await comecar(t, { pastas: raizes(bibl('m', 'Voltou')) });
+  devolverPastasExcluidas([{ id: 'm2' }]);
+  const obras = [obra('na_arvore', 'm'), obra('devolvida', 'm2'), obra('presa', 'm3')];
+  const { obras: mexidas } = recolherObrasPresas(obras, { m: T, m2: T, m3: T });
+  assert.deepEqual([obras.map(a => a.pastaId), mexidas.map(a => a.id)], [['m', 'm2', RAIZ], ['presa']]);
+});
+
+test('8. a obra presa que está aberta para leitura não volta para a pasta excluída ao ser salva', async (t) => {
+  const tela = await comecarComPresas(t, { itens: [obra('a', 'm')] });
+  const aberta = { ...tela.artigos[0] }; // a leitura trabalha numa cópia da que está na lista
+  definirArtigoAbertoAtivo(aberta);
+  t.after(() => definirArtigoAbertoAtivo(null));
+  await sincronizarTudo();
+  await espera();
+  salvarArtigosEstudo(null, aberta);
+  await bib.sincronizarBiblioteca();
+  assert.equal(obrasNoServidor().a, RAIZ);
+});
+
+test('8. a pasta que volta com o Ctrl+Z enquanto as obras sincronizam fica com as obras dela', async (t) => {
+  const tela = await comecar(t, { pastas: pastasParaExcluir(), itens: OBRAS() });
+  const p = painelComEstante(tela);
+  await pelaLateral(p, 'm');
+  await espera();
+  await p.sincronizarPerfilServidor(); // o índice já respondeu "excluída"; as obras ainda estão a caminho
+  tela.desfazerEstudo();
+  await bib.sincronizarBiblioteca();
+  assert.deepEqual([pastaDe(tela).na_pasta, pastaDe(tela).na_subpasta], ['m', 'm2']);
+  await sincronizarTudo(p);
+  assert.deepEqual([obrasNoServidor().na_pasta, Boolean(buscarPastaNaArvore(indice().pastas, 'm2'))], ['m', true]);
+});
+
+test('8. quem já tinha levado a obra para outra pasta, sem internet, não perde a escolha para o conserto', async (t) => {
+  await comecarComPresas(t, { itens: [obra('a', 'm')] });
+  await sincronizarTudo();
+  assert.equal(obrasNoServidor().a, RAIZ);
+  const { valor } = servidor.linhas.get(BIBLIOTECA).c;
+  const doOutro = { itens: [obra('a', 'outra', { pastasIds: ['outra'], pastaEscolhidaEm: '2026-11-20T00:00:00.000Z' })], excluidos: {} };
+  assert.equal(bib.mesclarBiblioteca({ artigos: valor.itens, excluidos: {} }, { artigos: doOutro.itens, excluidos: {} }).valor.artigos[0].pastaId, 'outra');
 });

@@ -5,8 +5,9 @@
  */
 import { lerConta, gravarConta, obterContaAtiva } from '../core/athenes_conta.js';
 import { obterConfigGoogleDrive, salvarConfigGoogleDrive, nuvemAutenticada, obterOuCriarEstruturaPastasAthenes, obterPastasDriveLocais, salvarPastasDriveLocais } from '../core/athenes_colaboracao.js';
-import {remapearSelecaoPastas} from './athenes_estudo_artigos_pastas.js';
-import { sincronizarBiblioteca } from '../core/athenes_biblioteca_artigos.js';
+import {remapearSelecaoPastas, recolherObrasPresas} from './athenes_estudo_artigos_pastas.js';
+import { levarPastaAoArtigoAberto } from './athenes_estudo_artigos_dados.js';
+import { sincronizarBiblioteca, obterArtigos } from '../core/athenes_biblioteca_artigos.js';
 import { sincronizarTemplatesUsuario } from '../core/athenes_templates.js';
 import { sincronizarPerfil, mesclarPerfil } from '../core/athenes_perfil_servidor.js';
 import { deduplicarDocumentos, removerDoLegado, removerLegadoSeSeguro } from '../core/athenes_repositorio.js';
@@ -206,7 +207,16 @@ export const metodosDashboardSincronia = {
         const arvoreMudou = JSON.stringify(r.pastas) !== JSON.stringify(obterPastasDriveLocais());
         if (arvoreMudou) { salvarPastasDriveLocais(r.pastas); this.pastasDrive = obterPastasDriveLocais(); mudou = true; }
         if (mudou) { this.salvarDocumentosLocais(); this.atualizarGrid(); this.renderizarPastasLateral(); this.renderizarBannerPasta(); }
-        sincronizarBiblioteca({ mapaPastas: r.mapaIds }).then(res => {
+        let presas = { obras: [] };
+        const recolher = Object.keys(r.pastasExcluidas).length ? (artigos) => { presas = recolherObrasPresas(artigos, r.pastasExcluidas); return presas.obras.length > 0; } : null;
+        sincronizarBiblioteca({ mapaPastas: r.mapaIds, recolher }).then(res => {
+          if (res && presas.obras.length && obterContaAtiva() === conta) {
+            const ids = new Set(presas.obras.map(a => String(a.id)));
+            const daqui = obterArtigos().filter(a => ids.has(String(a.id)));
+            daqui.forEach(a => levarPastaAoArtigoAberto(a.id, { pastaId: a.pastaId, pastasIds: a.pastasIds }));
+            const n = daqui.filter(a => a.pastaId === presas.destino.id).length;
+            if (n) mostrarAviso(`${n === 1 ? '1 obra estava em pasta já excluída e foi' : `${n} obras estavam em pastas já excluídas e foram`} para "${presas.destino.nome}".`, { tipo: 'info' });
+          }
           if (res?.mudou && obterContaAtiva() === conta) { this.renderizarPastasLateral(); this.renderizarBannerPasta(); }
           if (r.aplicarZotero && obterContaAtiva() === conta) this.estudoView?.sincronizarZoteroAutomaticamente();
         }).catch(e => console.warn('[Athenes] Biblioteca no servidor:', e.message));

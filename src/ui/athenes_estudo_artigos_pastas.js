@@ -9,7 +9,7 @@
 
 import { escapeHtml } from '../core/athenes_seguranca.js';
 import { svgIcone } from './athenes_icones.js';
-import { moverArquivosDoArtigoNoDrive, registrarPastasExcluidas } from '../core/athenes_drive_sync.js';
+import { moverArquivosDoArtigoNoDrive, registrarPastasExcluidas, pastasDevolvidasRegistradas } from '../core/athenes_drive_sync.js';
 import {
   obterPastasDriveLocais,
   salvarPastasDriveLocais,
@@ -121,16 +121,21 @@ const pastasDaObra = (art) => (art?.pastasIds?.length ? art.pastasIds : [art?.pa
 /** Obras que só estão nestas pastas: são as que mudam de lugar quando elas são excluídas. */
 export const obrasSoNasPastas = (artigos, ids) => (artigos || []).filter(art => pastasDaObra(art).length && pastasDaObra(art).every(id => ids.has(id)));
 
-/** Tira as obras das pastas excluídas. A que só estava nelas vai para `destino`; a que também está em outra pasta continua lá. */
+/** Tira a obra das pastas em que `sai(id)` é verdade. A que só estava nelas vai para `destino`; a que também está em outra continua lá. */
+function tirarObraDasPastas(art, sai, destino) {
+  const daObra = pastasDaObra(art);
+  if (![art?.pastaId, ...daObra].some(sai)) return false;
+  const ficam = daObra.filter(id => !sai(id));
+  art.pastasIds = ficam.length ? ficam : [destino];
+  if (!art.pastasIds.includes(art.pastaId)) art.pastaId = art.pastasIds[0];
+  return true;
+}
+
 function tirarObrasDasPastas(artigos, idsExcluidos, destino) {
   const agora = new Date().toISOString();
   let mudou = false;
   for (const art of artigos || []) {
-    const daObra = pastasDaObra(art);
-    if (![art?.pastaId, ...daObra].some(id => idsExcluidos.has(id))) continue;
-    const ficam = daObra.filter(id => !idsExcluidos.has(id));
-    art.pastasIds = ficam.length ? ficam : [destino];
-    if (!art.pastasIds.includes(art.pastaId)) art.pastaId = art.pastasIds[0];
+    if (!tirarObraDasPastas(art, id => idsExcluidos.has(id), destino)) continue;
     art.pastaEscolhidaEm = agora; // vence, em outro aparelho, a cópia da obra que ainda aponta para a pasta excluída
     mudou = true;
   }
@@ -162,6 +167,31 @@ export function excluirPastaComObras(artigos, pasta, destino) {
   removerPastaDriveLocal(pasta.id);
   if (tirarObrasDasPastas(artigos, ids, destino)) salvarArtigosEstudo(artigos);
   return ids;
+}
+
+/** Pasta compartilhada: o id é o dela no Drive, sem o prefixo que o Athenes põe nos seus. Ela pode ser religada, e as obras esperam por ela. */
+const pareceCompartilhada = (id) => /^(?!sub_|drive_|pasta_|zot_)[\w-]{15,}$/.test(id);
+const UM_DIA = 24 * 36e5;
+
+/**
+ * Recolhe as obras que ficaram presas a pastas já excluídas (até a v258 a lateral excluía a pasta e deixava as obras apontando para ela).
+ * `excluidas`: { id: quando }, do servidor. Só age com a prova da exclusão: pasta que apenas não está na árvore pode estar a caminho.
+ * Obra levada à pasta depois da exclusão, há menos de um dia, também espera: outro computador pode tê-la devolvido e ainda não ter avisado.
+ * As referências da biblioteca espelhada ficam com o Zotero, que redefine a pasta delas a cada leitura.
+ * A obra não recebe data nova: isto não é uma escolha da pessoa, e a escolha feita em outro computador tem de vencer.
+ * Devolve as obras mexidas e a pasta que recebeu as que ficaram sem nenhuma.
+ */
+export function recolherObrasPresas(artigos, excluidas = {}) {
+  const arvore = obterPastasDriveLocais(), devolvidas = pastasDevolvidasRegistradas(), destino = pastaQueRecebeAsObras();
+  const sumiram = new Set(Object.keys(excluidas).filter(id => id !== destino.id && !pareceCompartilhada(id) && !devolvidas[id] && !buscarPastaNaArvore(arvore, id)));
+  const haUmDia = new Date(Date.now() - UM_DIA).toISOString();
+  const doZotero = buscarPastaNaArvore(arvore, RAIZ_BIBLIOGRAFIA)?.zoteroEspelho?.biblioteca;
+  const obras = (sumiram.size ? artigos || [] : []).filter(art => {
+    if (art.compartilhadoComigo || art.proprietarioExterno || (doZotero && art.zoteroBiblioteca === doZotero)) return false;
+    const escolhida = art.pastaEscolhidaEm || '';
+    return tirarObraDasPastas(art, id => sumiram.has(id) && !(escolhida > excluidas[id] && escolhida > haUmDia), destino.id);
+  });
+  return { obras, destino };
 }
 
 /**
