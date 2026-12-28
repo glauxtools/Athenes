@@ -97,8 +97,6 @@ export const metodosEstudoTela = {
           ${svgLogo(26)}
           <span>ATHENES</span>
         </a>
-        <input type="text" class="ath-doc-titulo-topo" id="athInputTituloArtigoTopo" value="${escapeHtml(art.titulo || 'Artigo Científico')}" title="Clique para editar o título do artigo">
-        <span class="rm-selo">${escapeHtml(formatarCitacaoAbntDoArtigo(art))}</span>
       </div>
 
       <div class="ath-topo-dir ath-topo-abas-wrap">
@@ -533,7 +531,7 @@ export const metodosEstudoTela = {
       this.aplicarZoom(proximo, root);
     });
 
-    root.querySelector('#athInputTituloArtigoTopo').addEventListener('change', e => {
+    root.querySelector('#athInputTituloArtigoTopo')?.addEventListener('change', e => {
       art.titulo = e.target.value.trim() || art.titulo;
       salvarArtigosEstudo(this.artigos, art);
       this.registrarSnapshotArtigo?.(art);

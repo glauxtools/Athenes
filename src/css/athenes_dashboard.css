@@ -2307,7 +2307,8 @@ mark.ath-pdf-grifo-texto {
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  padding-left: 10px;
   overflow: hidden;
 }
 .ath-topo-abas-slot {
