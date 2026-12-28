@@ -2068,70 +2068,99 @@ mark.ath-pdf-grifo-texto {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 12px;
-  background: var(--pen-sheet-2, #F8FAFC);
-  border-bottom: 1px solid var(--ath-line, #DCE5F1);
+  padding: 2px 10px 4px;
+  background: transparent;
+  border-bottom: 1px dashed var(--ath-line, #CBD5E1);
   flex: 0 0 auto;
   flex-shrink: 0;
-  min-height: 36px;
+  min-height: 28px;
 }
 .ath-pdf-anexos-abas {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: thin;
   min-width: 0;
 }
+.ath-pdf-anexo-sep {
+  color: #94A3B8;
+  font-size: 12px;
+  user-select: none;
+  padding: 0 2px;
+}
 .ath-pdf-anexo-tab,
 .ath-pdf-anexo-add,
-.ath-pdf-lado-btn,
-.ath-pdf-sec-btn {
+.ath-pdf-lado-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid var(--ath-line, #CBD5E1);
-  background: var(--pen-sheet, #FFFFFF);
-  color: var(--pen-ink-soft, #475569);
-  font-size: 11.5px;
-  font-weight: 700;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--pen-ink-soft, #64748B);
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background .14s, color .14s, border-color .14s;
+  transition: background .14s, color .14s;
 }
 .ath-pdf-anexo-tab:hover,
 .ath-pdf-anexo-add:hover,
-.ath-pdf-lado-btn:hover,
-.ath-pdf-sec-btn:hover {
-  background: #EEF4FA;
-  color: #1E293B;
+.ath-pdf-lado-btn:hover {
+  background: rgba(49, 79, 121, 0.08);
+  color: var(--pen-ink, #1E293B);
 }
-.ath-pdf-anexo-tab.on,
-.ath-pdf-lado-btn.on,
-.ath-pdf-sec-btn.on {
-  background: #314F79;
-  border-color: #314F79;
-  color: #FFFFFF;
+.ath-pdf-anexo-tab.on {
+  background: transparent;
+  color: var(--pen-ink, #1E293B);
+  font-weight: 700;
+}
+.ath-pdf-lado-btn.on {
+  background: rgba(49, 79, 121, 0.12);
+  color: #314F79;
+  font-weight: 700;
 }
 .ath-pdf-anexo-tab.secundario {
-  border-color: #314F79;
   color: #314F79;
-  background: #EEF4FA;
+  font-weight: 600;
 }
 .ath-pdf-anexo-lado-tag {
   font-style: normal;
   font-size: 11px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #314F79;
-  color: #FFFFFF;
+  background: rgba(49, 79, 121, 0.12);
+  color: #314F79;
 }
-.ath-pdf-anexo-add {
-  border-style: dashed;
+.ath-pdf-sec-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ath-line, #CBD5E1);
+  background: var(--pen-sheet, #FFFFFF);
+  color: var(--pen-ink-soft, #475569);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.ath-pdf-sec-btn:hover {
+  background: #EEF4FA;
+  color: #1E293B;
+}
+.ath-pdf-sec-btn.on {
+  background: rgba(49, 79, 121, 0.12);
+  border-color: #314F79;
+  color: #314F79;
 }
 .ath-pdf-palco-split {
   flex: 1 1 0 !important;

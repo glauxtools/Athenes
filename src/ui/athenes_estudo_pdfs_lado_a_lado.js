@@ -159,20 +159,22 @@ export function renderizarBarraPdfsDoArtigo(barEl, view, art) {
 
   barEl.innerHTML = `
     <div class="ath-pdf-anexos-abas" role="tablist" aria-label="PDFs vinculados a esta referência">
-      ${todos.map(p => {
+      ${todos.map((p, idx) => {
         const ativo = String(p.id) === String(ativoId);
         const ehSecundario = Boolean(view.modoLadoALado && String(p.id) === String(view.pdfSecundarioId));
         return `
+          ${idx > 0 ? '<span class="ath-pdf-anexo-sep" aria-hidden="true">/</span>' : ''}
           <button type="button" role="tab" aria-selected="${ativo ? 'true' : 'false'}"
             class="ath-pdf-anexo-tab ${ativo ? 'on' : ''} ${ehSecundario ? 'secundario' : ''}"
             data-sel-pdf-tab="${escapeHtml(p.id)}"
             title="${escapeHtml(p.driveFileName || p.rotulo)}">
-            ${svgIcone('pdf', 12)}
+            ${svgIcone('pdf', 13)}
             <span>${escapeHtml(p.rotulo)}</span>
             ${ehSecundario ? '<em class="ath-pdf-anexo-lado-tag">lado</em>' : ''}
           </button>
         `;
       }).join('')}
+      <span class="ath-pdf-anexo-sep" aria-hidden="true">/</span>
       <button type="button" class="ath-pdf-anexo-add" id="athBtnAdicionarPdfAnexoBarra" title="Anexar Tradução, Anotações ou outro PDF nesta mesma referência">
         ${svgIcone('mais', 12)} <span>Anexar PDF</span>
       </button>
