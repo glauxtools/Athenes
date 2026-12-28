@@ -6,8 +6,9 @@
 import { escapeHtml } from '../core/athenes_seguranca.js';
 import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { svgIcone } from './athenes_icones.js';
+import { mostrarAviso } from './athenes_aviso.js';
 import { criarArrasteComDeslize } from './athenes_gesto_zoom.js';
-import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha } from './athenes_estudo_artigos_dados.js';
+import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha, botaoDaCanetaChega } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -727,6 +728,27 @@ export const metodosEstudoAnotacoes = {
     });
   },
 
+  /** Enquanto o botão da caneta está apertado, a barra acende a Borracha; ao soltar, volta para a ferramenta escolhida. */
+  mostrarBorrachaDaCaneta(root, apagando) {
+    const acesa = apagando ? 'borracha' : this.ferramentaAtiva;
+    root?.querySelectorAll?.('[data-tool]').forEach(b => b.classList.toggle('ativo', b.dataset.tool === acesa));
+  },
+
+  /**
+   * A primeira vez que uma caneta chega perto da folha, a ferramenta passa do cursor para a Caneta: ela escreve e a mão rola.
+   * Só com o Modo Caneta ligado, e nunca depois que a pessoa escolheu o cursor por conta própria.
+   */
+  perceberCaneta(ev, root) {
+    if (ev?.pointerType !== 'pen' || this.canetaDetectada) return false;
+    this.canetaDetectada = true;
+    if (this.ferramentaAtiva !== 'cursor' || !this.bloquearDedoParaRolar || this.cursorEscolhido) return false;
+    this.ferramentaAtiva = 'caneta';
+    this.atualizarEstadoFerramentasNoDom(root);
+    const oQueFaz = botaoDaCanetaChega() ? 'Ela escreve, a mão rola a página e o botão da caneta apaga.' : 'Ela escreve e a mão rola a página.';
+    mostrarAviso(`${oQueFaz} Para voltar a selecionar texto, toque no Cursor.`, { tipo: 'info', titulo: 'Caneta detectada', ms: 7000 });
+    return true;
+  },
+
   inicializarCanvasTinta(canvas, art, numPag, root) {
     if (!canvas) return;
     if (!art.fichamento.tracosPorPagina) art.fichamento.tracosPorPagina = {};
@@ -809,8 +831,10 @@ export const metodosEstudoAnotacoes = {
       const pos = obterPosicaoNoCanvas(ev);
       desenhando = true;
       usandoBorrachaDireito = true;
+      this.mostrarBorrachaDaCaneta(root, true);
       tracoPointerId = ev.pointerId;
-      alvoFolha.setPointerCapture?.(ev.pointerId);
+      // com uma ferramenta de riscar, o traço segue no canvas: soltar o botão sem levantar a caneta volta a escrever
+      (this.ferramentaAtiva === 'cursor' ? alvoFolha : canvas).setPointerCapture?.(ev.pointerId);
       apagarNoPonto(ev, pos);
       return true;
     };
@@ -825,8 +849,13 @@ export const metodosEstudoAnotacoes = {
         if (!ehBotaoBorracha(ev)) return;
         iniciarBorrachaTemporaria(ev);
       });
+      // Com o cursor escolhido a folha rola ao toque: sem isto o navegador tomava o gesto para rolar (ou selecionar
+      // texto) e a borracha do botão da caneta parava logo no começo.
+      const segurarGesto = (ev) => { if (usandoBorrachaDireito && ev.cancelable) ev.preventDefault(); };
+      alvoFolha.addEventListener('touchstart', segurarGesto, { passive: false });
+      alvoFolha.addEventListener('touchmove', segurarGesto, { passive: false });
       alvoFolha.addEventListener('pointermove', (ev) => {
-        if (!desenhando || !usandoBorrachaDireito) return;
+        if (!desenhando || !usandoBorrachaDireito || ev.target === canvas) return; // no canvas, quem cuida é o ouvinte dele
         if (tracoPointerId !== null && ev.pointerId !== tracoPointerId) return;
         if (ev.pointerType === 'pen' && !ehBotaoBorracha(ev)) {
           finalizarTraco(ev);
@@ -929,10 +958,12 @@ export const metodosEstudoAnotacoes = {
         const botaoPressionado = ehBotaoBorracha(ev);
         if (botaoPressionado && !usandoBorrachaDireito) {
           usandoBorrachaDireito = true;
+          this.mostrarBorrachaDaCaneta(root, true);
           tracoAtual = null;
           pontoInicialReta = null;
         } else if (!botaoPressionado && usandoBorrachaDireito) {
           usandoBorrachaDireito = false;
+          this.mostrarBorrachaDaCaneta(root, false);
           if (this.ferramentaAtiva === 'cursor' || this.ferramentaAtiva === 'nota') {
             finalizarTraco(ev);
             return;
@@ -973,6 +1004,7 @@ export const metodosEstudoAnotacoes = {
       }
       if (!desenhando) return;
       desenhando = false;
+      if (usandoBorrachaDireito) this.mostrarBorrachaDaCaneta(root, false);
       usandoBorrachaDireito = false;
       tracoPointerId = null;
       tracoAtual = null;

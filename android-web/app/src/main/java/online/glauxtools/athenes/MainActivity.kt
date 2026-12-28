@@ -22,6 +22,7 @@ import android.print.PrintManager
 import android.provider.MediaStore
 import android.util.Base64
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -57,7 +58,7 @@ import java.io.File
  * O app Android do Athenes é o próprio site (https://athenes.glauxtools.online) numa janela sem barra de navegador.
  * Atualizar o site na main atualiza o app. Aqui ficam só os ajustes que o WebView não faz sozinho:
  * janelas do login Google, downloads gerados no navegador, imprimir/Salvar como PDF, envio de arquivos,
- * teclado, botão voltar e links externos.
+ * teclado, botão voltar, links externos e o botão da caneta (CanetaBorracha).
  */
 class MainActivity : ComponentActivity() {
 
@@ -113,8 +114,8 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = voltar()
         })
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(urlDoIntent(intent) ?: site.toString())
+        // o Android pode recriar a tela antes de a página abrir: aí não há nada a restaurar e o app ficava em branco
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(urlDoIntent(intent) ?: site.toString())
         if (savedInstanceState == null && retornoDoLogin(intent) != null) aviso("O login do Google demorou demais. Tente de novo.")
     }
 
@@ -168,6 +169,13 @@ class MainActivity : ComponentActivity() {
         val w = webJanela
         if (w == null) { aviso("O login do Google demorou demais. Tente de novo."); return }
         w.loadUrl("$origemSite$CAMINHO_RETORNO#$dados")
+    }
+
+    // ───────────── caneta: o botão apertado vira borracha ─────────────
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val borracha = CanetaBorracha.traduzir(ev) ?: return super.dispatchTouchEvent(ev)
+        return try { super.dispatchTouchEvent(borracha) } finally { borracha.recycle() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

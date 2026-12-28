@@ -1,11 +1,11 @@
 {
   "disponivel": true,
-  "versao": "2.1.0",
+  "versao": "2.2.0",
   "nome": "athenes.apk",
-  "tamanhoBytes": 1985519,
+  "tamanhoBytes": 1986647,
   "tamanhoFormatado": "1.9 MB",
-  "atualizadoEm": "2026-12-09T09:50:00Z",
+  "atualizadoEm": "2026-12-28T23:29:00Z",
   "downloadUrl": "/athenes.apk",
   "downloadUrlFallback": "https://raw.githubusercontent.com/glauxtools/Athenes/main/athenes.apk",
-  "notas": "O login do Google agora abre numa aba do Chrome e mostra as contas já conectadas no aparelho; depois volta sozinho para o app."
+  "notas": "O app reconhece a caneta: ela escreve, a mão rola a página e o botão da caneta apaga. Esta versão tem chave nova: quem já tem o app precisa sincronizar, desinstalar o antigo e instalar este."
 }

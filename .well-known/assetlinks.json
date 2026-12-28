@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "online.glauxtools.athenes",
-    "sha256_cert_fingerprints": ["5B:EA:98:98:75:A3:0D:F5:12:B6:9B:6A:68:04:14:53:90:4B:86:25:78:8E:0A:8F:19:87:33:C0:DC:A0:08:FF"]
+    "sha256_cert_fingerprints": [
+      "B1:1F:C2:04:35:77:07:BC:E8:E4:31:97:83:3F:6B:DF:81:19:D2:E2:8E:DF:83:51:FA:79:83:F6:DB:60:55:C2",
+      "5B:EA:98:98:75:A3:0D:F5:12:B6:9B:6A:68:04:14:53:90:4B:86:25:78:8E:0A:8F:19:87:33:C0:DC:A0:08:FF"
+    ]
   }
 }]

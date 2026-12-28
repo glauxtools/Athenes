@@ -51,7 +51,7 @@ import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { listarCompartilhadosComigo, carregarDocumentoCompartilhado, salvarCompartilhamento } from '../core/athenes_compartilhamento.js';
 import { lerSessaoSupabase } from '../core/athenes_supabase_auth.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
-import { descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
+import { dicaModoCaneta, descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { criarGestoZoom, trocarTexto } from './athenes_gesto_zoom.js';
 import { capturarAncoraFolha, rolarParaAncora } from './athenes_zoom_canvas.js';
@@ -2817,9 +2817,7 @@ export class EstudoArtigosView {
     if (btnDedo) {
       btnDedo.classList.toggle('ativo', Boolean(this.bloquearDedoParaRolar));
       btnDedo.setAttribute('aria-pressed', this.bloquearDedoParaRolar ? 'true' : 'false');
-      btnDedo.title = this.bloquearDedoParaRolar
-        ? 'Modo Samsung Notes ATIVO: Caneta Stylus escreve · Dedo apenas rola e dá zoom (clique para desenhar com o dedo)'
-        : 'Desenhar com o Dedo: Dedo e caneta riscam (clique para ativar modo Samsung Notes)';
+      btnDedo.title = dicaModoCaneta(this.bloquearDedoParaRolar);
     }
     this.salvarConfigPincelAtual();
     root.querySelectorAll('.ath-pdf-ink-canvas').forEach(canvas => {
@@ -3307,6 +3305,7 @@ export class EstudoArtigosView {
         if (c.espessuraMarca) this.espessuraMarca = c.espessuraMarca;
         if (typeof c.modoLinhaReta === 'boolean') this.modoLinhaReta = c.modoLinhaReta;
         if (typeof c.bloquearDedoParaRolar === 'boolean') this.bloquearDedoParaRolar = c.bloquearDedoParaRolar;
+        if (typeof c.cursorEscolhido === 'boolean') this.cursorEscolhido = c.cursorEscolhido;
       }
     } catch (_) {}
   }
@@ -3321,7 +3320,8 @@ export class EstudoArtigosView {
           espessuraTinta: this.espessuraTinta,
           espessuraMarca: this.espessuraMarca,
           modoLinhaReta: this.modoLinhaReta,
-          bloquearDedoParaRolar: this.bloquearDedoParaRolar
+          bloquearDedoParaRolar: this.bloquearDedoParaRolar,
+          cursorEscolhido: Boolean(this.cursorEscolhido)
         }));
       }
     } catch (_) {}

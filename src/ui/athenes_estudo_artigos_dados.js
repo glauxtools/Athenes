@@ -1316,6 +1316,23 @@ export function calcularPontoFinalLinhaReta(p0, p1, toleranciaGraus = 6) {
 }
 
 /**
+ * O navegador do Android esconde do site o botão da caneta; só o app do Athenes (2.2 em diante) o entrega.
+ * No iPad a caneta não tem botão (ele se apresenta como Mac com tela de toque). Nos computadores o navegador informa.
+ */
+export function botaoDaCanetaChega(ua = globalThis.navigator?.userAgent || '', toques = globalThis.navigator?.maxTouchPoints || 0) {
+  if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && toques > 1)) return false;
+  if (!/Android/i.test(ua)) return true;
+  const [, maior, menor] = /AthenesApp\/(\d+)\.(\d+)/.exec(ua) || [];
+  return Number(maior) > 2 || (Number(maior) === 2 && Number(menor) >= 2);
+}
+
+/** Dica do botão Modo Caneta. */
+export function dicaModoCaneta(ligado) {
+  if (!ligado) return 'Desenhar com o Dedo: Dedo e caneta riscam (clique para ativar modo Samsung Notes)';
+  return `Modo Samsung Notes ATIVO: Caneta Stylus escreve${botaoDaCanetaChega() ? ' · Botão da caneta apaga' : ''} · Dedo apenas rola e dá zoom (clique para desenhar com o dedo)`;
+}
+
+/**
  * Identifica acionamento temporário da borracha (botão direito do mouse ou botão borracha da caneta).
  */
 export function ehBotaoBorracha(ev) {

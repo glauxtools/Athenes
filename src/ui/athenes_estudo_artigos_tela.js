@@ -11,7 +11,7 @@ import { artigoEstaNaPasta } from '../core/athenes_zotero_pastas.js';
 import { escapeHtml, sanitizarHtmlEditorial } from '../core/athenes_seguranca.js';
 import { svgIcone, svgLogo } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
-import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive, ID_PDF_PRINCIPAL, buscarAnexoPdfPorId } from './athenes_estudo_artigos_dados.js';
+import { dicaModoCaneta, registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive, ID_PDF_PRINCIPAL, buscarAnexoPdfPorId } from './athenes_estudo_artigos_dados.js';
 import { renderizarBarraPdfsDoArtigo, renderizarPalcoSecundarioLadoALado, renderizarAnexoNoPalcoPrincipal, obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { configurarTraducaoEstudio } from './athenes_traducao_ui.js';
@@ -210,7 +210,7 @@ export const metodosEstudoTela = {
             </button>
 
             <!-- Botão Modo Caneta / Samsung Notes (Caneta escreve · Dedo apenas rola e faz zoom) -->
-            <button type="button" class="rm-ic-bt ath-btn-dedo-rola ${this.bloquearDedoParaRolar ? 'ativo' : ''}" id="athBtnDedoRola" data-tip="Modo Caneta" title="${this.bloquearDedoParaRolar ? 'Modo Samsung Notes ATIVO: Caneta Stylus escreve · Dedo apenas rola e dá zoom (clique para desenhar com o dedo)' : 'Desenhar com o Dedo: Dedo e caneta riscam (clique para ativar modo Samsung Notes)'}" aria-pressed="${this.bloquearDedoParaRolar ? 'true' : 'false'}">
+            <button type="button" class="rm-ic-bt ath-btn-dedo-rola ${this.bloquearDedoParaRolar ? 'ativo' : ''}" id="athBtnDedoRola" data-tip="Modo Caneta" title="${dicaModoCaneta(this.bloquearDedoParaRolar)}" aria-pressed="${this.bloquearDedoParaRolar ? 'true' : 'false'}">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 19l7-7 3 3-7 7-3-3z"/>
                 <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
@@ -492,9 +492,15 @@ export const metodosEstudoTela = {
     root.querySelectorAll('[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         this.ferramentaAtiva = btn.dataset.tool;
+        this.cursorEscolhido = btn.dataset.tool === 'cursor';
         this.atualizarEstadoFerramentasNoDom(root);
       });
     });
+
+    // Caneta chegando perto da folha (antes mesmo de encostar), nas duas folhas do lado a lado
+    ['pointermove', 'pointerdown'].forEach(tipo => root.addEventListener(tipo, (ev) => {
+      if (ev.pointerType === 'pen' && !this.canetaDetectada && ev.target?.closest?.('.ath-pdf-folha-container')) this.perceberCaneta(ev, root);
+    }, { capture: true, passive: true }));
 
     // Seleção de Cor da Tinta e do Marcador
     root.querySelectorAll('[data-cor]').forEach(dot => {
