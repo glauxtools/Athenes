@@ -64,7 +64,8 @@ import {
   obterAbaAtiva,
   atualizarEstadoDaAba,
   fecharAba,
-  fecharAbasEmLote
+  fecharAbasEmLote,
+  obterControladorAbasApp
 } from '../core/athenes_abas_app.js';
 import { renderizarBarraAbasApp } from './athenes_abas_barra_ui.js';
 import { metodosEstudoPainelDireito } from './athenes_estudo_artigos_painel_direito.js';
@@ -85,7 +86,7 @@ export class EstudoArtigosView {
     this.pastasCompartilhadasRecebidas = [];
     this.gruposZoteroRecebidos = [];
     this.artigosGruposZotero = [];
-    this.abasEstado = carregarAbasSessao();
+    this.abasEstado = obterControladorAbasApp()?.estado || carregarAbasSessao();
     // a biblioteca vem do servidor: chegou algo de outro computador → atualiza a tela (sem interromper quem está lendo um artigo)
     this._cancelarBib = bib.aoMudarBiblioteca(() => {
       this.artigos = carregarArtigosEstudo();
@@ -2609,6 +2610,8 @@ export class EstudoArtigosView {
   }
 
   irParaInicioPreservandoAbas() {
+    const ctrl = obterControladorAbasApp();
+    if (ctrl) { ctrl.irParaInicio(); return; }
     this.salvarEstadoAbaAtual();
     ativarAba(this.abasEstado, ID_ABA_INICIO);
     salvarAbasSessao(this.abasEstado);
@@ -2617,6 +2620,8 @@ export class EstudoArtigosView {
   }
 
   ativarAbaArtigo(aba) {
+    const ctrl = obterControladorAbasApp();
+    if (ctrl && aba?.tipo === 'documento') { ctrl.ativarAba(aba); return; }
     if (!aba || !aba.alvoId) return;
     this.salvarEstadoAbaAtual();
     ativarAba(this.abasEstado, aba.id);
@@ -2635,6 +2640,8 @@ export class EstudoArtigosView {
   }
 
   fecharAbaArtigo(abaId) {
+    const ctrl = obterControladorAbasApp();
+    if (ctrl) { ctrl.fecharAba(abaId); return; }
     if (!this.abasEstado) return;
     const eraAtiva = this.abasEstado.abaAtivaId === abaId;
     const proxima = fecharAba(this.abasEstado, abaId);
@@ -2652,6 +2659,8 @@ export class EstudoArtigosView {
   }
 
   fecharAbasEmLoteArtigo(abaId, modo) {
+    const ctrl = obterControladorAbasApp();
+    if (ctrl) { ctrl.fecharAbasEmLote(abaId, modo); return; }
     if (!this.abasEstado) return;
     fecharAbasEmLote(this.abasEstado, abaId, modo);
     salvarAbasSessao(this.abasEstado);
@@ -2683,6 +2692,11 @@ export class EstudoArtigosView {
 
   renderizarBarraAbasNoTopo(containerEl, { ocultarSeVazia = false } = {}) {
     if (!containerEl) return;
+    const ctrl = obterControladorAbasApp();
+    if (ctrl) {
+      ctrl.renderizarBarra(containerEl, { ocultarSeVazia });
+      return;
+    }
     renderizarBarraAbasApp(containerEl, this.abasEstado, {
       ocultarSeVazia,
       artigos: [...(this.artigos || []), ...(this.artigosCompartilhados || [])],
@@ -2703,7 +2717,7 @@ export class EstudoArtigosView {
   }
 
   abrirArtigoNoEstudio(art, paginaInicial = 1) {
-    if (!this.abasEstado) this.abasEstado = carregarAbasSessao();
+    if (!this.abasEstado) this.abasEstado = obterControladorAbasApp()?.estado || carregarAbasSessao();
     const trocouArtigo = this.artigoAberto && String(this.artigoAberto.id) !== String(art?.id);
     if (trocouArtigo) this.salvarEstadoAbaAtual();
     if (art?.id) {

@@ -41,6 +41,20 @@ import { registrarVersaoDocumento } from '../core/athenes_historico_versoes.js';
 import { metodosAppSincronia } from './athenes_app_sincronia.js';
 import { driveConectado, enviarDocumentoAoDrive, marcarSessaoDriveExpirada, obterTokenDrive, obterTokenOuConectar } from '../core/athenes_drive_sync.js';
 import { obterConfigGoogleDrive } from '../core/athenes_colaboracao.js';
+import {
+  CHAVE_STORAGE_ABAS,
+  ID_ABA_INICIO,
+  carregarAbasSessao,
+  salvarAbasSessao,
+  abrirAba,
+  ativarAba,
+  obterAbaAtiva,
+  atualizarEstadoDaAba,
+  fecharAba,
+  fecharAbasEmLote,
+  definirControladorAbasApp
+} from '../core/athenes_abas_app.js';
+import { renderizarBarraAbasApp } from './athenes_abas_barra_ui.js';
 
 export class AthenesApp {
   constructor(appContainer) {
@@ -63,6 +77,10 @@ export class AthenesApp {
     window.addEventListener('athenes:drive-conectado', () => this.encerrarAvisoDeRisco()); // por qualquer tela: já há onde salvar
     this.documentoAtivo = null;
     this.tela = 'dashboard'; // 'dashboard' | 'editor'
+    this.abasEstado = carregarAbasSessao();
+    this._scrollRestauracaoEditor = 0;
+    this._ctrlAbas = this._criarControladorAbas();
+    definirControladorAbasApp(this._ctrlAbas);
 
     this.loginView = null;
     this.dashboardView = null;
@@ -279,9 +297,11 @@ export class AthenesApp {
     encerrarSessao();
     try {
       if (typeof sessionStorage !== 'undefined') {
-        ['athenes_nav_tela', 'athenes_nav_doc_id', 'athenes_nav_doc_cache', 'athenes_dash_aba', 'athenes_dash_pasta', 'athenes_estudio_artigo_id', 'athenes_estudio_pag'].forEach(k => sessionStorage.removeItem(k));
+        ['athenes_nav_tela', 'athenes_nav_doc_id', 'athenes_nav_doc_cache', 'athenes_dash_aba', 'athenes_dash_pasta', 'athenes_estudio_artigo_id', 'athenes_estudio_pag', CHAVE_STORAGE_ABAS].forEach(k => sessionStorage.removeItem(k));
       }
     } catch (_) {}
+    this.abasEstado = carregarAbasSessao();
+    if (this._ctrlAbas) this._ctrlAbas.estado = this.abasEstado;
     document.querySelectorAll('.ath-modal-backdrop').forEach(m => m.remove());
     try {
       if (window.history && window.history.replaceState) {
@@ -343,11 +363,225 @@ export class AthenesApp {
     });
   }
 
+  _criarControladorAbas() {
+    const self = this;
+    const ctrl = {
+      estado: self.abasEstado,
+      salvarEstadoTelaAtual() {
+        if (self.tela === 'editor' && self.documentoAtivo?.id) {
+          const palco = self.editorView?.container?.querySelector('#rmPrevPalco');
+          atualizarEstadoDaAba(self.abasEstado, String(self.documentoAtivo.id), {
+            scrollTop: palco ? palco.scrollTop : 0,
+            titulo: self.documentoAtivo.titulo || 'Sem título',
+            subtitulo: String(self.documentoAtivo.perfil || 'ABNT').toUpperCase()
+          });
+          salvarAbasSessao(self.abasEstado);
+        } else if (self.dashboardView?.estudoView?.artigoAberto) {
+          self.dashboardView.estudoView.salvarEstadoAbaAtual();
+        }
+      },
+      obterDocumentos() {
+        const lista = (repositorio.listar() || []).filter(
+          d => d && d.id && !d.pastaCompartilhada && d.norma !== 'zotero_pdf' && !d.artigoEstudo
+        );
+        if (self.documentoAtivo?.id && !lista.some(d => String(d.id) === String(self.documentoAtivo.id))) {
+          lista.unshift(self.documentoAtivo);
+        }
+        return lista;
+      },
+      obterArtigos() {
+        const ev = self.dashboardView?.estudoView;
+        if (ev && (ev.artigos?.length || ev.artigosCompartilhados?.length || ev.artigosGruposZotero?.length)) {
+          return [...(ev.artigos || []), ...(ev.artigosCompartilhados || []), ...(ev.artigosGruposZotero || [])];
+        }
+        return obterArtigos() || [];
+      },
+      async abrirDocumento(doc, estadoAba = null) {
+        if (!doc) return;
+        ctrl.salvarEstadoTelaAtual();
+        let docCompleto = doc;
+        if (doc.precisaCarregarConteudo) {
+          try {
+            if (self.dashboardView?.carregarDocumentoCompleto) {
+              docCompleto = await self.dashboardView.carregarDocumentoCompleto(doc);
+            } else {
+              const remoto = await baixarVersaoMaisNova(doc);
+              if (remoto) {
+                docCompleto = remoto;
+                docCompleto.id = doc.id;
+                docCompleto.precisaCarregarConteudo = false;
+                repositorio.gravarDocumento(docCompleto);
+              }
+            }
+          } catch (e) {
+            mostrarAviso?.(`Não foi possível carregar o documento: ${e?.message || e}`);
+            return;
+          }
+        }
+        self._scrollRestauracaoEditor = Number(estadoAba?.scrollTop || 0);
+        self.documentoAtivo = sanitizarDocumentoImportado(docCompleto);
+        self.navegarParaEditor();
+      },
+      abrirArtigo(art, estadoAba = null) {
+        if (!art?.id) return;
+        ctrl.salvarEstadoTelaAtual();
+        abrirAba(self.abasEstado, {
+          tipo: 'artigo',
+          alvoId: art.id,
+          titulo: art.titulo || 'Artigo',
+          subtitulo: art.ano ? String(art.ano) : ''
+        });
+        salvarAbasSessao(self.abasEstado);
+        const ev = self.dashboardView?.estudoView;
+        if (self.tela !== 'editor' && ev) {
+          if (estadoAba) ev._estadoRestauracaoAba = estadoAba;
+          ev.abrirArtigoNoEstudio(art, estadoAba?.pagina || 1);
+          return;
+        }
+        self.navegarParaDashboard({
+          abaInicial: 'artigos_zotero',
+          artigoInicialId: String(art.id),
+          diretoEstudio: true
+        });
+        const evNovo = self.dashboardView?.estudoView;
+        if (evNovo && estadoAba) {
+          evNovo._estadoRestauracaoAba = estadoAba;
+        }
+      },
+      ativarAba(aba) {
+        if (!aba || !aba.alvoId) return;
+        if (aba.tipo === 'documento') {
+          if (self.tela === 'editor' && String(self.documentoAtivo?.id) === String(aba.alvoId)) {
+            ativarAba(self.abasEstado, aba.id);
+            salvarAbasSessao(self.abasEstado);
+            ctrl.atualizarBarrasAbasVisiveis();
+            return;
+          }
+          const alvo = ctrl.obterDocumentos().find(d => String(d.id) === String(aba.alvoId));
+          if (!alvo) {
+            fecharAba(self.abasEstado, aba.id);
+            salvarAbasSessao(self.abasEstado);
+            ctrl.atualizarBarrasAbasVisiveis();
+            return;
+          }
+          ativarAba(self.abasEstado, aba.id);
+          salvarAbasSessao(self.abasEstado);
+          ctrl.abrirDocumento(alvo, aba.estado || null);
+          return;
+        }
+        // Artigo PDF
+        const evAtual = self.dashboardView?.estudoView;
+        if (self.tela !== 'editor' && evAtual?.artigoAberto && String(evAtual.artigoAberto.id) === String(aba.alvoId)) {
+          ativarAba(self.abasEstado, aba.id);
+          salvarAbasSessao(self.abasEstado);
+          ctrl.atualizarBarrasAbasVisiveis();
+          return;
+        }
+        const art = ctrl.obterArtigos().find(a => a && String(a.id) === String(aba.alvoId));
+        if (art) {
+          ativarAba(self.abasEstado, aba.id);
+          salvarAbasSessao(self.abasEstado);
+          ctrl.abrirArtigo(art, aba.estado || null);
+        } else if (self.tela === 'editor') {
+          // Pode ser artigo compartilhado ainda não carregado na memória do editor: abre no Estúdio por ID
+          ctrl.salvarEstadoTelaAtual();
+          ativarAba(self.abasEstado, aba.id);
+          salvarAbasSessao(self.abasEstado);
+          self.navegarParaDashboard({
+            abaInicial: 'artigos_zotero',
+            artigoInicialId: String(aba.alvoId),
+            diretoEstudio: true
+          });
+        } else {
+          fecharAba(self.abasEstado, aba.id);
+          salvarAbasSessao(self.abasEstado);
+          ctrl.atualizarBarrasAbasVisiveis();
+        }
+      },
+      irParaInicio() {
+        ctrl.salvarEstadoTelaAtual();
+        ativarAba(self.abasEstado, ID_ABA_INICIO);
+        salvarAbasSessao(self.abasEstado);
+        if (self.tela === 'editor') {
+          self.autoSalvar();
+          self.navegarParaDashboard({ limparSessaoEditor: true });
+          return;
+        }
+        const ev = self.dashboardView?.estudoView;
+        if (ev?.artigoAberto) {
+          ev.fecharObraAberta();
+          ev.renderizar();
+          return;
+        }
+        ctrl.atualizarBarrasAbasVisiveis();
+      },
+      fecharAba(abaId) {
+        const eraAtiva = self.abasEstado.abaAtivaId === abaId;
+        const proxima = fecharAba(self.abasEstado, abaId);
+        salvarAbasSessao(self.abasEstado);
+        if (eraAtiva) {
+          if (proxima) ctrl.ativarAba(proxima);
+          else ctrl.irParaInicio();
+        } else {
+          ctrl.atualizarBarrasAbasVisiveis();
+        }
+      },
+      fecharAbasEmLote(abaId, modo) {
+        fecharAbasEmLote(self.abasEstado, abaId, modo);
+        salvarAbasSessao(self.abasEstado);
+        const ativa = obterAbaAtiva(self.abasEstado);
+        const noEditorDiferente = self.tela === 'editor' && (!ativa || ativa.tipo !== 'documento' || String(ativa.alvoId) !== String(self.documentoAtivo?.id));
+        const noEstudioDiferente = self.tela !== 'editor' && self.dashboardView?.estudoView?.artigoAberto
+          && (!ativa || ativa.tipo !== 'artigo' || String(ativa.alvoId) !== String(self.dashboardView.estudoView.artigoAberto.id));
+        if (noEditorDiferente || noEstudioDiferente) {
+          if (ativa) ctrl.ativarAba(ativa);
+          else ctrl.irParaInicio();
+        } else {
+          ctrl.atualizarBarrasAbasVisiveis();
+        }
+      },
+      atualizarBarrasAbasVisiveis() {
+        if (typeof document === 'undefined') return;
+        const barEditor = document.getElementById('athEditorAbasTopo');
+        if (barEditor) ctrl.renderizarBarra(barEditor, { ocultarSeVazia: false });
+        const barEstudio = document.getElementById('athEstudioAbasTopo');
+        if (barEstudio) ctrl.renderizarBarra(barEstudio, { ocultarSeVazia: false });
+        const barDash = document.getElementById('athDashAbasBar');
+        if (barDash) ctrl.renderizarBarra(barDash, { ocultarSeVazia: true });
+      },
+      renderizarBarra(containerEl, { ocultarSeVazia = false } = {}) {
+        if (!containerEl) return;
+        renderizarBarraAbasApp(containerEl, self.abasEstado, {
+          ocultarSeVazia,
+          documentos: ctrl.obterDocumentos(),
+          artigos: ctrl.obterArtigos(),
+          aoAtivarInicio: () => ctrl.irParaInicio(),
+          aoAtivarAba: (aba) => ctrl.ativarAba(aba),
+          aoFecharAba: (abaId) => ctrl.fecharAba(abaId),
+          aoFecharOutras: (abaId) => ctrl.fecharAbasEmLote(abaId, 'outras'),
+          aoFecharDireita: (abaId) => ctrl.fecharAbasEmLote(abaId, 'direita'),
+          aoEscolherNovoArtigo: (art) => ctrl.abrirArtigo(art),
+          aoEscolherNovoDocumento: (doc) => ctrl.abrirDocumento(doc)
+        });
+      }
+    };
+    return ctrl;
+  }
+
   navegarParaEditor() {
     const relacoesMudaram=sincronizarRelacoesBiblioteca(this.documentoAtivo,obterArtigos());
     if(relacoesMudaram||this._relacoesPendentes?.delete(this.documentoAtivo?.id))this.autoSalvar();
     this.editorView?.desmontarAtalhos?.();
     this.tela = 'editor';
+    if (!this.visitante && this.documentoAtivo?.id) {
+      abrirAba(this.abasEstado, {
+        tipo: 'documento',
+        alvoId: this.documentoAtivo.id,
+        titulo: this.documentoAtivo.titulo || 'Sem título',
+        subtitulo: String(this.documentoAtivo.perfil || 'ABNT').toUpperCase()
+      });
+      salvarAbasSessao(this.abasEstado);
+    }
     try {
       if (typeof sessionStorage !== 'undefined' && this.documentoAtivo) {
         sessionStorage.setItem('athenes_nav_tela', 'editor');
@@ -365,10 +599,19 @@ export class AthenesApp {
     this.editorView = new EditorView(editorBox, this.documentoAtivo, {
       onSalvarAgora: () => this.salvarAgora(),
       onAlterado: (doc) => {
+        const tituloAntes = this.documentoAtivo?.titulo;
         this.documentoAtivo = doc;
         this.autoSalvar();
         if (this.painelProps) {
           this.painelProps.doc = doc;
+        }
+        if (!this.visitante && doc?.id && doc.titulo && doc.titulo !== tituloAntes) {
+          atualizarEstadoDaAba(this.abasEstado, String(doc.id), {
+            titulo: doc.titulo,
+            subtitulo: String(doc.perfil || 'ABNT').toUpperCase()
+          });
+          salvarAbasSessao(this.abasEstado);
+          this._ctrlAbas?.atualizarBarrasAbasVisiveis?.();
         }
       },
       onSelecionarBloco: (bloco, pagina) => {
@@ -388,8 +631,7 @@ export class AthenesApp {
       onRenderizado: (inspetorEl) => this.montarPainelProps(inspetorEl),
       onVoltarDashboard: () => {
         if (this.visitante) { this.visitante = false; this.documentoAtivo = null; this.navegarParaLogin(); return; } // visitante: sair leva ao login
-        this.autoSalvar();
-        this.navegarParaDashboard({ limparSessaoEditor: true });
+        this._ctrlAbas?.irParaInicio?.();
       },
       onLogout: () => {
         this.fazerLogout();
@@ -408,6 +650,14 @@ export class AthenesApp {
       }
     });
     this.hidratarFontes(this.documentoAtivo);
+    const scrollAlvo = this._scrollRestauracaoEditor || 0;
+    this._scrollRestauracaoEditor = 0;
+    if (scrollAlvo > 0 && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        const palco = this.editorView?.container?.querySelector('#rmPrevPalco');
+        if (palco) palco.scrollTop = scrollAlvo;
+      });
+    }
   }
 
   /** Abrir documento/template: baixa e ativa as fontes dos estilos que esta máquina ainda não tem e redesenha com as métricas certas. */

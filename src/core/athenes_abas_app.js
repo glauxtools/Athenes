@@ -159,3 +159,13 @@ export function salvarAbasSessao(state, storage = typeof sessionStorage !== 'und
     return false;
   }
 }
+
+let _controladorGlobal = null;
+/** Registra o controlador central de abas do AthenesApp (compartilhado entre Dashboard, Editor e Estúdio PDF). */
+export function definirControladorAbasApp(ctrl) {
+  _controladorGlobal = ctrl || null;
+}
+/** Retorna o controlador central de abas, se registrado. */
+export function obterControladorAbasApp() {
+  return _controladorGlobal;
+}

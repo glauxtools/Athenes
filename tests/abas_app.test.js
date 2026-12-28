@@ -11,7 +11,9 @@ import {
   fecharAba,
   fecharAbasEmLote,
   carregarAbasSessao,
-  salvarAbasSessao
+  salvarAbasSessao,
+  definirControladorAbasApp,
+  obterControladorAbasApp
 } from '../src/core/athenes_abas_app.js';
 
 describe('Athenes — Motor de Abas (Fase 1, padrão Cronos)', () => {
@@ -92,5 +94,27 @@ describe('Athenes — Motor de Abas (Fase 1, padrão Cronos)', () => {
     assert.equal(carregado.abas.length, 1);
     assert.equal(carregado.abaAtivaId, a1.id);
     assert.equal(carregado.abas[0].estado.pagina, 4);
+  });
+
+  it('unifica abas de documentos e artigos PDF na mesma barra sem colidir IDs (Fase 2)', () => {
+    const st = criarEstadoAbas();
+    const docAba = abrirAba(st, { tipo: 'documento', alvoId: 'id_comum', titulo: 'Plano de Pesquisa', subtitulo: 'ABNT' });
+    const artAba = abrirAba(st, { tipo: 'artigo', alvoId: 'id_comum', titulo: 'Artigo Acústica', subtitulo: '(DATTA, 2019)' });
+
+    assert.equal(st.abas.length, 2);
+    assert.notEqual(docAba.id, artAba.id);
+    assert.equal(st.abaAtivaId, artAba.id);
+
+    // Fechar o artigo ativa o documento aberto ao lado
+    const prox = fecharAba(st, artAba.id);
+    assert.equal(prox.id, docAba.id);
+    assert.equal(prox.tipo, 'documento');
+
+    // Controlador global pode ser registrado e recuperado
+    const mockCtrl = { estado: st };
+    definirControladorAbasApp(mockCtrl);
+    assert.equal(obterControladorAbasApp(), mockCtrl);
+    definirControladorAbasApp(null);
+    assert.equal(obterControladorAbasApp(), null);
   });
 });

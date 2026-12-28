@@ -55,6 +55,7 @@ import { metodosDashboardPastas } from './athenes_dashboard_pastas.js';
 import { metodosDashboardSincronia } from './athenes_dashboard_sincronia.js';
 import { criarCaderno3D, htmlBilheteEstante, larguraSoOscilou, medirFileira, nomeTipoDoc } from './athenes_dashboard_caderno.js';
 import { abrirLivro3D, fecharLivro3D, tratarTecladoLivro3D } from './athenes_estudo_artigos_estante.js';
+import { obterControladorAbasApp } from '../core/athenes_abas_app.js';
 
 /** "2 documentos e 3 obras dentro dela irão para …. " Destinos diferentes viram frases diferentes; sem nada dentro, fica vazio. */
 function textoDoQueMudaDePasta(itens) {
@@ -283,7 +284,7 @@ export class DashboardView {
         </div>
       </div>
 
-      <!-- Barra de Abas Abertas (estilo Cronos — aparece automaticamente quando há artigos abertos) -->
+      <!-- Barra de Abas Abertas (estilo Cronos — aparece automaticamente quando há documentos ou artigos abertos) -->
       <div class="ath-dash-abas-bar" id="athDashAbasBar" hidden></div>
 
       ${this.perfilUsuario.autenticadoGoogle && !nuvemAutenticada() ? `
@@ -700,6 +701,7 @@ export class DashboardView {
         }
       });
     }
+    obterControladorAbasApp()?.renderizarBarra?.(this.container?.querySelector('#athDashAbasBar'), { ocultarSeVazia: true });
   }
 
   abrirAbaArtigosZoteroComArtigo(art) {

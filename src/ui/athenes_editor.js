@@ -76,6 +76,7 @@ import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
 import { faixasDoFluxo, fluxoColunasAtivo, intervaloDoBloco } from '../core/athenes_fluxo_colunas.js';
 import { colunasDoFluxoContinuo, espacoEntreColunasMm, faixasDoFluxoContinuo, cssRegiaoColunas, quebraEntreColunas } from '../core/athenes_fluxo_continuo.js';
 import { ligarReguasDoDocumento } from './athenes_reguas_documento.js';
+import { obterControladorAbasApp } from '../core/athenes_abas_app.js';
 
 /** As réguas começam visíveis; a escolha da pessoa fica lembrada. */
 function reguasVisiveis() { try { return localStorage.getItem('athenes_reguas_visiveis') !== '0'; } catch (_) { return true; } }
@@ -647,6 +648,7 @@ export class EditorView {
         <input type="text" class="ath-doc-titulo-topo" id="athInputTituloDoc" value="${this.doc.titulo || 'Sem título'}" title="Clique para renomear">
         <span class="rm-selo">${(this.doc.perfil || 'abnt').toUpperCase()}</span>
       </div>
+      <div class="ath-editor-abas-slot" id="athEditorAbasTopo"></div>
       <div class="ath-topo-dir">
         <!-- Presença em Tempo Real (Avatares Online) -->
         <div class="ath-presenca-avatares" id="athAvataresPresenca" title="Colaboradores online neste documento"></div>
@@ -707,6 +709,7 @@ export class EditorView {
       </div>
     `;
     root.appendChild(topoShell);
+    obterControladorAbasApp()?.renderizarBarra?.(topoShell.querySelector('#athEditorAbasTopo'), { ocultarSeVazia: false });
 
     // 2. Editor Principal Glaux (Grade de 3 Colunas: 310px | 1fr | 330px)
     const editorEl = document.createElement('div');

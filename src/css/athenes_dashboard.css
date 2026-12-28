@@ -2316,6 +2316,15 @@ mark.ath-pdf-grifo-texto {
   display: flex;
   align-items: center;
 }
+.ath-editor-abas-slot {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 0 8px;
+}
 .ath-abas-faixa {
   display: flex;
   align-items: center;
@@ -2473,6 +2482,19 @@ mark.ath-pdf-grifo-texto {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+.ath-aba-nova-grupo {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pen-ink-soft, #64748B);
+  padding: 6px 8px 3px;
+}
+.ath-aba-nova-grupo:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid var(--ath-line, #E2E8F0);
+  padding-top: 8px;
 }
 .ath-aba-nova-item {
   display: flex;

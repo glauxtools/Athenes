@@ -43,23 +43,24 @@ function abrirMenuContextoAba(ev, aba, totalAbas, idx, { aoFechar, aoFecharOutra
   document.addEventListener('mousedown', fecharFora, true);
 }
 
-function abrirSeletorNovaAba(ancoraEl, artigos = [], { aoEscolherArtigo, aoIrInicio }) {
+function abrirSeletorNovaAba(ancoraEl, { artigos = [], documentos = [] } = {}, { aoEscolherArtigo, aoEscolherDocumento, aoIrInicio }) {
   fecharPopoverNovaAba();
   const pop = document.createElement('div');
   pop.id = 'athPopoverNovaAba';
   pop.className = 'ath-aba-nova-pop';
   pop.setAttribute('role', 'dialog');
-  pop.setAttribute('aria-label', 'Abrir artigo em nova aba');
+  pop.setAttribute('aria-label', 'Abrir documento ou artigo em nova aba');
 
-  const lista = Array.isArray(artigos) ? artigos : [];
+  const listaDocs = Array.isArray(documentos) ? documentos : [];
+  const listaArts = Array.isArray(artigos) ? artigos : [];
   pop.innerHTML = `
     <div class="ath-aba-nova-head">
-      <input type="search" id="athInputBuscaNovaAba" class="ath-input" placeholder="Buscar artigo para abrir em aba…" autocomplete="off">
+      <input type="search" id="athInputBuscaNovaAba" class="ath-input" placeholder="Buscar documento ou artigo…" autocomplete="off">
     </div>
     <div class="ath-aba-nova-lista" id="athListaNovaAba"></div>
     <div class="ath-aba-nova-foot">
       <button type="button" class="ath-btn ath-btn-sm" id="athBtnNovaAbaIrInicio" style="width:100%; justify-content:center;">
-        ${svgIcone('pasta', 13)} Ver toda a Estante (Início)
+        ${svgIcone('pasta', 13)} Ir para a Tela Inicial
       </button>
     </div>
   `;
@@ -74,34 +75,66 @@ function abrirSeletorNovaAba(ancoraEl, artigos = [], { aoEscolherArtigo, aoIrIni
 
   const renderLista = (q = '') => {
     const termo = String(q || '').trim().toLowerCase();
-    const filtrados = (termo
-      ? lista.filter(a => {
+    const docsFilt = (termo
+      ? listaDocs.filter(d => String(d?.titulo || '').toLowerCase().includes(termo) || String(d?.perfil || '').toLowerCase().includes(termo))
+      : listaDocs
+    ).slice(0, 12);
+
+    const artsFilt = (termo
+      ? listaArts.filter(a => {
           const t = String(a?.titulo || '').toLowerCase();
           const aut = Array.isArray(a?.autores)
             ? a.autores.map(x => `${x.sobrenome || ''} ${x.prenome || ''}`).join(' ').toLowerCase()
             : String(a?.autores || '').toLowerCase();
           return t.includes(termo) || aut.includes(termo) || String(a?.ano || '').includes(termo);
         })
-      : lista
-    ).slice(0, 30);
+      : listaArts
+    ).slice(0, 20);
 
-    if (!filtrados.length) {
-      listaEl.innerHTML = '<div class="ath-aba-nova-vazio">Nenhum artigo encontrado.</div>';
+    if (!docsFilt.length && !artsFilt.length) {
+      listaEl.innerHTML = '<div class="ath-aba-nova-vazio">Nenhum documento ou artigo encontrado.</div>';
       return;
     }
-    listaEl.innerHTML = filtrados.map(a => `
-      <button type="button" class="ath-aba-nova-item" data-abrir-nova-aba-id="${escapeHtml(a.id)}">
-        ${svgIcone('pdf', 13)}
-        <span class="ath-aba-nova-item-txt">
-          <strong>${escapeHtml(a.titulo || 'Artigo sem título')}</strong>
-          <small>${escapeHtml(String(a.ano || ''))}${a.publicacao ? ` · ${escapeHtml(String(a.publicacao).slice(0, 40))}` : ''}</small>
-        </span>
-      </button>
-    `).join('');
+
+    const htmlDocs = docsFilt.length ? `
+      <div class="ath-aba-nova-grupo">Documentos (Escrita)</div>
+      ${docsFilt.map(d => `
+        <button type="button" class="ath-aba-nova-item" data-abrir-nova-aba-doc="${escapeHtml(d.id)}">
+          ${svgIcone('documento', 13)}
+          <span class="ath-aba-nova-item-txt">
+            <strong>${escapeHtml(d.titulo || 'Documento sem título')}</strong>
+            <small>${escapeHtml(String(d.perfil || 'ABNT').toUpperCase())}</small>
+          </span>
+        </button>
+      `).join('')}
+    ` : '';
+
+    const htmlArts = artsFilt.length ? `
+      <div class="ath-aba-nova-grupo">Artigos &amp; PDFs (Leitura)</div>
+      ${artsFilt.map(a => `
+        <button type="button" class="ath-aba-nova-item" data-abrir-nova-aba-id="${escapeHtml(a.id)}">
+          ${svgIcone('pdf', 13)}
+          <span class="ath-aba-nova-item-txt">
+            <strong>${escapeHtml(a.titulo || 'Artigo sem título')}</strong>
+            <small>${escapeHtml(String(a.ano || ''))}${a.publicacao ? ` · ${escapeHtml(String(a.publicacao).slice(0, 40))}` : ''}</small>
+          </span>
+        </button>
+      `).join('')}
+    ` : '';
+
+    listaEl.innerHTML = htmlDocs + htmlArts;
+
+    listaEl.querySelectorAll('[data-abrir-nova-aba-doc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const alvo = listaDocs.find(d => String(d.id) === String(btn.dataset.abrirNovaAbaDoc));
+        fecharPopoverNovaAba();
+        if (alvo) aoEscolherDocumento?.(alvo);
+      });
+    });
 
     listaEl.querySelectorAll('[data-abrir-nova-aba-id]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const alvo = lista.find(a => String(a.id) === String(btn.dataset.abrirNovaAbaId));
+        const alvo = listaArts.find(a => String(a.id) === String(btn.dataset.abrirNovaAbaId));
         fecharPopoverNovaAba();
         if (alvo) aoEscolherArtigo?.(alvo);
       });
@@ -136,12 +169,14 @@ function abrirSeletorNovaAba(ancoraEl, artigos = [], { aoEscolherArtigo, aoIrIni
 export function renderizarBarraAbasApp(containerEl, state, {
   ocultarSeVazia = false,
   artigos = [],
+  documentos = [],
   aoAtivarInicio,
   aoAtivarAba,
   aoFecharAba,
   aoFecharOutras,
   aoFecharDireita,
-  aoEscolherNovoArtigo
+  aoEscolherNovoArtigo,
+  aoEscolherNovoDocumento
 } = {}) {
   if (!containerEl) return;
   garantirEstadoAbas(state);
@@ -187,7 +222,7 @@ export function renderizarBarraAbasApp(containerEl, state, {
         `;
       }).join('')}
 
-      <button type="button" class="ath-aba-add" id="athBtnNovaAbaApp" title="Abrir outro artigo em nova aba" aria-label="Abrir outro artigo em nova aba">
+      <button type="button" class="ath-aba-add" id="athBtnNovaAbaApp" title="Abrir documento ou artigo em nova aba" aria-label="Abrir documento ou artigo em nova aba">
         ${svgIcone('mais', 13)}
       </button>
     </div>
@@ -233,8 +268,9 @@ export function renderizarBarraAbasApp(containerEl, state, {
   });
 
   containerEl.querySelector('#athBtnNovaAbaApp')?.addEventListener('click', (e) => {
-    abrirSeletorNovaAba(e.currentTarget, artigos, {
+    abrirSeletorNovaAba(e.currentTarget, { artigos, documentos }, {
       aoEscolherArtigo: aoEscolherNovoArtigo,
+      aoEscolherDocumento: aoEscolherNovoDocumento,
       aoIrInicio: aoAtivarInicio
     });
   });

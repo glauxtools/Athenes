@@ -4,7 +4,7 @@
  * Permite instalar a interface no navegador, tablet e celular, funcionando com suporte offline.
  */
 
-const CACHE_NAME = 'athenes-pwa-v281';
+const CACHE_NAME = 'athenes-pwa-v282';
 
 const ASSETS_CANONICOS = [
   './',
