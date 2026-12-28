@@ -2600,6 +2600,11 @@ export class EstudoArtigosView {
         if (document.body?.scrollTop > 0) document.body.scrollTop = 0;
       }
     }
+    if (trocouArtigo) {
+      this.pdfAtivoId = 'principal';
+      this.modoLadoALado = false;
+      this.pdfSecundarioId = null;
+    }
     this._carregandoPdf = !art.pdfBlobUrl && artigoTemPdf(art) ? art : null; // PDF no Drive: "Carregando…" em vez de aviso de "sem PDF"
     if (!art.pdfBlobUrl) {
       garantirPdfDoArtigo(art).then(carregou => {

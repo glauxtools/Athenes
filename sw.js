@@ -4,7 +4,7 @@
  * Permite instalar a interface no navegador, tablet e celular, funcionando com suporte offline.
  */
 
-const CACHE_NAME = 'athenes-pwa-v264';
+const CACHE_NAME = 'athenes-pwa-v265';
 
 const ASSETS_CANONICOS = [
   './',
@@ -53,6 +53,7 @@ const ASSETS_CANONICOS = [
   './src/ui/athenes_assistente_ia_ui.js',
   './src/core/athenes_estudo_historico.js',
   './src/core/athenes_variaveis_referencia.js',
+  './src/core/athenes_pdfs_anexos.js',
   './src/core/athenes_relacoes.js',
   './src/ui/athenes_painel_conexoes.js',
   './src/relations/analysis.js',
@@ -76,6 +77,7 @@ const ASSETS_CANONICOS = [
   './src/ui/athenes_estudo_artigos_dados.js',
   './src/ui/athenes_estudo_artigos_anotacoes.js',
   './src/ui/athenes_estudo_artigos_painel_direito.js',
+  './src/ui/athenes_estudo_pdfs_lado_a_lado.js',
   './src/ui/athenes_compartilhar_modal.js',
   './src/core/athenes_colaboracao.js',
   './src/core/athenes_supabase_auth.js',

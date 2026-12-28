@@ -11,6 +11,37 @@ import { escapeHtml } from '../core/athenes_seguranca.js';
 import { codificarMetadadosNotaZotero } from '../core/athenes_zotero_anexos_notas.js';
 import { blobEhPdf, normalizarDoi, normalizarIsbn } from '../core/athenes_pdf_identificadores.js';
 import { normalizarMapaVariaveis } from '../core/athenes_variaveis_referencia.js';
+import {
+  ID_PDF_PRINCIPAL,
+  CATEGORIAS_PDF_ANEXO,
+  rotuloCategoriaPdf,
+  chaveIdbAnexoPdf,
+  obterAnexosPdf,
+  listarTodosPdfsDoArtigo,
+  adicionarAnexoPdf,
+  buscarAnexoPdfPorId,
+  removerAnexoPdf,
+  escolherPdfSecundarioPadrao,
+  limparEfemerosAnexosPdf,
+  mesclarAnexosPdf,
+  calcularScrollSincronizado
+} from '../core/athenes_pdfs_anexos.js';
+
+export {
+  ID_PDF_PRINCIPAL,
+  CATEGORIAS_PDF_ANEXO,
+  rotuloCategoriaPdf,
+  chaveIdbAnexoPdf,
+  obterAnexosPdf,
+  listarTodosPdfsDoArtigo,
+  adicionarAnexoPdf,
+  buscarAnexoPdfPorId,
+  removerAnexoPdf,
+  escolherPdfSecundarioPadrao,
+  limparEfemerosAnexosPdf,
+  mesclarAnexosPdf,
+  calcularScrollSincronizado
+};
 
 export const STORAGE_KEY_ARTIGOS = 'athenes_estudo_artigos_v1';
 export const IDS_ARTIGOS_EXEMPLO = new Set(['zot_art_01', 'zot_art_02', 'zot_art_03']);
@@ -386,6 +417,8 @@ export function mesclarFichamentoPreservandoDados(artAlvo, artFonte) {
     if (artFonte.driveFileName) artAlvo.driveFileName = artFonte.driveFileName;
     if (artFonte.driveStatus) artAlvo.driveStatus = artFonte.driveStatus;
   }
+  mesclarAnexosPdf(artAlvo, artFonte);
+  if (artFonte.pdfPrincipalRotulo && !artAlvo.pdfPrincipalRotulo) artAlvo.pdfPrincipalRotulo = artFonte.pdfPrincipalRotulo;
   if ((artFonte.ultimoAcessoEm || '') > (artAlvo.ultimoAcessoEm || '')) artAlvo.ultimoAcessoEm = artFonte.ultimoAcessoEm;
   if (!artAlvo.notaZoteroKey && artFonte.notaZoteroKey) artAlvo.notaZoteroKey = artFonte.notaZoteroKey;
   if (artFonte.docCompartilhadoId) artAlvo.docCompartilhadoId = artFonte.docCompartilhadoId;
@@ -478,6 +511,7 @@ export async function guardarSnapshotArtigosIdb(lista) {
       delete copia.pdfBlobUrl;
       delete copia.pdfBlob;
       delete copia.temPdfLocal;
+      if (Array.isArray(copia.pdfsAnexos)) copia.pdfsAnexos = limparEfemerosAnexosPdf(copia.pdfsAnexos);
       artigosLimpos.push(copia);
       const dadosPreservar = {
         id: a.id,
@@ -900,6 +934,139 @@ export async function garantirPdfDoArtigo(art, { forcarBuscaIdentificadores = fa
     } catch (_) {}
   }
   return buscarPdfPublicoParaArtigo(art, forcarBuscaIdentificadores);
+}
+
+/** Envia um PDF anexo (Tradução, Anotações, etc.) para a pasta da obra no Google Drive. */
+export async function enviarAnexoPdfAoDrive(art, anexo, blob) {
+  if (!art || !anexo || !blob) return false;
+  const token = await obterTokenDrive();
+  if (!token) return false;
+  const pastaId = await obterOuCriarPastaDoArtigoNoDrive(art, token);
+  const nomeBase = String(anexo.driveFileName || `${anexo.rotulo || 'anexo'}.pdf`).trim();
+  const nomeArq = /\.pdf$/i.test(nomeBase) ? nomeBase : `${nomeBase}.pdf`;
+  const idAtual = extrairIdArquivoDrive(anexo.driveFileId);
+  const salvo = await salvarArquivoNoGoogleDrive({
+    nomeArquivo: nomeArq,
+    conteudoBlobOuTexto: blob,
+    mimeType: 'application/pdf',
+    accessToken: token,
+    pastaId,
+    driveFileId: idAtual || null
+  });
+  if (salvo?.id) {
+    anexo.driveFileId = salvo.id;
+    anexo.driveFileName = salvo.name || nomeArq;
+    anexo.driveStatus = 'Sincronizado no Google Drive';
+    salvarArtigosEstudo(carregarArtigosEstudo(), art);
+    sincronizarBibliotecaArtigosAgora();
+    return true;
+  }
+  return false;
+}
+
+/** Registra um arquivo PDF local como anexo adicional (Tradução, Anotações, etc.) do artigo. */
+export async function registrarAnexoPdfLocal(art, file, { rotulo = '', categoria = 'traducao' } = {}) {
+  if (!art || !file) return null;
+  if (!await blobEhPdf(file)) {
+    mostrarAviso('O arquivo selecionado não é um PDF válido.', { tipo: 'aviso' });
+    return null;
+  }
+  const baseTitulo = (nomePdfDoArtigo(art) || '').replace(/\.pdf$/i, '');
+  const sufixo = String(rotulo || rotuloCategoriaPdf(categoria) || 'Anexo')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+  const nomeSugerido = baseTitulo && sufixo ? `${baseTitulo}_${sufixo}.pdf` : file.name;
+  const anexo = adicionarAnexoPdf(art, {
+    rotulo,
+    categoria,
+    driveFileName: nomeSugerido || file.name,
+    driveStatus: 'Enviando o PDF ao Google Drive…',
+    temPdfLocal: true,
+    pdfBlobUrl: URL.createObjectURL(file)
+  });
+  await salvarPdfLocal(chaveIdbAnexoPdf(art.id, anexo.id), file);
+  salvarArtigosEstudo(carregarArtigosEstudo(), art);
+  enviarAnexoPdfAoDrive(art, anexo, file).then(enviado => {
+    if (!enviado) {
+      anexo.driveStatus = 'Salvo neste dispositivo (Drive desconectado)';
+      salvarArtigosEstudo(carregarArtigosEstudo(), art);
+    }
+  }).catch(err => {
+    anexo.driveStatus = 'Salvo neste dispositivo (falha ao enviar ao Drive)';
+    salvarArtigosEstudo(carregarArtigosEstudo(), art);
+    console.warn('[Athenes] Enviar anexo PDF ao Drive:', err?.message || err);
+  });
+  return anexo;
+}
+
+/** Garante que um PDF anexo tenha `pdfBlobUrl` carregado (IndexedDB ou Google Drive). */
+export async function garantirPdfDoAnexo(art, anexo, { forcarRecarregar = false, ignorarCacheLocal = false } = {}) {
+  if (!art || !anexo) return false;
+  if (forcarRecarregar && anexo.pdfBlobUrl) {
+    try { URL.revokeObjectURL(anexo.pdfBlobUrl); } catch (_) {}
+    anexo.pdfBlobUrl = null;
+  }
+  if (anexo.pdfBlobUrl) return true;
+
+  const chaveIdb = chaveIdbAnexoPdf(art.id, anexo.id);
+  if (!ignorarCacheLocal) {
+    try {
+      const local = await obterPdfLocal(chaveIdb);
+      if (local && await blobEhPdf(local)) {
+        anexo.pdfBlobUrl = URL.createObjectURL(local);
+        anexo.temPdfLocal = true;
+        if (!extrairIdArquivoDrive(anexo.driveFileId)) {
+          enviarAnexoPdfAoDrive(art, anexo, local).catch(() => {});
+        }
+        return true;
+      }
+    } catch (_) {}
+  }
+
+  const idDrive = extrairIdArquivoDrive(anexo.driveFileId);
+  if (idDrive) {
+    if (anexo.driveFileId !== idDrive) anexo.driveFileId = idDrive;
+    const tokenDrive = await obterTokenDrive();
+    if (tokenDrive) {
+      try {
+        const blob = await baixarPdfBlobDoDrive(idDrive, tokenDrive);
+        if (await blobEhPdf(blob)) {
+          anexo.pdfBlobUrl = URL.createObjectURL(blob);
+          anexo.temPdfLocal = true;
+          anexo.driveStatus = 'Sincronizado no Google Drive';
+          salvarPdfLocal(chaveIdb, blob).catch(() => {});
+          return true;
+        }
+      } catch (e) {
+        if (/\b401\b|invalid_token|unauthenticated/i.test(String(e?.message || ''))) {
+          marcarSessaoDriveExpirada(tokenDrive);
+        }
+      }
+    }
+    try {
+      const respPub = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(idDrive)}`);
+      if (respPub.ok) {
+        const blob = await respPub.blob();
+        if (await blobEhPdf(blob)) {
+          anexo.pdfBlobUrl = URL.createObjectURL(blob);
+          anexo.temPdfLocal = true;
+          salvarPdfLocal(chaveIdb, blob).catch(() => {});
+          return true;
+        }
+      }
+    } catch (_) {}
+  }
+  return false;
+}
+
+/** Remove a cópia local de um PDF anexo do IndexedDB e revoga sua Blob URL. */
+export async function esquecerPdfDoAnexo(art, anexo) {
+  if (!art || !anexo) return;
+  if (anexo.pdfBlobUrl) {
+    try { URL.revokeObjectURL(anexo.pdfBlobUrl); } catch (_) {}
+    anexo.pdfBlobUrl = null;
+  }
+  try { await removerPdfLocal(chaveIdbAnexoPdf(art.id, anexo.id)); } catch (_) {}
 }
 
 /**

@@ -11,7 +11,8 @@ import { normalizarEmail } from '../core/athenes_compartilhamento.js';
 import { escapeHtml, sanitizarHtmlEditorial } from '../core/athenes_seguranca.js';
 import { linhasInformacoesZotero, informacoesDoArtigo } from '../core/athenes_zotero_campos.js';
 import { svgIcone, svgGoogleDrive } from './athenes_icones.js';
-import { obterPdfLocal, registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, salvarArtigosEstudoDebounced, sincronizarBibliotecaArtigosAgora, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive } from './athenes_estudo_artigos_dados.js';
+import { obterPdfLocal, registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, salvarArtigosEstudoDebounced, sincronizarBibliotecaArtigosAgora, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive, obterAnexosPdf, removerAnexoPdf, esquecerPdfDoAnexo, garantirPdfDoAnexo, ID_PDF_PRINCIPAL } from './athenes_estudo_artigos_dados.js';
+import { abrirModalAdicionarPdfAnexo } from './athenes_estudo_pdfs_lado_a_lado.js';
 import {
   PRESETS_VARIAVEIS_REFERENCIA,
   normalizarMapaVariaveis,
@@ -593,6 +594,36 @@ export const metodosEstudoPainelDireito = {
             ` : ''}
           </div>
 
+          <!-- Outros PDFs vinculados a esta mesma referência (Tradução, Anotações, Apêndice…) -->
+          <div class="ath-zd-anexos-bloco">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+              <span style="font-size:11px; font-weight:750; color:var(--pen-ink-soft); text-transform:uppercase; letter-spacing:.03em;">Outros PDFs (${obterAnexosPdf(art).length})</span>
+              <button type="button" class="ath-zd-btn-sub" id="athBtnPainelAddPdfAnexo" title="Vincular Tradução, Anotações ou outro PDF nesta obra">
+                ${svgIcone('mais', 11)} Adicionar PDF
+              </button>
+            </div>
+            ${obterAnexosPdf(art).length ? `
+              <ul class="ath-zd-anexos-lista">
+                ${obterAnexosPdf(art).map(anx => {
+                  const idAnxDrive = extrairIdArquivoDrive(anx.driveFileId);
+                  return `
+                    <li class="ath-zd-anexo-item">
+                      <div style="min-width:0; flex:1;">
+                        <div style="font-size:11.5px; font-weight:750; color:var(--pen-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(anx.rotulo || 'PDF Anexo')}</div>
+                        <div style="font-size:11px; color:var(--pen-ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(anx.driveFileName || '')}">${escapeHtml(anx.driveFileName || (idAnxDrive ? 'Sincronizado no Drive' : 'Local'))}</div>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                        <button type="button" class="ath-zd-btn-sub" data-abrir-anexo-lado="${escapeHtml(anx.id)}" title="Abrir lado a lado com o Original">Lado a lado</button>
+                        ${idAnxDrive ? `<a class="ath-zd-btn-sub" href="https://drive.google.com/file/d/${encodeURIComponent(idAnxDrive)}/view" target="_blank" rel="noopener noreferrer" title="Abrir no Google Drive">${svgIcone('externo', 11)}</a>` : ''}
+                        <button type="button" class="ath-zd-btn-sub desvincular" data-remover-anexo-pdf="${escapeHtml(anx.id)}" title="Remover este PDF anexo" aria-label="Remover anexo">${svgIcone('lixeira', 11)}</button>
+                      </div>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+            ` : `<div style="font-size:11px; color:var(--pen-ink-soft);">Vincule traduções ou anotações em PDF para ler lado a lado.</div>`}
+          </div>
+
           <!-- Detalhes do arquivo em acordeão limpo -->
           <details class="ath-zd-det">
             <summary>Detalhes técnicos do arquivo</summary>
@@ -732,6 +763,42 @@ export const metodosEstudoPainelDireito = {
 
     box.querySelector('#athBtnPainelEscolherPdfDrive')?.addEventListener('click', () => {
       this.escolherPdfNoDrive(art); // navega por todo o Drive e copia o PDF escolhido para a pasta do Athenes
+    });
+
+    box.querySelector('#athBtnPainelAddPdfAnexo')?.addEventListener('click', () => {
+      abrirModalAdicionarPdfAnexo(this, art);
+    });
+
+    box.querySelectorAll('[data-abrir-anexo-lado]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const anxId = btn.dataset.abrirAnexoLado;
+        const anx = obterAnexosPdf(art).find(a => String(a.id) === String(anxId));
+        if (!anx) return;
+        this.pdfAtivoId = ID_PDF_PRINCIPAL;
+        this.modoLadoALado = true;
+        this.pdfSecundarioId = anx.id;
+        if (!anx.pdfBlobUrl) await garantirPdfDoAnexo(art, anx);
+        this.renderizar();
+      });
+    });
+
+    box.querySelectorAll('[data-remover-anexo-pdf]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const anxId = btn.dataset.removerAnexoPdf;
+        const anx = obterAnexosPdf(art).find(a => String(a.id) === String(anxId));
+        if (!anx) return;
+        if (!window.confirm(`Remover o PDF "${anx.rotulo}" desta referência? (O arquivo no Google Drive não é apagado.)`)) return;
+        await esquecerPdfDoAnexo(art, anx);
+        removerAnexoPdf(art, anx.id);
+        if (String(this.pdfAtivoId) === String(anx.id)) this.pdfAtivoId = ID_PDF_PRINCIPAL;
+        if (String(this.pdfSecundarioId) === String(anx.id)) {
+          this.pdfSecundarioId = null;
+          this.modoLadoALado = false;
+        }
+        salvarArtigosEstudo(this.artigos, art);
+        sincronizarBibliotecaArtigosAgora();
+        this.renderizar();
+      });
     });
 
     box.querySelector('#athBtnPainelConectarDrive').addEventListener('click', async () => {

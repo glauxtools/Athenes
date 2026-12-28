@@ -11,7 +11,8 @@ import { artigoEstaNaPasta } from '../core/athenes_zotero_pastas.js';
 import { escapeHtml, sanitizarHtmlEditorial } from '../core/athenes_seguranca.js';
 import { svgIcone, svgLogo } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
-import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive } from './athenes_estudo_artigos_dados.js';
+import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive, ID_PDF_PRINCIPAL, buscarAnexoPdfPorId } from './athenes_estudo_artigos_dados.js';
+import { renderizarBarraPdfsDoArtigo, renderizarPalcoSecundarioLadoALado, renderizarAnexoNoPalcoPrincipal } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { configurarTraducaoEstudio } from './athenes_traducao_ui.js';
 
@@ -269,7 +270,11 @@ export const metodosEstudoTela = {
             </div>
           </div>
 
-          <!-- PALCO CENTRAL COM TODAS AS PÁGINAS EMPILHADAS (.rm-prev-palco) -->
+          <!-- BARRA DE ABAS DOS PDFs DA REFERÊNCIA (Original / Tradução / Anotações + Lado a Lado) -->
+          <div class="ath-pdf-anexos-bar" id="athPdfAnexosBar"></div>
+
+          <!-- PALCO CENTRAL (Único ou Lado a Lado com Tradução/Anotações) -->
+          <div class="ath-pdf-palco-split ${this.modoLadoALado ? 'ativo' : ''}" id="athPdfPalcoSplit">
           <div class="rm-prev-palco" id="athEstudioPalco">
             <!-- Pílula Contextual Flutuante ao Selecionar Texto no PDF -->
             <div class="ath-pdf-selecao-popover" id="athPdfSelecaoPopover" hidden>
@@ -302,6 +307,8 @@ export const metodosEstudoTela = {
             </div>
 
             <div class="ath-pdf-todas-paginas-stack" id="athPdfTodasPaginasStack"></div>
+          </div>
+          <div class="ath-pdf-palco-secundario" id="athEstudioPalcoSecundario" hidden></div>
           </div>
           <!-- Página atual na própria página (canto de baixo à esquerda, como o contador do editor) -->
           <span class="ath-pagina-flutuante" id="athIndicadorPagBarra" role="status" aria-live="polite">
@@ -737,6 +744,10 @@ export const metodosEstudoTela = {
     // Renderiza Inspetor Direito
     this.renderizarPainelDireitoEstudio(root.querySelector('#athEstudioPainelCorpo'), art);
 
+    // Renderiza barra de múltiplos PDFs (Original / Tradução / Anotações) e painel Lado a Lado se ativo
+    renderizarBarraPdfsDoArtigo(root.querySelector('#athPdfAnexosBar'), this, art);
+    renderizarPalcoSecundarioLadoALado(root, this, art);
+
     // Restaura rolagem do palco se houver
     const restaurarScroll = () => {
       const palcoNovo = root.querySelector('#athEstudioPalco');
@@ -755,6 +766,16 @@ export const metodosEstudoTela = {
     stack.innerHTML = '';
     const palcoEl = root.querySelector('#athEstudioPalco');
     if (palcoEl) palcoEl.style.setProperty('--ath-zoom', String((this.zoomPct || 100) / 100));
+
+    // Se o usuário selecionou um PDF anexo (Tradução, Anotações, etc.) na barra de abas, renderiza esse anexo
+    if (this.pdfAtivoId && this.pdfAtivoId !== ID_PDF_PRINCIPAL) {
+      const anexoAtivo = buscarAnexoPdfPorId(art, this.pdfAtivoId);
+      if (anexoAtivo) {
+        renderizarAnexoNoPalcoPrincipal(stack, root, this, art, anexoAtivo);
+        return;
+      }
+      this.pdfAtivoId = ID_PDF_PRINCIPAL;
+    }
 
     // sem PDF: aviso claro no lugar das páginas (nada de folha inventada)
     if (!art.pdfBlobUrl && !ehArtigoExemploFicticio(art)) {
