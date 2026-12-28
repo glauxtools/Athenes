@@ -265,7 +265,7 @@ export class DashboardView {
               ${svgIcone('drive', 14)}<span class="ath-dash-btn-texto-drive">Drive</span><span class="ath-dash-btn-topo-seta" aria-hidden="true">${svgIcone('externo', 12)}</span>
             </a>
           ` : ''}
-          <button type="button" class="ath-dash-user-pill" id="athBtnPerfilLoginDash" title="Clique para identificar quem está usando, trocar perfil ou conectar Google Drive e Zotero">
+          <button type="button" class="ath-dash-user-pill" id="athBtnPerfilLoginDash" title="${escapeHtml(this.perfilUsuario.nome || 'Autor Principal')} — Perfil, Google Drive e Zotero" aria-label="Perfil de ${escapeHtml(this.perfilUsuario.nome || 'Autor Principal')}">
             ${this.perfilUsuario.autenticadoGoogle && this.perfilUsuario.foto 
               ? `<img src="${this.perfilUsuario.foto}" class="ath-dash-user-avatar" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1px solid #CBD5E1; flex-shrink:0;" alt="Avatar">`
               : `<span class="ath-dash-user-avatar" style="background:${this.perfilUsuario.cor || '#314F79'}; color:${corLetraAvatar(this.perfilUsuario.cor)};">${iniciais}</span>`}
