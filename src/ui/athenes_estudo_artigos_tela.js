@@ -15,6 +15,9 @@ import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, de
 import { renderizarBarraPdfsDoArtigo, renderizarPalcoSecundarioLadoALado, renderizarAnexoNoPalcoPrincipal, obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { configurarTraducaoEstudio } from './athenes_traducao_ui.js';
+import { indiceNaAltura, ligarPinca, ligarRodaZoom } from './athenes_gesto_zoom.js';
+import { criarFilaDesenho, distanciaDoMeio, margemParaGuardar } from './athenes_pdf_fila.js';
+import { pouparFolhasLonge } from './athenes_folhas_longe.js';
 
 /**
  * PDF guardado pelo próprio Zotero (arquivo importado): fica na pasta de dados do Zotero, em storage/CHAVE-DO-ANEXO/arquivo.pdf.
@@ -404,117 +407,10 @@ export const metodosEstudoTela = {
     // Suporte a zoom com foco e pan fluído no Palco do PDF
     const palcoZoomEl = root.querySelector('#athEstudioPalco');
     if (palcoZoomEl) {
-      // Zoom suave com roda do mouse / trackpad pinch ancorado exatamente no cursor (PC Desktop)
-      palcoZoomEl.addEventListener('wheel', (e) => {
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          const rect = palcoZoomEl.getBoundingClientRect();
-          const pontoFoco = {
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top
-          };
-          // Sensibilidade proporcional calibrada para alta precisão e suavidade
-          const delta = Math.max(-100, Math.min(100, e.deltaY));
-          const fator = 1 - (delta * 0.0016);
-          const novoZoom = this.zoomPct * fator;
-          this.aplicarZoom(novoZoom, root, pontoFoco);
-        }
-      }, { passive: false });
-
-      // Gesto de pinça contínuo e pan simultâneo a 60/120 FPS via requestAnimationFrame (Tablets)
-      let distIniTouch = 0;
-      let zoomBaseTouch = 100;
-      let ancoraPinch = null;
-      let rafTouchId = null;
-      let pinchPendente = null;
-
-      const localizarFolhaDoPinch = (x, y) => {
-        const sobDedos = document.elementFromPoint(x, y)?.closest?.('.ath-pdf-folha-container');
-        if (sobDedos && palcoZoomEl.contains(sobDedos)) return sobDedos;
-
-        // O centro da pinça pode cair no espaço entre folhas ou nas margens do palco.
-        let folhaMaisProxima = null;
-        let menorDistancia = Infinity;
-        palcoZoomEl.querySelectorAll('.ath-pdf-folha-container').forEach(folha => {
-          const rect = folha.getBoundingClientRect();
-          const dx = Math.max(rect.left - x, 0, x - rect.right);
-          const dy = Math.max(rect.top - y, 0, y - rect.bottom);
-          const distancia = dx * dx + dy * dy;
-          if (distancia < menorDistancia) {
-            menorDistancia = distancia;
-            folhaMaisProxima = folha;
-          }
-        });
-        return folhaMaisProxima;
-      };
-
-      const executarPinch = () => {
-        if (!pinchPendente) return;
-        const { novoZoom, midAtualX, midAtualY } = pinchPendente;
-        pinchPendente = null;
-        this.aplicarPinchZoom(novoZoom, root, ancoraPinch, midAtualX, midAtualY);
-      };
-
-      palcoZoomEl.addEventListener('touchstart', (e) => {
-        if (e.touches && e.touches.length === 2) {
-          const t0 = e.touches[0];
-          const t1 = e.touches[1];
-          distIniTouch = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-          if (distIniTouch > 10) {
-            zoomBaseTouch = this.zoomPct;
-            const x = (t0.clientX + t1.clientX) / 2;
-            const y = (t0.clientY + t1.clientY) / 2;
-            const folha = localizarFolhaDoPinch(x, y);
-            const rect = folha?.getBoundingClientRect();
-            ancoraPinch = rect ? {
-              folha,
-              x: (x - rect.left) / (zoomBaseTouch / 100),
-              y: (y - rect.top) / (zoomBaseTouch / 100)
-            } : null;
-          }
-        }
-      }, { passive: true });
-
-      palcoZoomEl.addEventListener('touchmove', (e) => {
-        if (e.touches && e.touches.length === 2 && distIniTouch > 10) {
-          e.preventDefault();
-          const t0 = e.touches[0];
-          const t1 = e.touches[1];
-          const distAtual = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
-          const midAtualX = (t0.clientX + t1.clientX) / 2;
-          const midAtualY = (t0.clientY + t1.clientY) / 2;
-
-          const ratio = distAtual / distIniTouch;
-          const novoZoom = zoomBaseTouch * ratio;
-
-          pinchPendente = { novoZoom, midAtualX, midAtualY };
-          if (!rafTouchId) {
-            rafTouchId = requestAnimationFrame(() => {
-              rafTouchId = null;
-              executarPinch();
-            });
-          }
-        }
-      }, { passive: false });
-
-      const finalizarTouch = () => {
-        executarPinch();
-        distIniTouch = 0;
-        pinchPendente = null;
-        ancoraPinch = null;
-        if (rafTouchId) {
-          cancelAnimationFrame(rafTouchId);
-          rafTouchId = null;
-        }
-      };
-
-      palcoZoomEl.addEventListener('touchend', (e) => {
-        if (!e.touches || e.touches.length < 2) {
-          finalizarTouch();
-        }
-      }, { passive: true });
-
-      palcoZoomEl.addEventListener('touchcancel', finalizarTouch, { passive: true });
+      // Durante o gesto as páginas só recebem `transform` (placa de vídeo); o zoom de verdade entra uma vez, ao soltar.
+      const gesto = this.criarGestoZoomDoPalco(palcoZoomEl, root);
+      ligarRodaZoom(palcoZoomEl, gesto, (atual, e) => atual * (1 - Math.max(-100, Math.min(100, e.deltaY)) * 0.0016));
+      ligarPinca(palcoZoomEl, gesto);
     }
 
     // Botões dedicados de zoom na barra flutuante (Tablets e Desktop)
@@ -759,8 +655,6 @@ export const metodosEstudoTela = {
     const stack = root.querySelector('#athPdfTodasPaginasStack');
     if (!stack) return;
     stack.innerHTML = '';
-    const palcoEl = root.querySelector('#athEstudioPalco');
-    if (palcoEl) palcoEl.style.setProperty('--ath-zoom', String((this.zoomPct || 100) / 100));
 
     // Se o usuário selecionou um PDF anexo (Tradução, Anotações, etc.) na barra de abas, renderiza esse anexo
     if (this.pdfAtivoId && this.pdfAtivoId !== ID_PDF_PRINCIPAL) {
@@ -1073,9 +967,14 @@ export const metodosEstudoTela = {
       const desenhar = (folha) => this.renderizarPaginaPdfReal(pdfInfo, folha, parseInt(folha.dataset.numPagina, 10));
       if (typeof IntersectionObserver !== 'undefined' && palcoRender) {
         this._obsPerto?.disconnect(); this._obsLonge?.disconnect();
-        this._obsPerto = new IntersectionObserver(entradas => { entradas.forEach(en => { if (en.isIntersecting) desenhar(en.target); }); }, { root: palcoRender, rootMargin: '900px 0px' });
-        this._obsLonge = new IntersectionObserver(entradas => { entradas.forEach(en => { if (!en.isIntersecting) this.liberarBitmapDaFolha(en.target); }); }, { root: palcoRender, rootMargin: '4500px 0px' });
+        // uma página por vez, a mais perto do meio da tela primeiro; a que saiu de perto antes da sua vez é dispensada
+        this._filaPdf?.parar();
+        const fila = this._filaPdf = criarFilaDesenho({ desenhar, distancia: f => distanciaDoMeio(palcoRender, f), dispensar: f => this.cancelarDesenhoDaFolha(f) });
+        this._obsPerto = new IntersectionObserver(entradas => { entradas.forEach(en => { if (en.isIntersecting) fila.pedir(en.target); else fila.largar(en.target); }); }, { root: palcoRender, rootMargin: '900px 0px' });
+        this._obsLonge = new IntersectionObserver(entradas => { entradas.forEach(en => { if (!en.isIntersecting) this.liberarBitmapDaFolha(en.target); }); }, { root: palcoRender, rootMargin: `${margemParaGuardar()}px 0px` });
         folhasReais.forEach(f => { this._obsPerto.observe(f); this._obsLonge.observe(f); });
+        this._folhasLonge?.parar();
+        this._folhasLonge = pouparFolhasLonge(palcoRender); this._folhasLonge.observar(folhasReais);
       } else {
         folhasReais.forEach(desenhar);
       }
@@ -1091,18 +990,14 @@ export const metodosEstudoTela = {
         scrollRafPendente = true;
         requestAnimationFrame(() => {
           scrollRafPendente = false;
-          let melhorPag = this.paginaAtual;
-          let menorDist = Infinity;
-          const palcoRect = palco.getBoundingClientRect();
-          for (let i = 0; i < folhasCache.length; i++) {
-            const f = folhasCache[i];
-            const r = f.getBoundingClientRect();
-            const dist = Math.abs(r.top - palcoRect.top - 40);
-            if (dist < menorDist) {
-              menorDist = dist;
-              melhorPag = parseInt(f.dataset.numPagina, 10) || 1;
-            }
-          }
+          if (!folhasCache.length || this._pincaAtiva) return; // durante a pinça as folhas estão ampliadas só na aparência
+          // a página cujo topo está mais perto do topo do palco: mede as duas vizinhas desse ponto, não o PDF inteiro
+          const alvo = palco.getBoundingClientRect().top + 40;
+          const topo = i => folhasCache[i].getBoundingClientRect().top;
+          const acima = indiceNaAltura(folhasCache.length, topo, alvo);
+          const abaixo = Math.min(folhasCache.length - 1, acima + 1);
+          const melhor = Math.abs(topo(abaixo) - alvo) < Math.abs(topo(acima) - alvo) ? abaixo : acima;
+          const melhorPag = parseInt(folhasCache[melhor].dataset.numPagina, 10) || 1;
           if (melhorPag !== this.paginaAtual) {
             this.definirPaginaAtivaSilencioso(melhorPag, root);
           }

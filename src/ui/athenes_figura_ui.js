@@ -579,7 +579,7 @@ export function criarListaEstilosTexto({ estilos = [], valor = '', aoMudar, rotu
   lista.forEach(est => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ath-ic-item';
+    b.className = 'ath-ic-item com-fonte'; // o nome aparece na letra do próprio estilo
     b.dataset.valor = est.id;
     b.title = est.id ? `${est.nome} — ${est.tamanho_pt || ''}pt` : rotuloPadrao;
     const fam = est.id ? (FONTES_SISTEMA[est.fonte]?.familia || 'inherit') : 'inherit';

@@ -5,8 +5,10 @@
  * - Disparado com `ctrlKey || metaKey` (roda / trackpad) ou gesto de pinça touch com 2 dedos.
  * - Escala exponencial suave, limitada a 25%–400%.
  * - Âncora no cursor / ponto central do toque.
- * - `preventDefault()` exige listener não passivo, por isso `{ passive: false }`.
+ * - Durante o gesto as folhas só recebem `transform`; o zoom de verdade entra uma vez, no fim (`athenes_gesto_zoom.js`).
  */
+import { criarGestoZoom, ligarPinca, ligarRodaZoom } from './athenes_gesto_zoom.js';
+import { pouparFolhasDoEditor } from './athenes_folhas_longe.js';
 
 export const ZOOM_MIN = 0.25;
 export const ZOOM_MAX = 4;
@@ -54,10 +56,13 @@ export function capturarAncoraFolha(palco, clientX, clientY) {
     }
   }
   if (!melhor) return null;
+  const { folha, r } = melhor;
+  const fracY = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
   return {
-    folha: melhor.folha,
-    fracX: (clientX - melhor.r.left) / melhor.r.width,
-    fracY: (clientY - melhor.r.top) / melhor.r.height
+    folha,
+    fracX: (clientX - r.left) / r.width,
+    fracY,
+    folgaY: clientY - (r.top + fracY * r.height) // ponto no vão entre folhas: distância em px, porque o vão não amplia
   };
 }
 
@@ -83,81 +88,52 @@ export function aplicarZoomAncorado(palco, novoZoom, { obter, definir, clientX =
   palco.style.setProperty('--ath-zoom', String(novo));
   definir(novo);
 
-  if (ancora) {
-    const rDepois = ancora.folha.getBoundingClientRect();
-    if (rDepois && rDepois.height > 0 && rDepois.width > 0) {
-      const alvoX = rDepois.left + ancora.fracX * rDepois.width;
-      const alvoY = rDepois.top + ancora.fracY * rDepois.height;
-      palco.scrollLeft = Math.max(0, palco.scrollLeft + (alvoX - cx));
-      palco.scrollTop = Math.max(0, palco.scrollTop + (alvoY - cy));
-      return novo;
-    }
-  }
+  if (rolarParaAncora(palco, ancora, cx, cy)) return novo;
 
   palco.scrollLeft = Math.max(0, scrollAncorado(scrollLeftAntes, ox, antigo, novo));
   palco.scrollTop = Math.max(0, scrollAncorado(scrollTopAntes, oy, antigo, novo));
   return novo;
 }
 
+/** Rola o palco para o ponto guardado da folha (`capturarAncoraFolha`) ficar em `(clientX, clientY)`. */
+export function rolarParaAncora(palco, ancora, clientX, clientY) {
+  if (!ancora || ancora.folha.isConnected === false) return false;
+  const r = ancora.folha.getBoundingClientRect();
+  if (!(r.height > 0 && r.width > 0)) return false;
+  palco.scrollLeft = Math.max(0, palco.scrollLeft + (r.left + ancora.fracX * r.width - clientX));
+  palco.scrollTop = Math.max(0, palco.scrollTop + (r.top + ancora.fracY * r.height + ancora.folgaY - clientY));
+  return true;
+}
+
 /**
- * Instala o listener no palco. `obter`/`definir` isolam o estado (vive no EditorView).
+ * Liga Ctrl + roda e pinça no palco. `obter`/`definir` isolam o estado (vive no EditorView); `definir` refaz as folhas e por isso
+ * só é chamado quando o gesto termina. `mostrar(z)` recebe o zoom do momento, para o indicador de %.
  * Retorna função de desinstalação.
  */
-export function instalarZoomCanvas(palco, { obter, definir }) {
-  const aplicar = (z) => {
-    palco.style.setProperty('--ath-zoom', String(z));
-    definir(z);
-  };
-  aplicar(obter());
+export function instalarZoomCanvas(palco, { obter, definir, mostrar }) {
+  palco.style.setProperty('--ath-zoom', String(obter()));
+  definir(obter());
+  pouparFolhasDoEditor(palco);
 
-  const aoRoda = (e) => {
-    if (!(e.ctrlKey || e.metaKey)) return; // sem modificador: rolagem normal
-    e.preventDefault();
-    const antigo = obter();
-    const novo = calcularNovoZoom(antigo, e.deltaY, e.deltaMode);
-    if (novo === antigo) return;
-    aplicarZoomAncorado(palco, novo, { obter, definir, clientX: e.clientX, clientY: e.clientY });
-  };
+  const linhasDoFluxo = () => palco.querySelector('.ath-fluxo-blocos');
+  const gesto = criarGestoZoom(palco, {
+    pecas: () => (palco.querySelector(':scope > .ath-folha-a4') ? [...palco.children] : []).filter(el => el !== linhasDoFluxo()).map(el => ({ el, amplia: el.classList.contains('ath-folha-a4') })),
+    obter,
+    limitar: limitarZoom,
+    mostrar,
+    comecar(x, y) {
+      const linhas = linhasDoFluxo(); if (linhas) linhas.style.display = 'none'; // redesenhadas no fim, na posição nova
+      return capturarAncoraFolha(palco, x, y);
+    },
+    aplicar(zoom, x, y, ancora) {
+      const linhas = linhasDoFluxo(); if (linhas) linhas.style.display = '';
+      if (zoom !== obter()) { palco.style.setProperty('--ath-zoom', String(zoom)); definir(zoom); }
+      rolarParaAncora(palco, ancora, x, y);
+    }
+  });
 
-  // Suporte a Pinch-to-Zoom touch com 2 dedos em tablets
   palco.style.touchAction = 'pan-x pan-y';
-  let distIni = 0;
-  let zoomBaseTouch = 1;
-  let centroClientX = 0;
-  let centroClientY = 0;
-  const aoTouchStart = (e) => {
-    if (e.touches && e.touches.length >= 2) {
-      distIni = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      zoomBaseTouch = obter();
-      centroClientX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      centroClientY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-    }
-  };
-  const aoTouchMove = (e) => {
-    if (e.touches && e.touches.length >= 2 && distIni > 8) {
-      if (e.cancelable) e.preventDefault();
-      const distAtual = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      const ratio = distAtual / distIni;
-      const antigo = obter();
-      const novo = limitarZoom(zoomBaseTouch * ratio);
-      if (novo !== antigo) {
-        aplicarZoomAncorado(palco, novo, { obter, definir, clientX: centroClientX, clientY: centroClientY });
-      }
-    }
-  };
-  const aoTouchEnd = (e) => {
-    if (!e.touches || e.touches.length < 2) distIni = 0;
-  };
-
-  palco.addEventListener('wheel', aoRoda, { passive: false });
-  palco.addEventListener('touchstart', aoTouchStart, { passive: true });
-  palco.addEventListener('touchmove', aoTouchMove, { passive: false });
-  palco.addEventListener('touchend', aoTouchEnd, { passive: true });
-
-  return () => {
-    palco.removeEventListener('wheel', aoRoda);
-    palco.removeEventListener('touchstart', aoTouchStart);
-    palco.removeEventListener('touchmove', aoTouchMove);
-    palco.removeEventListener('touchend', aoTouchEnd);
-  };
+  const soltarRoda = ligarRodaZoom(palco, gesto, (atual, e) => calcularNovoZoom(atual, e.deltaY, e.deltaMode));
+  const soltarPinca = ligarPinca(palco, gesto);
+  return () => { soltarRoda(); soltarPinca(); gesto.concluir(); };
 }

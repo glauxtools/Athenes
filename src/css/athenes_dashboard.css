@@ -1494,7 +1494,7 @@
   height: 100% !important;
   box-sizing: border-box !important;
   -webkit-overflow-scrolling: touch !important;
-  touch-action: pan-x pan-y pinch-zoom !important;
+  touch-action: pan-x pan-y !important; /* sem pinch-zoom: a pinça é a do Athenes; o navegador ampliando a tela junto fazia tudo tremer */
   overscroll-behavior: contain !important;
 }
 
@@ -2285,6 +2285,8 @@ mark.ath-pdf-grifo-texto {
   min-height: 0;
   overflow: auto;
   padding: 12px 14px;
+  touch-action: pan-x pan-y; /* a pinça é a do Athenes, como no palco da esquerda */
+  overscroll-behavior: contain;
 }
 .ath-pdf-sec-stack {
   display: flex;
@@ -3027,6 +3029,8 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
 .ath-drive-nav .ath-modal-foot { display: flex; align-items: center; gap: 12px; }
 .ath-dn-mais[hidden] { display: none; }
 
+/* Não herdável de propósito: ver `escalarPaginasPdf` (athenes_pdf_fila.js) */
+@property --ath-escala-pag { syntax: "*"; inherits: false; }
 /* Zoom do estúdio de PDF: a folha ocupa no layout o tamanho que aparece (sem vão entre páginas) e a etiqueta acompanha */
 .ath-pdf-todas-paginas-stack {
   display: flex !important;
@@ -3052,18 +3056,18 @@ button.ath-dn-pasta:hover { background: #EEF4FA; border-color: #C8D7E6; }
   position: relative !important;
   flex: none !important;
   margin: 0 auto !important;
-  width: calc(794px * var(--ath-zoom, 1)) !important;
-  height: calc(var(--ath-pdf-page-height, 1123px) * var(--ath-zoom, 1)) !important;
+  width: calc(794px * var(--ath-escala-pag, 1)) !important;
+  height: calc(var(--ath-pdf-page-height, 1123px) * var(--ath-escala-pag, 1)) !important;
 }
 .ath-pdf-escala > .ath-pdf-folha-container {
   position: absolute !important;
   left: 0 !important;
   top: 0 !important;
   transform-origin: 0 0 !important;
-  transform: scale(var(--ath-zoom, 1)) !important;
+  transform: scale(var(--ath-escala-pag, 1)) !important;
 }
 .ath-pdf-pagina-bloco-wrap > .ath-pdf-etiqueta-pagina {
-  width: max(calc(794px * var(--ath-zoom, 1)), 260px) !important;
+  width: max(calc(794px * var(--ath-escala-pag, 1)), 260px) !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
   margin: 0 auto !important;

@@ -6,6 +6,7 @@
 import { escapeHtml } from '../core/athenes_seguranca.js';
 import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { svgIcone } from './athenes_icones.js';
+import { criarArrasteComDeslize } from './athenes_gesto_zoom.js';
 import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
 
@@ -854,15 +855,12 @@ export const metodosEstudoAnotacoes = {
       // Se for toque de dedo ('touch') e o modo de caneta exclusiva estiver ativo,
       // permite rolar a página diretamente com 1 dedo pelo palco sem desenhar
       if (ev.pointerType === 'touch' && this.bloquearDedoParaRolar) {
-        const palco = root?.querySelector('#athEstudioPalco');
-        if (palco) {
-          touchPanDedo = {
-            pointerId: ev.pointerId,
-            startX: ev.clientX,
-            startY: ev.clientY,
-            scrollLeft: palco.scrollLeft,
-            scrollTop: palco.scrollTop
-          };
+        // o palco desta folha: no lado a lado, o dedo na folha da direita rola a da direita
+        const palco = canvas.closest?.('#athEstudioPalcoSecundarioScroll') || root?.querySelector('#athEstudioPalco');
+        if (palco && !this._pincaAtiva) {
+          const arraste = (palco._arrasteDedo ||= criarArrasteComDeslize(palco)); // um por palco: tocar em outra folha para o deslize
+          arraste.segurar(ev.clientX, ev.clientY);
+          touchPanDedo = { pointerId: ev.pointerId, arraste };
           canvas.setPointerCapture?.(ev.pointerId);
         }
         return;
@@ -910,11 +908,9 @@ export const metodosEstudoAnotacoes = {
 
       // Pan com o dedo quando bloqueio de dedo para desenhar estiver ativo
       if (touchPanDedo && touchPanDedo.pointerId === ev.pointerId) {
-        const palco = root?.querySelector('#athEstudioPalco');
-        if (palco) {
-          palco.scrollLeft = touchPanDedo.scrollLeft - (ev.clientX - touchPanDedo.startX);
-          palco.scrollTop = touchPanDedo.scrollTop - (ev.clientY - touchPanDedo.startY);
-        }
+        // o segundo dedo encostou: a pinça assume (os dois mexendo na rolagem faziam a página tremer)
+        if (this._pincaAtiva) { touchPanDedo.arraste.largar(); touchPanDedo = null; return; }
+        touchPanDedo.arraste.mover(ev.clientX, ev.clientY);
         return;
       }
 
@@ -967,6 +963,7 @@ export const metodosEstudoAnotacoes = {
 
     const finalizarTraco = (ev) => {
       if (touchPanDedo && ev && touchPanDedo.pointerId === ev.pointerId) {
+        if (ev.type === 'pointercancel' || this._pincaAtiva) touchPanDedo.arraste.largar(); else touchPanDedo.arraste.soltar();
         touchPanDedo = null;
         return;
       }

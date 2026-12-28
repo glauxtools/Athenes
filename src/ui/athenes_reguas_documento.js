@@ -5,6 +5,8 @@
  * de texto / bloco selecionado com linha azul escura delimitadora e faixa destacada.
  */
 
+import { indiceNaAltura } from './athenes_gesto_zoom.js';
+
 const AZUL = '#314F79'; const TRACO = '#64748B'; const FUNDO = '#FFFFFF'; const FORA = '#E5EAF1'; const MARGEM = '#F1F4F8';
 
 /** Passo (mm) entre números da régua para o texto não se sobrepor: o menor passo "redondo" com pelo menos ~44 px. */
@@ -155,8 +157,6 @@ export function ligarReguasDoDocumento(envoltorio, palco) {
     const pr = palco.getBoundingClientRect();
     const folhas = [...palco.querySelectorAll('.ath-folha-a4[data-larg-mm]')];
     if (!folhas.length) return;
-    const caixas = folhas.map(f => { const r = f.getBoundingClientRect(); return { topo: r.top - pr.top, base: r.bottom - pr.top }; });
-
     // Localiza o bloco/caixa selecionado no palco
     const blocoSelGeral = palco.querySelector('.ath-bloco-folha.sel');
     let f = null;
@@ -167,7 +167,11 @@ export function ligarReguasDoDocumento(envoltorio, palco) {
       }
     }
     if (!f) {
-      f = folhas[Math.max(0, paginaEmFoco(caixas, palco.clientHeight / 2))];
+      // roda a cada quadro da rolagem: mede só as vizinhas do meio da tela, não o documento inteiro
+      const meio = palco.clientHeight / 2;
+      const perto = Math.max(0, indiceNaAltura(folhas.length, i => folhas[i].getBoundingClientRect().top - pr.top, meio) - 1);
+      const caixas = folhas.slice(perto, perto + 3).map(x => { const c = x.getBoundingClientRect(); return { topo: c.top - pr.top, base: c.bottom - pr.top }; });
+      f = folhas[perto + Math.max(0, paginaEmFoco(caixas, meio))];
     }
     const r = f.getBoundingClientRect();
     const largMm = Number(f.dataset.largMm) || 210; const altMm = Number(f.dataset.altMm) || 297;

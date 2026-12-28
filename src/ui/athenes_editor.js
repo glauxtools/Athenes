@@ -70,6 +70,8 @@ import { ModalEditorMestra } from './athenes_editor_mestra.js';
 import { ModalLayoutBloco } from './athenes_editor_layout_bloco.js';
 import { abrirPopoverEstiloTabela } from './athenes_tabela_ui.js';
 import { instalarZoomCanvas, aplicarZoomAncorado } from './athenes_zoom_canvas.js';
+import { trocarTexto } from './athenes_gesto_zoom.js';
+import { comFolhasInteiras } from './athenes_folhas_longe.js';
 import { ContadorEditor } from './athenes_contador_ui.js';
 import { ligarBarraDoTeclado } from './athenes_teclado_celular.js';
 import { montarFluxoDeBlocos } from './athenes_fluxo_blocos.js';
@@ -910,11 +912,10 @@ export class EditorView {
       alinharFlutuantes();
       const ind = root.querySelector('#athZoomIndicador');
       const indBarra = root.querySelector('#athBtnZoomIndicadorBarraEditor');
+      const mostrar = (z) => { const txt = `${Math.round(z * 100)}%`; trocarTexto(ind, txt); trocarTexto(indBarra, txt); };
       const definir = (z) => {
         this.zoomCanvas = z;
-        const txt = `${Math.round(z * 100)}%`;
-        if (ind) ind.textContent = txt;
-        if (indBarra) indBarra.textContent = txt;
+        mostrar(z);
         const folhas = palcoNovo.querySelectorAll('.ath-folha-a4');
         folhas.forEach(f => {
           f.style.zoom = String(z);
@@ -946,7 +947,7 @@ export class EditorView {
         const prox = escalas.find(z => z > zAtual + 0.05) || escalas[0];
         aplicarNovoZoom(prox);
       });
-      instalarZoomCanvas(palcoNovo, { obter: () => this.zoomCanvas, definir });
+      instalarZoomCanvas(palcoNovo, { obter: () => this.zoomCanvas, definir, mostrar });
       // Celular/tablet: na primeira abertura a folha já vem do tamanho da tela (antes ficava cortada à direita a 100%).
       if (!this._zoomAjustadoNaTela && (this.zoomCanvas || 1) === 1) {
         this._zoomAjustadoNaTela = true;
@@ -1316,7 +1317,7 @@ export class EditorView {
         </div>
 
         <!-- Caixa de seleção no topo com maiszinho para adicionar à sequência -->
-        <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; padding:10px; background:var(--ath-surface-elevated, #F8FAFC); border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px;">
+        <div class="ath-caixa-mestra" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; padding:10px; background:var(--ath-surface-elevated, #F8FAFC); border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px;">
           <span style="font:800 11px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; letter-spacing:.04em;">Adicionar Mestra à Sequência</span>
           <div style="display:flex; align-items:center; gap:6px;">
             <select id="athSelectAdicionarMestra" class="glx-select" style="flex:1; height:32px; font-size:11.5px; padding:0 8px; border-radius:8px;">
@@ -3360,6 +3361,10 @@ export class EditorView {
    */
   calibrarTextoPelaTela() {
     if (!this.container || modoSomenteLeitura(this.modoTrabalho)) return;
+    comFolhasInteiras(this.container.querySelectorAll('.ath-folha-a4'), () => this._calibrarTextoMedindo());
+  }
+
+  _calibrarTextoMedindo() {
     const blocosPag = (this.doc.paginas || []).flatMap(p => p.blocos || []);
     const dividido = new Set(blocosPag.filter(x => x._frag).map(x => x._frag.origemId));
     const porBloco = new Map();

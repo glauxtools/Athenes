@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { FOLHAS_PERTO, folhaLonge } from './athenes_folhas_longe.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
 const ponto = (x, y) => ({ x, y });
 let contador = 0;
@@ -118,7 +120,10 @@ export function montarFluxoDeBlocos(palco, entradas, grades) {
       const dx = palco.scrollLeft - palcoRect.left - palco.clientLeft;
       const dy = palco.scrollTop - palcoRect.top - palco.clientTop;
       const folhas = new Map(), linhas = new Map(), faixas = new Map();
-      const caixas = entradas.map(({ el, bloco, folha }) => {
+      // só as folhas perto da tela (e o bloco vizinho, onde a seta começa ou termina): medir o documento inteiro a cada zoom ou letra digitada travava o celular
+      const longe = (i) => !entradas[i] || folhaLonge(entradas[i].folha);
+      const caixas = entradas.map(({ el, bloco, folha }, i) => {
+        if (longe(i) && longe(i - 1) && longe(i + 1)) return null;
         if (!folhas.has(folha)) folhas.set(folha, { bottom: folha.getBoundingClientRect().bottom + dy });
         const r = el.getBoundingClientRect();
         const elFaixa = el.closest('.ath-encaixe-faixa');
@@ -143,7 +148,7 @@ export function montarFluxoDeBlocos(palco, entradas, grades) {
       const caminhos = [];
       for (let i = 1; i < caixas.length; i++) {
         const a = caixas[i - 1], b = caixas[i];
-        if (a.id === b.id) continue;
+        if (!a || !b || a.id === b.id) continue;
         const path = document.createElementNS(SVG, 'path');
         path.setAttribute('d', caminhoArredondado(rota(a, b)));
         path.setAttribute('marker-end', `url(#${seta})`);
@@ -156,6 +161,7 @@ export function montarFluxoDeBlocos(palco, entradas, grades) {
   observer.observe(palco);
   grades.forEach(grade => observer.observe(grade));
   palco.addEventListener('input', redesenhar);
+  palco.addEventListener(FOLHAS_PERTO, redesenhar);
   redesenhar();
 
   return {
@@ -164,6 +170,7 @@ export function montarFluxoDeBlocos(palco, entradas, grades) {
       observer.disconnect();
       if (frame !== null) cancelAnimationFrame(frame);
       palco.removeEventListener('input', redesenhar);
+      palco.removeEventListener(FOLHAS_PERTO, redesenhar);
       svg.remove();
     }
   };

@@ -1272,7 +1272,10 @@ html, body, button, input, select, textarea, option, summary, label, table,
   stroke-width: 1.7;
   stroke-dasharray: .7 3.6;
 }
-@media print { .ath-fluxo-blocos { display: none; } }
+@media print {
+  .ath-fluxo-blocos { display: none; }
+  .ath-folha-a4 { content-visibility: visible !important; } /* na tela, as folhas longe ficam poupadas (athenes_folhas_longe.js) */
+}
 .ath-dialog-sequencia { width:min(440px,calc(100vw - 32px));border:1px solid #D8E1EC;border-radius:14px;padding:22px;background:#fff;color:#1F2733;box-shadow:0 20px 60px rgba(15,23,42,.24);font-family:var(--glx-font); }
 .ath-dialog-sequencia::backdrop { background:rgba(15,23,42,.38); }
 .ath-dialog-sequencia form { display:grid;gap:12px; }
@@ -3405,7 +3408,9 @@ ol.ath-lista-config > li[data-rotulo]::before { content: attr(data-rotulo) !impo
 .ath-mk-grupo > summary > span { flex: 1; }
 .ath-mk-grupo > summary > small { color: var(--pen-ink-soft); font-weight: 600; font-size: 11px; white-space: nowrap; }
 .ath-mk-grupo > summary:hover { background: #EEF4FA; }
-.ath-mk-grupo:has(.ath-mk-cel.on) > summary > span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: #E8862E; vertical-align: middle; }
+/* sem `:has(...) > span`: um alvo genérico depois do :has faz o navegador refazer o estilo de todos os <span> a cada mudança na tela */
+.ath-mk-grupo:has(.ath-mk-cel.on) { --ath-mk-ponto: ''; }
+.ath-mk-grupo > summary > span::after { content: var(--ath-mk-ponto, none); display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: #E8862E; vertical-align: middle; }
 .ath-mk-grupo > .ath-mk-grade { margin: 0 6px 6px; max-height: 168px; }
 .ath-mk-grade-seq { grid-template-columns: repeat(4, 1fr); max-height: 196px; overflow-y: auto; }
 .ath-mk-cel[hidden] { display: none !important; }
@@ -3927,7 +3932,7 @@ body:has(.ath-modal-backdrop) .ath-card-comentario { display: none; }
 .ath-ia-msg { min-height: 14px; color: #B42318; }
 
 /* Indicador de página ao rolar (estilo Docs): etiqueta ao lado do marcador da barra de rolagem */
-.ath-indicador-pagina { position: fixed; z-index: 9400; transform: translate(-100%, -50%); pointer-events: none; padding: 4px 10px; border: 1.5px solid var(--pen-ink, #22344F); border-radius: 999px; background: var(--pen-sheet, #FFFFFF); color: var(--pen-ink, #22344F); font: 800 12px var(--glx-font, system-ui); white-space: nowrap; box-shadow: 0 4px 12px rgba(34, 52, 79, 0.16); opacity: 0; transition: opacity .25s ease; }
+.ath-indicador-pagina { position: fixed; top: 0; left: 0; z-index: 9400; pointer-events: none; padding: 4px 10px; border: 1.5px solid var(--pen-ink, #22344F); border-radius: 999px; background: var(--pen-sheet, #FFFFFF); color: var(--pen-ink, #22344F); font: 800 12px var(--glx-font, system-ui); white-space: nowrap; box-shadow: 0 4px 12px rgba(34, 52, 79, 0.16); opacity: 0; transition: opacity .25s ease; }
 .ath-indicador-pagina.visivel { opacity: 1; transition-duration: .08s; }
 body:has(.ath-modal-backdrop) .ath-indicador-pagina { display: none; }
 @media print { .ath-indicador-pagina { display: none; } }

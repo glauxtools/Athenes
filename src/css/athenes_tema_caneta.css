@@ -147,8 +147,8 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 
 /* ── Letra de mão ────────────────────────────────────────────────────────── */
 .ath-dash-aba-btn,
-.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
-.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.ath-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
+.glx-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
 .ath-dash-user-pill,
 .ath-caixa-estilo-btn,
 .ath-modo-atual,
@@ -181,8 +181,8 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 }
 
 /* ── Botões ──────────────────────────────────────────────────────────────── */
-.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
-.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.ath-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
+.glx-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
 .rm-btn-menu-topo,
 .rm-pre,
 .ath-dash-user-pill,
@@ -198,8 +198,8 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   box-shadow: none;
   transition: transform .08s ease, background-color .12s ease;
 }
-.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
-.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
+.ath-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):hover,
+.glx-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):hover,
 .rm-btn-menu-topo:hover,
 .rm-pre:hover,
 .ath-dash-user-pill:hover,
@@ -208,8 +208,8 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .ath-dash-aba-btn:hover {
   background-color: var(--pen-orange-1);
 }
-.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):active,
-.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):active,
+.ath-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):active,
+.glx-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):active,
 .rm-btn-menu-topo:active,
 .rm-pre:active,
 .ath-dash-user-pill:active,
@@ -218,20 +218,20 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .ath-dash-aba-btn:active {
   transform: translateY(1px);
 }
-.ath-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled,
-.glx-btn:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):disabled { transform: none; }
+.ath-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):disabled,
+.glx-btn:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):disabled { transform: none; }
 
-.glx-btn-soft:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.glx-btn-soft:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
 .rm-btn-menu-topo.on,
 .ath-btn-semantica-topo.on { background: var(--pen-marca-azul); }
 
-.ath-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
-.glx-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
+.ath-btn-primary:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
+.glx-btn-primary:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *) {
   background-color: var(--ath-primary);
   color: #fff;
 }
-.ath-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover,
-.glx-btn-primary:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):hover {
+.ath-btn-primary:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):hover,
+.glx-btn-primary:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):hover {
   background-color: var(--ath-primary-hover);
   color: #fff;
 }
@@ -257,9 +257,9 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 }
 
 /* ── Campos ──────────────────────────────────────────────────────────────── */
-.ath-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
-.glx-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
-.glx-select:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
+.ath-input:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
+.glx-input:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
+.glx-select:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
 .ath-doc-titulo-topo,
 .ath-dash-layout select,
 .ath-dash-layout textarea,
@@ -279,9 +279,9 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   border-radius: 5px;
   box-shadow: none;
 }
-.ath-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
-.glx-input:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
-.glx-select:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *):focus,
+.ath-input:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):focus,
+.glx-input:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):focus,
+.glx-select:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *):focus,
 .ath-doc-titulo-topo:focus,
 .ath-modal input:focus,
 .ath-modal select:focus,
@@ -367,8 +367,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ath-primary); 
 
 /* Contadores como adesivos redondos */
 .ath-pasta-badge,
-.ath-badge:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *),
-.ath-tag:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
+.ath-badge:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *),
+.ath-tag:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *) {
   border: 1.2px solid var(--pen-ink);
   border-radius: 999px;
   background: var(--pen-sheet);
@@ -607,7 +607,7 @@ body:has(.ath-mc) .ath-avisos { top: auto !important; bottom: calc(72px + env(sa
   background: var(--pen-sheet-2);
 }
 .ath-modal .ath-ntpl-modo label { color: var(--pen-ink); }
-.ath-select:not(:is(.ath-doc-card, [class*="ath-caderno"], .ath-bib-folder-card, .ath-folha-a4, [class*="ath-estante"]) *) {
+.ath-select:not(:is(.ath-doc-card, .ath-caderno-3d, .ath-bib-folder-card, .ath-folha-a4, .ath-estante-3d, .ath-estante-com-livro-aberto) *) {
   background-color: #FFFFFF;
   background-clip: padding-box;
   color: var(--pen-ink);
@@ -652,12 +652,12 @@ body:has(.ath-mc) .ath-avisos { top: auto !important; bottom: calc(72px + env(sa
 }
 :is(#athAppEditor, .ath-estudio-full-shell) .rm-rot { color: var(--pen-ink-soft); font-size: 12.5px; }
 /* Caixa "Adicionar mestra à sequência": recorte de papel tracejado */
-:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > div[style*="border:1px"] {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > .ath-caixa-mestra {
   background: var(--pen-sheet-2) !important;
   border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
-:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > div[style*="border:1px"] > span {
+:is(#athAppEditor, .ath-estudio-full-shell) .rm-card-meio-a-meio-topo > .ath-caixa-mestra > span {
   color: var(--pen-ink) !important;
 }
 /* Página mestra selecionada pintada a marca-texto */
@@ -2403,31 +2403,33 @@ html body :is(.ath-cod-bt, .ath-cod-barra button):active { transform: translateY
 html body .ath-cod-cab h3 { flex: 0 1 auto; margin-right: auto; }
 
 /* Inspetor: grupos com borda fina azul (Apresentação, Diagramação, Legenda e fonte, Tipografia…) */
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:not(:has(> input)) {
+html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:not(.ath-campo-prefixo) {
   background: var(--pen-sheet-2) !important;
   border: 1.5px solid var(--ath-line) !important;
   border-radius: 8px !important;
 }
-html body #athInspectorContainer div[style*="font:800 11.5px var(--glx-font)"][style*="text-transform:upperca"],
-html body #athInspectorContainer div[style*="font:800 11.5px var(--glx-font)"][style*="text-transform:upperca"] * {
+html body #athInspectorContainer div.ath-titulo-grupo.ath-titulo-grupo,
+html body #athInspectorContainer div.ath-titulo-grupo.ath-titulo-grupo * {
   font-family: var(--pen-font) !important;
   color: var(--pen-ink) !important;
   letter-spacing: .02em !important;
 }
-/* "Tabela 1 — | título": prefixo fixo + campo, numa só moldura de caneta */
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) {
+/* "Tabela 1 — | título": prefixo fixo + campo, numa só moldura de caneta.
+   Peso: `[style*=…]` só pode fechar um seletor. Seguido de filho (`[style*=…] > span`, `[style*=…] *`) ou dentro de `:has()`,
+   faz qualquer mudança de estilo na tela refazer a folha inteira e trava o zoom no celular; nesses casos, use uma classe. */
+html body #athInspectorContainer div.ath-campo-prefixo {
   background: #FFFFFF !important;
   background-clip: padding-box !important;
   border: 1.5px solid var(--pen-ink) !important;
   border-image: var(--pen-frame-field) !important;
   border-radius: 5px !important;
 }
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > span {
+html body #athInspectorContainer div.ath-campo-prefixo > span {
   background: var(--pen-blue-1) !important;
   color: var(--pen-ink) !important;
   border-right: 1.5px solid var(--ath-line) !important;
 }
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > input {
+html body #athInspectorContainer div.ath-campo-prefixo > input {
   border: 0 !important;
   border-image: none !important;
   box-shadow: none !important;
@@ -2468,7 +2470,7 @@ html body .ath-ic-item {
   border: 1.5px solid var(--pen-ink);
   border-radius: 6px;
 }
-html body .ath-ic-item:not(:has(> .ic[style*="font-family"])) .tx {
+html body .ath-ic-item:not(.com-fonte) .tx {
   font-family: var(--pen-font);
   font-size: 13.5px;
   font-weight: 700;
@@ -2509,13 +2511,13 @@ html body #athInspectorContainer .ath-fig-painel .sub { font-family: var(--pen-f
 html body #athInspectorContainer .ath-fig-painel :is(.campo, .foco-linha) { color: var(--pen-ink); }
 html body #athInspectorContainer .ath-fig-painel .campo input[type=color] { border: 1.5px solid var(--pen-ink); border-image: var(--pen-frame-field); }
 /* prefixo fixo ocupa a altura toda do campo, mesma altura dos selects */
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) {
+html body #athInspectorContainer div.ath-campo-prefixo {
   height: 36px !important;
   box-sizing: border-box !important;
   align-items: stretch !important;
   overflow: hidden !important;
 }
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > span {
+html body #athInspectorContainer div.ath-campo-prefixo > span {
   display: flex !important;
   align-items: center !important;
   padding: 0 10px !important;
@@ -2523,7 +2525,7 @@ html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-
   font-size: 13px !important;
   font-weight: 700 !important;
 }
-html body #athInspectorContainer div[style*="border:1px solid var(--ath-primary-line"]:has(> input) > input {
+html body #athInspectorContainer div.ath-campo-prefixo > input {
   height: auto !important;
   padding: 0 10px !important;
   font-size: 13px !important;

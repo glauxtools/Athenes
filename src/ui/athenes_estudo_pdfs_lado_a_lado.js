@@ -5,6 +5,9 @@
 import { escapeHtml } from '../core/athenes_seguranca.js';
 import { svgIcone, svgGoogleDrive } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
+import { ligarPinca, ligarRodaZoom } from './athenes_gesto_zoom.js';
+import { criarFilaDesenho, distanciaDoMeio, escalarPaginasPdf, margemParaGuardar } from './athenes_pdf_fila.js';
+import { pouparFolhasLonge } from './athenes_folhas_longe.js';
 import { obterTokenOuConectar } from '../core/athenes_drive_sync.js';
 import {
   ID_PDF_PRINCIPAL,
@@ -314,7 +317,29 @@ async function carregarDocPdfParaPainel(view, blobUrl) {
 }
 
 /** Renderiza uma página de um PDF no painel secundário (canvas + camada de texto selecionável). */
-async function desenharPaginaSecundaria(info, folhaEl, numPag, larguraBase = 620) {
+/** Liga o desenho sob demanda: em fila, a página à vista primeiro; as que ficam longe devolvem a memória (antes nunca devolviam). */
+function observarPaginasSecundarias(view, palco, folhas, desenhar, margemPerto) {
+  const fila = criarFilaDesenho({ desenhar, distancia: f => distanciaDoMeio(palco, f), dispensar: f => f._tarefaRender?.cancel?.() });
+  const perto = new IntersectionObserver((entradas) => {
+    entradas.forEach(en => { if (en.isIntersecting) fila.pedir(en.target); else fila.largar(en.target); });
+  }, { root: palco, rootMargin: `${margemPerto}px 0px` });
+  const longe = new IntersectionObserver((entradas) => {
+    entradas.forEach(en => { if (!en.isIntersecting) largarPaginaSecundaria(en.target); });
+  }, { root: palco, rootMargin: `${margemParaGuardar()}px 0px` });
+  folhas.forEach(f => { perto.observe(f); longe.observe(f); });
+  pouparFolhasLonge(palco).observar(folhas);
+  return { fila, perto, longe };
+}
+
+function largarPaginaSecundaria(folhaEl) {
+  const canvas = folhaEl.querySelector('.ath-pdf-sec-canvas');
+  if (!canvas || folhaEl.dataset.secPronta !== '1') return;
+  folhaEl._tarefaRender?.cancel?.();
+  canvas.width = 1; canvas.height = 1;
+  folhaEl.dataset.secPronta = '';
+}
+
+async function desenharPaginaSecundaria(info, folhaEl, numPag, larguraBase = 620, view = null) {
   if (!folhaEl || folhaEl.dataset.secPronta === '1') return;
   folhaEl.dataset.secPronta = '1';
   try {
@@ -332,8 +357,13 @@ async function desenharPaginaSecundaria(info, folhaEl, numPag, larguraBase = 620
       canvas.style.height = `${Math.round(viewport.height)}px`;
       const ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      const tarefa = page.render({ canvasContext: ctx, viewport });
+      if (view) tarefa.onContinue = seguir => view._desenharDepoisDaPinca(seguir);
+      folhaEl._tarefaRender = tarefa;
+      try { await tarefa.promise; } finally { if (folhaEl._tarefaRender === tarefa) folhaEl._tarefaRender = null; }
     }
+    if (folhaEl.dataset.textoPronto === '1') return; // só o desenho foi largado; o texto continua no lugar
+    folhaEl.dataset.textoPronto = '1';
 
     const camada = folhaEl.querySelector('.ath-pdf-text-layer');
     if (camada) {
@@ -370,6 +400,7 @@ async function desenharPaginaSecundaria(info, folhaEl, numPag, larguraBase = 620
     }
   } catch (err) {
     folhaEl.dataset.secPronta = '0';
+    if (err?.name === 'RenderingCancelledException') return; // saiu de perto da tela: desenha quando voltar
     console.warn('[Athenes] Falha ao renderizar página no painel lado a lado:', err);
   }
 }
@@ -522,7 +553,6 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
     if (!info || !scrollEl.isConnected) return;
     const larguraBase = 794;
     const escalaZoom = (view.zoomPct || 100) / 100;
-    secWrap.style.setProperty('--ath-zoom', String(escalaZoom));
 
     scrollEl.innerHTML = '';
     const stack = document.createElement('div');
@@ -556,60 +586,46 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
       view.renderizarPinsDaPagina?.(wrap.querySelector(`[data-pins-pag="${numPag}"]`), artSecMarcacoes, numPag, root);
       view.inicializarCanvasTinta?.(wrap.querySelector(`canvas[data-canvas-pag="${numPag}"]`), artSecMarcacoes, numPag, root);
     }
+    escalarPaginasPdf(stack, escalaZoom);
     scrollEl.appendChild(stack);
 
-    // Permite dar Ctrl+roda sobre o PDF da direita mantendo o zoom sincronizado com a esquerda
-    scrollEl.addEventListener('wheel', (ev) => {
-      if (!ev.ctrlKey && !ev.metaKey) return;
-      ev.preventDefault();
-      const delta = ev.deltaY < 0 ? 10 : -10;
-      view.aplicarZoom?.((view.zoomPct || 100) + delta, root);
-    }, { passive: false });
+    // Ctrl+roda e pinça também sobre o PDF da direita; o zoom vale para os dois
+    if (view.criarGestoZoomDoPalco) {
+      const gesto = view.criarGestoZoomDoPalco(scrollEl, root);
+      ligarRodaZoom(scrollEl, gesto, (atual, ev) => atual + (ev.deltaY < 0 ? 10 : -10));
+      ligarPinca(scrollEl, gesto);
+    }
 
     if (typeof IntersectionObserver !== 'undefined') {
-      view._obsSec?.disconnect();
-      view._obsSec = new IntersectionObserver((entradas) => {
-        entradas.forEach(en => {
-          if (en.isIntersecting) {
-            const np = parseInt(en.target.dataset.secPag, 10) || 1;
-            desenharPaginaSecundaria(info, en.target, np, larguraBase);
-          }
-        });
-      }, { root: scrollEl, rootMargin: '700px 0px' });
-      folhas.forEach(f => view._obsSec.observe(f));
+      view._obsSec?.disconnect(); view._obsSecLonge?.disconnect(); view._filaSec?.parar();
+      const desenhar = f => desenharPaginaSecundaria(info, f, parseInt(f.dataset.secPag, 10) || 1, larguraBase, view);
+      const { fila, perto, longe } = observarPaginasSecundarias(view, scrollEl, folhas, desenhar, 700);
+      view._obsSec = perto; view._obsSecLonge = longe; view._filaSec = fila;
     } else {
       folhas.forEach((f, idx) => desenharPaginaSecundaria(info, f, idx + 1, larguraBase));
     }
 
     // Sincronização proporcional de rolagem (Palco Principal ↔ Palco Secundário)
-    if (palcoPrinc && !palcoPrinc.dataset.syncLadoLigado) {
-      palcoPrinc.dataset.syncLadoLigado = '1';
-      let bloqueioSync = null;
+    if (palcoPrinc) {
       const ligarSync = (origem, obterDestino, chaveOrigem) => {
         origem.addEventListener('scroll', () => {
           if (!view.modoLadoALado || !view.sincronizarRolagemLadoALado) return;
-          if (bloqueioSync && bloqueioSync !== chaveOrigem) return;
+          if (view._ladoQueManda && view._ladoQueManda !== chaveOrigem) return;
           const dest = obterDestino();
           if (!dest) return;
-          bloqueioSync = chaveOrigem;
+          view._ladoQueManda = chaveOrigem;
           const maxO = origem.scrollHeight - origem.clientHeight;
           const maxD = dest.scrollHeight - dest.clientHeight;
           dest.scrollTop = calcularScrollSincronizado(origem.scrollTop, maxO, maxD);
-          requestAnimationFrame(() => { if (bloqueioSync === chaveOrigem) bloqueioSync = null; });
+          requestAnimationFrame(() => { if (view._ladoQueManda === chaveOrigem) view._ladoQueManda = null; });
         }, { passive: true });
       };
-      ligarSync(palcoPrinc, () => root.querySelector('#athEstudioPalcoSecundarioScroll'), 'esq');
+      // o palco da esquerda continua o mesmo ao reabrir o lado a lado; o da direita é sempre novo
+      if (!palcoPrinc.dataset.syncLadoLigado) {
+        palcoPrinc.dataset.syncLadoLigado = '1';
+        ligarSync(palcoPrinc, () => root.querySelector('#athEstudioPalcoSecundarioScroll'), 'esq');
+      }
       ligarSync(scrollEl, () => palcoPrinc, 'dir');
-    } else if (palcoPrinc) {
-      let bloqueioDir = false;
-      scrollEl.addEventListener('scroll', () => {
-        if (!view.modoLadoALado || !view.sincronizarRolagemLadoALado || bloqueioDir) return;
-        bloqueioDir = true;
-        const maxO = scrollEl.scrollHeight - scrollEl.clientHeight;
-        const maxD = palcoPrinc.scrollHeight - palcoPrinc.clientHeight;
-        palcoPrinc.scrollTop = calcularScrollSincronizado(scrollEl.scrollTop, maxO, maxD);
-        requestAnimationFrame(() => { bloqueioDir = false; });
-      }, { passive: true });
     }
   } catch (err) {
     scrollEl.innerHTML = `<div class="ath-pdf-sem-arquivo" style="margin:24px auto;"><strong>Não foi possível abrir ${escapeHtml(secItem.rotulo)}</strong><p>${escapeHtml(err?.message || err)}</p></div>`;
@@ -620,8 +636,6 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
 export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, anexo) {
   if (!stack || !view || !art || !anexo) return;
   const palcoEl = root?.querySelector('#athEstudioPalco');
-  const escalaZoom = (view.zoomPct || 100) / 100;
-  if (palcoEl) palcoEl.style.setProperty('--ath-zoom', String(escalaZoom));
 
   if (!anexo.pdfBlobUrl) {
     stack.innerHTML = `<div class="ath-pdf-carregando">Carregando ${escapeHtml(anexo.rotulo)}…</div>`;
@@ -662,6 +676,7 @@ export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, an
       info = await carregarDocPdfParaPainel(view, anexo.pdfBlobUrl);
     }
     if (!info || !stack.isConnected) return;
+    const escalaZoom = (view.zoomPct || 100) / 100; // lido depois de carregar: o zoom pode ter mudado na espera
     anexo.totalPaginas = info.n;
     stack.innerHTML = '';
     const larguraBase = 794;
@@ -696,17 +711,13 @@ export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, an
       view.inicializarCanvasTinta?.(wrap.querySelector(`canvas[data-canvas-pag="${numPag}"]`), artAnexoMarcacoes, numPag, root);
     }
 
+    escalarPaginasPdf(stack, escalaZoom);
+
     if (typeof IntersectionObserver !== 'undefined' && palcoEl) {
-      view._obsPerto?.disconnect();
-      view._obsPerto = new IntersectionObserver((entradas) => {
-        entradas.forEach(en => {
-          if (en.isIntersecting) {
-            const np = parseInt(en.target.dataset.numPagina, 10) || 1;
-            desenharPaginaSecundaria(info, en.target, np, larguraBase);
-          }
-        });
-      }, { root: palcoEl, rootMargin: '800px 0px' });
-      folhas.forEach(f => view._obsPerto.observe(f));
+      view._obsPerto?.disconnect(); view._obsLonge?.disconnect(); view._filaPdf?.parar();
+      const desenhar = f => desenharPaginaSecundaria(info, f, parseInt(f.dataset.numPagina, 10) || 1, larguraBase, view);
+      const { fila, perto, longe } = observarPaginasSecundarias(view, palcoEl, folhas, desenhar, 800);
+      view._obsPerto = perto; view._obsLonge = longe; view._filaPdf = fila;
     } else {
       folhas.forEach((f, idx) => desenharPaginaSecundaria(info, f, idx + 1, larguraBase));
     }

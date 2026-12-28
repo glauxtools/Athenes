@@ -913,7 +913,12 @@ export class CanvasMestra {
 
   areaAlinhamento() { return { x: 0, y: 0, w: this.W, h: this.H }; }
 
-  ajustarZoom(z) { this.zoom = Math.min(4, Math.max(0.25, z)); this.desenhar(); this.atualizarBarra(); }
+  /** Refaz a folha uma vez por quadro: a roda e o touchpad mandam vários passos no mesmo quadro. */
+  ajustarZoom(z) {
+    this.zoom = Math.min(4, Math.max(0.25, z));
+    if (this._quadroZoom) return;
+    this._quadroZoom = requestAnimationFrame(() => { this._quadroZoom = 0; if (this.folha?.isConnected === false) return; this.desenhar(); this.atualizarBarra(); });
+  }
 
   adicionar(tipo) {
     const c = { x_mm: this.W / 2 - 30, y_mm: this.H / 2 - 15 };

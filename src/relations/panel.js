@@ -481,6 +481,13 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
     if(pctEl)pctEl.textContent=`${Math.round(zoom*100)}%`;
   };
 
+  // arraste, roda e pinça mandam vários passos no mesmo quadro: o mapa é refeito uma vez por quadro
+  let transformFrame=0;
+  const requestTransform=()=>{
+    if(typeof requestAnimationFrame!=='function'){transform();return;}
+    if(!transformFrame)transformFrame=requestAnimationFrame(()=>{transformFrame=0;transform();});
+  };
+
   function fitToViewport(){
     zoom=1;
     pan={x:0,y:0};
@@ -1223,7 +1230,7 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
     panMoved=true;
     if(!viewport.hasPointerCapture?.(e.pointerId))viewport.setPointerCapture?.(e.pointerId);
     pan={x:e.clientX-drag.x,y:e.clientY-drag.y};
-    transform();
+    requestTransform();
   });
   viewport.addEventListener('pointerup',e=>{
     if(!panMoved&&drag&&!drag.onNode&&!e.target.closest('[data-relation-node],[data-relation-edge]')){
@@ -1242,7 +1249,7 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
     const cx=clientX-rect.left-rect.width/2;
     const cy=clientY-rect.top-rect.height/2;
     pan={x:cx-(cx-pan.x)*ratio,y:cy-(cy-pan.y)*ratio};
-    transform();
+    requestTransform();
   };
 
   const wheel=e=>{
@@ -1289,6 +1296,7 @@ export function createRelationPanel(container,{sources=[],initial={},onSave,onIn
     refreshRecords(){records=getScopedRecords(true);fieldsUI();update();},
     destroy(){
       clearTimeout(timer);
+      if(transformFrame)cancelAnimationFrame(transformFrame);
       nodeDrag.destroy();
       viewport.removeEventListener('wheel',wheel);
       viewport.removeEventListener('touchstart',onTouchStart);

@@ -53,6 +53,9 @@ import { lerSessaoSupabase } from '../core/athenes_supabase_auth.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
+import { criarGestoZoom, trocarTexto } from './athenes_gesto_zoom.js';
+import { capturarAncoraFolha, rolarParaAncora } from './athenes_zoom_canvas.js';
+import { escalarPaginasPdf } from './athenes_pdf_fila.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
 import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import {
@@ -2953,10 +2956,10 @@ export class EstudoArtigosView {
 
   /**
    * Pixels reais do bitmap por pixel de CSS da folha (nitidez do texto). Considera a tela (mínimo 2x, para o texto não ficar serrilhado
-   * em tela comum), o zoom (ampliar pede mais pixels) e um teto de memória por página (~16 megapixels).
+   * em tela comum), o zoom (ampliar pede mais pixels; reduzir, até 75%, pede menos) e um teto de memória por página (~16 megapixels).
    */
   fatorQualidadePdf(altura = 1123) {
-    const zoom = Math.max(1, (this.zoomPct || 100) / 100);
+    const zoom = Math.max(0.75, (this.zoomPct || 100) / 100);
     const desejado = Math.max(window.devicePixelRatio || 1, 2) * zoom;
     const teto = Math.sqrt(16e6 / (794 * Math.max(1, altura)));
     return Math.max(1, Math.min(desejado, teto, 6));
@@ -2966,8 +2969,9 @@ export class EstudoArtigosView {
     if (!folha) return;
     const alturaCss = Math.round(794 * info.dims[numPag - 1].h / info.dims[numPag - 1].w);
     const fator = this.fatorQualidadePdf(alturaCss);
-    // já desenhada nesta definição: nada a fazer; desenhada em outra (zoom mudou): refaz só o bitmap
-    if (folha.dataset.renderizada === '1' && Math.abs(Number(folha.dataset.qualidade || 0) - fator) < 0.2) return;
+    // já desenhada com definição que serve: nada a fazer (diminuir o zoom não pede desenho novo, a não ser que sobre muito e ocupe memória à toa)
+    const pronta = Number(folha.dataset.qualidade || 0);
+    if (folha.dataset.renderizada === '1' && pronta >= fator - 0.2 && pronta <= fator * 2) return;
     const token = (folha._tokenRender = (folha._tokenRender || 0) + 1);
     folha.dataset.renderizada = '1';
     try {
@@ -2981,15 +2985,21 @@ export class EstudoArtigosView {
       const novo = document.createElement('canvas');
       novo.width = Math.floor(viewport.width * fator);
       novo.height = Math.floor(viewport.height * fator);
-      await page.render({
+      if (token !== folha._tokenRender || !folha.isConnected) return;
+      const tarefa = page.render({
         canvasContext: novo.getContext('2d'),
         viewport,
         transform: [fator, 0, 0, fator, 0, 0]
-      }).promise;
-      if (token !== folha._tokenRender || !folha.isConnected) return; // outra renderização mais nova assumiu
-      cv.width = novo.width; cv.height = novo.height;
-      cv.getContext('2d').drawImage(novo, 0, 0);
-      novo.width = 0; novo.height = 0; // o canvas de trabalho não fica esperando o coletor de lixo
+      });
+      tarefa.onContinue = seguir => this._desenharDepoisDaPinca(seguir); // o desenho não disputa o processador com os dedos
+      folha._tarefaRender = tarefa;
+      try { await tarefa.promise; } finally { if (folha._tarefaRender === tarefa) folha._tarefaRender = null; }
+      if (token !== folha._tokenRender || !folha.isConnected) { novo.width = 0; novo.height = 0; return; } // outra renderização mais nova assumiu
+      // o canvas novo entra no lugar do antigo: copiar um para o outro dobrava a memória e travava no celular
+      const atual = folha.querySelector('.ath-pdf-render-canvas') || cv;
+      novo.className = atual.className; novo.style.cssText = atual.style.cssText;
+      atual.replaceWith(novo);
+      atual.width = 0; atual.height = 0; // libera na hora, sem esperar o coletor de lixo
       folha.dataset.qualidade = String(fator);
       if (folha.dataset.textoPronto === '1') return; // a camada de texto não depende do zoom
 
@@ -3052,15 +3062,55 @@ export class EstudoArtigosView {
         }
       }
     } catch (err) {
+      if (err?.name === 'RenderingCancelledException') return; // saiu de perto da tela: desenha quando voltar
       console.warn('Athenes — falha ao desenhar página do PDF:', err);
     }
+  }
+
+  /** Continua o desenho da página já, ou assim que a pinça terminar. */
+  _desenharDepoisDaPinca(seguir) {
+    if (this._pincaAtiva) (this._desenhosEmEspera ||= []).push(seguir); else seguir();
+  }
+
+  /** A página saiu de perto da tela antes de ficar pronta: larga o desenho no meio (volta a ser pedida quando se aproximar). */
+  cancelarDesenhoDaFolha(folha) {
+    if (!folha?._tarefaRender) return;
+    folha._tokenRender = (folha._tokenRender || 0) + 1;
+    folha._tarefaRender.cancel?.();
+    folha._tarefaRender = null;
+    if (!folha.dataset.qualidade) folha.dataset.renderizada = ''; // ainda não tinha desenho nenhum
+  }
+
+  /** Pinça e Ctrl + roda de um palco de PDF (principal ou o da direita, no lado a lado). O zoom vale para os dois. */
+  criarGestoZoomDoPalco(palco, root) {
+    const terminar = () => { this._pincaAtiva = false; this._desenhosEmEspera?.splice(0).forEach(seguir => seguir()); };
+    return criarGestoZoom(palco, {
+      pecas: () => [...palco.querySelectorAll('.ath-pdf-etiqueta-pagina, .ath-pdf-escala')].map(el => ({ el, amplia: el.classList.contains('ath-pdf-escala') })),
+      obter: () => this.zoomPct || 100,
+      limitar: z => Math.max(50, Math.min(250, Math.round(z * 10) / 10)),
+      mostrar: z => trocarTexto(root.querySelector('#athBtnZoomIndicadorBarra'), `${Math.round(z)}%`),
+      comecar: (x, y) => {
+        this._pincaAtiva = true;
+        return capturarAncoraFolha(palco, x, y);
+      },
+      aplicar: (zoom, x, y, ancora) => {
+        this.aplicarPinchZoom(zoom, root, ancora, x, y, palco);
+        terminar();
+      },
+      desistir: terminar
+    });
   }
 
   /** Zera todos os bitmaps de página do PDF (um canvas de tamanho zero libera a memória na hora) e desliga os observadores de rolagem. */
   liberarBitmapsDoPdf() {
     this._obsPerto?.disconnect(); this._obsLonge?.disconnect();
     this._obsPerto = null; this._obsLonge = null;
+    this._folhasLonge?.parar(); this._folhasLonge = null;
+    this._obsSec?.disconnect(); this._obsSecLonge?.disconnect(); this._obsSec = null; this._obsSecLonge = null;
+    this._filaPdf?.parar(); this._filaPdf = null; this._filaSec?.parar(); this._filaSec = null;
+    this._pincaAtiva = false; this._desenhosEmEspera = null;
     clearTimeout(this._tZoomQualidade);
+    this.container?.querySelectorAll('.ath-pdf-folha-container').forEach(f => this.cancelarDesenhoDaFolha(f));
     this.container?.querySelectorAll('.ath-pdf-render-canvas').forEach(cv => { cv.width = 0; cv.height = 0; });
     this.container?.querySelectorAll('.ath-pdf-folha-container').forEach(f => { f._tokenRender = (f._tokenRender || 0) + 1; });
   }
@@ -3069,6 +3119,7 @@ export class EstudoArtigosView {
   liberarBitmapDaFolha(folha) {
     const cv = folha?.querySelector('.ath-pdf-render-canvas');
     if (!cv || folha.dataset.renderizada !== '1') return;
+    this.cancelarDesenhoDaFolha(folha);
     folha._tokenRender = (folha._tokenRender || 0) + 1;
     cv.width = 1; cv.height = 1;
     folha.dataset.renderizada = '';
@@ -3083,7 +3134,7 @@ export class EstudoArtigosView {
     const indBarra = root.querySelector('#athIndicadorPagBarra');
     if (indBarra) {
       const numEditorial = paginaEditorialDoPdf(this.artigoAberto, numPag, this._pdfDocs?.get(this.artigoAberto?.pdfBlobUrl)?.n);
-      indBarra.textContent = numEditorial ? `Pág. ${numEditorial} · PDF ${numPag}/${totalPags}` : `Pág. ${numPag} de ${totalPags}`;
+      trocarTexto(indBarra, numEditorial ? `Pág. ${numEditorial} · PDF ${numPag}/${totalPags}` : `Pág. ${numPag} de ${totalPags}`);
     }
 
     root.querySelectorAll('.ath-pdf-folha-container').forEach(el => {
@@ -3294,40 +3345,55 @@ export class EstudoArtigosView {
     if (!folha || !caixa?.classList.contains('ath-pdf-escala')) return;
     const h = parseFloat(folha.dataset.alturaReal) || 1123;
     caixa.style.setProperty('--ath-pdf-page-height', `${h}px`);
+    escalarPaginasPdf(wrap, escala);
   }
 
-  aplicarPinchZoom(novoZoom, root, ancora, midAtualX, midAtualY) {
+  /** Zoom de verdade no fim do gesto: o ponto segurado (`ancora`, de `capturarAncoraFolha`) fica debaixo dos dedos. */
+  aplicarPinchZoom(novoZoom, root, ancora, midAtualX, midAtualY, palcoDoGesto = null) {
     const lim = Math.max(50, Math.min(250, Math.round(novoZoom * 10) / 10));
     const container = root || this.container;
-    const palco = container?.querySelector('#athEstudioPalco');
+    const palco = palcoDoGesto || container?.querySelector('#athEstudioPalco');
     if (!palco) return;
-
-    this.zoomPct = lim;
-    const escalaNova = this.zoomPct / 100;
-    palco.style.setProperty('--ath-zoom', String(escalaNova));
-    const palcoSec = container?.querySelector('#athEstudioPalcoSecundario');
-    if (palcoSec) palcoSec.style.setProperty('--ath-zoom', String(escalaNova));
-
-    if (ancora?.folha?.isConnected) {
+    if (Math.abs((this.zoomPct || 100) - lim) >= 0.05) {
+      const outros = [container?.querySelector('#athEstudioPalco'), container?.querySelector('#athEstudioPalcoSecundarioScroll')].filter(p => p && p !== palco);
+      const razao = lim / (this.zoomPct || 100);
+      this.zoomPct = lim;
+      this._aplicarEscalaNosPalcos(container);
+      // lado a lado com rolagem junta: quem manda é o lado da pinça; se o outro avisasse primeiro que rolou, puxaria a página dos dedos
+      this._ladoQueManda = outros.length ? (palco.id === 'athEstudioPalco' ? 'esq' : 'dir') : null;
+      const alturas = outros.map(p => p.scrollTop * razao);
+      rolarParaAncora(palco, ancora, midAtualX, midAtualY);
+      outros.forEach((p, i) => { p.scrollTop = Math.max(0, Math.round(alturas[i])); });
+      if (this._ladoQueManda) requestAnimationFrame(() => requestAnimationFrame(() => { this._ladoQueManda = null; }));
+      this._refazerDefinicaoDasPaginas(container);
+    } else {
       // A posição da folha inclui centralização, margens e a altura das páginas anteriores.
-      const rect = ancora.folha.getBoundingClientRect();
-      palco.scrollLeft += rect.left + ancora.x * escalaNova - midAtualX;
-      palco.scrollTop += rect.top + ancora.y * escalaNova - midAtualY;
+      rolarParaAncora(palco, ancora, midAtualX, midAtualY);
     }
+    this._mostrarZoomPct(container);
+  }
 
+  /** O zoom vale para os dois lados: PDF principal e, no lado a lado, o da direita. */
+  _aplicarEscalaNosPalcos(container) {
+    const escala = (this.zoomPct || 100) / 100;
+    escalarPaginasPdf(container?.querySelector('#athEstudioPalco'), escala);
+    escalarPaginasPdf(container?.querySelector('#athEstudioPalcoSecundario'), escala);
+  }
+
+  /** A definição do texto acompanha o zoom: refaz o desenho das páginas perto da tela (as outras, ao se aproximarem). */
+  _refazerDefinicaoDasPaginas(container) {
     clearTimeout(this._tZoomQualidade);
     this._tZoomQualidade = setTimeout(() => {
       const obs = this._obsPerto;
       if (!obs) return;
-      palco.querySelectorAll('.ath-pdf-folha-container[data-num-pagina]').forEach(f => {
-        if (f.querySelector('.ath-pdf-render-canvas')) { obs.unobserve(f); obs.observe(f); }
-      });
-    }, 250);
+      container?.querySelector('#athEstudioPalco')?.querySelectorAll('.ath-pdf-folha-container[data-num-pagina]').forEach(f => { if (f.querySelector('.ath-pdf-render-canvas')) { obs.unobserve(f); obs.observe(f); } });
+    }, 220);
+  }
 
-    const indBarra = container.querySelector('#athBtnZoomIndicadorBarra');
-    if (indBarra) {
-      indBarra.textContent = `${Math.round(this.zoomPct)}%`;
-    }
+  _mostrarZoomPct(container) {
+    const pct = `${Math.round(this.zoomPct)}%`;
+    trocarTexto(container?.querySelector('#athZoomRotulo'), `Escala / Zoom das Folhas PDF (${pct})`);
+    trocarTexto(container?.querySelector('#athBtnZoomIndicadorBarra'), pct);
   }
 
   aplicarZoom(novoZoom, root, pontoFoco = null) {
@@ -3349,9 +3415,7 @@ export class EstudoArtigosView {
       const conteudoX = palco.scrollLeft + fx;
       const conteudoY = palco.scrollTop + fy;
 
-      palco.style.setProperty('--ath-zoom', String(escalaNova));
-      const palcoSec = container?.querySelector('#athEstudioPalcoSecundario');
-      if (palcoSec) palcoSec.style.setProperty('--ath-zoom', String(escalaNova));
+      this._aplicarEscalaNosPalcos(container);
       const palcoSecScroll = container?.querySelector('#athEstudioPalcoSecundarioScroll');
       if (palcoSecScroll) {
         palcoSecScroll.scrollTop = Math.max(0, Math.round(palcoSecScroll.scrollTop * razao));
@@ -3362,21 +3426,8 @@ export class EstudoArtigosView {
       const novoScrollY = Math.round(conteudoY * razao - fy);
       palco.scrollLeft = Math.max(0, novoScrollX);
       palco.scrollTop = Math.max(0, novoScrollY);
-      // a definição do texto acompanha o zoom: refaz o bitmap das páginas perto da tela (as outras, ao se aproximarem)
-      clearTimeout(this._tZoomQualidade);
-      this._tZoomQualidade = setTimeout(() => {
-        const obs = this._obsPerto;
-        if (!obs) return;
-        palco.querySelectorAll('.ath-pdf-folha-container[data-num-pagina]').forEach(f => { if (f.querySelector('.ath-pdf-render-canvas')) { obs.unobserve(f); obs.observe(f); } });
-      }, 220);
-      const lbl = container.querySelector('#athZoomRotulo');
-      if (lbl) {
-        lbl.textContent = `Escala / Zoom das Folhas PDF (${Math.round(this.zoomPct)}%)`;
-      }
-      const indBarra = container.querySelector('#athBtnZoomIndicadorBarra');
-      if (indBarra) {
-        indBarra.textContent = `${Math.round(this.zoomPct)}%`;
-      }
+      this._refazerDefinicaoDasPaginas(container);
+      this._mostrarZoomPct(container);
     }
   }
 
@@ -3585,11 +3636,14 @@ export class EstudoArtigosView {
 
   redesenharCanvasTinta(canvas, art, numPag = this.paginaAtual) {
     if (!canvas) return;
+    const tracos = art.fichamento?.tracosPorPagina?.[numPag] || [];
+    // página sem risco não ocupa memória: o canvas só ganha os ~3,5 MB dele quando recebe tinta (num PDF de 80 páginas eram 285 MB vazios)
+    if (!tracos.length && !canvas._temTinta) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas._temTinta = tracos.length > 0;
 
-    const tracos = art.fichamento?.tracosPorPagina?.[numPag] || [];
     tracos.forEach(tr => {
       const pts = tr.pontos || [];
       if (pts.length === 0) return;

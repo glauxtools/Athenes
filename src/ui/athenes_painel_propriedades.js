@@ -788,7 +788,7 @@ export class PainelPropriedades {
 
         <!-- Modo de Apresentação: Com Rótulos (ABNT) vs Só Imagem (Sem Marca) -->
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <div class="ath-titulo-grupo" style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <span>Apresentação da Imagem</span>
             <span style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:11px; font-weight:700; color:${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? '#15803D' : '#314F79'};">
               ${b.mostrar_titulo === false && b.mostrar_legenda === false && b.mostrar_fonte === false ? `${svgIcone('imagem', 12)} Só a imagem` : `${svgIcone('documento', 12)} Com rótulos`}
@@ -844,7 +844,7 @@ export class PainelPropriedades {
 
         <!-- Identificação / Nome Puro da Ilustração -->
         <label style="margin-top:6px;">Nome / Identificação da Ilustração
-          <div style="display:flex; align-items:center; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:8px; overflow:hidden; background:#fff; margin-top:3px;">
+          <div class="ath-campo-prefixo" style="display:flex; align-items:center; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:8px; overflow:hidden; background:#fff; margin-top:3px;">
             <span style="background:#EEF4FA; color:var(--ath-primary, #314F79); font:800 11.5px var(--glx-font); padding:6px 10px; border-right:1px solid #CBD5E1; user-select:none; white-space:nowrap;" title="Prefixo e numeração automáticos gerados pela posição no documento">
               ${obterPrefixoNumeracao(b).trimEnd()}
             </span>
@@ -855,13 +855,13 @@ export class PainelPropriedades {
 
         <!-- Disposição, moldura, sombra, enquadramento e posição no documento (seletores gráficos) -->
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-top:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px;">Diagramação da Figura</div>
+          <div class="ath-titulo-grupo" style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px;">Diagramação da Figura</div>
           <div id="athFigPainelVisual"></div>
         </div>
 
         <!-- Seleção de Arquivos / Imagens por Campo / Slot -->
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-top:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+          <div class="ath-titulo-grupo" style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
             <span>Campos de Imagem (${qtdSlots})</span>
             <span style="font-size:11px; color:var(--glx-muted); text-transform:none; font-weight:600;">Upload ou URL</span>
           </div>
@@ -902,7 +902,7 @@ export class PainelPropriedades {
 
         <!-- Textos da figura e tipografia (estilos de texto completos) -->
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px; margin-top:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px;">
+          <div class="ath-titulo-grupo" style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px;">
             Legenda e Fonte
           </div>
           <label style="font-weight:700;">Legenda Geral
@@ -914,7 +914,7 @@ export class PainelPropriedades {
         </div>
 
         <div style="border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:10px; padding:10px 12px; margin-top:8px; background:#fff;">
-          <div style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px;">Tipografia do Texto</div>
+          <div class="ath-titulo-grupo" style="font:800 11.5px var(--glx-font); color:var(--ath-primary, #314F79); text-transform:uppercase; margin-bottom:8px;">Tipografia do Texto</div>
           <div id="athFigTipografia"></div>
         </div>
       `;
@@ -1098,7 +1098,7 @@ export class PainelPropriedades {
         </div>
         <!-- Identificação / Título com Prefixo Estático Intrínseco -->
         <label>Identificação / Título
-          <div style="display:flex; align-items:center; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:8px; overflow:hidden; background:#fff; margin-top:3px;">
+          <div class="ath-campo-prefixo" style="display:flex; align-items:center; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:8px; overflow:hidden; background:#fff; margin-top:3px;">
             <span style="background:#EEF4FA; color:var(--ath-primary, #314F79); font:800 11.5px var(--glx-font); padding:6px 10px; border-right:1px solid #CBD5E1; user-select:none; white-space:nowrap;">
               ${obterPrefixoNumeracao(b).trimEnd()}
             </span>
@@ -1155,7 +1155,7 @@ export class PainelPropriedades {
         </div>
         <!-- Identificação / Título com Prefixo Estático Intrínseco -->
         <label>Identificação / Título
-          <div style="display:flex; align-items:center; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:8px; overflow:hidden; background:#fff; margin-top:3px;">
+          <div class="ath-campo-prefixo" style="display:flex; align-items:center; border:1px solid var(--ath-primary-line, #C8D7E6); border-radius:8px; overflow:hidden; background:#fff; margin-top:3px;">
             <span style="background:#EEF4FA; color:var(--ath-primary, #314F79); font:800 11.5px var(--glx-font); padding:6px 10px; border-right:1px solid #CBD5E1; user-select:none; white-space:nowrap;">
               ${obterPrefixoNumeracao(b).trimEnd()}
             </span>
