@@ -4,7 +4,7 @@
  * Permite instalar a interface no navegador, tablet e celular, funcionando com suporte offline.
  */
 
-const CACHE_NAME = 'athenes-pwa-v273';
+const CACHE_NAME = 'athenes-pwa-v274';
 
 const ASSETS_CANONICOS = [
   './',
@@ -86,14 +86,9 @@ const ASSETS_CANONICOS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      // Pré-carrega recursos essenciais tolerando falha pontual
-      for (const asset of ASSETS_CANONICOS) {
-        try {
-          await cache.add(new Request(asset, { cache: 'reload' }));
-        } catch (_) {}
-      }
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => Promise.allSettled(
+      ASSETS_CANONICOS.map(asset => cache.add(new Request(asset, { cache: 'reload' })))
+    )).then(() => self.skipWaiting())
   );
 });
 

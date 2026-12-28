@@ -359,6 +359,10 @@ export const metodosEstudoTela = {
     this.container.appendChild(root);
     tornarColunasRedimensionaveis(editorEl.querySelector('.rm-ed-grade'), { nome: 'estudio', padraoEsq: 340, padraoDir: 350 }); // barras laterais: recolher e ajustar a largura
 
+    // Monta imediatamente a barra de múltiplos PDFs (Original / Tradução / Anotações) e o painel Lado a Lado
+    renderizarBarraPdfsDoArtigo(root.querySelector('#athPdfAnexosBar'), this, art);
+    renderizarPalcoSecundarioLadoALado(root, this, art);
+
     // Renderiza TODAS as páginas empilhadas no palco central
     this.renderizarTodasAsPaginasNoPalco(root, art, paginasPdf);
 
@@ -741,12 +745,12 @@ export const metodosEstudoTela = {
       });
     });
 
-    // Renderiza barra de múltiplos PDFs (Original / Tradução / Anotações) e painel Lado a Lado se ativo
-    renderizarBarraPdfsDoArtigo(root.querySelector('#athPdfAnexosBar'), this, art);
-    renderizarPalcoSecundarioLadoALado(root, this, art);
-
     // Renderiza Inspetor Direito
-    this.renderizarPainelDireitoEstudio(root.querySelector('#athEstudioPainelCorpo'), art);
+    try {
+      this.renderizarPainelDireitoEstudio(root.querySelector('#athEstudioPainelCorpo'), art);
+    } catch (errPainel) {
+      console.warn('[Athenes] Erro ao renderizar painel direito do estúdio:', errPainel);
+    }
 
     // Restaura rolagem do palco se houver
     const restaurarScroll = () => {
