@@ -54,6 +54,7 @@ import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
+import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { metodosEstudoPainelDireito } from './athenes_estudo_artigos_painel_direito.js';
 import { metodosEstudoAnotacoes } from './athenes_estudo_artigos_anotacoes.js';
 import { metodosEstudoModais } from './athenes_estudo_artigos_modais.js';
@@ -994,10 +995,11 @@ export class EstudoArtigosView {
   }
 
   registrarSnapshotArtigo(art = this.artigoAberto) {
-    if (!art || this._aplicandoHistorico) return false;
-    const hist = this.garantirHistoricoArtigo(art);
+    const artReal = art?.__artigoReal || art;
+    if (!artReal || this._aplicandoHistorico) return false;
+    const hist = this.garantirHistoricoArtigo(artReal);
     if (!hist) return false;
-    const gravou = hist.registrar(clonarEstadoArtigo(art));
+    const gravou = hist.registrar(clonarEstadoArtigo(artReal));
     this.atualizarBotoesHistoricoEstudio(this.container);
     return gravou;
   }
@@ -1069,14 +1071,16 @@ export class EstudoArtigosView {
       inputTitulo.value = art.titulo || '';
     }
 
-    paginas.forEach((_, idx) => {
-      const n = idx + 1;
-      const canvas = root.querySelector(`canvas[data-canvas-pag="${n}"]`);
-      if (canvas) this.redesenharCanvasTinta(canvas, art, n);
-      const layerHl = root.querySelector(`[data-hl-pag="${n}"]`);
-      if (layerHl) this.renderizarGrifosRetangularesDaPagina(layerHl, art, n);
-      const layerPins = root.querySelector(`[data-pins-pag="${n}"]`);
-      if (layerPins) this.renderizarPinsDaPagina(layerPins, art, n, root);
+    root.querySelectorAll('.ath-pdf-folha-container[data-num-pagina]').forEach(folha => {
+      const n = parseInt(folha.dataset.numPagina, 10) || 1;
+      const pdfIdFolha = folha.dataset.pdfId || this.pdfAtivoId || 'principal';
+      const artFolha = obterArtigoParaMarcacoesDoPdf(art, pdfIdFolha);
+      const canvas = folha.querySelector(`canvas[data-canvas-pag="${n}"]`);
+      if (canvas) this.redesenharCanvasTinta(canvas, artFolha, n);
+      const layerHl = folha.querySelector(`[data-grifos-pag="${n}"]`) || folha.querySelector(`[data-hl-pag="${n}"]`);
+      if (layerHl) this.renderizarGrifosRetangularesDaPagina(layerHl, artFolha, n);
+      const layerPins = folha.querySelector(`[data-pins-pag="${n}"]`);
+      if (layerPins) this.renderizarPinsDaPagina(layerPins, artFolha, n, root);
     });
 
     this.atualizarPaineisLateraisDeNotas(root, art);

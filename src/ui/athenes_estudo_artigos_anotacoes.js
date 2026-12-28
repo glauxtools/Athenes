@@ -4,6 +4,7 @@
  * Métodos do EstudoArtigosView (usam `this`); são acrescentados ao prototype em athenes_estudo_artigos.js.
  */
 import { escapeHtml } from '../core/athenes_seguranca.js';
+import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { svgIcone } from './athenes_icones.js';
 import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
@@ -351,7 +352,7 @@ export const metodosEstudoAnotacoes = {
   },
 
   configurarSelecaoTextoInterativa(root, art, paginasPdf) {
-    const palco = root.querySelector('#athEstudioPalco');
+    const palco = root.querySelector('#athPdfPalcoSplit') || root.querySelector('#athEstudioPalco');
     const popSel = root.querySelector('#athPdfSelecaoPopover');
     if (!palco || !popSel) return;
 
@@ -585,14 +586,16 @@ export const metodosEstudoAnotacoes = {
       const corGrifo = extrairCorRgbaGrifo(corEscolhida || this.corGrifoAtiva || this.corTinta);
 
       if (ehPdfReal && folhaContainer) {
+        const pdfIdFolha = folhaContainer.dataset.pdfId || this.pdfAtivoId || 'principal';
+        const artAlvo = obterArtigoParaMarcacoesDoPdf(art, pdfIdFolha);
         const rectFolha = folhaContainer.getBoundingClientRect();
         const rects = Array.from(range.getClientRects()).filter(r => r.width > 1 && r.height > 1);
-        if (!art.fichamento.grifosPorPagina) art.fichamento.grifosPorPagina = {};
-        if (!Array.isArray(art.fichamento.grifosPorPagina[numPag])) {
-          art.fichamento.grifosPorPagina[numPag] = [];
+        if (!artAlvo.fichamento.grifosPorPagina) artAlvo.fichamento.grifosPorPagina = {};
+        if (!Array.isArray(artAlvo.fichamento.grifosPorPagina[numPag])) {
+          artAlvo.fichamento.grifosPorPagina[numPag] = [];
         }
         rects.forEach(r => {
-          art.fichamento.grifosPorPagina[numPag].push({
+          artAlvo.fichamento.grifosPorPagina[numPag].push({
             xPct: Number((((r.left - rectFolha.left) / rectFolha.width) * 100).toFixed(2)),
             yPct: Number((((r.top - rectFolha.top) / rectFolha.height) * 100).toFixed(2)),
             wPct: Number(((r.width / rectFolha.width) * 100).toFixed(2)),
@@ -602,7 +605,7 @@ export const metodosEstudoAnotacoes = {
         });
         this.renderizarGrifosRetangularesDaPagina(
           folhaContainer.querySelector(`[data-grifos-pag="${numPag}"]`),
-          art,
+          artAlvo,
           numPag
         );
         salvarArtigosEstudo(this.artigos, art);
@@ -668,11 +671,13 @@ export const metodosEstudoAnotacoes = {
       if (!ultimaSelecao) return;
       const { texto, numPag, range, folhaTextoEl } = ultimaSelecao;
       const folhaContainer = folhaTextoEl?.closest?.('.ath-pdf-folha-container');
+      const pdfIdFolha = folhaContainer?.dataset?.pdfId || this.pdfAtivoId || 'principal';
+      const artAlvo = obterArtigoParaMarcacoesDoPdf(art, pdfIdFolha);
       const origem = folhaContainer ? origemDaSelecaoNaFolha(range, folhaContainer) : null;
       const pos = origem ? posicaoNotaPertoDaOrigem(origem, folhaContainer) : { xPct: 58, yPct: 28 };
       popSel.hidden = true;
       window.getSelection()?.removeAllRanges();
-      this.criarNotaAdesivaNaPagina(art, numPag, pos.xPct, pos.yPct, `"${texto.slice(0, 140)}"`, root, origem ? { origem } : {});
+      this.criarNotaAdesivaNaPagina(artAlvo, numPag, pos.xPct, pos.yPct, `"${texto.slice(0, 140)}"`, root, origem ? { origem } : {});
     });
 
     // 4. Copiar ABNT direto
@@ -810,7 +815,6 @@ export const metodosEstudoAnotacoes = {
       alvoFolha.addEventListener('pointermove', (ev) => {
         if (!desenhando || !usandoBorrachaDireito) return;
         if (tracoPointerId !== null && ev.pointerId !== tracoPointerId) return;
-        if (ev.target === canvas) return;
         if (ev.pointerType === 'pen' && !ehBotaoBorracha(ev)) {
           finalizarTraco(ev);
           return;
@@ -966,10 +970,11 @@ export const metodosEstudoAnotacoes = {
       pontoInicialReta = null;
       rectCache = null;
       this.redesenharCanvasTinta(canvas, art, numPag);
-      salvarArtigosEstudoDebounced(this.artigos, 180);
-      this.registrarSnapshotArtigo?.(art);
+      const artReal = art?.__artigoReal || art;
+      salvarArtigosEstudoDebounced(this.artigos, 180, artReal);
+      this.registrarSnapshotArtigo?.(artReal);
       if (root) {
-        this.renderizarColunaEsquerdaEstudio(root.querySelector('#athEstudioColEsq'), art, art.conteudoPaginasPdf);
+        this.renderizarColunaEsquerdaEstudio(root.querySelector('#athEstudioColEsq'), artReal, artReal.conteudoPaginasPdf);
       }
     };
 

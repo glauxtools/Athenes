@@ -107,6 +107,7 @@ export function clonarEstadoArtigo(art) {
       tracosPorPagina: clonarJsonSeguro(f.tracosPorPagina && typeof f.tracosPorPagina === 'object' ? f.tracosPorPagina : {}, {}),
       grifosPorPagina: clonarJsonSeguro(f.grifosPorPagina && typeof f.grifosPorPagina === 'object' ? f.grifosPorPagina : {}, {}),
       notasPagina: clonarJsonSeguro(f.notasPagina && typeof f.notasPagina === 'object' ? f.notasPagina : {}, {}),
+      porAnexo: clonarJsonSeguro(f.porAnexo && typeof f.porAnexo === 'object' ? f.porAnexo : {}, {}),
       htmlGrifado: typeof f.htmlGrifado === 'string' ? f.htmlGrifado : ''
     }
   };
@@ -149,6 +150,7 @@ export function aplicarEstadoArtigo(art, snapshot) {
   art.fichamento.tracosPorPagina = clonarJsonSeguro(sf.tracosPorPagina || {}, {});
   art.fichamento.grifosPorPagina = clonarJsonSeguro(sf.grifosPorPagina || {}, {});
   art.fichamento.notasPagina = clonarJsonSeguro(sf.notasPagina && typeof sf.notasPagina === 'object' ? sf.notasPagina : {}, {});
+  art.fichamento.porAnexo = clonarJsonSeguro(sf.porAnexo && typeof sf.porAnexo === 'object' ? sf.porAnexo : {}, {});
   art.fichamento.htmlGrifado = typeof sf.htmlGrifado === 'string' ? sf.htmlGrifado : '';
   return art;
 }

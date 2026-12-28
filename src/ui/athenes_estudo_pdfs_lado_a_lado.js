@@ -236,42 +236,53 @@ export function renderizarBarraPdfsDoArtigo(barEl, view, art) {
 
 /**
  * Devolve um wrapper de `art` cujas camadas de página (`tracosPorPagina`, `notasPagina`, `grifosPorPagina`)
- * apontam para `art.fichamento.porAnexo[anexoId]`, isolando riscos/notas/grifos de cada PDF anexo
- * enquanto preserva `citacoesMarcadas` e os metadados unificados na obra.
+ * apontam dinamicamente para `art.fichamento.porAnexo[anexoId]`, isolando riscos/notas/grifos de cada PDF anexo
+ * enquanto preserva `citacoesMarcadas`, Ctrl+Z e metadados unificados na obra.
  */
-function obterArtigoParaMarcacoesDoPdf(art, pdfId) {
-  if (!art || !pdfId || String(pdfId) === ID_PDF_PRINCIPAL) return art;
-  if (!art.fichamento || typeof art.fichamento !== 'object') {
-    art.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
-  }
-  if (!art.fichamento.porAnexo || typeof art.fichamento.porAnexo !== 'object') {
-    art.fichamento.porAnexo = {};
-  }
-  if (!art.fichamento.porAnexo[pdfId]) {
-    art.fichamento.porAnexo[pdfId] = { notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
-  }
-  const camada = art.fichamento.porAnexo[pdfId];
-  if (!camada.notasPagina) camada.notasPagina = {};
-  if (!camada.tracosPorPagina) camada.tracosPorPagina = {};
-  if (!camada.grifosPorPagina) camada.grifosPorPagina = {};
+export function obterArtigoParaMarcacoesDoPdf(art, pdfId) {
+  const real = art?.__artigoReal || art;
+  if (!real || !pdfId || String(pdfId) === ID_PDF_PRINCIPAL) return real;
+  const garantirCamada = () => {
+    if (!real.fichamento || typeof real.fichamento !== 'object') {
+      real.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
+    }
+    if (!real.fichamento.porAnexo || typeof real.fichamento.porAnexo !== 'object') {
+      real.fichamento.porAnexo = {};
+    }
+    if (!real.fichamento.porAnexo[pdfId]) {
+      real.fichamento.porAnexo[pdfId] = { notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
+    }
+    const c = real.fichamento.porAnexo[pdfId];
+    if (!c.notasPagina) c.notasPagina = {};
+    if (!c.tracosPorPagina) c.tracosPorPagina = {};
+    if (!c.grifosPorPagina) c.grifosPorPagina = {};
+    return c;
+  };
+  garantirCamada();
 
-  const fichamentoProxy = new Proxy(art.fichamento, {
-    get(target, prop) {
-      if (prop === 'notasPagina' || prop === 'tracosPorPagina' || prop === 'grifosPorPagina') return camada[prop];
-      return target[prop];
-    },
-    set(target, prop, value) {
+  const fichamentoProxy = new Proxy(real.fichamento, {
+    get(_target, prop) {
+      const f = real.fichamento || {};
       if (prop === 'notasPagina' || prop === 'tracosPorPagina' || prop === 'grifosPorPagina') {
-        camada[prop] = value;
+        return garantirCamada()[prop];
+      }
+      return f[prop];
+    },
+    set(_target, prop, value) {
+      if (prop === 'notasPagina' || prop === 'tracosPorPagina' || prop === 'grifosPorPagina') {
+        garantirCamada()[prop] = value;
         return true;
       }
-      target[prop] = value;
+      if (!real.fichamento) real.fichamento = {};
+      real.fichamento[prop] = value;
       return true;
     }
   });
 
-  return new Proxy(art, {
+  return new Proxy(real, {
     get(target, prop) {
+      if (prop === '__artigoReal') return real;
+      if (prop === '__pdfId') return String(pdfId);
       if (prop === 'fichamento') return fichamentoProxy;
       return target[prop];
     },
@@ -530,7 +541,7 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
           <span class="ath-pdf-etiqueta-num">${escapeHtml(secItem.rotulo)} · Página ${numPag}/${info.n}</span>
         </div>
         <div class="ath-pdf-escala" style="--ath-pdf-page-height:${alturaReal}px;">
-          <div class="ath-folha-a4 ath-pdf-folha-container ath-pdf-sec-folha" data-sec-pag="${numPag}" data-num-pagina="${numPag}" data-altura-real="${alturaReal}" style="width:${larguraBase}px; height:${alturaReal}px; min-height:${alturaReal}px; max-height:${alturaReal}px; padding:0; flex-shrink:0;">
+          <div class="ath-folha-a4 ath-pdf-folha-container ath-pdf-sec-folha" data-sec-pag="${numPag}" data-num-pagina="${numPag}" data-pdf-id="${escapeHtml(secItem.id)}" data-altura-real="${alturaReal}" style="width:${larguraBase}px; height:${alturaReal}px; min-height:${alturaReal}px; max-height:${alturaReal}px; padding:0; flex-shrink:0;">
             <canvas class="ath-pdf-sec-canvas ath-pdf-render-canvas" style="width:${larguraBase}px; height:${alturaReal}px;"></canvas>
             <div class="ath-pdf-grifos-layer" data-grifos-pag="${numPag}"></div>
             <div class="ath-pdf-folha-texto ath-pdf-text-layer" data-texto-pag="${numPag}"></div>
@@ -669,7 +680,7 @@ export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, an
           <span class="ath-pdf-etiqueta-num">${escapeHtml(anexo.rotulo)} · Página ${numPag} de ${info.n}</span>
         </div>
         <div class="ath-pdf-escala" style="--ath-pdf-page-height:${alturaReal}px;">
-          <div class="ath-folha-a4 ath-pdf-folha-container" data-num-pagina="${numPag}" data-altura-real="${alturaReal}" style="width:${larguraBase}px; height:${alturaReal}px; min-height:${alturaReal}px; max-height:${alturaReal}px; padding:0; flex-shrink:0; transform:scale(${escalaZoom}); transform-origin:0 0;">
+          <div class="ath-folha-a4 ath-pdf-folha-container" data-num-pagina="${numPag}" data-pdf-id="${escapeHtml(anexo.id)}" data-altura-real="${alturaReal}" style="width:${larguraBase}px; height:${alturaReal}px; min-height:${alturaReal}px; max-height:${alturaReal}px; padding:0; flex-shrink:0; transform:scale(${escalaZoom}); transform-origin:0 0;">
             <canvas class="ath-pdf-sec-canvas ath-pdf-render-canvas" style="width:${larguraBase}px; height:${alturaReal}px;"></canvas>
             <div class="ath-pdf-grifos-layer" data-grifos-pag="${numPag}"></div>
             <div class="ath-pdf-folha-texto ath-pdf-text-layer" data-texto-pag="${numPag}"></div>

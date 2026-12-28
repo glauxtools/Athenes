@@ -13,6 +13,7 @@ import {
   mesclarAnexosPdf,
   calcularScrollSincronizado
 } from '../src/core/athenes_pdfs_anexos.js';
+import { clonarEstadoArtigo, aplicarEstadoArtigo } from '../src/core/athenes_estudo_historico.js';
 
 describe('Múltiplos PDFs por referência e Modo Lado a Lado', () => {
   it('lista o PDF principal e anexos (Tradução, Anotações) mantendo compatibilidade com artigos legados', () => {
@@ -88,5 +89,27 @@ describe('Múltiplos PDFs por referência e Modo Lado a Lado', () => {
     assert.equal(calcularScrollSincronizado(500, 1000, 2000), 1000);
     assert.equal(calcularScrollSincronizado(1000, 1000, 1500), 1500);
     assert.equal(calcularScrollSincronizado(300, 0, 1500), 0);
+  });
+
+  it('clonarEstadoArtigo e aplicarEstadoArtigo preservam e desfazem marcações por anexo (Ctrl+Z na Tradução)', () => {
+    const art = {
+      id: 'art_undo_1',
+      fichamento: {
+        tracosPorPagina: {},
+        grifosPorPagina: {},
+        notasPagina: {},
+        porAnexo: {
+          anexo_trad: { tracosPorPagina: { 1: [{ cor: '#314F79', pontos: [{ x: 10, y: 20 }] }] }, grifosPorPagina: {}, notasPagina: {} }
+        }
+      }
+    };
+    const snapAntes = clonarEstadoArtigo(art);
+    art.fichamento.porAnexo.anexo_trad.tracosPorPagina[1].push({ cor: '#DC2626', pontos: [{ x: 30, y: 40 }] });
+    art.fichamento.porAnexo.anexo_trad.grifosPorPagina[1] = [{ xPct: 10, yPct: 20, wPct: 30, hPct: 4, cor: 'rgba(250,204,21,0.42)' }];
+    assert.equal(art.fichamento.porAnexo.anexo_trad.tracosPorPagina[1].length, 2);
+
+    aplicarEstadoArtigo(art, snapAntes);
+    assert.equal(art.fichamento.porAnexo.anexo_trad.tracosPorPagina[1].length, 1);
+    assert.deepEqual(art.fichamento.porAnexo.anexo_trad.grifosPorPagina, {});
   });
 });
