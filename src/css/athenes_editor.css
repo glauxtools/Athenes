@@ -3272,7 +3272,8 @@ a.ath-citacao-link { color: inherit; text-decoration: none; cursor: pointer; }
 
   .rm-ed-grade.ath-redim-fechada-esq > .rm-col-esq,
   .rm-ed-grade.ath-redim-fechada-esq #rmColEsq,
-  .rm-ed-grade.ath-redim-fechada-esq #athEstudioColEsq {
+  .rm-ed-grade.ath-redim-fechada-esq #athEstudioColEsq,
+  .rm-ed-grade:not(.ath-redim) > .rm-col-esq {
     transform: translateX(-105%) !important;
     visibility: hidden !important;
     pointer-events: none !important;
@@ -3280,10 +3281,20 @@ a.ath-citacao-link { color: inherit; text-decoration: none; cursor: pointer; }
 
   .rm-ed-grade.ath-redim-fechada-dir > .rm-col-dir,
   .rm-ed-grade.ath-redim-fechada-dir #athInspectorContainer,
-  .rm-ed-grade.ath-redim-fechada-dir #athEstudioColDir {
+  .rm-ed-grade.ath-redim-fechada-dir #athEstudioColDir,
+  .rm-ed-grade:not(.ath-redim) > .rm-col-dir {
     transform: translateX(105%) !important;
     visibility: hidden !important;
     pointer-events: none !important;
+  }
+
+  .rm-ed-grade:not(.ath-redim) > .rm-col-esq,
+  .rm-ed-grade:not(.ath-redim) > .rm-col-dir,
+  .rm-ed-grade.ath-redim-inicial > .rm-col-esq,
+  .rm-ed-grade.ath-redim-inicial > .rm-col-dir,
+  .rm-ed-grade.ath-redim-inicial > .ath-redim-alca,
+  .rm-ed-grade.ath-redim-inicial > .ath-redim-scrim {
+    transition: none !important;
   }
 
   /* Alças de toque no tablet: sempre visíveis nas bordas */

@@ -59,7 +59,7 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
     ...barrasAoAbrir(saved, estreita)
   };
   grade.dataset.athRedim = '1';
-  grade.classList.add('ath-redim');
+  grade.classList.add('ath-redim', 'ath-redim-inicial');
 
   // Scrim de fundo para fechar a gaveta no tablet ao clicar fora
   let scrim = grade.querySelector(':scope > .ath-redim-scrim');
@@ -77,11 +77,11 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
   }
 
   const aplicar = () => {
+    grade.classList.toggle('ath-redim-fechada-esq', est.fechadaEsq);
+    grade.classList.toggle('ath-redim-fechada-dir', est.fechadaDir);
     grade.style.setProperty('--ath-col-esq', `${est.fechadaEsq || !esq ? 0 : est.esq}px`);
     grade.style.setProperty('--ath-col-dir', `${est.fechadaDir || !dir ? 0 : est.dir}px`);
     grade.style.setProperty('--ath-gap', `${folga()}px`);
-    grade.classList.toggle('ath-redim-fechada-esq', est.fechadaEsq);
-    grade.classList.toggle('ath-redim-fechada-dir', est.fechadaDir);
     for (const [lado, alca] of Object.entries(alcas)) {
       const fechada = lado === 'esq' ? est.fechadaEsq : est.fechadaDir;
       alca.setAttribute('aria-valuenow', String(lado === 'esq' ? est.esq : est.dir));
@@ -146,6 +146,13 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
   if (esq) criarAlca('esq');
   if (dir) criarAlca('dir');
   aplicar();
+  // Libera transições suaves só depois do primeiro quadro pintado, evitando que as gavetas pisquem ao re-renderizar no tablet
+  const liberarTransicao = () => grade.classList.remove('ath-redim-inicial');
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(liberarTransicao));
+  } else {
+    liberarTransicao();
+  }
   // janela que encolhe ou gira: as barras fecham ao virar gaveta e voltam como estavam quando a tela alarga
   const aoMudarTela = () => {
     if (!grade.isConnected || telaEstreita() === estreita) return;
