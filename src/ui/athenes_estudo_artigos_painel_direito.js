@@ -11,7 +11,7 @@ import { normalizarEmail } from '../core/athenes_compartilhamento.js';
 import { escapeHtml, sanitizarHtmlEditorial } from '../core/athenes_seguranca.js';
 import { linhasInformacoesZotero, informacoesDoArtigo } from '../core/athenes_zotero_campos.js';
 import { svgIcone, svgGoogleDrive } from './athenes_icones.js';
-import { obterPdfLocal, registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, salvarArtigosEstudoDebounced, sincronizarBibliotecaArtigosAgora, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio } from './athenes_estudo_artigos_dados.js';
+import { obterPdfLocal, registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, salvarArtigosEstudoDebounced, sincronizarBibliotecaArtigosAgora, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive } from './athenes_estudo_artigos_dados.js';
 import {
   PRESETS_VARIAVEIS_REFERENCIA,
   normalizarMapaVariaveis,
@@ -487,15 +487,8 @@ export const metodosEstudoPainelDireito = {
     const driveConectadoPainel = Boolean(cfgDrivePainel.accessToken);
     const temPdfPainel = artigoTemPdf(art);
     const zoteroOk = this.temZoteroConectado();
-    const idDriveReal = String(art.driveFileId || '').trim() && !/^drive_pdf_/.test(String(art.driveFileId));
-    // Link para abrir o arquivo no Google Drive em outra aba (o campo aceita só o ID ou o link inteiro do Drive)
-    const idParaLinkDrive = (() => {
-      if (!idDriveReal) return '';
-      const bruto = String(art.driveFileId).trim();
-      const doLink = bruto.match(/\/d\/([A-Za-z0-9_-]{10,})/) || bruto.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
-      if (doLink) return doLink[1];
-      return /^[A-Za-z0-9_-]{10,}$/.test(bruto) ? bruto : '';
-    })();
+    const idParaLinkDrive = extrairIdArquivoDrive(art.driveFileId);
+    const idDriveReal = Boolean(idParaLinkDrive);
     const urlArquivoNoDrive = idParaLinkDrive ? `https://drive.google.com/file/d/${encodeURIComponent(idParaLinkDrive)}/view` : '';
     const anexoZ = art.anexoPdfZotero;
     const situacaoPdfTexto = art.pdfBlobUrl
@@ -766,10 +759,24 @@ export const metodosEstudoPainelDireito = {
       art.driveFileName = e.target.value.trim();
       salvarArtigosEstudo(this.artigos, art);
     });
-    box.querySelector('#athDriveIdArqArtigo').addEventListener('change', e => {
-      art.driveFileId = e.target.value.trim();
+    box.querySelector('#athDriveIdArqArtigo').addEventListener('change', async e => {
+      const bruto = e.target.value.trim();
+      const idLimpo = extrairIdArquivoDrive(bruto);
+      art.driveFileId = idLimpo || bruto;
+      if (idLimpo && e.target.value !== idLimpo) e.target.value = idLimpo;
+      art.pdfVerificadoInvalido = false;
+      this._pdfFalhou?.clear();
+      this._pdfErroMsg?.clear();
+      this._pdfTentouDrive?.delete(String(art.id));
       salvarArtigosEstudo(this.artigos, art);
       sincronizarBibliotecaArtigosAgora();
+      if (idLimpo) {
+        this._carregandoPdf = art;
+        this.renderizar();
+        await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
+        if (this._carregandoPdf === art) this._carregandoPdf = null;
+        if (this.artigoAberto === art) this.renderizar();
+      }
     });
     box.querySelector('#athZoteroKeyArtigo').addEventListener('change', e => {
       art.chaveZotero = e.target.value.trim();

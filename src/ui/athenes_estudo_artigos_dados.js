@@ -22,13 +22,21 @@ export function ehArtigoExemploFicticio(art) {
   return IDS_ARTIGOS_EXEMPLO.has(art.id) || CHAVES_ZOTERO_EXEMPLO.has(art.chaveZotero) || CHAVES_ZOTERO_EXEMPLO.has(art.chave);
 }
 
+/** Extrai o ID limpo de um arquivo no Google Drive a partir de um ID puro ou link completo (/file/d/ID, ?id=ID). */
+export function extrairIdArquivoDrive(valor) {
+  const bruto = String(valor || '').trim();
+  if (!bruto || /^drive_pdf_/.test(bruto)) return '';
+  const doLink = bruto.match(/\/d\/([A-Za-z0-9_-]{10,})/) || bruto.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  if (doLink) return doLink[1];
+  return /^[A-Za-z0-9_-]{10,}$/.test(bruto) ? bruto : '';
+}
+
 /** O artigo tem (ou pode abrir) um PDF de verdade? Sem ele o estúdio avisa, em vez de inventar páginas. */
 export function artigoTemPdf(art) {
   if (!art) return false;
   if (art.pdfVerificadoInvalido) return false;
   if (ehArtigoExemploFicticio(art) || art.pdfBlobUrl || art.temPdfLocal || art.pdfDataUrl) return true;
-  const id = String(art.driveFileId || '').trim();
-  return Boolean(id) && !/^drive_pdf_/.test(id);
+  return Boolean(extrairIdArquivoDrive(art.driveFileId));
 }
 
 export function criarArtigosEstudoExemplo() {
@@ -270,14 +278,29 @@ function assinaturaFichamento(art) {
 
 export const PDFJS_VERSAO = '4.10.38';
 export let _pdfjsPromise = null;
-/** Carrega o pdf.js (renderizador oficial de PDF da Mozilla) sob demanda. */
-export function carregarPdfJs() {
+const PDFJS_BASES_CDN = [
+  `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSAO}/build`,
+  `https://unpkg.com/pdfjs-dist@${PDFJS_VERSAO}/build`
+];
+
+/** Carrega o pdf.js (renderizador oficial de PDF da Mozilla) sob demanda, com fallback de CDN. */
+export function carregarPdfJs({ forcarRecarregar = false } = {}) {
+  if (forcarRecarregar) _pdfjsPromise = null;
   if (!_pdfjsPromise) {
-    const base = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSAO}/build`;
-    _pdfjsPromise = import(`${base}/pdf.min.mjs`).then(m => {
-      m.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.mjs`;
-      return m;
-    }).catch(err => { _pdfjsPromise = null; throw err; });
+    _pdfjsPromise = (async () => {
+      let ultimoErro = null;
+      for (const base of PDFJS_BASES_CDN) {
+        try {
+          const m = await import(`${base}/pdf.min.mjs`);
+          m.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.mjs`;
+          return m;
+        } catch (err) {
+          ultimoErro = err;
+        }
+      }
+      _pdfjsPromise = null;
+      throw ultimoErro || new Error('Não foi possível carregar o renderizador de PDF (pdf.js).');
+    })();
   }
   return _pdfjsPromise;
 }
@@ -672,7 +695,8 @@ export async function registrarPdfLocalNoArtigo(art, file) {
 }
 
 export async function baixarPdfBlobDoDrive(fileId, accessToken) {
-  const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`, {
+  const idLimpo = extrairIdArquivoDrive(fileId) || String(fileId || '').trim();
+  const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(idLimpo)}?alt=media&supportsAllDrives=true`, {
     headers: { Authorization: `Bearer ${accessToken}` }
   });
   if (!resp.ok) throw new Error(`Drive respondeu ${resp.status}`);
@@ -683,8 +707,8 @@ export async function baixarPdfBlobDoDrive(fileId, accessToken) {
  * Concede permissão de leitura/edição no arquivo PDF do Google Drive para as pessoas convidadas ou link público.
  */
 export async function compartilharPdfNoDrive(fileId, { pessoas = [], publico = false, papel = 'leitor' } = {}, accessToken = null) {
-  const idLimpo = String(fileId || '').trim();
-  if (!idLimpo || /^drive_pdf_/.test(idLimpo)) return false;
+  const idLimpo = extrairIdArquivoDrive(fileId);
+  if (!idLimpo) return false;
   const token = accessToken || await obterTokenDrive();
   if (!token) return false;
   const urlPerm = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(idLimpo)}/permissions?supportsAllDrives=true&sendNotificationEmail=false`;
@@ -774,10 +798,17 @@ async function buscarPdfPublicoParaArtigo(art, forcar = false) {
   return false;
 }
 
-export async function garantirPdfDoArtigo(art, { forcarBuscaIdentificadores = false } = {}) {
+export async function garantirPdfDoArtigo(art, { forcarBuscaIdentificadores = false, forcarRecarregar = false, ignorarCacheLocal = false } = {}) {
   if (!art) return false;
+  if (forcarRecarregar) {
+    if (art.pdfBlobUrl) {
+      try { URL.revokeObjectURL(art.pdfBlobUrl); } catch (_) {}
+      art.pdfBlobUrl = null;
+    }
+    art.pdfVerificadoInvalido = false;
+  }
   if (art.pdfBlobUrl) return true;
-  if (art.pdfDataUrl) {
+  if (art.pdfDataUrl && !ignorarCacheLocal) {
     try {
       const r = await fetch(art.pdfDataUrl);
       const blob = await r.blob();
@@ -793,21 +824,23 @@ export async function garantirPdfDoArtigo(art, { forcarBuscaIdentificadores = fa
       return true;
     } catch (_) {}
   }
-  try {
-    let local = await obterPdfLocal(art.id);
-    if (!local && art.chaveZotero) {
-      local = await obterPdfLocal(`zot_${art.chaveZotero}`) || await obterPdfLocal(art.chaveZotero);
-    }
-    if (local && await blobEhPdf(local)) {
-      art.pdfBlobUrl = URL.createObjectURL(local);
-      art.temPdfLocal = true;
-      const idDrive = String(art.driveFileId || '').trim();
-      if (!idDrive || /^drive_pdf_/.test(idDrive)) {
-        enviarPdfDoArtigoAoDrive(art, local).catch(() => {});
+  if (!ignorarCacheLocal) {
+    try {
+      let local = await obterPdfLocal(art.id);
+      if (!local && art.chaveZotero) {
+        local = await obterPdfLocal(`zot_${art.chaveZotero}`) || await obterPdfLocal(art.chaveZotero);
       }
-      return true;
-    }
-  } catch (_) {}
+      if (local && await blobEhPdf(local)) {
+        art.pdfBlobUrl = URL.createObjectURL(local);
+        art.temPdfLocal = true;
+        const idDriveLocal = extrairIdArquivoDrive(art.driveFileId);
+        if (!idDriveLocal) {
+          enviarPdfDoArtigoAoDrive(art, local).catch(() => {});
+        }
+        return true;
+      }
+    } catch (_) {}
+  }
 
   // Se o documento foi compartilhado via nuvem, tenta buscar a versão remota com o PDF embutido
   if (art.docCompartilhadoId || art.compartilhadoComigo) {
@@ -827,8 +860,9 @@ export async function garantirPdfDoArtigo(art, { forcarBuscaIdentificadores = fa
       }
     } catch (_) {}
   }
-  const idDrive = String(art.driveFileId || '').trim();
-  if (idDrive && !/^drive_pdf_/.test(idDrive)) {
+  const idDrive = extrairIdArquivoDrive(art.driveFileId);
+  if (idDrive) {
+    if (art.driveFileId !== idDrive) art.driveFileId = idDrive;
     const tokenDrive = await obterTokenDrive();
     if (tokenDrive) {
       try {

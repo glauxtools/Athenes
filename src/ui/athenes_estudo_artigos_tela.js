@@ -11,7 +11,7 @@ import { artigoEstaNaPasta } from '../core/athenes_zotero_pastas.js';
 import { escapeHtml, sanitizarHtmlEditorial } from '../core/athenes_seguranca.js';
 import { svgIcone, svgLogo } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
-import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio } from './athenes_estudo_artigos_dados.js';
+import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive } from './athenes_estudo_artigos_dados.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { configurarTraducaoEstudio } from './athenes_traducao_ui.js';
 
@@ -661,11 +661,14 @@ export const metodosEstudoTela = {
         const textoOriginal = btn.innerHTML;
         btn.innerHTML = 'Buscando PDF na Nuvem...';
 
-        let ok = await garantirPdfDoArtigo(art);
+        this._pdfFalhou?.clear();
+        this._pdfErroMsg?.clear();
+        this._pdfTentouDrive?.delete(String(art.id));
+        let ok = await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
         if (!ok && typeof obterTokenOuConectar === 'function') {
           try {
             await obterTokenOuConectar();
-            ok = await garantirPdfDoArtigo(art);
+            ok = await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
           } catch (_) {}
         }
 
@@ -756,8 +759,8 @@ export const metodosEstudoTela = {
     // sem PDF: aviso claro no lugar das páginas (nada de folha inventada)
     if (!art.pdfBlobUrl && !ehArtigoExemploFicticio(art)) {
       const carregando = this._carregandoPdf === art;
-      const idDriveReal = String(art.driveFileId || '').trim();
-      const temIdDrive = Boolean(idDriveReal && !/^drive_pdf_/.test(idDriveReal) && !art.pdfVerificadoInvalido);
+      const idDriveReal = extrairIdArquivoDrive(art.driveFileId);
+      const temIdDrive = Boolean(idDriveReal && !art.pdfVerificadoInvalido);
       const aviso = document.createElement('div');
       aviso.className = 'ath-pdf-sem-arquivo';
       aviso.innerHTML = carregando
@@ -855,6 +858,48 @@ export const metodosEstudoTela = {
       });
       return;
     }
+    if (art.pdfBlobUrl && !pdfInfo && this._pdfFalhou?.has(art.pdfBlobUrl)) {
+      const motivoErro = this._pdfErroMsg?.get(art.pdfBlobUrl) || 'Falha ao abrir o PDF no leitor.';
+      const idDriveLimpo = extrairIdArquivoDrive(art.driveFileId);
+      const avisoErro = document.createElement('div');
+      avisoErro.className = 'ath-pdf-sem-arquivo';
+      avisoErro.innerHTML = `
+        <strong>Não foi possível abrir o PDF na tela</strong>
+        <p>O arquivo de <strong>${escapeHtml(art.titulo || 'este artigo')}</strong> está vinculado, mas houve uma falha ao renderizá-lo agora (${escapeHtml(motivoErro)}).</p>
+        <div class="ath-pdf-sem-arquivo-acoes">
+          <button type="button" class="glx-btn glx-btn-primary glx-btn-sm" data-tentar-reabrir-pdf>${svgIcone('sincronizar', 14)} Tentar abrir novamente</button>
+          <label class="glx-btn glx-btn-soft glx-btn-sm" style="cursor:pointer;">${svgIcone('upload', 14)} Selecionar PDF neste aparelho<input type="file" accept="application/pdf,.pdf" hidden></label>
+          ${idDriveLimpo ? `<a class="glx-btn glx-btn-soft glx-btn-sm" href="https://drive.google.com/file/d/${encodeURIComponent(idDriveLimpo)}/view" target="_blank" rel="noopener noreferrer">${svgIcone('drive', 14)} Abrir no Google Drive ${svgIcone('externo', 14)}</a>` : ''}
+        </div>
+      `;
+      avisoErro.querySelector('[data-tentar-reabrir-pdf]')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Recarregando PDF…';
+        this._pdfFalhou?.clear();
+        this._pdfErroMsg?.clear();
+        this._pdfTentouDrive?.delete(String(art.id));
+        const ok = await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
+        if (!ok && typeof obterTokenOuConectar === 'function') {
+          try {
+            await obterTokenOuConectar();
+            await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
+          } catch (_) {}
+        }
+        this.renderizar();
+      });
+      avisoErro.querySelector('input[type=file]')?.addEventListener('change', async (e) => {
+        const arq = e.target.files?.[0];
+        if (!arq) return;
+        if (!await registrarPdfLocalNoArtigo(art, arq)) return;
+        this._pdfFalhou?.clear();
+        this._pdfErroMsg?.clear();
+        salvarArtigosEstudo(this.artigos, art);
+        this.renderizar();
+      });
+      stack.appendChild(avisoErro);
+      return;
+    }
     if (pdfInfo) {
       const atuais = Array.isArray(art.conteudoPaginasPdf) ? art.conteudoPaginasPdf : [];
       const qtdReais = atuais.filter(p => p.real).length;
@@ -885,6 +930,7 @@ export const metodosEstudoTela = {
       const tracosDaPagina = art.fichamento.tracosPorPagina?.[numPag] || [];
       const isPagAtiva = numPag === this.paginaAtual;
       const ehPaginaPdfReal = Boolean(pdfInfo && idx < pdfInfo.n && !pagDados.extra);
+      const ehPaginaComConteudo = Boolean(ehPaginaPdfReal || pagDados.extra || (pagDados.paragrafos && pagDados.paragrafos.length > 0));
       const paginaEditorial = ehPaginaPdfReal ? paginaEditorialDoPdf(art, numPag, pdfInfo.n) : null;
       const dimPag = ehPaginaPdfReal ? pdfInfo.dims[idx] : null;
       const alturaReal = dimPag ? Math.round(794 * dimPag.h / dimPag.w) : 1123;
@@ -965,11 +1011,13 @@ export const metodosEstudoTela = {
             </div>
           `}
 
+          ${ehPaginaComConteudo ? `
           <!-- Camada Transparente de Risco Livre, Linha Reta e Marca-Texto (Samsung Notes Canvas) -->
           <canvas class="ath-pdf-ink-canvas" data-canvas-pag="${numPag}" width="794" height="${ehPaginaPdfReal ? alturaReal : 1123}" style="pointer-events: ${this.ferramentaAtiva === 'cursor' ? 'none' : 'auto'}; cursor: ${this.ferramentaAtiva === 'cursor' ? 'text' : 'crosshair'};"></canvas>
 
           <!-- Camada de Notas Adesivas Editáveis na Página -->
           <div class="ath-pdf-pins-layer" data-pins-pag="${numPag}"></div>
+          ` : ''}
         </div>
       `;
 
@@ -979,12 +1027,14 @@ export const metodosEstudoTela = {
         this.renderizarGrifosRetangularesDaPagina(folhaWrap.querySelector(`[data-grifos-pag="${numPag}"]`), art, numPag);
       }
 
-      // Renderiza as notas adesivas (pins) desta página
-      this.renderizarPinsDaPagina(folhaWrap.querySelector(`[data-pins-pag="${numPag}"]`), art, numPag, root);
+      if (ehPaginaComConteudo) {
+        // Renderiza as notas adesivas (pins) desta página
+        this.renderizarPinsDaPagina(folhaWrap.querySelector(`[data-pins-pag="${numPag}"]`), art, numPag, root);
 
-      // Inicializa o Canvas de Risco Livre + Linha Reta desta página
-      const canvasPag = folhaWrap.querySelector(`canvas[data-canvas-pag="${numPag}"]`);
-      this.inicializarCanvasTinta(canvasPag, art, numPag, root);
+        // Inicializa o Canvas de Risco Livre + Linha Reta desta página
+        const canvasPag = folhaWrap.querySelector(`canvas[data-canvas-pag="${numPag}"]`);
+        this.inicializarCanvasTinta(canvasPag, art, numPag, root);
+      }
 
       // a folha fica dentro de uma caixa do tamanho que aparece na tela (o zoom muda a caixa, não só o desenho)
       const folhaParaEscala = folhaWrap.querySelector('.ath-pdf-folha-container');

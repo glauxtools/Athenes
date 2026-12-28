@@ -2669,13 +2669,65 @@ export class EstudoArtigosView {
      ========================================================================== */
   /** Abre o PDF com pdf.js, mede cada página e prepara uma folha por página. */
   async carregarPdfReal(art) {
-    const url = art.pdfBlobUrl;
+    let url = art.pdfBlobUrl;
     if (!this._pdfDocs) this._pdfDocs = new Map();
     if (!this._pdfFalhou) this._pdfFalhou = new Set();
+    if (!this._pdfErroMsg) this._pdfErroMsg = new Map();
+    if (!this._pdfTentouDrive) this._pdfTentouDrive = new Set();
     if (this._pdfDocs.has(url)) return true;
     try {
+      const lerBytesPdf = async (blobUrl) => {
+        const resp = await fetch(blobUrl);
+        if (!resp.ok) throw new Error(`Falha ao ler arquivo local (${resp.status})`);
+        return new Uint8Array(await resp.arrayBuffer());
+      };
+
+      let bytes;
+      try {
+        bytes = await lerBytesPdf(url);
+      } catch (errFetch) {
+        // Blob URL revogada/expirada: tenta recarregar do cache local ou Google Drive uma vez
+        if (!this._pdfTentouDrive.has(String(art.id))) {
+          this._pdfTentouDrive.add(String(art.id));
+          const ok = await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
+          if (ok && art.pdfBlobUrl) {
+            url = art.pdfBlobUrl;
+            bytes = await lerBytesPdf(url);
+          } else {
+            throw errFetch;
+          }
+        } else {
+          throw errFetch;
+        }
+      }
+
       const lib = await carregarPdfJs();
-      const doc = await lib.getDocument({ url }).promise;
+      let doc;
+      try {
+        doc = await lib.getDocument({ data: bytes.slice() }).promise;
+      } catch (errPrimeiro) {
+        // Fallback: tenta recarregar o pdf.js de CDN alternativa ou sem worker externo;
+        // se o blob local estiver corrompido e houver Drive, baixa cópia nova do Drive
+        try {
+          const libAlt = await carregarPdfJs({ forcarRecarregar: true });
+          doc = await libAlt.getDocument({ data: bytes.slice(), useWorkerFetch: false, isEvalSupported: false }).promise;
+        } catch (errSegundo) {
+          if (!this._pdfTentouDrive.has(String(art.id)) && art.driveFileId) {
+            this._pdfTentouDrive.add(String(art.id));
+            const okDrive = await garantirPdfDoArtigo(art, { forcarRecarregar: true, ignorarCacheLocal: true });
+            if (okDrive && art.pdfBlobUrl) {
+              url = art.pdfBlobUrl;
+              const bytesDrive = await lerBytesPdf(url);
+              doc = await lib.getDocument({ data: bytesDrive }).promise;
+            } else {
+              throw errSegundo;
+            }
+          } else {
+            throw errSegundo;
+          }
+        }
+      }
+
       const n = doc.numPages;
       const dims = await Promise.all(Array.from({ length: n }, async (_, i) => {
         const v = (await doc.getPage(i + 1)).getViewport({ scale: 1 });
@@ -2703,11 +2755,14 @@ export class EstudoArtigosView {
       if (histArt && histArt.pilha.length === 1 && histArt.indice === 0) {
         histArt.pilha[0] = JSON.stringify(clonarEstadoArtigo(art));
       }
+      this._pdfFalhou.delete(url);
+      this._pdfErroMsg.delete(url);
       this._pdfDocs.set(url, { doc, dims, n });
       return true;
     } catch (err) {
       console.warn('Athenes — falha ao abrir PDF com pdf.js:', err);
       this._pdfFalhou.add(url);
+      this._pdfErroMsg.set(url, err?.message || 'Não foi possível renderizar o arquivo PDF.');
       return false;
     }
   }
