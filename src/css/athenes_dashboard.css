@@ -2059,6 +2059,10 @@ mark.ath-pdf-grifo-texto {
 .ath-pdf-carregando { padding: 40px; text-align: center; font-weight: 700; color: #314F79; }
 
 /* Barra de múltiplos PDFs (Original / Tradução / Anotações) e Modo Lado a Lado */
+.ath-estudio-full-shell #athEstudioBarraFlutuante {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+}
 .ath-pdf-anexos-bar {
   display: flex;
   align-items: center;
@@ -2067,6 +2071,7 @@ mark.ath-pdf-grifo-texto {
   padding: 5px 12px;
   background: var(--pen-sheet-2, #F8FAFC);
   border-bottom: 1px solid var(--ath-line, #DCE5F1);
+  flex: 0 0 auto;
   flex-shrink: 0;
   min-height: 36px;
 }
@@ -2129,16 +2134,17 @@ mark.ath-pdf-grifo-texto {
   border-style: dashed;
 }
 .ath-pdf-palco-split {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
   display: flex;
   overflow: hidden;
   position: relative;
 }
 .ath-pdf-palco-split > #athEstudioPalco {
-  flex: 1 1 auto;
+  flex: 1 1 0 !important;
   min-width: 0;
   min-height: 0;
+  height: auto !important;
 }
 .ath-pdf-palco-split.ativo {
   display: grid;
