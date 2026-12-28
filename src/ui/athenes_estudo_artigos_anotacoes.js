@@ -493,6 +493,18 @@ export const metodosEstudoAnotacoes = {
       }
     });
 
+    // Ao arrastar com o mouse no modo cursor, se o ponteiro cruzar um espaço vazio
+    // (entre linhas, entre parágrafos/itens de lista ou fora da margem), bloqueia o recálculo
+    // nativo do navegador nesse frame para impedir que a seleção pule para o fim da página.
+    palco.addEventListener('mousemove', (e) => {
+      if (!isPointerDown || !selecaoPorMouse() || this.ferramentaAtiva !== 'cursor') return;
+      if (!(e.buttons & 1)) return;
+      const emTexto = e.target?.closest?.('.ath-pdf-text-layer span:not(.markedContent)');
+      if (!emTexto) {
+        e.preventDefault();
+      }
+    });
+
     window.addEventListener('blur', encerrarModoSelecting);
 
     if (this._selectionChangeHandler) {

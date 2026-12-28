@@ -2026,9 +2026,6 @@ mark.ath-pdf-grifo-texto {
   top: 0;
   width: 100%;
   height: 100%;
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  user-select: text;
 }
 
 .ath-pdf-text-layer .endOfContent::selection {
