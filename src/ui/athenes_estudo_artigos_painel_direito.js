@@ -411,8 +411,8 @@ export const metodosEstudoPainelDireito = {
       box.innerHTML = `
         <div class="ath-fichamento-bloco">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:11.5px; color:#314F79; text-transform:uppercase;">Citações Marcadas (${citacoes.length})</strong>
-            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnNovaCitacaoPainel" style="gap:4px;">${svgIcone('mais', 12)} Nova Citação</button>
+            <strong class="ath-fichamento-rotulo" style="margin-bottom:0;">Citações Marcadas (${citacoes.length})</strong>
+            <button type="button" class="ath-btn ath-btn-primary ath-btn-sm" id="athBtnNovaCitacaoPainel" style="height:28px; padding:0 9px; font-size:11px; gap:4px;">${svgIcone('mais', 12)} Nova Citação</button>
           </div>
 
           <div style="font-size:11px; color:var(--pen-ink-soft); margin:-2px 0 8px;">Para usar no texto: no editor, abra <b>Zotero</b>, escolha a obra e clique em <b>Longa</b>. Estes destaques aparecem lá, prontos para inserir como citação direta longa.</div>
