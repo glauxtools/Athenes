@@ -101,29 +101,7 @@ export const metodosEstudoTela = {
         <span class="rm-selo">${escapeHtml(formatarCitacaoAbntDoArtigo(art))}</span>
       </div>
 
-      <div class="ath-topo-dir">
-        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnBuscarNoPdf" title="Buscar no PDF (Ctrl+F)" aria-label="Buscar no PDF (Ctrl+F)" aria-expanded="false">
-          ${svgIcone('busca', 14)}
-          <span>Buscar</span>
-        </button>
-
-        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnTopoZoteroCredenciais" title="Configurar chave de API e User ID do Zotero">
-          <span class="ath-dot-conexao ${conectadoZot ? 'on' : ''}"></span>
-          ${svgIcone('zotero', 14)}
-          <span>${conectadoZot ? `Zotero (${escapeHtml(this.zoteroClient.userId || 'Ativo')})` : 'Conectar Zotero'}</span>
-        </button>
-
-        <label class="glx-btn glx-btn-soft glx-btn-sm" style="cursor:pointer; margin:0;" title="Abrir arquivo PDF do computador ou da pasta do Google Drive">
-          ${svgIcone('drive', 14)}
-          <span>Abrir PDF</span>
-          <input type="file" accept="application/pdf" id="athInputCarregarPdfReal" style="display:none;">
-        </label>
-
-        <button type="button" class="glx-btn glx-btn-soft glx-btn-sm" id="athBtnCompartilharArtigo" title="Compartilhar este artigo, PDF e anotações com outras pessoas">
-          ${svgIcone('usuarios', 14)}
-          <span>Compartilhar</span>
-        </button>
-      </div>
+      <div class="ath-topo-dir"></div>
     `;
     root.appendChild(topoShell);
 
@@ -191,6 +169,9 @@ export const metodosEstudoTela = {
             </button>
             <button type="button" class="rm-ic-bt" id="athBtnCompartilharPilula" title="Compartilhar este documento com outras pessoas" aria-label="Compartilhar">
               ${svgIcone('usuarios', 16)}
+            </button>
+            <button type="button" class="rm-ic-bt" id="athBtnBuscarNoPdf" title="Buscar no PDF (Ctrl+F)" aria-label="Buscar no PDF (Ctrl+F)" aria-expanded="false">
+              ${svgIcone('busca', 15)}
             </button>
             <span class="rm-barra-sep" aria-hidden="true"></span>
 
@@ -552,7 +533,7 @@ export const metodosEstudoTela = {
       this.renderizarColunaEsquerdaEstudio(root.querySelector('#athEstudioColEsq'), art, paginasPdf);
     });
 
-    root.querySelector('#athBtnTopoZoteroCredenciais').addEventListener('click', () => {
+    root.querySelector('#athBtnTopoZoteroCredenciais')?.addEventListener('click', () => {
       this.abrirModalCredenciaisZotero();
     });
 
@@ -644,7 +625,7 @@ export const metodosEstudoTela = {
       this.adicionarFolhaExtraNoPdf(art, paginasPdf);
     });
 
-    root.querySelector('#athInputCarregarPdfReal').addEventListener('change', async e => {
+    root.querySelector('#athInputCarregarPdfReal')?.addEventListener('change', async e => {
       const file = e.target.files?.[0];
       if (!file) return;
       if (!await registrarPdfLocalNoArtigo(art, file)) return;
