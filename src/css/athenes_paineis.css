@@ -164,6 +164,11 @@ body:has(.ath-modal-backdrop) .ath-barra-contextual {
   margin-left: 12px;
 }
 
+.ath-modal-body {
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+}
+
 .ath-modal-corpo {
   padding: 20px;
   overflow-y: auto;
