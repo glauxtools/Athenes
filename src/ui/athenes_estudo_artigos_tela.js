@@ -99,7 +99,7 @@ export const metodosEstudoTela = {
         </a>
       </div>
 
-      <div class="ath-topo-dir ath-topo-abas-wrap">
+      <div class="ath-topo-abas-wrap">
         <div class="ath-topo-abas-slot" id="athEstudioAbasTopo"></div>
       </div>
     `;

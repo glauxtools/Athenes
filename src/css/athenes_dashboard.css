@@ -2302,13 +2302,20 @@ mark.ath-pdf-grifo-texto {
 .ath-dashboard.ath-dashboard-estudio-full .ath-dash-abas-bar {
   display: none !important;
 }
+.ath-estudio-full-shell .ath-topo-shell {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.ath-estudio-full-shell .ath-topo-esq {
+  flex: 0 0 auto;
+}
 .ath-topo-abas-wrap {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding-left: 10px;
+  padding-left: 6px;
   overflow: hidden;
 }
 .ath-topo-abas-slot {
