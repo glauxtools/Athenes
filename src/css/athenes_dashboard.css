@@ -2182,7 +2182,7 @@ mark.ath-pdf-grifo-texto {
   min-height: 0;
   height: auto !important;
 }
-.ath-pdf-palco-split.ativo {
+.ath-pdf-palco-split.ativo:has(> .ath-pdf-palco-secundario:not([hidden])) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }

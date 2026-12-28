@@ -801,7 +801,7 @@ export const metodosEstudoPainelDireito = {
       });
     });
 
-    box.querySelector('#athBtnPainelConectarDrive').addEventListener('click', async () => {
+    box.querySelector('#athBtnPainelConectarDrive')?.addEventListener('click', async () => {
       const statusEl = box.querySelector('#athStatusSyncArtigo');
       statusEl.style.color = '#314F79';
       statusEl.textContent = 'Abrindo janela de autorização do Google Drive...';

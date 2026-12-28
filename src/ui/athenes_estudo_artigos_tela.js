@@ -741,12 +741,12 @@ export const metodosEstudoTela = {
       });
     });
 
-    // Renderiza Inspetor Direito
-    this.renderizarPainelDireitoEstudio(root.querySelector('#athEstudioPainelCorpo'), art);
-
     // Renderiza barra de múltiplos PDFs (Original / Tradução / Anotações) e painel Lado a Lado se ativo
     renderizarBarraPdfsDoArtigo(root.querySelector('#athPdfAnexosBar'), this, art);
     renderizarPalcoSecundarioLadoALado(root, this, art);
+
+    // Renderiza Inspetor Direito
+    this.renderizarPainelDireitoEstudio(root.querySelector('#athEstudioPainelCorpo'), art);
 
     // Restaura rolagem do palco se houver
     const restaurarScroll = () => {

@@ -349,6 +349,7 @@ async function desenharPaginaSecundaria(info, folhaEl, numPag, larguraBase = 620
 
 /** Monta e sincroniza o painel secundário do modo Lado a Lado (Original ↔ Tradução / Anotações). */
 export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
+  const splitEl = root?.querySelector('#athPdfPalcoSplit');
   const secWrap = root?.querySelector('#athEstudioPalcoSecundario');
   const palcoPrinc = root?.querySelector('#athEstudioPalco');
   if (!secWrap || !view || !art) return;
@@ -356,6 +357,7 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
   if (!view.modoLadoALado) {
     secWrap.hidden = true;
     secWrap.innerHTML = '';
+    splitEl?.classList.remove('ativo');
     return;
   }
 
@@ -364,6 +366,7 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
     view.modoLadoALado = false;
     secWrap.hidden = true;
     secWrap.innerHTML = '';
+    splitEl?.classList.remove('ativo');
     return;
   }
 
@@ -375,11 +378,13 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
   }
   if (!secItem) {
     secWrap.hidden = true;
+    splitEl?.classList.remove('ativo');
     return;
   }
 
   if (view.sincronizarRolagemLadoALado === undefined) view.sincronizarRolagemLadoALado = true;
   secWrap.hidden = false;
+  splitEl?.classList.add('ativo');
 
   const opcoesSec = todos.filter(p => String(p.id) !== String(ativoId));
   secWrap.innerHTML = `
