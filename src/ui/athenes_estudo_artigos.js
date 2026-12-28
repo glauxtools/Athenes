@@ -2830,7 +2830,16 @@ export class EstudoArtigosView {
           endOfContent.className = 'endOfContent';
           camada.append(endOfContent);
         }
-        camada.addEventListener('mousedown', () => {
+        camada.addEventListener('mousedown', (ev) => {
+          if (ev.button !== 0 || this.ferramentaAtiva !== 'cursor') return;
+          const spanTexto = ev.target?.closest?.('span:not(.markedContent)');
+          if (!spanTexto || !camada.contains(spanTexto)) {
+            // Clicar fora do texto (na margem vazia) não pode iniciar seleção a partir do fim da página
+            ev.preventDefault();
+            window.getSelection?.()?.removeAllRanges();
+            camada.classList.remove('selecting');
+            return;
+          }
           camada.classList.add('selecting');
         });
 

@@ -1970,6 +1970,10 @@ mark.ath-pdf-grifo-texto {
   text-size-adjust: none;
   transform-origin: 0 0;
   caret-color: transparent !important;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  cursor: default;
 }
 
 .ath-pdf-text-layer,
@@ -1993,11 +1997,17 @@ mark.ath-pdf-grifo-texto {
   padding-bottom: 2px;
   margin-top: -1px;
   margin-bottom: -2px;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
 }
 
 .ath-pdf-text-layer span.markedContent {
   top: 0;
   height: 0;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
 }
 
 .ath-pdf-text-layer .endOfContent {

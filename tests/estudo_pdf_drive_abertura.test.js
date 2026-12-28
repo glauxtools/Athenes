@@ -32,4 +32,14 @@ describe('Estúdio PDF — extração de ID do Drive e proteção contra marcaç
     assert.match(tela, /if \(art\.pdfBlobUrl && !pdfInfo && this\._pdfFalhou\?\.has\(art\.pdfBlobUrl\)\)/);
     assert.match(tela, /data-tentar-reabrir-pdf/);
   });
+
+  it('camada de texto do PDF impede seleção a partir da margem vazia e acompanha spans dentro de markedContent', () => {
+    const css = fs.readFileSync(new URL('../src/css/athenes_dashboard.css', import.meta.url), 'utf8');
+    const js = fs.readFileSync(new URL('../src/ui/athenes_estudo_artigos.js', import.meta.url), 'utf8');
+    const anot = fs.readFileSync(new URL('../src/ui/athenes_estudo_artigos_anotacoes.js', import.meta.url), 'utf8');
+    assert.match(css, /\.ath-pdf-text-layer\s*\{[\s\S]*?user-select:\s*none;/);
+    assert.match(css, /\.ath-pdf-text-layer span\s*\{[\s\S]*?user-select:\s*text;/);
+    assert.match(js, /closest\?\.\('span:not\(\.markedContent\)'\)/);
+    assert.match(anot, /while \(anchor && parentLayer && anchor\.parentElement && anchor\.parentElement !== parentLayer\)/);
+  });
 });

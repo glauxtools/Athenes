@@ -483,7 +483,12 @@ export const metodosEstudoAnotacoes = {
       if (!selecaoPorMouse()) { encerrarModoSelecting(); isPointerDown = true; return; }
       const layer = e.target.closest('.ath-pdf-text-layer');
       if (layer) {
-        layer.classList.add('selecting');
+        const spanTexto = e.target?.closest?.('span:not(.markedContent)');
+        if (spanTexto && layer.contains(spanTexto)) {
+          layer.classList.add('selecting');
+        } else {
+          layer.classList.remove('selecting');
+        }
       }
     });
 
@@ -545,6 +550,9 @@ export const metodosEstudoAnotacoes = {
       }
       const parentLayer = anchor?.closest?.('.ath-pdf-text-layer');
       const endDiv = parentLayer?.querySelector?.('.endOfContent');
+      while (anchor && parentLayer && anchor.parentElement && anchor.parentElement !== parentLayer) {
+        anchor = anchor.parentElement;
+      }
       if (endDiv && anchor && anchor.parentElement === parentLayer) {
         endDiv.style.width = '100%';
         endDiv.style.height = '100%';
