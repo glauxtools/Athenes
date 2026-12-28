@@ -547,7 +547,7 @@ export class AthenesApp {
         const barEstudio = document.getElementById('athEstudioAbasTopo');
         if (barEstudio) ctrl.renderizarBarra(barEstudio, { ocultarSeVazia: false });
         const barDash = document.getElementById('athDashAbasBar');
-        if (barDash) ctrl.renderizarBarra(barDash, { ocultarSeVazia: true });
+        if (barDash) ctrl.renderizarBarra(barDash, { ocultarSeVazia: false });
       },
       renderizarBarra(containerEl, { ocultarSeVazia = false } = {}) {
         if (!containerEl) return;

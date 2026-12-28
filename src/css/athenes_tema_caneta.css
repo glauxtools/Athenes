@@ -104,7 +104,6 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 }
 
 /* ── Painéis: folha com contorno desenhado ───────────────────────────────── */
-.ath-dash-topbar,
 .ath-dash-layout,
 .ath-dash-pasta-banner,
 .ath-dashboard:not(.ath-dashboard-estudio-full) .ath-dash-main-area > #athSecaoDashEscrita:not([hidden]),
@@ -128,10 +127,13 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
 .ath-dash-pasta-banner { background-color: var(--pen-orange-2); }
 .rm-prev { background-color: #EFE8D6; }
 
-/* Topo do editor: faixa de papel com uma linha desenhada embaixo */
-.ath-topo-shell {
+/* Topo unificado (Tela Inicial, Editor e Estúdio PDF): faixa de papel com linha desenhada embaixo */
+.ath-topo-shell,
+.ath-dash-topbar {
   background: var(--pen-sheet) linear-gradient(var(--pen-orange-3), var(--pen-orange-3)) left bottom / 100% 2px no-repeat;
-  border-bottom: 0;
+  border: 0;
+  border-image: none;
+  border-radius: 0;
   box-shadow: none;
 }
 
@@ -234,14 +236,15 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor, .rm-conteudo {
   color: #fff;
 }
 
-/* ── Abas principais (Escrita / Leitura): pintadas com marca-texto ────────── */
+/* ── Seletor Escrita / Artigos no topo da barra lateral: pintado com marca-texto ── */
 .ath-dash-nav-paginas {
   background: transparent;
   border: 0;
-  gap: 8px;
-  padding: 0;
+  border-bottom: var(--pen-dash);
+  gap: 6px;
+  padding: 8px 10px;
 }
-.ath-dash-aba-btn { height: 36px; font-size: 14px; font-weight: 700; }
+.ath-dash-aba-btn { height: 32px; font-size: 13px; font-weight: 700; }
 #athTabDashEscrita.on { background: var(--pen-marca-azul); color: var(--pen-ink); }
 #athTabDashArtigosZotero.on { background: var(--pen-marca-laranja); color: var(--pen-ink); }
 .ath-dash-aba-btn.on svg { color: var(--pen-ink); stroke: currentColor; }
@@ -1476,24 +1479,9 @@ body:has(.ath-mc) .ath-avisos { top: auto !important; bottom: calc(72px + env(sa
   .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-importar-coluna::after { content: 'Importar / Exportar'; }
   .ath-banner-mais-aberto .ath-dash-head-acoes .ath-btn-icone > svg { flex: 0 0 auto; }
 
-  /* Abas do topo: dois botões redondos à direita, ao lado do perfil */
-  .ath-dash-topbar { gap: 8px; padding: 6px 10px; }
-  .ath-dash-nav-paginas { margin-left: auto; flex: 0 0 auto; gap: 8px; }
-  .ath-dash-nav-paginas .ath-dash-aba-btn {
-    width: 40px;
-    height: 40px;
-    min-width: 40px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 50%;
-    border: 1.5px solid var(--pen-ink);
-    border-image: none;
-    background: var(--pen-sheet);
-  }
-  .ath-dash-nav-paginas .ath-dash-aba-btn > :not(.ath-aba-ic-celular) { display: none; }
-  .ath-dash-nav-paginas .ath-dash-aba-btn .ath-aba-ic-celular { display: inline-flex; font-style: normal; }
-  #athTabDashEscrita.on { background: var(--pen-blue-2); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
-  #athTabDashArtigosZotero.on { background: var(--pen-orange-2); box-shadow: 0 1px 4px rgba(34, 52, 79, .14); }
+  /* Topo unificado no celular: abas à esquerda e perfil/Drive/Zotero compactos à direita */
+  .ath-dash-topbar { gap: 6px; padding: 0 10px; }
+  .ath-dash-topbar .ath-marca-link > span { display: none; }
   .ath-dash-user-box { flex: 0 0 auto; margin-left: 0 !important; }
   .ath-dash-user-pill .ath-dash-user-info,
   .ath-dash-user-pill .ath-dash-user-edit { display: none; }

@@ -7,7 +7,7 @@
   height: 100vh;
   max-height: 100vh;
   margin: 0;
-  padding: 10px 14px 12px 14px;
+  padding: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -49,7 +49,10 @@
 
 @media (max-width: 1024px) {
   .ath-dashboard {
-    padding: 8px 10px 10px 10px;
+    padding: 0;
+  }
+  .ath-dashboard:not(.ath-dashboard-estudio-full) .ath-dash-layout {
+    margin: 8px 10px 10px 10px;
   }
   #athSecaoDashEscrita:not([hidden]),
   #athSecaoDashArtigosZotero:not([hidden]) {
@@ -69,23 +72,31 @@
   }
 }
 
-/* Barra Superior: Marca + Abas (Escrita vs Artigos Zotero/PDF) + Identificação/Login */
+/* Barra Superior Unificada: mesma altura (52px), padding e posição de abas do Estúdio PDF e Editor */
 .ath-dash-topbar {
   width: 100%;
+  height: 52px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 12px;
   background: #FFFFFF;
-  border: 1px solid var(--ath-primary-line, #C8D7E6);
-  border-radius: 16px;
-  padding: 8px 14px;
-  margin-bottom: 10px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  border: 0;
+  border-bottom: 1.5px solid #E2E8F0;
+  border-radius: 0;
+  padding: 0 18px;
+  margin-bottom: 0;
+  box-shadow: none;
   flex-wrap: nowrap !important;
   box-sizing: border-box;
   flex-shrink: 0;
   overflow: visible;
+}
+.ath-dash-topbar .ath-topo-esq {
+  flex: 0 0 auto;
+}
+.ath-dashboard:not(.ath-dashboard-estudio-full) .ath-dash-layout {
+  margin: 10px 14px 12px 14px;
 }
 .ath-dash-topbar::-webkit-scrollbar {
   display: none;
@@ -118,17 +129,20 @@
   font-weight: 600;
 }
 
-/* Seletor das Duas Páginas Principais */
+/* Seletor das Duas Páginas Principais (no topo da barra lateral esquerda, acima de Pastas do Drive) */
 .ath-dash-nav-paginas {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  background: #F1F5F9;
-  border: 1px solid #CBD5E1;
-  border-radius: 12px;
-  padding: 3px 4px;
-  gap: 4px;
-  height: 38px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed #CBD5E1;
+  border-radius: 0;
+  padding: 8px 10px;
+  gap: 6px;
+  height: auto;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .ath-dash-aba-btn {
@@ -136,15 +150,15 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 100%;
+  height: 32px;
   box-sizing: border-box;
-  border: none;
-  background: transparent;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
   color: #475569;
   font-family: var(--glx-font, 'Nunito', sans-serif);
   font-size: 12.5px;
   font-weight: 800;
-  padding: 0 14px;
+  padding: 0 10px;
   border-radius: 9px;
   cursor: pointer;
   white-space: nowrap;
@@ -174,17 +188,25 @@
 .ath-dash-user-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
+  gap: 7px;
+  height: 32px;
   box-sizing: border-box;
   background: #F8FAFC;
   border: 1px solid #CBD5E1;
-  border-radius: 12px;
-  padding: 0 12px 0 5px;
+  border-radius: 10px;
+  padding: 0 10px 0 4px;
   cursor: pointer;
   text-align: left;
   transition: all 0.15s ease;
   flex-shrink: 0;
+}
+.ath-dash-topbar .ath-dash-btn-topo {
+  height: 32px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.ath-dash-topbar .ath-dash-user-info small {
+  display: none;
 }
 
 .ath-dash-user-pill:hover {
@@ -193,8 +215,8 @@
 }
 
 .ath-dash-user-avatar {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   color: #FFFFFF;
   font-weight: 800;

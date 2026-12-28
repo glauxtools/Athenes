@@ -241,39 +241,33 @@ export class DashboardView {
     const instituicaoTxt = this.perfilUsuario.instituicao || 'Universidade / Grupo de Pesquisa';
 
     root.innerHTML = `
-      <!-- Barra Superior de Marca + Seletor de Páginas (Escrita vs Artigos Zotero/PDF) + Identificação/Login -->
-      <div class="ath-dash-topbar">
-        <div class="ath-dash-brand" title="Athenes — Plataforma Acadêmica Colaborativa">
-          ${svgLogo(30)}
+      <!-- Barra Superior Unificada (mesmo formato e posição de abas do Estúdio PDF e do Editor) -->
+      <header class="ath-dash-topbar">
+        <div class="ath-topo-esq">
+          <span class="ath-marca-link" title="Athenes — Plataforma Acadêmica Colaborativa">
+            ${svgLogo(26)}
+            <span>ATHENES</span>
+          </span>
         </div>
 
-        <!-- Seletor das Duas Páginas Principais -->
-        <nav class="ath-dash-nav-paginas" id="athDashNavPaginas" aria-label="Páginas da Área Inicial">
-          <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'escrita' ? 'on' : ''}" data-aba-dash="escrita" id="athTabDashEscrita" aria-label="Escrita e Documentos" title="Escrita e Documentos">
-            ${svgIcone('documento', 15)}
-            <span>1. Escrita & Documentos</span>
-            <i class="ath-aba-ic-celular" aria-hidden="true">${svgIcone('lapis', 17)}</i>
-          </button>
-          <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'artigos_zotero' ? 'on' : ''}" data-aba-dash="artigos_zotero" id="athTabDashArtigosZotero" aria-label="Leitura de Artigos, PDF e Zotero" title="Leitura de Artigos, PDF e Zotero">
-            ${svgIcone('zotero', 15)}
-            <span>2. Leitura de Artigos, PDF & Zotero</span>
-            <i class="ath-aba-ic-celular" aria-hidden="true">${svgIcone('livro', 17)}</i>
-          </button>
-        </nav>
+        <!-- Barra de Abas Abertas (estilo Cronos — mesma posição exata em todas as telas) -->
+        <div class="ath-topo-abas-wrap">
+          <div class="ath-topo-abas-slot" id="athDashAbasBar"></div>
+        </div>
 
         <!-- Identificação de Quem Está Mexendo / Login -->
-        <div class="ath-dash-user-box" style="display:flex; align-items:center; gap:8px;">
+        <div class="ath-dash-user-box" style="display:flex; align-items:center; gap:6px;">
           <button type="button" class="ath-dash-btn-topo ath-dash-btn-instalar" id="athBtnInstalarPwa" style="display:none;" title="Instalar Athenes no seu celular, tablet ou computador para usar como app">
-            ${svgIcone('dispositivo', 15)}<span>Instalar App</span>
+            ${svgIcone('dispositivo', 14)}<span>Instalar App</span>
           </button>
           ${driveCfg.pastaUrl ? `
             <a href="${driveCfg.pastaUrl}" target="_blank" rel="noopener noreferrer" class="ath-dash-btn-topo ath-dash-btn-drive" title="Abrir a pasta do Athenes no seu Google Drive" aria-label="Pasta no Google Drive">
-              ${svgIcone('drive', 15)}<span class="ath-dash-btn-texto-drive">Pasta no Drive</span><span class="ath-dash-btn-topo-seta" aria-hidden="true">${svgIcone('externo', 14)}</span>
+              ${svgIcone('drive', 14)}<span class="ath-dash-btn-texto-drive">Drive</span><span class="ath-dash-btn-topo-seta" aria-hidden="true">${svgIcone('externo', 12)}</span>
             </a>
           ` : ''}
           <button type="button" class="ath-dash-user-pill" id="athBtnPerfilLoginDash" title="Clique para identificar quem está usando, trocar perfil ou conectar Google Drive e Zotero">
             ${this.perfilUsuario.autenticadoGoogle && this.perfilUsuario.foto 
-              ? `<img src="${this.perfilUsuario.foto}" class="ath-dash-user-avatar" style="width:28px; height:28px; border-radius:50%; object-fit:cover; border:1px solid #CBD5E1; flex-shrink:0;" alt="Avatar">`
+              ? `<img src="${this.perfilUsuario.foto}" class="ath-dash-user-avatar" style="width:24px; height:24px; border-radius:50%; object-fit:cover; border:1px solid #CBD5E1; flex-shrink:0;" alt="Avatar">`
               : `<span class="ath-dash-user-avatar" style="background:${this.perfilUsuario.cor || '#314F79'}; color:${corLetraAvatar(this.perfilUsuario.cor)};">${iniciais}</span>`}
             <span class="ath-dash-user-info">
               <strong>${this.perfilUsuario.nome || 'Autor Principal'}</strong>
@@ -282,13 +276,10 @@ export class DashboardView {
             <span class="ath-dash-user-edit">${svgIcone('lapis', 12)}</span>
           </button>
         </div>
-      </div>
-
-      <!-- Barra de Abas Abertas (estilo Cronos — aparece automaticamente quando há documentos ou artigos abertos) -->
-      <div class="ath-dash-abas-bar" id="athDashAbasBar" hidden></div>
+      </header>
 
       ${this.perfilUsuario.autenticadoGoogle && !nuvemAutenticada() ? `
-      <div id="athAvisoSincronizacao" role="status" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 10px; padding:8px 14px; border-radius:12px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:12.5px;">
+      <div id="athAvisoSincronizacao" role="status" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:10px 14px 0; padding:8px 14px; border-radius:12px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:12.5px;">
         <span><strong>Sincronização do perfil desativada neste computador.</strong> Confirme a conta Google para ver os mesmos documentos, pastas, exclusões, compartilhados e o Zotero dos seus outros computadores.</span>
         <button type="button" class="ath-btn-rodape ath-btn-rodape-primario" id="athBtnAtivarSincronizacao" style="height:32px;">Ativar sincronização</button>
       </div>` : ''}
@@ -302,8 +293,18 @@ export class DashboardView {
           ${svgIcone('pasta', 14)}
         </button>
 
-        <!-- Barra Lateral de Pastas do Google Drive -->
+        <!-- Barra Lateral: Seletor Escrita / Artigos + Pastas do Google Drive -->
         <aside class="ath-dash-sidebar" id="athDashSidebar" aria-label="Pastas do Google Drive">
+          <nav class="ath-dash-nav-paginas" id="athDashNavPaginas" aria-label="Páginas da Área Inicial">
+            <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'escrita' ? 'on' : ''}" data-aba-dash="escrita" id="athTabDashEscrita" aria-label="Escrita e Documentos" title="Escrita e Documentos">
+              ${svgIcone('documento', 14)}
+              <span>Escrita</span>
+            </button>
+            <button type="button" class="ath-dash-aba-btn ${this.abaAtiva === 'artigos_zotero' ? 'on' : ''}" data-aba-dash="artigos_zotero" id="athTabDashArtigosZotero" aria-label="Leitura de Artigos, PDF e Zotero" title="Leitura de Artigos, PDF e Zotero">
+              ${svgIcone('zotero', 14)}
+              <span>Artigos</span>
+            </button>
+          </nav>
           <div class="ath-dash-sidebar-head">
             <div style="display:flex; align-items:center; gap:6px;">
               ${svgIcone('drive', 16)}
@@ -701,7 +702,7 @@ export class DashboardView {
         }
       });
     }
-    obterControladorAbasApp()?.renderizarBarra?.(this.container?.querySelector('#athDashAbasBar'), { ocultarSeVazia: true });
+    obterControladorAbasApp()?.renderizarBarra?.(this.container?.querySelector('#athDashAbasBar'), { ocultarSeVazia: false });
   }
 
   abrirAbaArtigosZoteroComArtigo(art) {

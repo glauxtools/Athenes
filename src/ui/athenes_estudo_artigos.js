@@ -2680,7 +2680,7 @@ export class EstudoArtigosView {
     if (typeof document === 'undefined') return;
     const barDash = document.getElementById('athDashAbasBar');
     if (barDash) {
-      this.renderizarBarraAbasNoTopo(barDash, { ocultarSeVazia: true });
+      this.renderizarBarraAbasNoTopo(barDash, { ocultarSeVazia: false });
     }
   }
 
