@@ -101,7 +101,9 @@ export const metodosEstudoTela = {
         <span class="rm-selo">${escapeHtml(formatarCitacaoAbntDoArtigo(art))}</span>
       </div>
 
-      <div class="ath-topo-dir"></div>
+      <div class="ath-topo-dir ath-topo-abas-wrap">
+        <div class="ath-topo-abas-slot" id="athEstudioAbasTopo"></div>
+      </div>
     `;
     root.appendChild(topoShell);
 
@@ -340,7 +342,8 @@ export const metodosEstudoTela = {
     this.container.appendChild(root);
     tornarColunasRedimensionaveis(editorEl.querySelector('.rm-ed-grade'), { nome: 'estudio', padraoEsq: 340, padraoDir: 350 }); // barras laterais: recolher e ajustar a largura
 
-    // Monta imediatamente a barra de múltiplos PDFs (Original / Tradução / Anotações) e o painel Lado a Lado
+    // Monta imediatamente a barra de abas no topo, a barra de múltiplos PDFs e o painel Lado a Lado
+    this.renderizarBarraAbasNoTopo?.(root.querySelector('#athEstudioAbasTopo'), { ocultarSeVazia: false });
     renderizarBarraPdfsDoArtigo(root.querySelector('#athPdfAnexosBar'), this, art);
     renderizarPalcoSecundarioLadoALado(root, this, art);
 
@@ -368,8 +371,12 @@ export const metodosEstudoTela = {
         document.removeEventListener('selectionchange', this._selectionChangeHandler);
         this._selectionChangeHandler = null;
       }
-      this.fecharObraAberta();
-      this.renderizar();
+      if (typeof this.irParaInicioPreservandoAbas === 'function') {
+        this.irParaInicioPreservandoAbas();
+      } else {
+        this.fecharObraAberta();
+        this.renderizar();
+      }
     };
     root.querySelector('#athBrandVoltarCatalogo').addEventListener('click', voltarParaCatalogo);
     root.querySelector('#athBtnVoltarCatalogoArtigos').addEventListener('click', voltarParaCatalogo);
@@ -733,10 +740,14 @@ export const metodosEstudoTela = {
       console.warn('[Athenes] Erro ao renderizar painel direito do estúdio:', errPainel);
     }
 
-    // Restaura rolagem do palco se houver
+    // Restaura rolagem do palco se houver (incluindo rolagem salva na troca de aba)
+    const scrollAlvo = typeof this._scrollRestauracaoAba === 'number' && this._scrollRestauracaoAba > 0
+      ? this._scrollRestauracaoAba
+      : scrollSalvo;
+    this._scrollRestauracaoAba = 0;
     const restaurarScroll = () => {
       const palcoNovo = root.querySelector('#athEstudioPalco');
-      if (palcoNovo && scrollSalvo > 0) palcoNovo.scrollTop = scrollSalvo;
+      if (palcoNovo && scrollAlvo > 0) palcoNovo.scrollTop = scrollAlvo;
     };
     restaurarScroll();
     if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(restaurarScroll);

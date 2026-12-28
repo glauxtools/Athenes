@@ -283,6 +283,9 @@ export class DashboardView {
         </div>
       </div>
 
+      <!-- Barra de Abas Abertas (estilo Cronos — aparece automaticamente quando há artigos abertos) -->
+      <div class="ath-dash-abas-bar" id="athDashAbasBar" hidden></div>
+
       ${this.perfilUsuario.autenticadoGoogle && !nuvemAutenticada() ? `
       <div id="athAvisoSincronizacao" role="status" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 10px; padding:8px 14px; border-radius:12px; background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; font-size:12.5px;">
         <span><strong>Sincronização do perfil desativada neste computador.</strong> Confirme a conta Google para ver os mesmos documentos, pastas, exclusões, compartilhados e o Zotero dos seus outros computadores.</span>

@@ -1994,10 +1994,10 @@ mark.ath-pdf-grifo-texto {
   cursor: text;
   transform-origin: 0% 0%;
   box-sizing: content-box;
-  padding-top: 3px;
-  padding-bottom: 4px;
-  margin-top: -3px;
-  margin-bottom: -4px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  margin-top: -2px;
+  margin-bottom: -2px;
   -webkit-user-select: text;
   -moz-user-select: text;
   user-select: text;
@@ -2286,6 +2286,239 @@ mark.ath-pdf-grifo-texto {
   padding: 6px 8px;
   border-radius: 8px;
   border: 1px solid var(--ath-line, #E2E8F0);
+  background: var(--pen-sheet-2, #F8FAFC);
+}
+
+/* ── Barra de Abas (estilo Cronos, integrada ao topo do Estúdio e da tela inicial) ── */
+.ath-dash-abas-bar {
+  display: flex;
+  align-items: center;
+  padding: 2px 4px 4px;
+  margin-bottom: 4px;
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+.ath-dash-abas-bar[hidden],
+.ath-dashboard.ath-dashboard-estudio-full .ath-dash-abas-bar {
+  display: none !important;
+}
+.ath-topo-abas-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.ath-topo-abas-slot {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.ath-abas-faixa {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.ath-abas-faixa::-webkit-scrollbar {
+  display: none;
+}
+.ath-aba-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--ath-line, #CBD5E1);
+  background: var(--pen-sheet-2, #F8FAFC);
+  color: var(--pen-ink-soft, #475569);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  max-width: 210px;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.ath-aba-item.ath-aba-inicio {
+  padding: 0 9px;
+  gap: 5px;
+  cursor: pointer;
+}
+.ath-aba-item:hover {
+  background: var(--pen-sheet, #FFFFFF);
+  color: var(--pen-ink, #1E293B);
+}
+.ath-aba-item.on {
+  background: var(--pen-sheet, #FFFFFF);
+  color: var(--pen-ink, #1E293B);
+  border-color: var(--pen-ink, #314F79);
+  box-shadow: inset 0 -2px 0 var(--pen-orange-3, #E07A38);
+  font-weight: 700;
+}
+.ath-aba-sel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 2px 0 0;
+  min-width: 0;
+  height: 100%;
+}
+.ath-aba-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+}
+.ath-aba-fechar {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--pen-ink-soft, #64748B);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ath-aba-fechar:hover {
+  background: rgba(180, 35, 24, 0.12);
+  color: #B42318;
+}
+.ath-aba-add {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px dashed var(--ath-line, #CBD5E1);
+  background: transparent;
+  color: var(--pen-ink-soft, #475569);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ath-aba-add:hover {
+  background: var(--pen-sheet, #FFFFFF);
+  border-color: var(--pen-ink, #314F79);
+  color: var(--pen-ink, #1E293B);
+}
+.ath-aba-ctx-menu {
+  position: fixed;
+  z-index: 3200;
+  min-width: 175px;
+  background: var(--pen-sheet, #FFFFFF);
+  border: 1.5px solid var(--pen-ink, #314F79);
+  border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ath-aba-ctx-menu button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pen-ink, #1E293B);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ath-aba-ctx-menu button:hover:not(:disabled) {
+  background: #EEF4FA;
+}
+.ath-aba-ctx-menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ath-aba-nova-pop {
+  position: fixed;
+  z-index: 3200;
+  width: 324px;
+  max-height: 360px;
+  background: var(--pen-sheet, #FFFFFF);
+  border: 1.5px solid var(--pen-ink, #314F79);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ath-aba-nova-head {
+  padding: 10px;
+  border-bottom: 1px solid var(--ath-line, #E2E8F0);
+}
+.ath-aba-nova-lista {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ath-aba-nova-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--pen-ink, #1E293B);
+  cursor: pointer;
+}
+.ath-aba-nova-item:hover {
+  background: #EEF4FA;
+}
+.ath-aba-nova-item-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.ath-aba-nova-item-txt strong {
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ath-aba-nova-item-txt small {
+  font-size: 11px;
+  color: var(--pen-ink-soft, #64748B);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ath-aba-nova-vazio {
+  padding: 18px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--pen-ink-soft, #64748B);
+}
+.ath-aba-nova-foot {
+  padding: 8px 10px;
+  border-top: 1px solid var(--ath-line, #E2E8F0);
   background: var(--pen-sheet-2, #F8FAFC);
 }
 

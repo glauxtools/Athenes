@@ -55,6 +55,18 @@ import { descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardado
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
 import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
+import {
+  ID_ABA_INICIO,
+  carregarAbasSessao,
+  salvarAbasSessao,
+  abrirAba,
+  ativarAba,
+  obterAbaAtiva,
+  atualizarEstadoDaAba,
+  fecharAba,
+  fecharAbasEmLote
+} from '../core/athenes_abas_app.js';
+import { renderizarBarraAbasApp } from './athenes_abas_barra_ui.js';
 import { metodosEstudoPainelDireito } from './athenes_estudo_artigos_painel_direito.js';
 import { metodosEstudoAnotacoes } from './athenes_estudo_artigos_anotacoes.js';
 import { metodosEstudoModais } from './athenes_estudo_artigos_modais.js';
@@ -73,6 +85,7 @@ export class EstudoArtigosView {
     this.pastasCompartilhadasRecebidas = [];
     this.gruposZoteroRecebidos = [];
     this.artigosGruposZotero = [];
+    this.abasEstado = carregarAbasSessao();
     // a biblioteca vem do servidor: chegou algo de outro computador → atualiza a tela (sem interromper quem está lendo um artigo)
     this._cancelarBib = bib.aoMudarBiblioteca(() => {
       this.artigos = carregarArtigosEstudo();
@@ -930,6 +943,7 @@ export class EstudoArtigosView {
       this.alternarModoDashboardFull(false);
       this.renderizarCatalogoArtigos();
       this.registrarSnapshotCatalogo();
+      this.atualizarBarraAbasDashboard();
     }
   }
 
@@ -2578,8 +2592,128 @@ export class EstudoArtigosView {
     });
   }
 
+  salvarEstadoAbaAtual() {
+    if (!this.artigoAberto || !this.abasEstado) return;
+    const palco = this.container?.querySelector('#athEstudioPalco');
+    atualizarEstadoDaAba(this.abasEstado, String(this.artigoAberto.id), {
+      pagina: this.paginaAtual || 1,
+      scrollTop: palco ? palco.scrollTop : 0,
+      pdfAtivoId: this.pdfAtivoId || 'principal',
+      modoLadoALado: Boolean(this.modoLadoALado),
+      pdfSecundarioId: this.pdfSecundarioId || null,
+      titulo: this.artigoAberto.titulo || 'Artigo',
+      subtitulo: formatarCitacaoAbntDoArtigo(this.artigoAberto)
+    });
+    salvarAbasSessao(this.abasEstado);
+  }
+
+  irParaInicioPreservandoAbas() {
+    this.salvarEstadoAbaAtual();
+    ativarAba(this.abasEstado, ID_ABA_INICIO);
+    salvarAbasSessao(this.abasEstado);
+    this.fecharObraAberta();
+    this.renderizar();
+  }
+
+  ativarAbaArtigo(aba) {
+    if (!aba || !aba.alvoId) return;
+    this.salvarEstadoAbaAtual();
+    ativarAba(this.abasEstado, aba.id);
+    salvarAbasSessao(this.abasEstado);
+    const alvo = [...(this.artigos || []), ...(this.artigosCompartilhados || []), ...(this.artigosGruposZotero || [])]
+      .find(a => a && String(a.id) === String(aba.alvoId));
+    if (!alvo) {
+      fecharAba(this.abasEstado, aba.id);
+      salvarAbasSessao(this.abasEstado);
+      this.atualizarBarraAbasDashboard();
+      return;
+    }
+    const est = aba.estado || {};
+    this._estadoRestauracaoAba = est;
+    this.abrirArtigoNoEstudio(alvo, est.pagina || 1);
+  }
+
+  fecharAbaArtigo(abaId) {
+    if (!this.abasEstado) return;
+    const eraAtiva = this.abasEstado.abaAtivaId === abaId;
+    const proxima = fecharAba(this.abasEstado, abaId);
+    salvarAbasSessao(this.abasEstado);
+    if (eraAtiva) {
+      if (proxima) {
+        this.ativarAbaArtigo(proxima);
+      } else {
+        this.fecharObraAberta();
+        this.renderizar();
+      }
+    } else {
+      this.atualizarBarrasAbasVisiveis();
+    }
+  }
+
+  fecharAbasEmLoteArtigo(abaId, modo) {
+    if (!this.abasEstado) return;
+    fecharAbasEmLote(this.abasEstado, abaId, modo);
+    salvarAbasSessao(this.abasEstado);
+    const ativa = obterAbaAtiva(this.abasEstado);
+    if (this.artigoAberto && (!ativa || String(ativa.alvoId) !== String(this.artigoAberto.id))) {
+      if (ativa) this.ativarAbaArtigo(ativa);
+      else {
+        this.fecharObraAberta();
+        this.renderizar();
+      }
+    } else {
+      this.atualizarBarrasAbasVisiveis();
+    }
+  }
+
+  atualizarBarraAbasDashboard() {
+    if (typeof document === 'undefined') return;
+    const barDash = document.getElementById('athDashAbasBar');
+    if (barDash) {
+      this.renderizarBarraAbasNoTopo(barDash, { ocultarSeVazia: true });
+    }
+  }
+
+  atualizarBarrasAbasVisiveis() {
+    const barEstudio = this.container?.querySelector('#athEstudioAbasTopo');
+    if (barEstudio) this.renderizarBarraAbasNoTopo(barEstudio, { ocultarSeVazia: false });
+    this.atualizarBarraAbasDashboard();
+  }
+
+  renderizarBarraAbasNoTopo(containerEl, { ocultarSeVazia = false } = {}) {
+    if (!containerEl) return;
+    renderizarBarraAbasApp(containerEl, this.abasEstado, {
+      ocultarSeVazia,
+      artigos: [...(this.artigos || []), ...(this.artigosCompartilhados || [])],
+      aoAtivarInicio: () => {
+        if (this.artigoAberto) this.irParaInicioPreservandoAbas();
+        else {
+          ativarAba(this.abasEstado, ID_ABA_INICIO);
+          salvarAbasSessao(this.abasEstado);
+          this.atualizarBarraAbasDashboard();
+        }
+      },
+      aoAtivarAba: (aba) => this.ativarAbaArtigo(aba),
+      aoFecharAba: (abaId) => this.fecharAbaArtigo(abaId),
+      aoFecharOutras: (abaId) => this.fecharAbasEmLoteArtigo(abaId, 'outras'),
+      aoFecharDireita: (abaId) => this.fecharAbasEmLoteArtigo(abaId, 'direita'),
+      aoEscolherNovoArtigo: (art) => this.abrirArtigoNoEstudio(art)
+    });
+  }
+
   abrirArtigoNoEstudio(art, paginaInicial = 1) {
+    if (!this.abasEstado) this.abasEstado = carregarAbasSessao();
     const trocouArtigo = this.artigoAberto && String(this.artigoAberto.id) !== String(art?.id);
+    if (trocouArtigo) this.salvarEstadoAbaAtual();
+    if (art?.id) {
+      abrirAba(this.abasEstado, {
+        tipo: 'artigo',
+        alvoId: art.id,
+        titulo: art.titulo || 'Artigo',
+        subtitulo: formatarCitacaoAbntDoArtigo(art)
+      });
+      salvarAbasSessao(this.abasEstado);
+    }
     if (art?.id) {
       art.ultimoAcessoEm = new Date().toISOString();
       if (!art.compartilhadoComigo || this.artigos.includes(art)) {
@@ -2594,6 +2728,19 @@ export class EstudoArtigosView {
     this.garantirHistoricoArtigo(art);
     this.paginaAtual = Math.max(1, parseInt(paginaInicial, 10) || 1);
     this.pinEditandoId = null;
+    const estRest = this._estadoRestauracaoAba;
+    this._estadoRestauracaoAba = null;
+    if (estRest) {
+      this.pdfAtivoId = estRest.pdfAtivoId || 'principal';
+      this.modoLadoALado = Boolean(estRest.modoLadoALado);
+      this.pdfSecundarioId = estRest.pdfSecundarioId || null;
+      this._scrollRestauracaoAba = Number(estRest.scrollTop) || 0;
+    } else if (trocouArtigo) {
+      this.pdfAtivoId = 'principal';
+      this.modoLadoALado = false;
+      this.pdfSecundarioId = null;
+      this._scrollRestauracaoAba = 0;
+    }
     try {
       if (typeof sessionStorage !== 'undefined' && art?.id) {
         const idAnterior = sessionStorage.getItem('athenes_estudio_artigo_id');
@@ -2621,11 +2768,6 @@ export class EstudoArtigosView {
         if (document.documentElement?.scrollTop > 0) document.documentElement.scrollTop = 0;
         if (document.body?.scrollTop > 0) document.body.scrollTop = 0;
       }
-    }
-    if (trocouArtigo) {
-      this.pdfAtivoId = 'principal';
-      this.modoLadoALado = false;
-      this.pdfSecundarioId = null;
     }
     this._carregandoPdf = !art.pdfBlobUrl && artigoTemPdf(art) ? art : null; // PDF no Drive: "Carregando…" em vez de aviso de "sem PDF"
     if (!art.pdfBlobUrl) {
