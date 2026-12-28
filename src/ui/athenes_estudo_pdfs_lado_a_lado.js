@@ -332,13 +332,29 @@ async function desenharPaginaSecundaria(info, folhaEl, numPag, larguraBase = 620
       const textContent = await page.getTextContent();
       const camadaPdf = new lib.TextLayer({ textContentSource: textContent, container: camada, viewport });
       await camadaPdf.render();
+      let endOfContent = camada.querySelector('.endOfContent');
+      if (!endOfContent) {
+        endOfContent = document.createElement('div');
+        endOfContent.className = 'endOfContent';
+        camada.append(endOfContent);
+      }
       camada.addEventListener('mousedown', (ev) => {
         if (ev.button !== 0) return;
         const spanTexto = ev.target?.closest?.('span:not(.markedContent)');
         if (!spanTexto || !camada.contains(spanTexto)) {
           ev.preventDefault();
           window.getSelection?.()?.removeAllRanges();
+          camada.classList.remove('selecting');
+          return;
         }
+        let ancora = spanTexto;
+        while (ancora && ancora.parentElement && ancora.parentElement !== camada) {
+          ancora = ancora.parentElement;
+        }
+        if (endOfContent && ancora && ancora.parentElement === camada) {
+          camada.insertBefore(endOfContent, ancora.nextSibling);
+        }
+        camada.classList.add('selecting');
       });
     }
   } catch (err) {

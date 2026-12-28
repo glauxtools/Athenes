@@ -2845,6 +2845,14 @@ export class EstudoArtigosView {
             camada.classList.remove('selecting');
             return;
           }
+          // Posiciona imediatamente o .endOfContent logo após o trecho clicado (evita pular para o fim da página ao passar pelo vão entre linhas)
+          let ancora = spanTexto;
+          while (ancora && ancora.parentElement && ancora.parentElement !== camada) {
+            ancora = ancora.parentElement;
+          }
+          if (endOfContent && ancora && ancora.parentElement === camada) {
+            camada.insertBefore(endOfContent, ancora.nextSibling);
+          }
           camada.classList.add('selecting');
         });
 
