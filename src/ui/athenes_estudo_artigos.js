@@ -2593,6 +2593,7 @@ export class EstudoArtigosView {
   }
 
   salvarEstadoAbaAtual() {
+    descarregarSalvarArtigosDebounced({ soPendente: true });
     if (!this.artigoAberto || !this.abasEstado) return;
     const palco = this.container?.querySelector('#athEstudioPalco');
     atualizarEstadoDaAba(this.abasEstado, String(this.artigoAberto.id), {
@@ -3144,13 +3145,18 @@ export class EstudoArtigosView {
     };
     art.fichamento.notasPagina[numPag].push(novoPin);
     this.pinEditandoId = novoPin.id;
-    salvarArtigosEstudo(this.artigos, art);
-    this.registrarSnapshotArtigo(art);
+    const artReal = art?.__artigoReal || art;
+    salvarArtigosEstudo(this.artigos, artReal);
+    this.registrarSnapshotArtigo(artReal);
 
     if (root) {
-      const layer = root.querySelector(`[data-pins-pag="${numPag}"]`);
+      const pdfIdAlvo = art?.__pdfId || null;
+      const folhaAlvo = pdfIdAlvo
+        ? root.querySelector(`.ath-pdf-folha-container[data-pdf-id="${pdfIdAlvo}"][data-num-pagina="${numPag}"]`)
+        : null;
+      const layer = (folhaAlvo || root).querySelector(`[data-pins-pag="${numPag}"]`);
       this.renderizarPinsDaPagina(layer, art, numPag, root);
-      this.atualizarPaineisLateraisDeNotas(root, art);
+      this.atualizarPaineisLateraisDeNotas(root, artReal);
     } else {
       this.renderizar();
     }

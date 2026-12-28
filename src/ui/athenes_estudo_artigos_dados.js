@@ -404,6 +404,11 @@ export function fichamentoPossuiConteudo(f) {
   if (String(f.resumoPessoal || '').trim() || String(f.metodologiaNotas || '').trim()) return true;
   if (Array.isArray(f.citacoesMarcadas) && f.citacoesMarcadas.length > 0) return true;
   if (mapaTemItens(f.tracosPorPagina) || mapaTemItens(f.notasPagina) || mapaTemItens(f.grifosPorPagina)) return true;
+  if (f.porAnexo && typeof f.porAnexo === 'object') {
+    for (const cam of Object.values(f.porAnexo)) {
+      if (cam && (mapaTemItens(cam.tracosPorPagina) || mapaTemItens(cam.notasPagina) || mapaTemItens(cam.grifosPorPagina))) return true;
+    }
+  }
   return false;
 }
 
@@ -1143,24 +1148,25 @@ export function carregarArtigosEstudo() {
 }
 
 function sincronizarArtigoNaLista(lista, artAlvo, carimbarAgora = false) {
-  if (!artAlvo?.id || !Array.isArray(lista)) return;
+  const real = artAlvo?.__artigoReal || artAlvo;
+  if (!real?.id || !Array.isArray(lista)) return;
   if (carimbarAgora) {
     const agora = new Date().toISOString();
-    artAlvo.atualizadoEm = agora;
-    if (!artAlvo.fichamento || typeof artAlvo.fichamento !== 'object') {
-      artAlvo.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
+    real.atualizadoEm = agora;
+    if (!real.fichamento || typeof real.fichamento !== 'object') {
+      real.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
     }
-    artAlvo.fichamento.atualizadoEm = agora;
+    real.fichamento.atualizadoEm = agora;
   }
   // Só pelo id: a chave do Zotero se repete, e gravar em outra obra com a mesma chave apagaria o que é dela (e trocaria o id).
-  const idx = lista.findIndex(x => x && String(x.id) === String(artAlvo.id));
+  const idx = lista.findIndex(x => x && String(x.id) === String(real.id));
   if (idx >= 0) {
-    if (lista[idx] !== artAlvo) {
-      Object.assign(lista[idx], artAlvo);
+    if (lista[idx] !== real) {
+      Object.assign(lista[idx], real);
     }
-  } else if (carimbarAgora && !ehArtigoExemploFicticio(artAlvo)) {
+  } else if (carimbarAgora && !ehArtigoExemploFicticio(real)) {
     // Obra nova, ou editada aqui depois de excluída em outro aparelho: a edição vence. Sem edição, só fechar a leitura não a traz de volta.
-    lista.unshift(artAlvo);
+    lista.unshift(real);
   }
 }
 
@@ -1171,7 +1177,7 @@ export function salvarArtigosEstudo(lista, artModificado = null) {
   }
   _pendenteDebounce = null;
   const arr = Array.isArray(lista) ? lista : carregarArtigosEstudo();
-  const alvo = artModificado || _artigoAbertoAtivo;
+  const alvo = (artModificado?.__artigoReal || artModificado) || _artigoAbertoAtivo;
   if (alvo) {
     const idAlvo = String(alvo.id || '');
     const assin = assinaturaFichamento(alvo);
@@ -1189,7 +1195,8 @@ export function salvarArtigosEstudo(lista, artModificado = null) {
 }
 
 export function salvarArtigosEstudoDebounced(lista, delayMs = 320, artModificado = null) {
-  const alvo = artModificado || _artigoAbertoAtivo;
+  const realMod = artModificado?.__artigoReal || artModificado;
+  const alvo = realMod || _artigoAbertoAtivo;
   if (alvo) {
     const agora = new Date().toISOString();
     alvo.atualizadoEm = agora;

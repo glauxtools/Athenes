@@ -12,7 +12,7 @@ import { escapeHtml, sanitizarHtmlEditorial } from '../core/athenes_seguranca.js
 import { svgIcone, svgLogo } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
 import { registrarPdfLocalNoArtigo, garantirPdfDoArtigo, salvarArtigosEstudo, definirArtigoAbertoAtivo, formatarCitacaoAbntDoArtigo, artigoTemPdf, ehArtigoExemploFicticio, extrairIdArquivoDrive, ID_PDF_PRINCIPAL, buscarAnexoPdfPorId } from './athenes_estudo_artigos_dados.js';
-import { renderizarBarraPdfsDoArtigo, renderizarPalcoSecundarioLadoALado, renderizarAnexoNoPalcoPrincipal } from './athenes_estudo_pdfs_lado_a_lado.js';
+import { renderizarBarraPdfsDoArtigo, renderizarPalcoSecundarioLadoALado, renderizarAnexoNoPalcoPrincipal, obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { configurarTraducaoEstudio } from './athenes_traducao_ui.js';
 
@@ -568,12 +568,13 @@ export const metodosEstudoTela = {
     this.atualizarBotoesHistoricoEstudio?.(root);
 
     root.querySelector('#athBtnLimparTracosPagina').addEventListener('click', () => {
-      if (!art.fichamento.tracosPorPagina) art.fichamento.tracosPorPagina = {};
-      art.fichamento.tracosPorPagina[this.paginaAtual] = [];
+      const artAlvo = obterArtigoParaMarcacoesDoPdf(art, this.pdfAtivoId || ID_PDF_PRINCIPAL);
+      if (!artAlvo.fichamento.tracosPorPagina) artAlvo.fichamento.tracosPorPagina = {};
+      artAlvo.fichamento.tracosPorPagina[this.paginaAtual] = [];
       salvarArtigosEstudo(this.artigos, art);
       this.registrarSnapshotArtigo?.(art);
-      const canvasAtivo = root.querySelector(`canvas[data-canvas-pag="${this.paginaAtual}"]`);
-      this.redesenharCanvasTinta(canvasAtivo, art, this.paginaAtual);
+      const canvasAtivo = root.querySelector(`#athEstudioPalco canvas[data-canvas-pag="${this.paginaAtual}"]`) || root.querySelector(`canvas[data-canvas-pag="${this.paginaAtual}"]`);
+      this.redesenharCanvasTinta(canvasAtivo, artAlvo, this.paginaAtual);
       this.renderizarColunaEsquerdaEstudio(root.querySelector('#athEstudioColEsq'), art, paginasPdf);
     });
 
