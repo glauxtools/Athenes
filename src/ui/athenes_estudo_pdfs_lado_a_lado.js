@@ -234,6 +234,54 @@ export function renderizarBarraPdfsDoArtigo(barEl, view, art) {
   });
 }
 
+/**
+ * Devolve um wrapper de `art` cujas camadas de página (`tracosPorPagina`, `notasPagina`, `grifosPorPagina`)
+ * apontam para `art.fichamento.porAnexo[anexoId]`, isolando riscos/notas/grifos de cada PDF anexo
+ * enquanto preserva `citacoesMarcadas` e os metadados unificados na obra.
+ */
+function obterArtigoParaMarcacoesDoPdf(art, pdfId) {
+  if (!art || !pdfId || String(pdfId) === ID_PDF_PRINCIPAL) return art;
+  if (!art.fichamento || typeof art.fichamento !== 'object') {
+    art.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
+  }
+  if (!art.fichamento.porAnexo || typeof art.fichamento.porAnexo !== 'object') {
+    art.fichamento.porAnexo = {};
+  }
+  if (!art.fichamento.porAnexo[pdfId]) {
+    art.fichamento.porAnexo[pdfId] = { notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
+  }
+  const camada = art.fichamento.porAnexo[pdfId];
+  if (!camada.notasPagina) camada.notasPagina = {};
+  if (!camada.tracosPorPagina) camada.tracosPorPagina = {};
+  if (!camada.grifosPorPagina) camada.grifosPorPagina = {};
+
+  const fichamentoProxy = new Proxy(art.fichamento, {
+    get(target, prop) {
+      if (prop === 'notasPagina' || prop === 'tracosPorPagina' || prop === 'grifosPorPagina') return camada[prop];
+      return target[prop];
+    },
+    set(target, prop, value) {
+      if (prop === 'notasPagina' || prop === 'tracosPorPagina' || prop === 'grifosPorPagina') {
+        camada[prop] = value;
+        return true;
+      }
+      target[prop] = value;
+      return true;
+    }
+  });
+
+  return new Proxy(art, {
+    get(target, prop) {
+      if (prop === 'fichamento') return fichamentoProxy;
+      return target[prop];
+    },
+    set(target, prop, value) {
+      target[prop] = value;
+      return true;
+    }
+  });
+}
+
 /** Abre um documento pdf.js a partir de um Blob URL (reutilizando o cache `view._pdfDocs`). */
 async function carregarDocPdfParaPainel(view, blobUrl) {
   if (!blobUrl) return null;
@@ -423,30 +471,51 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
   try {
     const info = await carregarDocPdfParaPainel(view, blobUrl);
     if (!info || !scrollEl.isConnected) return;
-    const larguraDisp = Math.max(360, Math.min(720, Math.round((scrollEl.clientWidth || 560) - 36)));
+    const larguraBase = 794;
+    const escalaZoom = (view.zoomPct || 100) / 100;
+    secWrap.style.setProperty('--ath-zoom', String(escalaZoom));
 
     scrollEl.innerHTML = '';
     const stack = document.createElement('div');
     stack.className = 'ath-pdf-sec-stack';
     const folhas = [];
 
+    const artSecMarcacoes = obterArtigoParaMarcacoesDoPdf(art, secItem.id);
     for (let i = 0; i < info.n; i++) {
       const numPag = i + 1;
       const dim = info.dims[i];
-      const altura = Math.round(larguraDisp * dim.h / dim.w);
+      const alturaReal = Math.round(larguraBase * dim.h / dim.w);
       const wrap = document.createElement('div');
-      wrap.className = 'ath-pdf-sec-pag-wrap';
+      wrap.className = 'ath-pdf-pagina-bloco-wrap ath-pdf-sec-pag-wrap';
       wrap.innerHTML = `
-        <div class="ath-pdf-sec-pag-tag">${escapeHtml(secItem.rotulo)} · Página ${numPag}/${info.n}</div>
-        <div class="ath-pdf-sec-folha" data-sec-pag="${numPag}" style="width:${larguraDisp}px; height:${altura}px;">
-          <canvas class="ath-pdf-sec-canvas" style="width:${larguraDisp}px; height:${altura}px;"></canvas>
-          <div class="ath-pdf-text-layer"></div>
+        <div class="ath-pdf-etiqueta-pagina ath-pdf-sec-pag-tag">
+          <span class="ath-pdf-etiqueta-num">${escapeHtml(secItem.rotulo)} · Página ${numPag}/${info.n}</span>
+        </div>
+        <div class="ath-pdf-escala" style="--ath-pdf-page-height:${alturaReal}px;">
+          <div class="ath-folha-a4 ath-pdf-folha-container ath-pdf-sec-folha" data-sec-pag="${numPag}" data-num-pagina="${numPag}" data-altura-real="${alturaReal}" style="width:${larguraBase}px; height:${alturaReal}px; min-height:${alturaReal}px; max-height:${alturaReal}px; padding:0; flex-shrink:0;">
+            <canvas class="ath-pdf-sec-canvas ath-pdf-render-canvas" style="width:${larguraBase}px; height:${alturaReal}px;"></canvas>
+            <div class="ath-pdf-grifos-layer" data-grifos-pag="${numPag}"></div>
+            <div class="ath-pdf-folha-texto ath-pdf-text-layer" data-texto-pag="${numPag}"></div>
+            <canvas class="ath-pdf-ink-canvas" data-canvas-pag="${numPag}" width="${larguraBase}" height="${alturaReal}" style="pointer-events: ${view.ferramentaAtiva === 'cursor' ? 'none' : 'auto'}; cursor: ${view.ferramentaAtiva === 'cursor' ? 'text' : 'crosshair'};"></canvas>
+            <div class="ath-pdf-pins-layer" data-pins-pag="${numPag}"></div>
+          </div>
         </div>
       `;
       stack.appendChild(wrap);
       folhas.push(wrap.querySelector('.ath-pdf-sec-folha'));
+      view.renderizarGrifosRetangularesDaPagina?.(wrap.querySelector(`[data-grifos-pag="${numPag}"]`), artSecMarcacoes, numPag);
+      view.renderizarPinsDaPagina?.(wrap.querySelector(`[data-pins-pag="${numPag}"]`), artSecMarcacoes, numPag, root);
+      view.inicializarCanvasTinta?.(wrap.querySelector(`canvas[data-canvas-pag="${numPag}"]`), artSecMarcacoes, numPag, root);
     }
     scrollEl.appendChild(stack);
+
+    // Permite dar Ctrl+roda sobre o PDF da direita mantendo o zoom sincronizado com a esquerda
+    scrollEl.addEventListener('wheel', (ev) => {
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
+      const delta = ev.deltaY < 0 ? 10 : -10;
+      view.aplicarZoom?.((view.zoomPct || 100) + delta, root);
+    }, { passive: false });
 
     if (typeof IntersectionObserver !== 'undefined') {
       view._obsSec?.disconnect();
@@ -454,13 +523,13 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
         entradas.forEach(en => {
           if (en.isIntersecting) {
             const np = parseInt(en.target.dataset.secPag, 10) || 1;
-            desenharPaginaSecundaria(info, en.target, np, larguraDisp);
+            desenharPaginaSecundaria(info, en.target, np, larguraBase);
           }
         });
       }, { root: scrollEl, rootMargin: '700px 0px' });
       folhas.forEach(f => view._obsSec.observe(f));
     } else {
-      folhas.forEach((f, idx) => desenharPaginaSecundaria(info, f, idx + 1, larguraDisp));
+      folhas.forEach((f, idx) => desenharPaginaSecundaria(info, f, idx + 1, larguraBase));
     }
 
     // Sincronização proporcional de rolagem (Palco Principal ↔ Palco Secundário)
@@ -541,6 +610,7 @@ export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, an
     const larguraBase = 794;
     const folhas = [];
 
+    const artAnexoMarcacoes = obterArtigoParaMarcacoesDoPdf(art, anexo.id);
     for (let i = 0; i < info.n; i++) {
       const numPag = i + 1;
       const dim = info.dims[i];
@@ -555,12 +625,18 @@ export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, an
         <div class="ath-pdf-escala" style="--ath-pdf-page-height:${alturaReal}px;">
           <div class="ath-folha-a4 ath-pdf-folha-container" data-num-pagina="${numPag}" data-altura-real="${alturaReal}" style="width:${larguraBase}px; height:${alturaReal}px; min-height:${alturaReal}px; max-height:${alturaReal}px; padding:0; flex-shrink:0; transform:scale(${escalaZoom}); transform-origin:0 0;">
             <canvas class="ath-pdf-sec-canvas ath-pdf-render-canvas" style="width:${larguraBase}px; height:${alturaReal}px;"></canvas>
+            <div class="ath-pdf-grifos-layer" data-grifos-pag="${numPag}"></div>
             <div class="ath-pdf-folha-texto ath-pdf-text-layer" data-texto-pag="${numPag}"></div>
+            <canvas class="ath-pdf-ink-canvas" data-canvas-pag="${numPag}" width="${larguraBase}" height="${alturaReal}" style="pointer-events: ${view.ferramentaAtiva === 'cursor' ? 'none' : 'auto'}; cursor: ${view.ferramentaAtiva === 'cursor' ? 'text' : 'crosshair'};"></canvas>
+            <div class="ath-pdf-pins-layer" data-pins-pag="${numPag}"></div>
           </div>
         </div>
       `;
       stack.appendChild(wrap);
       folhas.push(wrap.querySelector('.ath-pdf-folha-container'));
+      view.renderizarGrifosRetangularesDaPagina?.(wrap.querySelector(`[data-grifos-pag="${numPag}"]`), artAnexoMarcacoes, numPag);
+      view.renderizarPinsDaPagina?.(wrap.querySelector(`[data-pins-pag="${numPag}"]`), artAnexoMarcacoes, numPag, root);
+      view.inicializarCanvasTinta?.(wrap.querySelector(`canvas[data-canvas-pag="${numPag}"]`), artAnexoMarcacoes, numPag, root);
     }
 
     if (typeof IntersectionObserver !== 'undefined' && palcoEl) {

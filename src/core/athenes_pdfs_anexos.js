@@ -147,21 +147,51 @@ export function limparEfemerosAnexosPdf(pdfsAnexos) {
  * e preservando o `pdfBlobUrl` já aberto na sessão local.
  */
 export function mesclarAnexosPdf(artAlvo, artFonte) {
-  const fonte = obterAnexosPdf(artFonte);
-  if (!fonte.length) return false;
-  if (!Array.isArray(artAlvo.pdfsAnexos)) artAlvo.pdfsAnexos = [];
   let mudou = false;
-  for (const itemFonte of fonte) {
-    const existente = artAlvo.pdfsAnexos.find(a => a && String(a.id) === String(itemFonte.id));
-    if (!existente) {
-      const novo = { ...itemFonte };
-      delete novo.pdfBlobUrl;
-      artAlvo.pdfsAnexos.push(novo);
-      mudou = true;
-    } else {
-      if (!existente.driveFileId && itemFonte.driveFileId) { existente.driveFileId = itemFonte.driveFileId; mudou = true; }
-      if (!existente.driveFileName && itemFonte.driveFileName) { existente.driveFileName = itemFonte.driveFileName; mudou = true; }
-      if (!existente.rotulo && itemFonte.rotulo) { existente.rotulo = itemFonte.rotulo; mudou = true; }
+  const fonte = obterAnexosPdf(artFonte);
+  if (fonte.length) {
+    if (!Array.isArray(artAlvo.pdfsAnexos)) artAlvo.pdfsAnexos = [];
+    for (const itemFonte of fonte) {
+      const existente = artAlvo.pdfsAnexos.find(a => a && String(a.id) === String(itemFonte.id));
+      if (!existente) {
+        const novo = { ...itemFonte };
+        delete novo.pdfBlobUrl;
+        artAlvo.pdfsAnexos.push(novo);
+        mudou = true;
+      } else {
+        if (!existente.driveFileId && itemFonte.driveFileId) { existente.driveFileId = itemFonte.driveFileId; mudou = true; }
+        if (!existente.driveFileName && itemFonte.driveFileName) { existente.driveFileName = itemFonte.driveFileName; mudou = true; }
+        if (!existente.rotulo && itemFonte.rotulo) { existente.rotulo = itemFonte.rotulo; mudou = true; }
+      }
+    }
+  }
+  const porAnexoFonte = artFonte?.fichamento?.porAnexo;
+  if (porAnexoFonte && typeof porAnexoFonte === 'object') {
+    if (!artAlvo.fichamento || typeof artAlvo.fichamento !== 'object') {
+      artAlvo.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
+    }
+    if (!artAlvo.fichamento.porAnexo || typeof artAlvo.fichamento.porAnexo !== 'object') {
+      artAlvo.fichamento.porAnexo = {};
+    }
+    for (const [anxId, camadas] of Object.entries(porAnexoFonte)) {
+      if (!camadas || typeof camadas !== 'object') continue;
+      if (!artAlvo.fichamento.porAnexo[anxId]) {
+        artAlvo.fichamento.porAnexo[anxId] = JSON.parse(JSON.stringify(camadas));
+        mudou = true;
+      } else {
+        const dest = artAlvo.fichamento.porAnexo[anxId];
+        for (const campo of ['tracosPorPagina', 'notasPagina', 'grifosPorPagina']) {
+          if (!dest[campo] || typeof dest[campo] !== 'object') dest[campo] = {};
+          const orig = camadas[campo];
+          if (!orig || typeof orig !== 'object') continue;
+          for (const [pg, arr] of Object.entries(orig)) {
+            if (Array.isArray(arr) && arr.length && (!Array.isArray(dest[campo][pg]) || !dest[campo][pg].length)) {
+              dest[campo][pg] = JSON.parse(JSON.stringify(arr));
+              mudou = true;
+            }
+          }
+        }
+      }
     }
   }
   return mudou;

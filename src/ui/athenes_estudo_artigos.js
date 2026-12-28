@@ -3113,6 +3113,8 @@ export class EstudoArtigosView {
     this.zoomPct = lim;
     const escalaNova = this.zoomPct / 100;
     palco.style.setProperty('--ath-zoom', String(escalaNova));
+    const palcoSec = container?.querySelector('#athEstudioPalcoSecundario');
+    if (palcoSec) palcoSec.style.setProperty('--ath-zoom', String(escalaNova));
 
     if (ancora?.folha?.isConnected) {
       // A posição da folha inclui centralização, margens e a altura das páginas anteriores.
@@ -3156,6 +3158,12 @@ export class EstudoArtigosView {
       const conteudoY = palco.scrollTop + fy;
 
       palco.style.setProperty('--ath-zoom', String(escalaNova));
+      const palcoSec = container?.querySelector('#athEstudioPalcoSecundario');
+      if (palcoSec) palcoSec.style.setProperty('--ath-zoom', String(escalaNova));
+      const palcoSecScroll = container?.querySelector('#athEstudioPalcoSecundarioScroll');
+      if (palcoSecScroll) {
+        palcoSecScroll.scrollTop = Math.max(0, Math.round(palcoSecScroll.scrollTop * razao));
+      }
 
       // Mantém exatamente o mesmo ponto sob o foco após a nova escala
       const novoScrollX = Math.round(conteudoX * razao - fx);

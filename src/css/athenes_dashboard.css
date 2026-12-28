@@ -2144,15 +2144,17 @@ mark.ath-pdf-grifo-texto {
 .ath-pdf-sec-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
+  gap: 4px;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 7px !important;
+  border-radius: 5px;
   border: 1px solid var(--ath-line, #CBD5E1);
   background: var(--pen-sheet, #FFFFFF);
   color: var(--pen-ink-soft, #475569);
-  font-size: 11.5px;
+  font-size: 11.5px !important;
   font-weight: 600;
+  line-height: 1 !important;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
@@ -2199,19 +2201,22 @@ mark.ath-pdf-grifo-texto {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 2px 8px;
+  min-height: 26px;
   background: var(--pen-sheet, #FFFFFF);
   border-bottom: 1px solid var(--ath-line, #DCE5F1);
   flex-shrink: 0;
 }
 .ath-pdf-sec-select {
-  height: 26px;
+  height: 22px !important;
+  min-height: 22px !important;
   border: 1px solid var(--ath-line, #CBD5E1);
-  border-radius: 6px;
-  padding: 0 8px;
-  font-size: 11.5px;
+  border-radius: 5px;
+  padding: 0 6px !important;
+  font-size: 11.5px !important;
   font-weight: 700;
+  line-height: 1 !important;
   color: var(--pen-ink, #1E293B);
   background: var(--pen-sheet, #FFFFFF);
   max-width: 210px;
@@ -2220,7 +2225,7 @@ mark.ath-pdf-grifo-texto {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 16px;
+  padding: 12px 14px;
 }
 .ath-pdf-sec-stack {
   display: flex;
