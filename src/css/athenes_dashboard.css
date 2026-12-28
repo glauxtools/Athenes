@@ -2059,23 +2059,26 @@ mark.ath-pdf-grifo-texto {
 .ath-pdf-carregando { padding: 40px; text-align: center; font-weight: 700; color: #314F79; }
 
 /* Barra de múltiplos PDFs (Original / Tradução / Anotações) e Modo Lado a Lado */
+.ath-estudio-full-shell #athEstudioColPrev {
+  gap: 4px !important;
+}
 .ath-estudio-full-shell #athEstudioBarraFlutuante {
   flex: 0 0 auto !important;
   flex-shrink: 0 !important;
-  margin-bottom: 2px !important;
+  margin-bottom: 0 !important;
 }
 .ath-pdf-anexos-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 0 8px 2px;
-  margin: 0 0 2px;
+  padding: 0 6px;
+  margin: 0;
   background: transparent;
-  border-bottom: 1px dashed var(--ath-line, #CBD5E1);
+  border-bottom: 0;
   flex: 0 0 auto;
   flex-shrink: 0;
-  min-height: 22px;
+  min-height: 20px;
 }
 .ath-pdf-anexos-abas {
   display: flex;
