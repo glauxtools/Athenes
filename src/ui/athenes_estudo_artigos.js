@@ -878,6 +878,24 @@ export class EstudoArtigosView {
       });
     }
     this.onModoFullScreenChange(Boolean(ativo));
+    // Impede que o Chromium mantenha scrollTop residual (~56px da topbar) em containers externos ao sair do Estúdio PDF
+    if (!ativo && typeof window !== 'undefined') {
+      const zerarScrollExterno = () => {
+        try { window.scrollTo?.(0, 0); } catch (_) {}
+        if (typeof document !== 'undefined') {
+          if (document.documentElement) { document.documentElement.scrollTop = 0; document.documentElement.scrollLeft = 0; }
+          if (document.body) { document.body.scrollTop = 0; document.body.scrollLeft = 0; }
+          ['athenesAppRoot', 'athAppDashboard'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.scrollTop = 0; el.scrollLeft = 0; }
+          });
+        }
+        if (dashEl) { dashEl.scrollTop = 0; dashEl.scrollLeft = 0; }
+      };
+      zerarScrollExterno();
+      if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(zerarScrollExterno);
+      setTimeout(zerarScrollExterno, 60);
+    }
   }
 
   renderizar() {

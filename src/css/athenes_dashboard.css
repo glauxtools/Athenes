@@ -12,6 +12,7 @@
   flex-direction: column;
   box-sizing: border-box;
   overflow: hidden;
+  overflow: clip;
 }
 
 #athSecaoDashEscrita:not([hidden]),
