@@ -41,7 +41,7 @@ export function abrirModalAdicionarPdfAnexo(view, art) {
         </h3>
         <button type="button" class="ath-btn ath-btn-sm" data-fechar-modal-anexo aria-label="Fechar">${svgIcone('fechar', 14)}</button>
       </div>
-      <div class="ath-modal-body" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="ath-modal-body" style="display:flex; flex-direction:column; gap:14px; padding:18px 20px 20px;">
         <p style="margin:0; font-size:12.5px; color:var(--pen-ink-soft); line-height:1.45;">
           Vincule uma <strong>Tradução</strong>, caderno de <strong>Anotações</strong> ou <strong>Apêndice</strong> à mesma obra. Você poderá alternar entre eles ou abrir <strong>Lado a lado</strong> com rolagem sincronizada.
         </p>
