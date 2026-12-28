@@ -964,6 +964,20 @@ export async function enviarAnexoPdfAoDrive(art, anexo, blob) {
   return false;
 }
 
+function definirBlobUrlAnexo(anexo, url) {
+  if (!anexo) return;
+  try {
+    Object.defineProperty(anexo, 'pdfBlobUrl', {
+      value: url || null,
+      writable: true,
+      configurable: true,
+      enumerable: false
+    });
+  } catch (_) {
+    anexo.pdfBlobUrl = url || null;
+  }
+}
+
 /** Registra um arquivo PDF local como anexo adicional (Tradução, Anotações, etc.) do artigo. */
 export async function registrarAnexoPdfLocal(art, file, { rotulo = '', categoria = 'traducao' } = {}) {
   if (!art || !file) return null;
@@ -981,9 +995,9 @@ export async function registrarAnexoPdfLocal(art, file, { rotulo = '', categoria
     categoria,
     driveFileName: nomeSugerido || file.name,
     driveStatus: 'Enviando o PDF ao Google Drive…',
-    temPdfLocal: true,
-    pdfBlobUrl: URL.createObjectURL(file)
+    temPdfLocal: true
   });
+  definirBlobUrlAnexo(anexo, URL.createObjectURL(file));
   await salvarPdfLocal(chaveIdbAnexoPdf(art.id, anexo.id), file);
   salvarArtigosEstudo(carregarArtigosEstudo(), art);
   enviarAnexoPdfAoDrive(art, anexo, file).then(enviado => {
@@ -1004,7 +1018,7 @@ export async function garantirPdfDoAnexo(art, anexo, { forcarRecarregar = false,
   if (!art || !anexo) return false;
   if (forcarRecarregar && anexo.pdfBlobUrl) {
     try { URL.revokeObjectURL(anexo.pdfBlobUrl); } catch (_) {}
-    anexo.pdfBlobUrl = null;
+    definirBlobUrlAnexo(anexo, null);
   }
   if (anexo.pdfBlobUrl) return true;
 
@@ -1013,7 +1027,7 @@ export async function garantirPdfDoAnexo(art, anexo, { forcarRecarregar = false,
     try {
       const local = await obterPdfLocal(chaveIdb);
       if (local && await blobEhPdf(local)) {
-        anexo.pdfBlobUrl = URL.createObjectURL(local);
+        definirBlobUrlAnexo(anexo, URL.createObjectURL(local));
         anexo.temPdfLocal = true;
         if (!extrairIdArquivoDrive(anexo.driveFileId)) {
           enviarAnexoPdfAoDrive(art, anexo, local).catch(() => {});
@@ -1031,7 +1045,7 @@ export async function garantirPdfDoAnexo(art, anexo, { forcarRecarregar = false,
       try {
         const blob = await baixarPdfBlobDoDrive(idDrive, tokenDrive);
         if (await blobEhPdf(blob)) {
-          anexo.pdfBlobUrl = URL.createObjectURL(blob);
+          definirBlobUrlAnexo(anexo, URL.createObjectURL(blob));
           anexo.temPdfLocal = true;
           anexo.driveStatus = 'Sincronizado no Google Drive';
           salvarPdfLocal(chaveIdb, blob).catch(() => {});
@@ -1048,7 +1062,7 @@ export async function garantirPdfDoAnexo(art, anexo, { forcarRecarregar = false,
       if (respPub.ok) {
         const blob = await respPub.blob();
         if (await blobEhPdf(blob)) {
-          anexo.pdfBlobUrl = URL.createObjectURL(blob);
+          definirBlobUrlAnexo(anexo, URL.createObjectURL(blob));
           anexo.temPdfLocal = true;
           salvarPdfLocal(chaveIdb, blob).catch(() => {});
           return true;

@@ -2213,7 +2213,7 @@ mark.ath-pdf-grifo-texto {
   min-height: 22px !important;
   border: 1px solid var(--ath-line, #CBD5E1);
   border-radius: 5px;
-  padding: 0 6px !important;
+  padding: 0 24px 0 8px !important;
   font-size: 11.5px !important;
   font-weight: 700;
   line-height: 1 !important;

@@ -469,7 +469,24 @@ export async function renderizarPalcoSecundarioLadoALado(root, view, art) {
   }
 
   try {
-    const info = await carregarDocPdfParaPainel(view, blobUrl);
+    let info;
+    try {
+      info = await carregarDocPdfParaPainel(view, blobUrl);
+    } catch (_) {
+      // Blob URL antiga/revogada de sessão anterior: recarrega automaticamente do IndexedDB ou Google Drive
+      if (secItem.ehPrincipal) {
+        await garantirPdfDoArtigo(art, { forcarRecarregar: true });
+        blobUrl = art.pdfBlobUrl;
+      } else {
+        const anexoObj = buscarAnexoPdfPorId(art, secItem.id);
+        if (anexoObj) {
+          await garantirPdfDoAnexo(art, anexoObj, { forcarRecarregar: true });
+          blobUrl = anexoObj.pdfBlobUrl;
+        }
+      }
+      if (!blobUrl) throw new Error('Arquivo não disponível neste aparelho. Conecte o Google Drive para baixar.');
+      info = await carregarDocPdfParaPainel(view, blobUrl);
+    }
     if (!info || !scrollEl.isConnected) return;
     const larguraBase = 794;
     const escalaZoom = (view.zoomPct || 100) / 100;
@@ -603,7 +620,15 @@ export async function renderizarAnexoNoPalcoPrincipal(stack, root, view, art, an
   }
 
   try {
-    const info = await carregarDocPdfParaPainel(view, anexo.pdfBlobUrl);
+    let info;
+    try {
+      info = await carregarDocPdfParaPainel(view, anexo.pdfBlobUrl);
+    } catch (_) {
+      // Blob URL antiga/revogada de sessão anterior: recarrega automaticamente do IndexedDB ou Google Drive
+      const okRec = await garantirPdfDoAnexo(art, anexo, { forcarRecarregar: true });
+      if (!okRec || !anexo.pdfBlobUrl) throw new Error('Arquivo não disponível neste aparelho. Conecte o Google Drive para baixar.');
+      info = await carregarDocPdfParaPainel(view, anexo.pdfBlobUrl);
+    }
     if (!info || !stack.isConnected) return;
     anexo.totalPaginas = info.n;
     stack.innerHTML = '';
