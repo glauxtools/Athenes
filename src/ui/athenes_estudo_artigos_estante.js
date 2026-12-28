@@ -667,7 +667,21 @@ export function abrirLivro3D(livroEl, ref, { callbacks = {}, scrim: scrimProprio
   }
   const scrim = scrimProprio || globalThis.document?.getElementById?.('athEstanteScrim');
   sequenciasEstante.set(container, { livro: livroEl, scrim });
-  livroEl.scrollIntoView?.({ behavior: 'instant', block: 'center', inline: 'nearest' });
+  // Centraliza o livro apenas no contêiner rolável da estante, sem deslocar a barra superior nem a viewport
+  let rolavel = livroEl.parentElement;
+  while (rolavel && rolavel !== globalThis.document?.body) {
+    const oy = typeof globalThis.getComputedStyle === 'function' ? globalThis.getComputedStyle(rolavel).overflowY : '';
+    if ((oy === 'auto' || oy === 'scroll') && rolavel.scrollHeight > rolavel.clientHeight + 2) break;
+    rolavel = rolavel.parentElement;
+  }
+  if (rolavel && rolavel !== globalThis.document?.body && typeof rolavel.getBoundingClientRect === 'function' && typeof livroEl.getBoundingClientRect === 'function') {
+    const rCont = rolavel.getBoundingClientRect();
+    const rLiv = livroEl.getBoundingClientRect();
+    const alvoTop = rolavel.scrollTop + (rLiv.top - rCont.top) - (rCont.height - rLiv.height) / 2;
+    rolavel.scrollTop = Math.max(0, Math.min(rolavel.scrollHeight - rolavel.clientHeight, alvoTop));
+  } else {
+    livroEl.scrollIntoView?.({ behavior: 'instant', block: 'center', inline: 'nearest' });
+  }
   const rectLivro = livroEl.getBoundingClientRect?.();
   const larguraCapaFechada = livroEl.offsetWidth || rectLivro?.width;
   if (larguraCapaFechada > 0) {

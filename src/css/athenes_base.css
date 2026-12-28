@@ -127,6 +127,7 @@ html, body, #athenesAppRoot, #athAppDashboard, #athAppEditor {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overflow: clip;
   box-sizing: border-box;
   background: var(--ath-bg);
   color: var(--ath-text);
