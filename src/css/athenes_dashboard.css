@@ -2355,11 +2355,13 @@ mark.ath-pdf-grifo-texto {
 .ath-dashboard.ath-dashboard-estudio-full .ath-dash-abas-bar {
   display: none !important;
 }
-.ath-estudio-full-shell .ath-topo-shell {
+.ath-estudio-full-shell .ath-topo-shell,
+#athAppEditor .ath-topo-shell {
   justify-content: flex-start;
   gap: 12px;
 }
-.ath-estudio-full-shell .ath-topo-esq {
+.ath-estudio-full-shell .ath-topo-esq,
+#athAppEditor .ath-topo-esq {
   flex: 0 0 auto;
 }
 .ath-topo-abas-wrap {

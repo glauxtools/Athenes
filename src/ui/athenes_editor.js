@@ -647,10 +647,10 @@ export class EditorView {
           ${svgLogo(26)}
           <span>ATHENES</span>
         </button>
-        <input type="text" class="ath-doc-titulo-topo" id="athInputTituloDoc" value="${this.doc.titulo || 'Sem título'}" title="Clique para renomear">
-        <span class="rm-selo">${(this.doc.perfil || 'abnt').toUpperCase()}</span>
       </div>
-      <div class="ath-editor-abas-slot" id="athEditorAbasTopo"></div>
+      <div class="ath-topo-abas-wrap">
+        <div class="ath-topo-abas-slot" id="athEditorAbasTopo"></div>
+      </div>
       <div class="ath-topo-dir">
         <!-- Presença em Tempo Real (Avatares Online) -->
         <div class="ath-presenca-avatares" id="athAvataresPresenca" title="Colaboradores online neste documento"></div>
@@ -999,7 +999,7 @@ export class EditorView {
     });
 
     const inputTitulo = root.querySelector('#athInputTituloDoc');
-    inputTitulo.addEventListener('change', () => {
+    inputTitulo?.addEventListener('change', () => {
       this.doc.titulo = inputTitulo.value.trim() || 'Sem título';
       this.notificarMudanca();
     });
