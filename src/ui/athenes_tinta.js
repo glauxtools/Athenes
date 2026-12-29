@@ -4,6 +4,38 @@
  * inteira a cada quadro ficava mais lento quanto mais a pessoa escrevia. Os pontos são os mesmos de sempre ({ x, y } na largura da folha);
  * a curva entre eles é só do desenho, então os riscos já guardados continuam valendo.
  */
+/** Tamanho da folha nas unidades dos pontos guardados. A tela da tinta tem mais pixels que isso (ver `ajustarNitidez`). */
+export const folhaDaTinta = (canvas) => canvas._folha || { largura: canvas.width, altura: canvas.height };
+
+/** Quantos pixels por unidade da folha: os da tela, com o zoom, até ~64 MB por página (o teto do texto do PDF). Com um só, a letra aparecia em quadradinhos no tablet. */
+export function fatorDaTinta(zoomPct, { largura, altura }) {
+  const dpr = globalThis.devicePixelRatio;
+  if (!dpr) return 1;
+  const desejado = Math.max(dpr, 2) * Math.max(0.75, (zoomPct || 100) / 100);
+  return Math.max(1, Math.min(desejado, Math.sqrt(16e6 / (largura * altura))));
+}
+
+/** Dá à tela da tinta os pixels de que ela precisa agora. Mudar o tamanho apaga o desenho: quem chama repinta a página toda. */
+export function ajustarNitidez(canvas, zoomPct) {
+  const folha = (canvas._folha ||= { largura: canvas.width, altura: canvas.height });
+  const fator = fatorDaTinta(zoomPct, folha);
+  const pronto = canvas._fatorTinta || 0;
+  if (pronto >= fator - 0.2 && pronto <= fator * 2) return;
+  canvas._fatorTinta = fator;
+  // pelo tamanho que a folha tem na página (a borda come 1 px de cada lado): cada pixel da tinta cai em cima de um da tela
+  canvas.width = Math.round((canvas.clientWidth || folha.largura) * fator);
+  canvas.height = Math.round((canvas.clientHeight || folha.altura) * fator);
+}
+
+/** Página longe da tela: devolve a memória da tinta. Ela é repintada quando se aproxima. */
+export function soltarTinta(canvas) {
+  canvas._longe = true;
+  if (!canvas._fatorTinta) return;
+  canvas.width = 1;
+  canvas.height = 1;
+  canvas._fatorTinta = 0; canvas._temTinta = false; canvas._listaPintada = null;
+}
+
 const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 
 function distanciaAoSegmento(p, a, b) {
@@ -14,7 +46,7 @@ function distanciaAoSegmento(p, a, b) {
 }
 
 /** Tira os pontos que a curva não precisa: a caneta manda até 240 por segundo e todos iriam para o Drive. Nenhum trecho passa de `passo`. */
-export function simplificarPontos(pontos, tolerancia = 0.25, passo = 8) {
+export function simplificarPontos(pontos, tolerancia = 0.15, passo = 8) {
   const n = pontos.length;
   if (n < 3) return pontos;
   const ficam = [pontos[0]];
@@ -100,20 +132,23 @@ function contornar(ctx, pontos, folga, area) {
   }
 }
 
-/** Pinta os riscos. Com `area`, só dentro dela; `previstos` são pontos que a caneta ainda vai alcançar, desenhados no fim do risco `vivo`. */
-export function pintarTinta(ctx, tracos, { largura, altura, area = null, vivo = null, previstos = [] }) {
+/** Pinta os riscos. `largura` e `altura` são da folha; `escalaX` e `escalaY`, quantos pixels vale cada unidade dela. Com `area`, só dentro dela; `previstos` são pontos que a caneta ainda vai alcançar, desenhados no fim do risco `vivo`. */
+export function pintarTinta(ctx, tracos, { largura, altura, escalaX = 1, escalaY = 1, area = null, vivo = null, previstos = [] }) {
   // pixels inteiros: a borda do recorte não pode cair no meio de um pixel, senão apareceria uma linha na emenda
-  const r = area && { x0: Math.max(0, Math.floor(area.x0)), y0: Math.max(0, Math.floor(area.y0)), x1: Math.min(largura, Math.ceil(area.x1)), y1: Math.min(altura, Math.ceil(area.y1)) };
-  if (r && (r.x1 <= r.x0 || r.y1 <= r.y0)) return;
+  const lp = Math.round(largura * escalaX); const ap = Math.round(altura * escalaY);
+  const px = area && { x0: Math.max(0, Math.floor(area.x0 * escalaX)), y0: Math.max(0, Math.floor(area.y0 * escalaY)), x1: Math.min(lp, Math.ceil(area.x1 * escalaX)), y1: Math.min(ap, Math.ceil(area.y1 * escalaY)) };
+  if (px && (px.x1 <= px.x0 || px.y1 <= px.y0)) return;
+  const r = px && { x0: px.x0 / escalaX, y0: px.y0 / escalaY, x1: px.x1 / escalaX, y1: px.y1 / escalaY };
   ctx.save();
   if (r) {
     ctx.beginPath();
-    ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    ctx.rect(px.x0, px.y0, px.x1 - px.x0, px.y1 - px.y0);
     ctx.clip();
-    ctx.clearRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    ctx.clearRect(px.x0, px.y0, px.x1 - px.x0, px.y1 - px.y0);
   } else {
-    ctx.clearRect(0, 0, largura, altura);
+    ctx.clearRect(0, 0, lp, ap);
   }
+  ctx.scale(escalaX, escalaY);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   tracos.forEach(tr => {

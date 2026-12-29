@@ -8,7 +8,7 @@ import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado
 import { svgIcone } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
 import { criarArrasteComDeslize } from './athenes_gesto_zoom.js';
-import { caixaDosPontos, caixaDoTraco, unirCaixas, simplificarPontos } from './athenes_tinta.js';
+import { caixaDosPontos, caixaDoTraco, unirCaixas, simplificarPontos, folhaDaTinta, soltarTinta } from './athenes_tinta.js';
 import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha, botaoDaCanetaChega } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
 
@@ -750,6 +750,23 @@ export const metodosEstudoAnotacoes = {
     return true;
   },
 
+  /** A tinta nítida ocupa memória: só as páginas perto da tela ficam pintadas, as outras pintam ao se aproximar. */
+  _vigiarTinta(canvas) {
+    if (typeof IntersectionObserver === 'undefined') return;
+    canvas._longe = true;
+    // a página ainda está sendo montada; quando entrar no palco, o vigia é o dele (a margem só vale para quem rola)
+    queueMicrotask(() => {
+      const palco = canvas.closest?.('#athEstudioPalco, #athEstudioPalcoSecundarioScroll') || null;
+      const dono = palco || this;
+      dono._obsTinta ||= new IntersectionObserver((entradas) => entradas.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting) { soltarTinta(target); return; }
+        target._longe = false;
+        if (!target._temTinta) target._repintar?.();
+      }), { root: palco, rootMargin: '100% 0px' });
+      dono._obsTinta.observe(canvas);
+    });
+  },
+
   /** Começo de um risco: se o anterior ainda não foi salvo, o salvamento espera este acabar, em vez de cair no meio dele. */
   _segurarSalvamento(artReal) {
     const agora = Date.now();
@@ -776,7 +793,10 @@ export const metodosEstudoAnotacoes = {
       art.fichamento.tracosPorPagina[numPag] = [];
     }
 
-    this.redesenharCanvasTinta(canvas, art, numPag);
+    canvas._folha ||= { largura: canvas.width, altura: canvas.height };
+    canvas._repintar = () => this.redesenharCanvasTinta(canvas, art, numPag);
+    this._vigiarTinta(canvas);
+    canvas._repintar();
 
     let desenhando = false;
     let tracoAtual = null;
@@ -830,8 +850,9 @@ export const metodosEstudoAnotacoes = {
 
     const obterPosicaoNoCanvas = (ev) => {
       const rect = rectCache || canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
+      const { largura, altura } = folhaDaTinta(canvas);
+      const scaleX = largura / rect.width;
+      const scaleY = altura / rect.height;
       return {
         // uma casa decimal: em pixels inteiros a letra miúda saía em degraus
         x: Math.round((ev.clientX - rect.left) * scaleX * 10) / 10,
@@ -849,7 +870,7 @@ export const metodosEstudoAnotacoes = {
       pontoInicialReta = { x: pos.x, y: pos.y };
       let espessuraEfetiva = this.ferramentaAtiva === 'marcatexto' ? (this.espessuraMarca || 18) : this.espessuraTinta;
       if (ev.pointerType === 'pen' && typeof ev.pressure === 'number' && ev.pressure > 0.05 && this.ferramentaAtiva === 'caneta') {
-        espessuraEfetiva = Math.max(1, Math.round(this.espessuraTinta * (0.6 + ev.pressure * 0.8)));
+        espessuraEfetiva = Math.max(1, Math.round(this.espessuraTinta * (0.6 + ev.pressure * 0.8) * 10) / 10);
       }
       tracoAtual = {
         tipo: this.ferramentaAtiva === 'marcatexto' ? 'marcatexto' : 'caneta',
@@ -891,7 +912,8 @@ export const metodosEstudoAnotacoes = {
     const apagarNoPonto = (ev, pos) => {
       const folha = canvas.closest?.('.ath-pdf-folha-container') || null;
       const rect = rectCache || canvas.getBoundingClientRect();
-      const scale = canvas.width / Math.max(1, rect.width || canvas.width);
+      const { largura } = folhaDaTinta(canvas);
+      const scale = largura / Math.max(1, rect.width || largura);
       const raioBorracha = Math.max(4, Math.min(8, Math.round(6 * scale)));
       const antes = art.fichamento.tracosPorPagina?.[numPag] || [];
       this.apagarTracosProximos(art, numPag, pos.x, pos.y, raioBorracha, pos, folha, ev.clientX, ev.clientY);
@@ -1000,6 +1022,7 @@ export const metodosEstudoAnotacoes = {
 
       // Impede o navegador de sequestrar o toque para pan nativo da janela
       ev.preventDefault();
+      canvas._longe = false;
       this.definirPaginaAtivaSilencioso(numPag, root);
       rectCache = canvas.getBoundingClientRect();
       const pos = obterPosicaoNoCanvas(ev);

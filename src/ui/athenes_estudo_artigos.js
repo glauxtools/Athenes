@@ -54,7 +54,7 @@ import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { dicaModoCaneta, descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { criarGestoZoom, trocarTexto } from './athenes_gesto_zoom.js';
-import { pintarTinta, caixaDoTraco, fotografarObra } from './athenes_tinta.js';
+import { pintarTinta, caixaDoTraco, fotografarObra, folhaDaTinta, ajustarNitidez } from './athenes_tinta.js';
 import { capturarAncoraFolha, rolarParaAncora } from './athenes_zoom_canvas.js';
 import { escalarPaginasPdf } from './athenes_pdf_fila.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
@@ -3425,6 +3425,7 @@ export class EstudoArtigosView {
   _refazerDefinicaoDasPaginas(container) {
     clearTimeout(this._tZoomQualidade);
     this._tZoomQualidade = setTimeout(() => {
+      container?.querySelectorAll('.ath-pdf-ink-canvas').forEach(c => { if (c._temTinta) c._repintar?.(); });
       const obs = this._obsPerto;
       if (!obs) return;
       container?.querySelector('#athEstudioPalco')?.querySelectorAll('.ath-pdf-folha-container[data-num-pagina]').forEach(f => { if (f.querySelector('.ath-pdf-render-canvas')) { obs.unobserve(f); obs.observe(f); } });
@@ -3525,8 +3526,9 @@ export class EstudoArtigosView {
       const alturaReal = folhaContainer ? (parseFloat(folhaContainer.dataset.alturaReal) || folhaContainer.clientHeight || 1123) : 1123;
       const larguraReal = folhaContainer ? (folhaContainer.clientWidth || 794) : 794;
       const canvasEl = folhaContainer?.querySelector?.('canvas[data-canvas-pag]');
-      const larguraCanvas = canvasEl?.width || 794;
-      const alturaCanvas = canvasEl?.height || Math.round(larguraCanvas * alturaReal / Math.max(1, larguraReal));
+      const folhaTinta = canvasEl ? folhaDaTinta(canvasEl) : null;
+      const larguraCanvas = folhaTinta?.largura || 794;
+      const alturaCanvas = folhaTinta?.altura || Math.round(larguraCanvas * alturaReal / Math.max(1, larguraReal));
       const tolGrifo = Math.min(r, 3);
       const rectFolha = (clientX != null && clientY != null && folhaContainer && typeof folhaContainer.getBoundingClientRect === 'function')
         ? folhaContainer.getBoundingClientRect()
@@ -3608,8 +3610,9 @@ export class EstudoArtigosView {
         if (!atingido && !verificouTela && folhaContainer && typeof mark.getBoundingClientRect === 'function' && typeof folhaContainer.getBoundingClientRect === 'function') {
           const rectFolha = folhaContainer.getBoundingClientRect();
           const canvasEl = folhaContainer.querySelector?.('canvas[data-canvas-pag]');
-          const larguraRef = canvasEl?.width || folhaContainer.clientWidth || 794;
-          const alturaRef = canvasEl?.height || folhaContainer.clientHeight || 1123;
+          const folhaTinta = canvasEl ? folhaDaTinta(canvasEl) : null;
+          const larguraRef = folhaTinta?.largura || folhaContainer.clientWidth || 794;
+          const alturaRef = folhaTinta?.altura || folhaContainer.clientHeight || 1123;
           const rects = (typeof mark.getClientRects === 'function' && mark.getClientRects().length > 0)
             ? Array.from(mark.getClientRects())
             : [mark.getBoundingClientRect()];
@@ -3679,7 +3682,7 @@ export class EstudoArtigosView {
 
   /** `parcial` = { area, vivo, previstos } repinta só um pedaço (ver athenes_tinta.js); sem ele, a página toda. */
   redesenharCanvasTinta(canvas, art, numPag = this.paginaAtual, parcial = null) {
-    if (!canvas) return;
+    if (!canvas || canvas._longe) return; // longe da tela: pinta quando chegar perto (_vigiarTinta)
     const tracos = art.fichamento?.tracosPorPagina?.[numPag] || [];
     // página sem risco não ocupa memória: o canvas só ganha os ~3,5 MB dele quando recebe tinta (num PDF de 80 páginas eram 285 MB vazios)
     if (!tracos.length && !canvas._temTinta) return;
@@ -3688,8 +3691,10 @@ export class EstudoArtigosView {
     canvas._temTinta = tracos.length > 0;
     // a lista foi trocada por fora (riscos vindos de outro aparelho): repintar só um pedaço mostraria um recorte deles
     if (parcial && canvas._listaPintada !== tracos) parcial = { ...parcial, area: null };
-    canvas._listaPintada = tracos;
-    pintarTinta(ctx, tracos, { largura: canvas.width, altura: canvas.height, ...parcial });
+    canvas._listaPintada = tracos.length ? tracos : null; // página esvaziada: o próximo risco repinta tudo e acerta a nitidez para o zoom de agora
+    if (!parcial?.area && tracos.length) ajustarNitidez(canvas, this.zoomPct);
+    const { largura, altura } = folhaDaTinta(canvas);
+    pintarTinta(ctx, tracos, { largura, altura, escalaX: canvas.width / largura, escalaY: canvas.height / altura, ...parcial });
   }
 
   /* ==========================================================================

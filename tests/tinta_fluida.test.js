@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { simplificarPontos, caixaDoTraco, caixaDosPontos, unirCaixas, pintarTinta } from '../src/ui/athenes_tinta.js';
+import { simplificarPontos, caixaDoTraco, caixaDosPontos, unirCaixas, pintarTinta, fatorDaTinta, ajustarNitidez, soltarTinta, folhaDaTinta } from '../src/ui/athenes_tinta.js';
 import { EstudoArtigosView } from '../src/ui/athenes_estudo_artigos.js';
 
 const ler = p => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -10,11 +10,11 @@ const registrador = () => { const feitos = []; return { feitos, ctx: new Proxy({
 
 test('simplificar: poucos pontos, sem sair da forma, com as pontas e sem trechos longos', () => {
   const denso = circulo(22, 160); const s = simplificarPontos(denso);
-  assert.ok(s.length < denso.length / 4, `${s.length} pontos`);
+  assert.ok(s.length < denso.length / 3, `${s.length} pontos`);
   assert.deepEqual([s[0], s.at(-1)], [denso[0], denso.at(-1)]);
   for (const p of denso) {
     const perto = Math.min(...s.slice(1).map((b, i) => { const a = s[i]; const l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2; const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2)); return Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)); }));
-    assert.ok(perto <= 0.2501, String(perto));
+    assert.ok(perto <= 0.1501, String(perto));
   }
   s.slice(1).forEach((b, i) => assert.ok(Math.hypot(b.x - s[i].x, b.y - s[i].y) <= 8));
   assert.equal(simplificarPontos([{ x: 1, y: 1 }]).length, 1);
@@ -131,6 +131,58 @@ test('salvar espera a caneta sair do papel: 900 ms, ou o espaço entre palavras 
   for (let i = 0; i < 18; i++) riscar(i * 5);
   assert.deepEqual([esperas[0], esperas[15], esperas[17]], [900, 900, 250]);
   t.mock.timers.tick(300); riscar(200); assert.equal(esperas.at(-1), 900, 'a pausa salvou: a conta recomeça');
+}));
+
+const comTela = (dpr, fn) => { const antes = Object.getOwnPropertyDescriptor(globalThis, 'devicePixelRatio'); Object.defineProperty(globalThis, 'devicePixelRatio', { value: dpr, configurable: true, writable: true }); try { fn(); } finally { if (antes) Object.defineProperty(globalThis, 'devicePixelRatio', antes); else delete globalThis.devicePixelRatio; } };
+
+test('nitidez: a tinta tem os pixels da tela e do zoom, até o teto de memória', () => comTela(2, () => {
+  const a4 = { largura: 794, altura: 1123 };
+  assert.equal(fatorDaTinta(100, a4), 2); assert.equal(fatorDaTinta(200, a4), 4);
+  assert.ok(fatorDaTinta(250, a4) ** 2 * 794 * 1123 <= 16e6 + 1);
+  const canvas = { width: 794, height: 1123, clientWidth: 792, clientHeight: 1121 };
+  ajustarNitidez(canvas, 100); assert.deepEqual([canvas.width, canvas.height], [1584, 2242]);
+  assert.deepEqual(folhaDaTinta(canvas), a4, 'os pontos guardados seguem na medida da folha');
+  ajustarNitidez(canvas, 200); assert.equal(canvas.width, 3168);
+  soltarTinta(canvas); assert.deepEqual([canvas.width, canvas.height, canvas._longe], [1, 1, true]);
+  assert.deepEqual(folhaDaTinta(canvas), a4);
+}));
+
+test('nitidez: o risco é guardado igual com qualquer resolução, e a área repintada cai em pixels inteiros', () => comTela(2, () => comQuadros(() => {
+  const { estudo, manda, riscos } = montar();
+  manda('pointerdown', 10, 10); manda('pointermove', 60, 10); manda('pointerup', 60, 10, { buttons: 0 }); estudo.descarregarRiscosNoHistorico();
+  assert.deepEqual(riscos()[0].pontos, [{ x: 20, y: 20 }, { x: 120, y: 20 }]);
+  const { ctx, feitos } = registrador();
+  pintarTinta(ctx, [{ pontos: circulo(10, 20) }], { largura: 794, altura: 1123, escalaX: 2.5, escalaY: 2.5, area: { x0: 80.3, y0: 80.3, x1: 120.1, y1: 120.1 } });
+  assert.deepEqual(feitos.find(f => f[0] === 'clearRect'), ['clearRect', 200, 200, 101, 101]);
+  assert.deepEqual(feitos.find(f => f[0] === 'scale'), ['scale', 2.5, 2.5]);
+})));
+
+test('nitidez: página longe da tela não ocupa memória e volta a ser pintada ao se aproximar', async () => {
+  const antes = globalThis.IntersectionObserver; let avisar, raiz; const palco = {};
+  globalThis.IntersectionObserver = class { constructor(fn, op) { avisar = fn; raiz = op.root; } observe() {} };
+  try {
+    const { ctx, feitos } = registrador(); const estudo = new EstudoArtigosView(null);
+    const canvas = { width: 794, height: 1123, style: {}, getContext: () => ctx, addEventListener() {}, closest: s => (s.includes('#athEstudioPalco') ? palco : null) };
+    const art = { id: 'longe', fichamento: { tracosPorPagina: { 1: [{ pontos: circulo(10, 20) }] } } };
+    estudo.inicializarCanvasTinta(canvas, art, 1, null); assert.equal(feitos.length, 0, 'ainda não se sabe se está perto');
+    await null; assert.equal(raiz, palco, 'a margem conta a partir de quem rola');
+    comTela(2, () => {
+    avisar([{ target: canvas, isIntersecting: true }]); assert.equal(canvas.width, 1588); assert.ok(feitos.some(f => f[0] === 'stroke'));
+    avisar([{ target: canvas, isIntersecting: false }]); assert.equal(canvas.width, 1);
+    feitos.length = 0; estudo.redesenharCanvasTinta(canvas, art, 1); assert.equal(feitos.length, 0);
+    avisar([{ target: canvas, isIntersecting: true }]); assert.equal(canvas.width, 1588);
+    });
+  } finally { globalThis.IntersectionObserver = antes; }
+});
+
+test('nitidez: página limpa e depois ampliada, o primeiro risco já sai com a resolução do zoom novo', () => comTela(2, () => {
+  const { ctx } = registrador(); const canvas = { width: 794, height: 1123, getContext: () => ctx };
+  const art = { fichamento: { tracosPorPagina: { 1: [{ pontos: circulo(10, 20) }] } } }; const vista = { zoomPct: 100 };
+  const pintar = parcial => EstudoArtigosView.prototype.redesenharCanvasTinta.call(vista, canvas, art, 1, parcial);
+  pintar(); assert.equal(canvas.width, 1588);
+  const vazia = art.fichamento.tracosPorPagina[1] = []; pintar(); vista.zoomPct = 200;
+  vazia.push({ pontos: circulo(10, 20) }); pintar({ area: { x0: 0, y0: 0, x1: 50, y1: 50 } });
+  assert.equal(canvas.width, 3176);
 }));
 
 test('setas das barras: no alto na tela de toque; no computador com mouse seguem no meio', () => {
