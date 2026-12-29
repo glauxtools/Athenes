@@ -4,6 +4,8 @@
  * citação ABNT e utilidades do desenho à mão livre. Separado da tela (athenes_estudo_artigos.js) para o arquivo não crescer sem fim.
  */
 import * as bib from '../core/athenes_biblioteca_artigos.js';
+import { textoDoFichamento } from '../core/athenes_texto_obra.js';
+import { obterContaAtiva } from '../core/athenes_conta.js';
 import { obterTokenDrive, marcarSessaoDriveExpirada, obterPastaRaizDrive, buscarOuCriarPasta, obterOuCriarPastaDoArtigoNoDrive, moverArquivoNoDrive, reconciliarArtigosComDrive, nomePdfDoArtigo, renomearArquivoNoDrive } from '../core/athenes_drive_sync.js';
 import { mostrarAviso } from './athenes_aviso.js';
 import { salvarArquivoNoGoogleDrive } from '../core/athenes_colaboracao.js';
@@ -304,7 +306,7 @@ const _assinaturaFichamento = new Map();
 function assinaturaFichamento(art) {
   const f = art?.fichamento;
   if (!f || typeof f !== 'object') return '';
-  try { const { atualizadoEm, ...resto } = f; return JSON.stringify(resto); } catch (_) { return ''; }
+  try { const { atualizadoEm, ...resto } = f; return textoDoFichamento(resto); } catch (_) { return ''; }
 }
 
 export const PDFJS_VERSAO = '4.10.38';
@@ -499,26 +501,27 @@ export function mesclarFichamentoPreservandoDados(artAlvo, artFonte) {
   return artAlvo;
 }
 
-export async function guardarSnapshotArtigosIdb(lista) {
+const _guardadas = new Map(); // chave da obra → marca do que está gravado: obra que não mudou não é gravada de novo
+/** Cada conta tem a própria cópia: a mesma obra do Zotero tem o mesmo id em todas, e as anotações de uma não são da outra. */
+const chaveDaObra = (conta, id) => `${CHAVE_SNAPSHOT_IDB}:${conta}|${id}`;
+const pedido = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+
+/**
+ * Cópia deste aparelho, um registro por obra. Era um registro só, com a biblioteca inteira lida e regravada a cada pausa da caneta.
+ * `so`: id da única obra que mudou.
+ */
+export async function guardarSnapshotArtigosIdb(lista, { so = null } = {}) {
   if (!Array.isArray(lista) || typeof indexedDB === 'undefined') return false;
+  const chave = chaveDaObra.bind(null, obterContaAtiva() || ''); // a conta de agora: pode mudar durante a espera
+  await _recuperando; // antes de juntar o que só este aparelho tem, a versão do servidor não pode ir por cima
+  let db = null;
   try {
-    const db = await abrirIdbPdfs();
-    const existente = await new Promise((res) => {
-      const r = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(CHAVE_SNAPSHOT_IDB);
-      r.onsuccess = () => res(r.result || null);
-      r.onerror = () => res(null);
-    });
-    const porChave = { ...(existente?.porChave || {}) };
-    const artigosLimpos = [];
+    db = await abrirIdbPdfs();
+    const novas = [];
     for (const a of lista) {
-      if (!a?.id || ehArtigoExemploFicticio(a)) continue;
-      const copia = { ...a };
-      delete copia.pdfBlobUrl;
-      delete copia.pdfBlob;
-      delete copia.temPdfLocal;
-      if (Array.isArray(copia.pdfsAnexos)) copia.pdfsAnexos = limparEfemerosAnexosPdf(copia.pdfsAnexos);
-      artigosLimpos.push(copia);
-      const dadosPreservar = {
+      if (!a?.id || (so !== null && String(a.id) !== String(so)) || ehArtigoExemploFicticio(a)) continue;
+      const f = a.fichamento || null;
+      const ficha = {
         id: a.id,
         chaveZotero: a.chaveZotero || '',
         atualizadoEm: a.atualizadoEm || '',
@@ -532,43 +535,98 @@ export async function guardarSnapshotArtigosIdb(lista) {
         statusLeitura: a.statusLeitura || '',
         corCapa: a.corCapa || '',
         variaveisPersonalizadas: normalizarMapaVariaveis(a.variaveisPersonalizadas),
-        totalPaginas: a.totalPaginas || 1,
-        conteudoPaginasPdf: Array.isArray(a.conteudoPaginasPdf) ? a.conteudoPaginasPdf : [],
-        fichamento: a.fichamento ? JSON.parse(JSON.stringify(a.fichamento)) : null
+        totalPaginas: a.totalPaginas || 1
       };
-      porChave[String(a.id)] = dadosPreservar;
-      if (a.chaveZotero) porChave[`zot:${a.chaveZotero}`] = dadosPreservar;
+      const marca = JSON.stringify([ficha, f?.atualizadoEm || '', a.conteudoPaginasPdf?.length || 0]);
+      if (so === null && _guardadas.get(chave(a.id)) === marca) continue;
+      novas.push([chave(a.id), marca, { ...ficha, conteudoPaginasPdf: Array.isArray(a.conteudoPaginasPdf) ? a.conteudoPaginasPdf : [], fichamento: f && textoDoFichamento(f) }]); // em texto: copiar milhares de pontos um a um travava a tela
     }
-    const payload = {
-      atualizadoEm: new Date().toISOString(),
-      artigos: artigosLimpos,
-      porChave
-    };
-    await new Promise((res, rej) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(payload, CHAVE_SNAPSHOT_IDB);
-      tx.oncomplete = res;
-      tx.onerror = () => rej(tx.error);
-    });
+    const loja = (modo) => db.transaction(IDB_STORE, modo).objectStore(IDB_STORE);
+    const antigo = so === null ? await pedido(loja('readonly').get(CHAVE_SNAPSHOT_IDB)) : null; // o registro único das versões anteriores
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const obras = tx.objectStore(IDB_STORE);
+    const acabou = new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); });
+    if (antigo) {
+      const jaVai = new Set([...novas.map(([k]) => k), ..._guardadas.keys()]);
+      for (const [id, dados] of Object.entries(antigo.porChave || {})) if (!id.startsWith('zot:') && !jaVai.has(chave(id))) obras.put(dados, chave(id));
+      obras.delete(CHAVE_SNAPSHOT_IDB);
+    }
+    novas.forEach(([k, , dados]) => obras.put(dados, k));
+    await acabou;
+    novas.forEach(([k, marca]) => _guardadas.set(k, marca));
     return true;
   } catch (_) {
     return false;
+  } finally {
+    db?.close();
   }
 }
 
+/** { porChave }: cada obra pelo id e, se tiver, por `zot:` e a chave do Zotero. */
 export async function lerSnapshotArtigosIdb() {
   if (typeof indexedDB === 'undefined') return null;
+  const chave = chaveDaObra.bind(null, obterContaAtiva() || '');
+  let db = null;
   try {
-    const db = await abrirIdbPdfs();
-    return await new Promise((res) => {
-      const r = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(CHAVE_SNAPSHOT_IDB);
-      r.onsuccess = () => res(r.result || null);
-      r.onerror = () => res(null);
-    });
+    db = await abrirIdbPdfs();
+    const loja = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE);
+    const [antigo, obras] = await Promise.all([pedido(loja.get(CHAVE_SNAPSHOT_IDB)), pedido(loja.getAll(IDBKeyRange.bound(chave(''), chave('\uffff'))))]);
+    if (!antigo && !obras.length) return null;
+    const porChave = { ...(antigo?.porChave || {}) };
+    for (const dados of obras) {
+      if (typeof dados.fichamento === 'string') dados.fichamento = JSON.parse(dados.fichamento);
+      porChave[String(dados.id)] = dados;
+      if (dados.chaveZotero) porChave[`zot:${dados.chaveZotero}`] = dados;
+    }
+    return { porChave };
   } catch (_) {
     return null;
+  } finally {
+    db?.close();
   }
 }
+
+let _recuperando = null;
+let _listaJunta = null; // a biblioteca que já recebeu a cópia deste aparelho (sair e entrar de novo começa outra)
+
+/**
+ * Junta à obra da biblioteca a cópia deste aparelho, se ela é MAIS NOVA. Vale a mesma regra da sincronização: o fichamento mais novo entra
+ * inteiro (com o que foi apagado e com o segundo PDF), e o resto da obra só se a obra também for mais nova. Devolve se mudou.
+ */
+export function juntarCopiaDoAparelho(a, dados) {
+  const novo = dados?.fichamento;
+  if (!novo || !((novo.atualizadoEm || '') > (a?.fichamento?.atualizadoEm || ''))) return false;
+  if ((dados.atualizadoEm || '') > (a.atualizadoEm || '')) {
+    mesclarFichamentoPreservandoDados(a, dados);
+    if (dados.conteudoPaginasPdf?.length) Object.assign(a, { conteudoPaginasPdf: dados.conteudoPaginasPdf, totalPaginas: dados.totalPaginas });
+  }
+  const f = a.fichamento || (a.fichamento = {}); // o mesmo objeto: é o que a tela segura
+  for (const k of Object.keys(f)) delete f[k];
+  Object.assign(f, structuredClone(novo));
+  return true;
+}
+
+/** O app fechou antes de o envio terminar: o que foi escrito está só na cópia deste aparelho, e volta quando a biblioteca chega. */
+async function recuperarDoAparelho(lista) {
+  const snapshot = await lerSnapshotArtigosIdb();
+  if (bib.obterArtigos() !== lista) return null; // a conta mudou durante a leitura
+  return lista.filter(a => a && juntarCopiaDoAparelho(a, snapshot?.porChave?.[String(a.id)])).map(a => String(a.id));
+}
+
+/** A cada mudança que vem do servidor, a cópia do aparelho acompanha; na primeira, junta antes o que só ela tem. */
+bib.aoMudarBiblioteca(() => {
+  if (typeof indexedDB === 'undefined') return;
+  const lista = bib.obterArtigos();
+  if (_listaJunta === lista) { guardarSnapshotArtigosIdb(lista); return; }
+  _listaJunta = lista;
+  const esta = _recuperando = recuperarDoAparelho(lista).catch(() => []).then(ids => {
+    if (_recuperando === esta) _recuperando = null;
+    if (!ids) return;
+    if (!ids.length) { guardarSnapshotArtigosIdb(lista); return; }
+    salvarArtigosEstudo(bib.obterArtigos());
+    globalThis.window?.dispatchEvent?.(new CustomEvent('athenes:leituras-recuperadas', { detail: { ids } }));
+  });
+});
 
 export function sincronizarBibliotecaArtigosAgora() {
   return bib.sincronizarBiblioteca().catch(() => null);
@@ -1170,7 +1228,8 @@ function sincronizarArtigoNaLista(lista, artAlvo, carimbarAgora = false) {
   }
 }
 
-export function salvarArtigosEstudo(lista, artModificado = null) {
+/** `soEsta`: só a obra informada mudou (riscos, borracha, desfazer); as outras não são conferidas, e o envio espera a caneta descansar. */
+export function salvarArtigosEstudo(lista, artModificado = null, { soEsta = false } = {}) {
   if (_timerDebounceSalvarArtigos) {
     clearTimeout(_timerDebounceSalvarArtigos);
     _timerDebounceSalvarArtigos = null;
@@ -1189,12 +1248,16 @@ export function salvarArtigosEstudo(lista, artModificado = null) {
   if (alvo && memBib !== arr) {
     sincronizarArtigoNaLista(memBib, alvo, false);
   }
-  bib.definirArtigos(arr); // memória + envio ao servidor
-  guardarSnapshotArtigosIdb(bib.obterArtigos()).catch(() => {});
+  const so = soEsta && alvo?.id ? String(alvo.id) : null;
+  bib.definirArtigos(arr, so ? { so, esperaMs: ESPERA_ENVIO_CANETA_MS } : undefined); // memória + envio ao servidor
+  guardarSnapshotArtigosIdb(bib.obterArtigos(), { so }).catch(() => {});
   return arr;
 }
 
-export function salvarArtigosEstudoDebounced(lista, delayMs = 320, artModificado = null) {
+const ESPERA_ENVIO_CANETA_MS = 2500;
+export const adiarEnvioDaBiblioteca = () => bib.adiarEnvio(ESPERA_ENVIO_CANETA_MS);
+
+export function salvarArtigosEstudoDebounced(lista, delayMs = 320, artModificado = null, { soEsta = false } = {}) {
   const realMod = artModificado?.__artigoReal || artModificado;
   const alvo = realMod || _artigoAbertoAtivo;
   if (alvo) {
@@ -1204,13 +1267,15 @@ export function salvarArtigosEstudoDebounced(lista, delayMs = 320, artModificado
       alvo.fichamento.atualizadoEm = agora;
     }
   }
-  _pendenteDebounce = { lista, artModificado: alvo };
+  // outra mudança já esperava para ser salva e não era só desta obra: continua valendo para todas
+  const anterior = _pendenteDebounce;
+  _pendenteDebounce = { lista, artModificado: alvo, soEsta: soEsta && (!anterior || (anterior.soEsta && anterior.artModificado === alvo)) };
   if (_timerDebounceSalvarArtigos) clearTimeout(_timerDebounceSalvarArtigos);
   _timerDebounceSalvarArtigos = setTimeout(() => {
     const p = _pendenteDebounce;
     _timerDebounceSalvarArtigos = null;
     _pendenteDebounce = null;
-    if (p) salvarArtigosEstudo(p.lista, p.artModificado);
+    if (p) salvarArtigosEstudo(p.lista, p.artModificado, p);
   }, delayMs);
 }
 
@@ -1222,7 +1287,7 @@ export function descarregarSalvarArtigosDebounced({ soPendente = false } = {}) {
   if (_pendenteDebounce) {
     const p = _pendenteDebounce;
     _pendenteDebounce = null;
-    salvarArtigosEstudo(p.lista, p.artModificado);
+    salvarArtigosEstudo(p.lista, p.artModificado, p);
   } else if (_artigoAbertoAtivo && !soPendente) {
     salvarArtigosEstudo(carregarArtigosEstudo()); // sem informar a obra: esconder a aba não é editar, e o carimbo só vem se algo mudou
   }

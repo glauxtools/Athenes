@@ -9,7 +9,7 @@ import { svgIcone } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
 import { criarArrasteComDeslize } from './athenes_gesto_zoom.js';
 import { caixaDosPontos, caixaDoTraco, unirCaixas, simplificarPontos, folhaDaTinta, soltarTinta } from './athenes_tinta.js';
-import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha, botaoDaCanetaChega } from './athenes_estudo_artigos_dados.js';
+import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, adiarEnvioDaBiblioteca, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha, botaoDaCanetaChega } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -508,6 +508,8 @@ export const metodosEstudoAnotacoes = {
       }
     });
 
+    window.removeEventListener('blur', this._soltarSelecaoAoSair);
+    this._soltarSelecaoAoSair = encerrarModoSelecting;
     window.addEventListener('blur', encerrarModoSelecting);
 
     if (this._selectionChangeHandler) {
@@ -771,18 +773,19 @@ export const metodosEstudoAnotacoes = {
   _segurarSalvamento(artReal) {
     const agora = Date.now();
     if (!this._ultimoRisco || agora - this._ultimoRisco >= this._esperaSalvar) this._escrevendoDesde = agora;
-    else salvarArtigosEstudoDebounced(this.artigos, 3000, artReal);
+    else salvarArtigosEstudoDebounced(this.artigos, 3000, artReal, { soEsta: true });
+    adiarEnvioDaBiblioteca();
   },
 
   /**
    * Fim de um risco. Salvar, copiar a obra para o desfazer e refazer a lista de páginas travavam a tela entre uma letra e outra: salvar
-   * espera a caneta descansar (depois de 5 s escrevendo, basta o espaço entre duas palavras), o desfazer guarda só um retrato leve e a lista troca só a contagem.
+   * espera a caneta descansar (depois de 5 s escrevendo, basta o espaço entre duas palavras) e trata só esta obra, o desfazer guarda só um retrato leve e a lista troca só a contagem.
    */
   _guardarDepoisDoRisco(artReal, numPag, root) {
     this._ultimoRisco = Date.now();
     this._esperaSalvar = this._ultimoRisco - this._escrevendoDesde > 5000 ? 250 : 900;
-    salvarArtigosEstudoDebounced(this.artigos, this._esperaSalvar, artReal);
-    this.anotarRiscoNoHistorico(artReal);
+    salvarArtigosEstudoDebounced(this.artigos, this._esperaSalvar, artReal, { soEsta: true });
+    this.registrarSnapshotArtigo(artReal);
     this.atualizarContagemDaPagina?.(root, artReal, numPag);
   },
 

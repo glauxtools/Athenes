@@ -11,8 +11,8 @@ import { lerConta, removerConta, obterContaAtiva } from './athenes_conta.js';
 import { nuvemAutenticada } from './athenes_colaboracao.js';
 import { sincronizarDado } from './athenes_dados_servidor.js';
 import { PASTA_BIBLIOGRAFIA_LOCAL } from './athenes_zotero_pastas.js';
-
-const canon = (o) => JSON.stringify(o, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v)); // o banco reordena as chaves
+import { mesmoJson, criarRespiro } from './athenes_comparar.js';
+import { textoDaObra, copiarObra } from './athenes_texto_obra.js';
 
 function fichamentoTemDados(f) {
   if (!f || typeof f !== 'object') return false;
@@ -36,6 +36,7 @@ function variaveisTemDados(v) {
   return Object.values(v).some(val => Array.isArray(val) ? val.some(x => String(x || '').trim()) : Boolean(String(val || '').trim()));
 }
 
+const ESPERA_MAXIMA_MS = 10000;
 const CAMPOS_DA_PASTA = ['pastaId', 'pastasIds', 'pastaEscolhidaNoAthenes', 'pastaEscolhidaEm'];
 
 /**
@@ -128,9 +129,12 @@ export function mesclarLista(servidor, local) {
     else porId.delete(id);
   }
   const itens = [...porId.values()];
-  const resumo = (x) => canon({ a: [...(x.itens || [])].sort((m, n) => String(m.id).localeCompare(String(n.id))), e: x.excluidos || {} });
   const valor = { itens, excluidos };
-  return { valor, mudouServidor: !servidor || resumo(servidor) !== resumo(valor) };
+  // em qualquer ordem; o que veio do próprio servidor é o mesmo objeto e nem precisa ser olhado por dentro
+  const doServidor = new Map((servidor?.itens || []).map(a => [String(a?.id), a]));
+  const igual = servidor && (servidor.itens || []).length === itens.length && mesmoJson(servidor.excluidos || {}, excluidos)
+    && itens.every(a => { const b = doServidor.get(String(a.id)); return a === b || (Boolean(b) && (a.atualizadoEm || '') === (b.atualizadoEm || '') && mesmoJson(a, b)); });
+  return { valor, mudouServidor: !igual };
 }
 
 const ehObjeto = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -160,15 +164,29 @@ function trocarConteudo(alvo, novo, manter = []) {
  *  - atrasoEnvioMs: espera depois da última alteração antes de enviar
  */
 export function criarListaSincronizada({ chave, legados = [], efemeros = [], filtroLegado = () => false, atrasoEnvioMs = 1500 }) {
-  const memoria = { conta: undefined, itens: [], excluidos: {}, assin: new Map(), legadoLido: false, ouvintes: new Set(), emCurso: false, promessaEmCurso: null, temporizador: null };
+  const memoria = { conta: undefined, itens: [], excluidos: {}, assin: new Map(), legadoLido: false, conferidos: new Map(), ouvintes: new Set(), emCurso: false, promessaEmCurso: null, temporizador: null, esperaDesde: 0, porConferir: false, vez: 0 }; // `vez` muda quando a lista recomeça: a resposta de um envio anterior não é mais dela
   let filtro = filtroLegado;
 
   const semEfemeros = (a) => { const r = { ...a }; efemeros.forEach(k => delete r[k]); return r; };
-  const assinatura = (a) => { const r = semEfemeros(a); delete r.atualizadoEm; return JSON.stringify(r); };
+  const semData = (a) => { const r = semEfemeros(a); delete r.atualizadoEm; return r; };
+  const assinatura = (a) => textoDaObra(semData(a));
+  /**
+   * O que vai ser gravado: o texto e, para não baixar tudo de volta depois, a cópia dele. O que já era do servidor continua o mesmo objeto; o
+   * que saiu daqui é copiado no mesmo instante em que vira texto, porque a tela ainda o altera.
+   */
+  const preparar = async (valor, servidor) => {
+    const respiro = criarRespiro();
+    const deLa = new Set(servidor?.itens || servidor?.artigos || []);
+    const { itens, ...resto } = valor;
+    const textos = []; const copias = [];
+    for (const a of itens) { textos.push(textoDaObra(a)); copias.push(deLa.has(a) ? a : copiarObra(a)); await respiro(); }
+    const base = JSON.stringify(resto);
+    return { texto: `${base.slice(0, -1)}${base.length > 2 ? ',' : ''}"itens":[${textos.join(',')}]}`, valor: { ...resto, itens: copias } };
+  };
 
   function garantirConta() {
     const conta = obterContaAtiva?.() || '';
-    if (memoria.conta !== conta) { clearTimeout(memoria.temporizador); Object.assign(memoria, { conta, itens: [], excluidos: {}, assin: new Map(), legadoLido: false, temporizador: null, promessaEmCurso: null }); }
+    if (memoria.conta !== conta) { clearTimeout(memoria.temporizador); Object.assign(memoria, { vez: memoria.vez + 1, conta, itens: [], excluidos: {}, assin: new Map(), conferidos: new Map(), legadoLido: false, temporizador: null, promessaEmCurso: null }); }
   }
 
   function lerLegado() {
@@ -190,20 +208,23 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
     return memoria.itens;
   }
 
-  function definir(lista) {
+  /** `so`: id do único item que mudou (os outros nem são olhados: com a biblioteca grande, conferir todos travava a escrita); `esperaMs`: quanto esperar para enviar. */
+  function definir(lista, { so = null, esperaMs = atrasoEnvioMs } = {}) {
     garantirConta();
     if (!Array.isArray(lista)) return lista;
     const agora = new Date().toISOString();
+    memoria.porConferir = so !== null;
     const ids = new Set();
     for (const a of lista) {
       if (!a?.id) continue;
       ids.add(String(a.id));
+      if (so !== null && String(a.id) !== String(so) && memoria.assin.has(String(a.id))) continue;
       const sig = assinatura(a);
       if (memoria.assin.get(String(a.id)) !== sig) { a.atualizadoEm = agora; memoria.assin.set(String(a.id), sig); }
     }
     for (const id of [...memoria.assin.keys()]) if (!ids.has(id)) { memoria.excluidos[id] = agora; memoria.assin.delete(id); }
     if (memoria.itens !== lista) { memoria.itens.length = 0; memoria.itens.push(...lista); }
-    agendarEnvio();
+    agendarEnvio(esperaMs);
     return lista;
   }
 
@@ -229,76 +250,114 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
     return copia;
   }
 
-  function agendarEnvio() {
-    clearTimeout(memoria.temporizador);
-    memoria.temporizador = setTimeout(() => { memoria.temporizador = null; sincronizar().catch(e => console.warn(`[Athenes] "${chave}" no servidor:`, e.message)); }, atrasoEnvioMs);
+  function agendarEnvio(esperaMs = atrasoEnvioMs) {
+    if (memoria.temporizador) clearTimeout(memoria.temporizador); else memoria.esperaDesde = Date.now();
+    const limite = memoria.esperaDesde + ESPERA_MAXIMA_MS - Date.now(); // quem não para de escrever também precisa ter o trabalho enviado
+    memoria.temporizador = setTimeout(() => { memoria.temporizador = null; sincronizar().catch(e => console.warn(`[Athenes] "${chave}" no servidor:`, e.message)); }, Math.max(0, Math.min(esperaMs, limite)));
   }
+
+  /** A pessoa voltou a escrever: um envio que ainda não saiu espera mais um pouco. */
+  function adiarEnvio(esperaMs) { if (memoria.temporizador) agendarEnvio(esperaMs); }
 
   /** Sincroniza com o servidor. Devolve { mudou } ou null sem a nuvem confirmada (nesse caso nada é apagado do navegador). */
   async function sincronizar({ fetchImpl = globalThis.fetch, mesclar = mesclarLista } = {}) {
     garantirConta();
     const contaDaOperacao = memoria.conta;
+    const vez = memoria.vez;
+    const passouAVez = () => memoria.vez !== vez || obterContaAtiva() !== contaDaOperacao;
     obter();
     if (!nuvemAutenticada()) return null;
     while (memoria.promessaEmCurso) {
       try { await memoria.promessaEmCurso; } catch (_) {}
-      if (obterContaAtiva() !== contaDaOperacao || !nuvemAutenticada()) return null;
+      if (passouAVez() || !nuvemAutenticada()) return null;
     }
     clearTimeout(memoria.temporizador);
     memoria.temporizador = null;
     memoria.emCurso = true;
     const executar = async () => {
       try {
-        const local = { itens: memoria.itens.map(semEfemeros), excluidos: { ...memoria.excluidos } };
-        const sigEnviada = new Map(memoria.itens.map(a => [String(a.id), assinatura(a)]));
-        const r = await sincronizarDado(chave, local, mesclar, { fetchImpl });
-        if (obterContaAtiva() !== contaDaOperacao) return null;
+        const respiro = criarRespiro();
+        const local = { itens: [], excluidos: { ...memoria.excluidos } };
+        const sigEnviada = new Map();
+        const conferir = memoria.porConferir; // salvamentos da caneta (inclusive um feito nas pausas daqui) não olharam as outras obras: o que mudou nelas ganha a data aqui
+        memoria.porConferir = false;
+        for (const a of [...memoria.itens]) {
+          const id = String(a.id); const sig = assinatura(a);
+          if ((conferir || memoria.porConferir) && memoria.assin.has(id) && memoria.assin.get(id) !== sig) { a.atualizadoEm = new Date().toISOString(); memoria.assin.set(id, sig); }
+          local.itens.push(semEfemeros(a)); sigEnviada.set(id, sig);
+          await respiro();
+        }
+        if (passouAVez()) return null;
+        const r = await sincronizarDado(chave, local, mesclar, { fetchImpl, preparar });
+        if (passouAVez()) return null;
         let mudou = false;
         let mudouDuranteEnvio = false;
         const atuais = new Map(memoria.itens.map(a => [String(a.id), a]));
-        const resultado = [];
+        const resultado = new Map();
+        const assin = new Map();
+        const ficaComo = (id, item, sig = assinatura(item)) => { resultado.set(id, item); assin.set(id, sig); };
         for (const doServidor of r.valor.itens) {
+          await respiro();
+          if (passouAVez()) return null;
           const idStr = String(doServidor.id);
           const atual = atuais.get(idStr);
+          const sigAtual = atual && assinatura(atual);
           let n = doServidor;
           if (atual && !sigEnviada.has(idStr)) { // entrou aqui enquanto o servidor respondia: vale a edição mais recente dos dois
             [n] = mesclarLista({ itens: [doServidor] }, { itens: [semEfemeros(atual)] }).valor.itens;
             if (n !== doServidor) mudouDuranteEnvio = true;
           }
-          if (atual && sigEnviada.has(idStr) && assinatura(atual) !== sigEnviada.get(idStr)) {
+          if (atual && sigEnviada.has(idStr) && sigAtual !== sigEnviada.get(idStr)) {
             atual.atualizadoEm = new Date().toISOString();
-            resultado.push(atual);
+            ficaComo(idStr, atual, sigAtual);
             mudouDuranteEnvio = true;
             continue;
           }
-          if (atual && assinatura(atual) === assinatura(n) && (atual.atualizadoEm || '') >= (n.atualizadoEm || '')) { resultado.push(atual); continue; } // igual: mantém o objeto (e o que é só desta sessão)
+          const conferido = memoria.conferidos.get(idStr);
+          if (atual && (atual.atualizadoEm || '') >= (n.atualizadoEm || '')
+            && ((conferido?.n === n && conferido.sig === sigAtual) || assinatura(n) === sigAtual || mesmoJson(semData(atual), semData(n)))) { // igual: mantém o objeto (e o que é só desta sessão)
+            memoria.conferidos.set(idStr, { n, sig: sigAtual });
+            ficaComo(idStr, atual, sigAtual);
+            continue;
+          }
           mudou = true;
           const extras = Object.fromEntries(efemeros.map(k => [k, atual?.[k] ?? null]));
+          // o que veio do servidor fica lembrado para o próximo envio: a tela recebe uma cópia, porque ela altera o que recebe
+          const novo = Object.fromEntries(Object.entries(n).map(([k, v]) => [k, atual && v === atual[k] ? v : copiarObra(v)]));
           if (atual) {
-            trocarConteudo(atual, { ...n, ...extras }, efemeros);
-            resultado.push(atual);
+            trocarConteudo(atual, { ...novo, ...extras }, efemeros);
+            ficaComo(idStr, atual);
+            if (memoria.assin.has(idStr)) memoria.assin.set(idStr, assin.get(idStr)); // salvar durante as pausas não pode tomar o que chegou por edição daqui
           } else {
-            resultado.push({ ...n, ...extras });
+            ficaComo(idStr, { ...novo, ...extras });
           }
         }
-        for (const [idStr, atual] of atuais) {
-          if (!sigEnviada.has(idStr) && !resultado.some(x => String(x.id) === idStr)) {
-            atual.atualizadoEm = new Date().toISOString();
-            resultado.push(atual);
-            mudouDuranteEnvio = true;
-          }
+        // daqui em diante sem pausas: o que a pessoa fez enquanto isto rodava (obra nova ou excluída) vale sobre a resposta
+        const agora = new Map(memoria.itens.map(a => [String(a.id), a]));
+        for (const [idStr, item] of agora) {
+          if (resultado.get(idStr) === item || (resultado.has(idStr) && atuais.get(idStr) === item)) continue;
+          if (atuais.has(idStr) && sigEnviada.has(idStr) && !resultado.has(idStr)) continue; // excluída em outro computador
+          item.atualizadoEm = new Date().toISOString();
+          ficaComo(idStr, item);
+          mudouDuranteEnvio = true;
         }
-        if (resultado.length !== memoria.itens.length) mudou = true;
-        memoria.itens.splice(0, memoria.itens.length, ...resultado);
-        memoria.excluidos = r.valor.excluidos || {};
-        memoria.assin = new Map(resultado.map(a => [String(a.id), assinatura(a)]));
+        const excluidos = { ...(r.valor.excluidos || {}) };
+        for (const [idStr, quando] of Object.entries(memoria.excluidos)) {
+          if (local.excluidos[idStr] === quando || agora.has(idStr)) continue;
+          excluidos[idStr] = quando;
+          resultado.delete(idStr); assin.delete(idStr);
+          mudouDuranteEnvio = true;
+        }
+        if (resultado.size !== memoria.itens.length) mudou = true;
+        memoria.itens.splice(0, memoria.itens.length, ...resultado.values());
+        memoria.excluidos = excluidos;
+        memoria.assin = assin;
         legados.forEach(k => removerConta(k)); // a cópia antiga do navegador sai: o servidor já tem tudo
         if (mudou) memoria.ouvintes.forEach(cb => { try { cb(memoria.itens); } catch (_) {} });
         if (mudouDuranteEnvio) agendarEnvio();
         return { mudou };
       } finally {
-        memoria.emCurso = false;
-        memoria.promessaEmCurso = null;
+        if (memoria.vez === vez) { memoria.emCurso = false; memoria.promessaEmCurso = null; }
       }
     };
     memoria.promessaEmCurso = executar();
@@ -306,11 +365,11 @@ export function criarListaSincronizada({ chave, legados = [], efemeros = [], fil
   }
 
   return {
-    obter, definir, juntarCopia, sincronizar,
+    obter, definir, juntarCopia, sincronizar, adiarEnvio,
     aoMudar(cb) { memoria.ouvintes.add(cb); return () => memoria.ouvintes.delete(cb); },
     definirFiltroLegado(fn) { filtro = fn; },
     legadoPendente: () => lerLegado().length > 0,
     temEnvioPendente: () => Boolean(memoria.temporizador) || memoria.emCurso,
-    reiniciar() { clearTimeout(memoria.temporizador); Object.assign(memoria, { conta: undefined, itens: [], excluidos: {}, assin: new Map(), legadoLido: false, temporizador: null, emCurso: false, promessaEmCurso: null }); }
+    reiniciar() { clearTimeout(memoria.temporizador); Object.assign(memoria, { vez: memoria.vez + 1, conta: undefined, itens: [], excluidos: {}, assin: new Map(), conferidos: new Map(), legadoLido: false, temporizador: null, emCurso: false, promessaEmCurso: null }); }
   };
 }

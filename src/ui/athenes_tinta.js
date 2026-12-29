@@ -163,24 +163,3 @@ export function pintarTinta(ctx, tracos, { largura, altura, escalaX = 1, escalaY
   });
   ctx.restore();
 }
-
-/**
- * Retrato da obra para o desfazer, sem copiar os pontos dos riscos (um risco pronto não muda mais): leve o bastante para tirar a cada letra.
- * Leva a obra inteira: se só as marcas viessem da foto, uma nota apagada logo depois de escrever entraria nos passos dos riscos anteriores.
- */
-export function fotografarObra(art) {
-  const copiar = (v) => (Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? { ...v } : v);
-  const itens = (l) => (Array.isArray(l) ? l.map(copiar) : l); // notas, citações e páginas são alteradas no lugar
-  const mapa = (m, f) => (m && typeof m === 'object' ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, f(v)])) : m);
-  const camada = (c) => (c && typeof c === 'object' ? { ...c, tracosPorPagina: mapa(c.tracosPorPagina, copiar), grifosPorPagina: mapa(c.grifosPorPagina, itens), notasPagina: mapa(c.notasPagina, itens) } : c);
-  const f = art.fichamento || {};
-  return {
-    ...art,
-    autores: itens(art.autores),
-    tags: copiar(art.tags),
-    palavrasChave: copiar(art.palavrasChave),
-    variaveisPersonalizadas: mapa(art.variaveisPersonalizadas, copiar),
-    conteudoPaginasPdf: itens(art.conteudoPaginasPdf),
-    fichamento: { ...camada(f), citacoesMarcadas: itens(f.citacoesMarcadas), porAnexo: mapa(f.porAnexo, camada) }
-  };
-}

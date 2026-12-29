@@ -17,8 +17,12 @@ export const ehRegistroDeDados = (id) => String(id || '').startsWith(PREFIXO_ID_
 const tabela = (cfg, consulta) => `${cfg.url}/rest/v1/${cfg.tabela}?${consulta}`;
 const leiturasPorCliente = new WeakMap();
 
-/** Revalida a versão no servidor antes de reutilizar o conteúdo desta sessão. */
-export async function lerConteudoVersionado(cfg, id, fetchImpl, mensagemErro) {
+/**
+ * Revalida a versão no servidor antes de reutilizar o conteúdo desta sessão. `semCopia`: quem chama só lê o que recebe (copiar a
+ * biblioteca inteira a cada envio travava a tela).
+ */
+export async function lerConteudoVersionado(cfg, id, fetchImpl, mensagemErro, { semCopia = false } = {}) {
+  const entregar = (linha) => (semCopia ? linha : structuredClone(linha));
   const usuario = lerSessaoSupabase()?.user_id;
   if (!usuario) throw new Error('Sem sessão da nuvem protegida.');
   const escopo = JSON.stringify([cfg.url, cfg.tabela, usuario]);
@@ -41,14 +45,21 @@ export async function lerConteudoVersionado(cfg, id, fetchImpl, mensagemErro) {
   if (anterior?.atualizado_em) {
     const versao = await ler('atualizado_em');
     if (!versao) { cache.linhas.delete(id); return null; }
-    if (versao.atualizado_em === anterior.atualizado_em) return structuredClone(anterior);
+    if (versao.atualizado_em === anterior.atualizado_em) return entregar(anterior);
   }
   const linha = await ler('conteudo_json,atualizado_em');
   if (linha?.atualizado_em) {
     if (cache.linhas.size >= 8 && !cache.linhas.has(id)) cache.linhas.delete(cache.linhas.keys().next().value);
-    cache.linhas.set(id, structuredClone(linha));
+    cache.linhas.set(id, entregar(linha));
   } else cache.linhas.delete(id);
   return linha;
+}
+
+/** O que acabou de ser gravado é o que está no servidor: sem isto, a próxima sincronização baixaria tudo de volta. `versao` é a que o banco devolveu. */
+function lembrarGravado(cfg, id, valor, versao, fetchImpl) {
+  const cache = leiturasPorCliente.get(fetchImpl);
+  if (cache?.escopo !== JSON.stringify([cfg.url, cfg.tabela, lerSessaoSupabase()?.user_id])) return;
+  if (versao) cache.linhas.set(id, { conteudo_json: { valor }, atualizado_em: versao }); else cache.linhas.delete(id);
 }
 
 function idAtual(chave) {
@@ -58,44 +69,50 @@ function idAtual(chave) {
 }
 
 /** { valor, versaoLinha } ou null (ainda não existe). Lança sem sessão/erro de rede. */
-export async function lerDado(chave, fetchImpl = globalThis.fetch) {
+export async function lerDado(chave, fetchImpl = globalThis.fetch, opcoes = {}) {
   const cfg = obterConfigSupabase();
-  const linha = await lerConteudoVersionado(cfg, idAtual(chave), fetchImpl, status => `Não foi possível ler "${chave}" do servidor (${status}).`);
+  const linha = await lerConteudoVersionado(cfg, idAtual(chave), fetchImpl, status => `Não foi possível ler "${chave}" do servidor (${status}).`, opcoes);
   return linha ? { valor: linha.conteudo_json?.valor ?? null, versaoLinha: linha.atualizado_em } : null;
 }
 
-/** Grava o dado; com `versaoLinha` só se ninguém gravou antes (conflito → false). Sem ela cria (409 → false). */
-export async function gravarDado(chave, valor, versaoLinha, fetchImpl = globalThis.fetch) {
+/** Grava o dado; com `versaoLinha` só se ninguém gravou antes (conflito → false). Sem ela cria (409 → false). `pronto` = { texto, valor }: o valor já em JSON e uma cópia dele, para não baixá-lo de volta. */
+export async function gravarDado(chave, valor, versaoLinha, fetchImpl = globalThis.fetch, pronto = null) {
   const cfg = obterConfigSupabase();
   const id = idAtual(chave);
   const agora = new Date().toISOString();
-  const corpo = { titulo: `Dados: ${chave}`, autor: '', norma: '', conteudo_json: { valor, atualizadoEm: agora }, sugestoes_json: [], atualizado_em: agora, atualizado_por: 'Athenes' };
+  const corpo = { titulo: `Dados: ${chave}`, autor: '', norma: '', sugestoes_json: [], atualizado_em: agora, atualizado_por: 'Athenes' };
+  const emTexto = (campos) => `{"conteudo_json":{"valor":${pronto ? pronto.texto : JSON.stringify(valor) ?? 'null'},"atualizadoEm":"${agora}"},${JSON.stringify(campos).slice(1)}`;
   const cab = await cabecalhosSupabase(cfg, { fetchImpl });
   if (!versaoLinha) {
-    const resp = await fetchImpl(tabela(cfg, ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal', ...cab }, body: JSON.stringify({ id, user_id: lerSessaoSupabase()?.user_id || null, ...corpo }) }); // a linha nasce com o dono (só ele lê)
+    const resp = await fetchImpl(tabela(cfg, ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal', ...cab }, body: emTexto({ id, user_id: lerSessaoSupabase()?.user_id || null, ...corpo }) }); // a linha nasce com o dono (só ele lê)
     if (resp.status === 409) return false;
     if (!resp.ok) throw new Error(`Não foi possível criar "${chave}" no servidor (${resp.status}).`);
     return true;
   }
-  const resp = await fetchImpl(tabela(cfg, `id=eq.${encodeURIComponent(id)}&atualizado_em=eq.${encodeURIComponent(versaoLinha)}&select=id`), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation', ...cab }, body: JSON.stringify(corpo) });
+  const resp = await fetchImpl(tabela(cfg, `id=eq.${encodeURIComponent(id)}&atualizado_em=eq.${encodeURIComponent(versaoLinha)}&select=id,atualizado_em`), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation', ...cab }, body: emTexto(corpo) });
   if (!resp.ok) throw new Error(`Não foi possível gravar "${chave}" no servidor (${resp.status}).`);
-  return ((await resp.json()) || []).length > 0;
+  const linhas = (await resp.json()) || [];
+  if (linhas.length && pronto) lembrarGravado(cfg, id, pronto.valor, linhas[0]?.atualizado_em, fetchImpl);
+  return linhas.length > 0;
 }
 
 /**
  * Ciclo completo: lê o servidor, mescla com o local (`mesclar(servidor|null, local) → { valor, mudouServidor }`), grava se mudou
- * (repete no conflito) e devolve { valor, gravou, criado }.
+ * (repete no conflito) e devolve { valor, gravou, criado }. Com `preparar(valor, servidor)` → { texto, valor }, o que está no servidor é entregue sem
+ * cópia (`mesclar` e quem recebe o resultado não podem alterá-lo) e o que foi gravado é lembrado para a próxima vez.
  */
-export async function sincronizarDado(chave, local, mesclar, { fetchImpl = globalThis.fetch, tentativas = 3 } = {}) {
+export async function sincronizarDado(chave, local, mesclar, { fetchImpl = globalThis.fetch, tentativas = 3, preparar = null } = {}) {
   const usuario = lerSessaoSupabase()?.user_id;
   const conferirSessao = () => { if (!usuario || lerSessaoSupabase()?.user_id !== usuario) throw new Error('A conta mudou durante a sincronização.'); };
   for (let i = 0; i < tentativas; i++) {
     conferirSessao();
-    const atual = await lerDado(chave, fetchImpl);
+    const atual = await lerDado(chave, fetchImpl, { semCopia: Boolean(preparar) });
     conferirSessao();
     const r = mesclar(atual?.valor ?? null, local);
     if (!r.mudouServidor) return { valor: r.valor, gravou: false, criado: !atual };
-    if (await gravarDado(chave, r.valor, atual?.versaoLinha || '', fetchImpl)) { conferirSessao(); return { valor: r.valor, gravou: true, criado: !atual }; }
+    const pronto = await preparar?.(r.valor, atual?.valor);
+    conferirSessao();
+    if (await gravarDado(chave, r.valor, atual?.versaoLinha || '', fetchImpl, pronto)) { conferirSessao(); return { valor: r.valor, gravou: true, criado: !atual }; }
   }
   throw new Error(`"${chave}" mudou em outro computador durante a sincronização. Tente de novo.`);
 }

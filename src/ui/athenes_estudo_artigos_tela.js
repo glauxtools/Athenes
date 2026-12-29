@@ -48,6 +48,7 @@ function htmlLocalDoPdf(anexo) {
 
 export const metodosEstudoTela = {
   renderizarEstudioPdfFullScreen(art, scrollSalvo = 0) {
+    this._limparTelaDeLeitura?.(art);
     definirArtigoAbertoAtivo(art);
     if (!art.fichamento) {
       art.fichamento = { resumoPessoal: '', metodologiaNotas: '', citacoesMarcadas: [], notasPagina: {}, tracosPorPagina: {}, grifosPorPagina: {} };
@@ -360,6 +361,16 @@ export const metodosEstudoTela = {
     // Configura o Menu Flutuante de Seleção de Texto no PDF
     this.configurarSelecaoTextoInterativa(root, art, paginasPdf);
     const limparTraducao = configurarTraducaoEstudio(this, root, art);
+    // ouvintes da janela e do documento seguram a tela inteira na memória: saem quando ela sai (antes, cada obra aberta somava mais uma)
+    this._limparTelaDeLeitura = (proxima = null) => {
+      this._limparTelaDeLeitura = null;
+      limparTraducao?.({ manterBalao: proxima === art }); // a mesma obra redesenhada: a tradução que está na tela continua
+      globalThis.window?.removeEventListener?.('blur', this._soltarSelecaoAoSair);
+      globalThis.document?.removeEventListener?.('selectionchange', this._selectionChangeHandler);
+      this._selectionChangeHandler = this._soltarSelecaoAoSair = null;
+      this._obsPerto?.disconnect(); this._obsLonge?.disconnect(); this._filaPdf?.parar(); this._folhasLonge?.parar();
+      this._obsPerto = this._obsLonge = this._filaPdf = this._folhasLonge = null;
+    };
 
     // Eventos de Topo e Barra Flutuante
     const voltarParaCatalogo = () => {

@@ -236,7 +236,8 @@ export function salvarTraducaoComoNota(view, root, art, original, traduzido, des
   art.fichamento.metodologiaNotas = [art.fichamento.metodologiaNotas, nota].filter(Boolean).join('\n\n');
   art.atualizadoEm = new Date().toISOString();
   art.fichamento.atualizadoEm = art.atualizadoEm;
-  const campo = root?.querySelector?.('#athEstudoMetodoNotas');
+  const seletor = '#athEstudoMetodoNotas'; // a tela pode ter sido redesenhada com o balão aberto: vale o campo que está à vista
+  const campo = view.container?.querySelector?.(seletor) || root?.querySelector?.(seletor);
   if (campo) campo.value = art.fichamento.metodologiaNotas;
   salvarArtigosEstudo(view.artigos, art);
   view.registrarSnapshotArtigo?.(art);
@@ -394,10 +395,10 @@ export function configurarTraducaoEstudio(view, root, art) {
   };
   document.addEventListener('selectionchange', verificarSelecaoInspetor);
   root.addEventListener('pointerdown', ev => { if (acao && !ev.target.closest('.ath-traducao-acao-flutuante')) { acao.remove(); acao = null; } });
-  return () => {
+  return ({ manterBalao = false } = {}) => {
     document.removeEventListener('selectionchange', verificarSelecaoInspetor);
     clearTimeout(selecaoTimer);
     acao?.remove();
-    balaoAtual?.fechar();
+    if (!manterBalao) balaoAtual?.fechar();
   };
 }

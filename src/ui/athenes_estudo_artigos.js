@@ -31,6 +31,7 @@ import { escapeHtml } from '../core/athenes_seguranca.js';
 import {
   HistoricoLinear,
   clonarEstadoArtigo,
+  fotografarEstadoArtigo,
   mesmoEstado,
   aplicarEstadoArtigo,
   HistoricoCatalogo,
@@ -51,10 +52,10 @@ import { ModalCompartilhar } from './athenes_compartilhar_modal.js';
 import { listarCompartilhadosComigo, carregarDocumentoCompartilhado, salvarCompartilhamento } from '../core/athenes_compartilhamento.js';
 import { lerSessaoSupabase } from '../core/athenes_supabase_auth.js';
 import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
-import { dicaModoCaneta, descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
+import { dicaModoCaneta, descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, juntarCopiaDoAparelho, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { criarGestoZoom, trocarTexto } from './athenes_gesto_zoom.js';
-import { pintarTinta, caixaDoTraco, fotografarObra, folhaDaTinta, ajustarNitidez } from './athenes_tinta.js';
+import { pintarTinta, caixaDoTraco, folhaDaTinta, ajustarNitidez } from './athenes_tinta.js';
 import { capturarAncoraFolha, rolarParaAncora } from './athenes_zoom_canvas.js';
 import { escalarPaginasPdf } from './athenes_pdf_fila.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
@@ -127,6 +128,12 @@ export class EstudoArtigosView {
       });
     }
     if (typeof window !== 'undefined') {
+      this._mostrarRecuperadas = (ev) => {
+        if (!this.artigoAberto || !ev.detail.ids.includes(String(this.artigoAberto.id))) return;
+        this._conferirHistoricoArtigo(this.artigoAberto);
+        this.renderizar();
+      };
+      window.addEventListener('athenes:leituras-recuperadas', this._mostrarRecuperadas);
       window.addEventListener('athenes:drive-conectado', () => {
         const aberto = this.artigoAberto;
         if (aberto && !aberto.pdfBlobUrl && artigoTemPdf(aberto)) {
@@ -812,6 +819,7 @@ export class EstudoArtigosView {
         window.history.replaceState(null, '', url.pathname + (url.search ? url.search : ''));
       } catch (_) {}
     }
+    this._limparTelaDeLeitura?.();
     salvarArtigosEstudo(this.artigos);
     definirArtigoAbertoAtivo(null);
     this.artigoAberto = null;
@@ -827,7 +835,9 @@ export class EstudoArtigosView {
           const dados = snapshot.porChave[String(a.id)] || (a.chaveZotero && snapshot.porChave[`zot:${a.chaveZotero}`]);
           if (dados) {
             const antesVars = JSON.stringify(a.variaveisPersonalizadas || {});
-            mesclarFichamentoPreservandoDados(a, dados);
+            // a mesma obra só recebe a cópia se ela for mais nova; a que voltou do Zotero com outro id recebe o que lhe falta
+            if (String(dados.id) !== String(a.id)) mesclarFichamentoPreservandoDados(a, dados);
+            else if (juntarCopiaDoAparelho(a, dados)) recuperouDados = true;
             if (JSON.stringify(a.variaveisPersonalizadas || {}) !== antesVars) recuperouDados = true;
             mudou = true;
           }
@@ -836,7 +846,7 @@ export class EstudoArtigosView {
         if (mudou) this.registrarSnapshotCatalogo();
         if (this.artigoAberto) {
           const dadosAberto = snapshot.porChave[String(this.artigoAberto.id)] || (this.artigoAberto.chaveZotero && snapshot.porChave[`zot:${this.artigoAberto.chaveZotero}`]);
-          if (dadosAberto) {
+          if (dadosAberto && !this.artigos.includes(this.artigoAberto)) {
             mesclarFichamentoPreservandoDados(this.artigoAberto, dadosAberto);
             this.salvarCacheArtigoAbertoSessao(this.artigoAberto);
           }
@@ -986,6 +996,7 @@ export class EstudoArtigosView {
     this._buscaArtigo?.destroy();this._buscaArtigo=null;
     this._fecharRelacoes?.();
     if (typeof window !== 'undefined') {
+      window.removeEventListener('athenes:leituras-recuperadas', this._mostrarRecuperadas);
       if (this._atalhoHistoricoEstudio) {
         window.removeEventListener('keydown', this._atalhoHistoricoEstudio);
         this._atalhoHistoricoEstudio = null;
@@ -1016,10 +1027,9 @@ export class EstudoArtigosView {
     if (!this._historicosArtigo) this._historicosArtigo = new Map();
     const chave = String(art.id);
     if (!this._historicosArtigo.has(chave)) {
-      this._historicosArtigo.set(chave, new HistoricoLinear({
-        limite: 50,
-        estadoInicial: clonarEstadoArtigo(art)
-      }));
+      const historico = new HistoricoLinear({ limite: 50 });
+      historico.registrarRetrato(fotografarEstadoArtigo(art));
+      this._historicosArtigo.set(chave, historico);
     }
     return this._historicosArtigo.get(chave);
   }
@@ -1029,7 +1039,6 @@ export class EstudoArtigosView {
    * desfaria também essa mudança. Recomeça daqui. (Só ao abrir: durante a leitura há edição ainda não registrada, que não é de fora.)
    */
   _conferirHistoricoArtigo(art) {
-    this.descarregarRiscosNoHistorico();
     const historico = this._historicosArtigo?.get(String(art?.id));
     if (historico && !mesmoEstado(historico.atual(), clonarEstadoArtigo(art))) this._historicosArtigo.delete(String(art.id));
   }
@@ -1037,45 +1046,11 @@ export class EstudoArtigosView {
   registrarSnapshotArtigo(art = this.artigoAberto) {
     const artReal = art?.__artigoReal || art;
     if (!artReal || this._aplicandoHistorico) return false;
-    this.descarregarRiscosNoHistorico();
     const hist = this.garantirHistoricoArtigo(artReal);
     if (!hist) return false;
-    const gravou = hist.registrar(clonarEstadoArtigo(artReal));
+    const gravou = hist.registrarRetrato(fotografarEstadoArtigo(artReal));
     this.atualizarBotoesHistoricoEstudio(this.container);
     return gravou;
-  }
-
-  /**
-   * Um risco é um passo do desfazer, mas copiar a obra inteira a cada letra travava a escrita: guarda um retrato leve dela e vira
-   * passo de verdade quando a caneta descansa, um por vez. Quem for ler ou mexer no histórico antes disso chama `descarregarRiscosNoHistorico`.
-   */
-  anotarRiscoNoHistorico(artReal) {
-    if (!artReal?.id || this._aplicandoHistorico) return;
-    this.garantirHistoricoArtigo(artReal);
-    (this._riscosPorRegistrar ||= []).push({ art: artReal, foto: fotografarObra(artReal) });
-    this.atualizarBotoesHistoricoEstudio(this.container);
-    this._agendarRiscosNoHistorico(700);
-  }
-
-  _agendarRiscosNoHistorico(espera) {
-    clearTimeout(this._tRiscos);
-    this._tRiscos = setTimeout(() => {
-      const parada = Date.now() - (this._ultimoToqueTinta || 0);
-      if (parada < 600) { this._agendarRiscosNoHistorico(700 - parada); return; }
-      this._registrarRisco(this._riscosPorRegistrar?.shift());
-      if (this._riscosPorRegistrar?.length) this._agendarRiscosNoHistorico(30);
-      else this.atualizarBotoesHistoricoEstudio(this.container);
-    }, espera);
-    this._tRiscos.unref?.();
-  }
-
-  _registrarRisco(risco) {
-    if (risco) this.garantirHistoricoArtigo(risco.art)?.registrar(clonarEstadoArtigo(risco.foto));
-  }
-
-  descarregarRiscosNoHistorico() {
-    clearTimeout(this._tRiscos);
-    while (this._riscosPorRegistrar?.length) this._registrarRisco(this._riscosPorRegistrar.shift());
   }
 
   /**
@@ -1106,9 +1081,8 @@ export class EstudoArtigosView {
     const hist = this.artigoAberto ? this.garantirHistoricoArtigo(this.artigoAberto) : null;
     const btnDesfazer = root.querySelector('#athBtnDesfazerTraco');
     const btnRefazer = root.querySelector('#athBtnRefazerTraco');
-    const riscou = Boolean(this._riscosPorRegistrar?.length); // risco novo ainda por registrar: já dá para desfazer, e não há mais o que refazer
-    if (btnDesfazer) btnDesfazer.disabled = !hist || !(riscou || hist.podeDesfazer());
-    if (btnRefazer) btnRefazer.disabled = !hist || riscou || !hist.podeRefazer();
+    if (btnDesfazer) btnDesfazer.disabled = !hist || !hist.podeDesfazer();
+    if (btnRefazer) btnRefazer.disabled = !hist || !hist.podeRefazer();
   }
 
   aplicarRestauracaoArtigoNoDom(art, qtdPaginasAnterior) {
@@ -1177,7 +1151,6 @@ export class EstudoArtigosView {
     if (this._aplicandoHistorico) return false;
     if (this.artigoAberto) {
       const art = this.artigoAberto;
-      this.descarregarRiscosNoHistorico();
       const hist = this.garantirHistoricoArtigo(art);
       const snap = direcao === 'desfazer' ? hist?.desfazer() : hist?.refazer();
       if (!snap) return false;
@@ -1185,7 +1158,7 @@ export class EstudoArtigosView {
       this._aplicandoHistorico = true;
       try {
         aplicarEstadoArtigo(art, snap);
-        salvarArtigosEstudo(this.artigos, art);
+        salvarArtigosEstudo(this.artigos, art, { soEsta: true });
         this.salvarCacheArtigoAbertoSessao(art);
         this.aplicarRestauracaoArtigoNoDom(art, qtdPaginasAnterior);
       } finally {
@@ -2976,10 +2949,9 @@ export class EstudoArtigosView {
         art.conteudoPaginasPdf = [...pagsReais, ...extras];
       }
       art.totalPaginas = art.conteudoPaginasPdf.length;
-      this.descarregarRiscosNoHistorico();
       const histArt = this._historicosArtigo?.get(String(art.id));
       if (histArt && histArt.pilha.length === 1 && histArt.indice === 0) {
-        histArt.pilha[0] = JSON.stringify(clonarEstadoArtigo(art));
+        histArt.pilha[0] = fotografarEstadoArtigo(art);
       }
       this._pdfFalhou.delete(url);
       this._pdfErroMsg.delete(url);

@@ -77,14 +77,14 @@ test('o risco usa todas as posições do caminho, com fração, e os pontos prev
   manda('pointerup', 18, 18, { buttons: 0 });
   assert.ok(pinturas.at(-1).area.x1 >= 44, 'a ponta prevista é apagada'); assert.deepEqual(pinturas.at(-1).previstos, []);
   assert.deepEqual(riscos()[0].pontos.at(-1), { x: 36, y: 36 });
-  estudo.descarregarRiscosNoHistorico();
 }));
 
 test('cada risco é um passo do desfazer, mesmo escrito sem pausa', () => comQuadros(() => {
   const { estudo, art, manda, riscos } = montar(); estudo.garantirHistoricoArtigo(art);
   estudo.salvarCacheArtigoAbertoSessao = estudo.aplicarRestauracaoArtigoNoDom = () => {};
   for (const y of [10, 40, 70]) { manda('pointerdown', 10, y); manda('pointermove', 60, y); manda('pointerup', 60, y, { buttons: 0 }); }
-  assert.equal(estudo._riscosPorRegistrar.length, 3, 'nada pesado roda entre um risco e outro');
+  const passos = estudo.garantirHistoricoArtigo(art).pilha;
+  assert.equal(passos.length, 4); assert.equal(passos.at(-1).fichamento.tracosPorPagina[1][0], riscos()[0], 'os riscos não são copiados a cada passo');
   const sobram = [2, 1, 0].map(() => { estudo.desfazerEstudo(); return riscos().length; });
   assert.deepEqual(sobram, [2, 1, 0]);
   estudo.refazerEstudo(); assert.equal(riscos().length, 1); assert.equal(riscos()[0].pontos[0].y, 20);
@@ -119,7 +119,7 @@ test('Shift no meio do risco: repinta a reta inteira; tremor depois dela não a 
   manda('pointerdown', 10, 10); for (let i = 1; i < 20; i++) manda('pointermove', 10 + i * 2, 10); quadro();
   manda('pointermove', 200, 100, { shiftKey: true }); quadro();
   assert.ok(pinturas.at(-1).area.x1 >= 400 && pinturas.at(-1).area.y1 >= 200);
-  manda('pointerup', 200, 100, { buttons: 0 }); estudo.descarregarRiscosNoHistorico();
+  manda('pointerup', 200, 100, { buttons: 0 });
   const { ctx, feitos } = registrador(); pintarTinta(ctx, [{ pontos: [{ x: 100, y: 100 }, { x: 400, y: 100 }, { x: 402, y: 101.5 }] }], { largura: 794, altura: 1123 });
   assert.ok(Math.abs(feitos.find(f => f[0] === 'bezierCurveTo')[4] - 100) < 1e-9);
 }));
@@ -149,7 +149,7 @@ test('nitidez: a tinta tem os pixels da tela e do zoom, até o teto de memória'
 
 test('nitidez: o risco é guardado igual com qualquer resolução, e a área repintada cai em pixels inteiros', () => comTela(2, () => comQuadros(() => {
   const { estudo, manda, riscos } = montar();
-  manda('pointerdown', 10, 10); manda('pointermove', 60, 10); manda('pointerup', 60, 10, { buttons: 0 }); estudo.descarregarRiscosNoHistorico();
+  manda('pointerdown', 10, 10); manda('pointermove', 60, 10); manda('pointerup', 60, 10, { buttons: 0 });
   assert.deepEqual(riscos()[0].pontos, [{ x: 20, y: 20 }, { x: 120, y: 20 }]);
   const { ctx, feitos } = registrador();
   pintarTinta(ctx, [{ pontos: circulo(10, 20) }], { largura: 794, altura: 1123, escalaX: 2.5, escalaY: 2.5, area: { x0: 80.3, y0: 80.3, x1: 120.1, y1: 120.1 } });

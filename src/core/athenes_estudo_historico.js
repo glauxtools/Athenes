@@ -4,6 +4,7 @@
  * Puro em ES Modules, reutilizando a normalizacao canonica de atalhos do Athenes.
  */
 import { normalizarEvento, detectarMac } from './athenes_atalhos.js';
+import { mesmoJson, copiarDado } from './athenes_comparar.js';
 
 function clonarJsonSeguro(valor, fallback) {
   try {
@@ -32,13 +33,28 @@ export class HistoricoLinear {
 
   registrar(estado) {
     const serializado = typeof estado === 'string' ? estado : JSON.stringify(estado);
-    if (this.indice >= 0 && this.pilha[this.indice] === serializado) {
+    const ultimo = this.pilha[this.indice];
+    if (this.indice >= 0 && (typeof ultimo === 'string' ? ultimo === serializado : mesmoJson(ultimo, JSON.parse(serializado)))) {
       return false;
     }
+    return this._empilhar(serializado);
+  }
+
+  /**
+   * Passo leve (ver `fotografarEstadoArtigo`): guarda o próprio objeto, que ninguém pode alterar depois. Só vira cópia se alguém desfizer
+   * até ele; em texto, 50 passos de uma obra bem riscada ocupavam dezenas de MB e cada letra custava a obra inteira.
+   */
+  registrarRetrato(estado) {
+    const ultimo = this.pilha[this.indice];
+    if (this.indice >= 0 && mesmoJson(typeof ultimo === 'string' ? JSON.parse(ultimo) : ultimo, estado)) return false;
+    return this._empilhar(estado);
+  }
+
+  _empilhar(passo) {
     if (this.indice < this.pilha.length - 1) {
       this.pilha = this.pilha.slice(0, this.indice + 1);
     }
-    this.pilha.push(serializado);
+    this.pilha.push(passo);
     if (this.pilha.length > this.limite) {
       const excesso = this.pilha.length - this.limite;
       this.pilha.splice(0, excesso);
@@ -57,30 +73,31 @@ export class HistoricoLinear {
 
   atual() {
     if (this.indice < 0 || this.indice >= this.pilha.length) return null;
-    return JSON.parse(this.pilha[this.indice]);
+    const passo = this.pilha[this.indice];
+    return JSON.parse(typeof passo === 'string' ? passo : JSON.stringify(passo));
   }
 
   desfazer() {
     if (!this.podeDesfazer()) return null;
     this.indice -= 1;
-    return JSON.parse(this.pilha[this.indice]);
+    return this.atual();
   }
 
   refazer() {
     if (!this.podeRefazer()) return null;
     this.indice += 1;
-    return JSON.parse(this.pilha[this.indice]);
+    return this.atual();
   }
 }
 
-/** Estado da leitura de uma obra. A pasta fica de fora: quem a muda é a estante, e um Ctrl+Z na leitura a devolveria pela metade. */
-export function clonarEstadoArtigo(art) {
+/** Estado da leitura de uma obra, com os objetos dela (quem guarda copia). A pasta fica de fora: quem a muda é a estante, e um Ctrl+Z na leitura a devolveria pela metade. */
+function estadoDoArtigo(art) {
   if (!art) return null;
   const f = art.fichamento || {};
   return {
     id: art.id,
     titulo: art.titulo || '',
-    autores: clonarJsonSeguro(art.autores ?? '', ''),
+    autores: art.autores ?? '',
     ano: art.ano ?? '',
     resumo: art.resumo || '',
     resumoOriginal: art.resumoOriginal || '',
@@ -92,24 +109,42 @@ export function clonarEstadoArtigo(art) {
     chaveZotero: art.chaveZotero || '',
     driveFileName: art.driveFileName || '',
     driveFileId: art.driveFileId || '',
-    tags: clonarJsonSeguro(Array.isArray(art.tags) ? art.tags : [], []),
-    palavrasChave: clonarJsonSeguro(Array.isArray(art.palavrasChave) ? art.palavrasChave : [], []),
+    tags: Array.isArray(art.tags) ? art.tags : [],
+    palavrasChave: Array.isArray(art.palavrasChave) ? art.palavrasChave : [],
     corCapa: art.corCapa || '',
     status: art.status || '',
     statusLeitura: art.statusLeitura || '',
-    variaveisPersonalizadas: clonarJsonSeguro(art.variaveisPersonalizadas && typeof art.variaveisPersonalizadas === 'object' ? art.variaveisPersonalizadas : {}, {}),
+    variaveisPersonalizadas: art.variaveisPersonalizadas && typeof art.variaveisPersonalizadas === 'object' ? art.variaveisPersonalizadas : {},
     totalPaginas: art.totalPaginas ?? null,
-    conteudoPaginasPdf: clonarJsonSeguro(Array.isArray(art.conteudoPaginasPdf) ? art.conteudoPaginasPdf : [], []),
+    conteudoPaginasPdf: Array.isArray(art.conteudoPaginasPdf) ? art.conteudoPaginasPdf : [],
     fichamento: {
       resumoPessoal: f.resumoPessoal || '',
       metodologiaNotas: f.metodologiaNotas || '',
-      citacoesMarcadas: clonarJsonSeguro(Array.isArray(f.citacoesMarcadas) ? f.citacoesMarcadas : [], []),
-      tracosPorPagina: clonarJsonSeguro(f.tracosPorPagina && typeof f.tracosPorPagina === 'object' ? f.tracosPorPagina : {}, {}),
-      grifosPorPagina: clonarJsonSeguro(f.grifosPorPagina && typeof f.grifosPorPagina === 'object' ? f.grifosPorPagina : {}, {}),
-      notasPagina: clonarJsonSeguro(f.notasPagina && typeof f.notasPagina === 'object' ? f.notasPagina : {}, {}),
-      porAnexo: clonarJsonSeguro(f.porAnexo && typeof f.porAnexo === 'object' ? f.porAnexo : {}, {}),
+      citacoesMarcadas: Array.isArray(f.citacoesMarcadas) ? f.citacoesMarcadas : [],
+      tracosPorPagina: f.tracosPorPagina && typeof f.tracosPorPagina === 'object' ? f.tracosPorPagina : {},
+      grifosPorPagina: f.grifosPorPagina && typeof f.grifosPorPagina === 'object' ? f.grifosPorPagina : {},
+      notasPagina: f.notasPagina && typeof f.notasPagina === 'object' ? f.notasPagina : {},
+      porAnexo: f.porAnexo && typeof f.porAnexo === 'object' ? f.porAnexo : {},
       htmlGrifado: typeof f.htmlGrifado === 'string' ? f.htmlGrifado : ''
     }
+  };
+}
+
+export const clonarEstadoArtigo = (art) => clonarJsonSeguro(estadoDoArtigo(art), null);
+
+/** O mesmo estado, leve o bastante para tirar a cada letra: um risco pronto não muda mais, então as listas novas apontam para os mesmos riscos. */
+export function fotografarEstadoArtigo(art) {
+  if (!art) return null;
+  const { tracosPorPagina, porAnexo, ...fichamento } = estadoDoArtigo(art).fichamento;
+  const riscos = (mapa) => Object.fromEntries(Object.entries(mapa || {}).map(([pag, lista]) => [pag, Array.isArray(lista) ? lista.slice() : lista]));
+  const camada = (c) => {
+    if (!c?.tracosPorPagina) return copiarDado(c);
+    const { tracosPorPagina: r, ...resto } = c;
+    return { ...copiarDado(resto), tracosPorPagina: riscos(r) };
+  };
+  return {
+    ...copiarDado({ ...estadoDoArtigo(art), fichamento: null }),
+    fichamento: { ...copiarDado(fichamento), tracosPorPagina: riscos(tracosPorPagina), porAnexo: Object.fromEntries(Object.entries(porAnexo || {}).map(([id, c]) => [id, camada(c)])) }
   };
 }
 

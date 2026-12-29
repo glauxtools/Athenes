@@ -32,8 +32,9 @@ export function mesclarBiblioteca(servidor, local, mapaPastas = {}, recolher = n
 export const definirFiltroDeExemplos = (fn) => lista.definirFiltroLegado(fn);
 export const obterArtigos = () => lista.obter();
 const ouvintesLocais=new Set();let avisoLocalAgendado=false;
-export const definirArtigos = (l) => {
-  const result=lista.definir(l);
+/** `opcoes` = { so, esperaMs }: ver `definir` em athenes_lista_sincronizada.js. */
+export const definirArtigos = (l, opcoes) => {
+  const result=lista.definir(l,opcoes);
   if(Array.isArray(l)&&!avisoLocalAgendado){avisoLocalAgendado=true;queueMicrotask(()=>{avisoLocalAgendado=false;for(const callback of ouvintesLocais){try{callback(lista.obter());}catch(error){console.warn('[Athenes] Atualização local da biblioteca:',error);}}});}
   return result;
 };
@@ -51,5 +52,6 @@ export function sincronizarBiblioteca({ mapaPastas, recolher = null, ...opcoes }
   } });
 }
 export const legadoDaBibliotecaPendente = () => lista.legadoPendente();
+export const adiarEnvio = (esperaMs) => lista.adiarEnvio(esperaMs);
 export const temEnvioPendente = () => lista.temEnvioPendente();
 export const reiniciar = () => lista.reiniciar();
