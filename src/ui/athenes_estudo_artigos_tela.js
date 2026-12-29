@@ -1012,6 +1012,18 @@ export const metodosEstudoTela = {
     }
   },
 
+  contagemDaPagina(art, numPag) {
+    const f = art?.fichamento || {};
+    const citacoes = (f.citacoesMarcadas || []).filter(c => Number(c.pagina) === Number(numPag)).length;
+    return `${(f.tracosPorPagina?.[numPag] || []).length} risco(s) · ${(f.notasPagina?.[numPag] || []).length} nota(s) · ${citacoes} citação(ões)`;
+  },
+
+  /** Só a contagem da página riscada: refazer a lista inteira a cada letra travava a escrita. */
+  atualizarContagemDaPagina(root, art, numPag) {
+    const el = root?.querySelector(`#athEstudioColEsq [data-ir-pagina-esq="${numPag}"] .rm-bl-nome > span`);
+    if (el) el.textContent = this.contagemDaPagina(art, numPag);
+  },
+
   renderizarColunaEsquerdaEstudio(colEsq, artAtivo, paginasPdf) {
     if (!colEsq) return;
     paginasPdf ||= []; // obra que veio do servidor sem páginas guardadas
@@ -1089,16 +1101,13 @@ export const metodosEstudoTela = {
             ${paginasPdf.map((pg, idx) => {
               const numPag = idx + 1;
               const isPagAtiva = numPag === this.paginaAtual;
-              const qtdRiscos = (artAtivo.fichamento?.tracosPorPagina?.[numPag] || []).length;
-              const qtdNotas = (artAtivo.fichamento?.notasPagina?.[numPag] || []).length;
-              const qtdCitsPag = (artAtivo.fichamento?.citacoesMarcadas || []).filter(c => Number(c.pagina) === Number(numPag)).length;
               const ehExtra = Boolean(pg.extra || (!pg.real && artAtivo.pdfBlobUrl && this._pdfDocs?.has(artAtivo.pdfBlobUrl) && idx >= (this._pdfDocs.get(artAtivo.pdfBlobUrl)?.n || 0)));
               const paginaEditorial = !ehExtra ? paginaEditorialDoPdf(artAtivo, numPag, this._pdfDocs?.get(artAtivo.pdfBlobUrl)?.n) : null;
               return `
                 <li class="rm-bl ${isPagAtiva ? 'sel' : ''}" data-ir-pagina-esq="${numPag}">
                   <button type="button" class="rm-bl-nome">
                     <strong>${paginaEditorial ? `Página ${paginaEditorial} (PDF ${numPag})` : `Página ${numPag}`} — ${escapeHtml((pg.titulo || (ehExtra ? `Folha Extra #${numPag}` : 'Folha do Artigo')).slice(0, 30))}</strong>
-                    <span>${qtdRiscos} risco(s) · ${qtdNotas} nota(s) · ${qtdCitsPag} citação(ões)</span>
+                    <span>${this.contagemDaPagina(artAtivo, numPag)}</span>
                   </button>
                   ${(ehExtra || !artAtivo.pdfBlobUrl) && paginasPdf.length > 1 ? `
                     <div class="rm-bl-acoes">

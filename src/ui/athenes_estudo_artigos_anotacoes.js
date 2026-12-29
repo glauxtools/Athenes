@@ -8,6 +8,7 @@ import { obterArtigoParaMarcacoesDoPdf } from './athenes_estudo_pdfs_lado_a_lado
 import { svgIcone } from './athenes_icones.js';
 import { mostrarAviso } from './athenes_aviso.js';
 import { criarArrasteComDeslize } from './athenes_gesto_zoom.js';
+import { caixaDosPontos, caixaDoTraco, unirCaixas, simplificarPontos } from './athenes_tinta.js';
 import { salvarArtigosEstudo, salvarArtigosEstudoDebounced, formatarCitacaoAbntDoArtigo, calcularPontoFinalLinhaReta, ehBotaoBorracha, botaoDaCanetaChega } from './athenes_estudo_artigos_dados.js';
 import { mostrarBalaoTraducao, salvarTraducaoComoNota } from './athenes_traducao_ui.js';
 
@@ -749,6 +750,25 @@ export const metodosEstudoAnotacoes = {
     return true;
   },
 
+  /** Começo de um risco: se o anterior ainda não foi salvo, o salvamento espera este acabar, em vez de cair no meio dele. */
+  _segurarSalvamento(artReal) {
+    const agora = Date.now();
+    if (!this._ultimoRisco || agora - this._ultimoRisco >= this._esperaSalvar) this._escrevendoDesde = agora;
+    else salvarArtigosEstudoDebounced(this.artigos, 3000, artReal);
+  },
+
+  /**
+   * Fim de um risco. Salvar, copiar a obra para o desfazer e refazer a lista de páginas travavam a tela entre uma letra e outra: salvar
+   * espera a caneta descansar (depois de 5 s escrevendo, basta o espaço entre duas palavras), o desfazer guarda só um retrato leve e a lista troca só a contagem.
+   */
+  _guardarDepoisDoRisco(artReal, numPag, root) {
+    this._ultimoRisco = Date.now();
+    this._esperaSalvar = this._ultimoRisco - this._escrevendoDesde > 5000 ? 250 : 900;
+    salvarArtigosEstudoDebounced(this.artigos, this._esperaSalvar, artReal);
+    this.anotarRiscoNoHistorico(artReal);
+    this.atualizarContagemDaPagina?.(root, artReal, numPag);
+  },
+
   inicializarCanvasTinta(canvas, art, numPag, root) {
     if (!canvas) return;
     if (!art.fichamento.tracosPorPagina) art.fichamento.tracosPorPagina = {};
@@ -763,14 +783,49 @@ export const metodosEstudoAnotacoes = {
     let pontoInicialReta = null;
     let rectCache = null;
     let rafDesenhoPendente = false;
+    let areaSuja = null; // o que falta repintar no próximo quadro
+    let pontosPintados = 0;
+    let previstos = [];
+    let areaPrevista = null;
+    let pontoPulado = null;
 
-    const agendarRedesenho = () => {
+    const pintarPendente = () => {
+      rafDesenhoPendente = false;
+      let area = areaSuja;
+      areaSuja = null;
+      if (tracoAtual) {
+        const { pontos, espessura } = tracoAtual;
+        // os últimos trechos mudam de curva quando chega um ponto novo; a ponta prevista do quadro anterior é apagada
+        const ponta = caixaDosPontos(pontos.slice(Math.max(0, pontosPintados - 3)).concat(previstos), espessura);
+        area = unirCaixas(unirCaixas(area, ponta), areaPrevista);
+        areaPrevista = previstos.length ? caixaDosPontos(pontos.slice(-3).concat(previstos), espessura) : null;
+        pontosPintados = pontos.length;
+      }
+      if (area) this.redesenharCanvasTinta(canvas, art, numPag, { area, vivo: tracoAtual, previstos });
+    };
+
+    const agendarRedesenho = (area = null) => {
+      areaSuja = unirCaixas(areaSuja, area);
       if (rafDesenhoPendente) return;
       rafDesenhoPendente = true;
-      requestAnimationFrame(() => {
-        rafDesenhoPendente = false;
-        this.redesenharCanvasTinta(canvas, art, numPag);
-      });
+      requestAnimationFrame(() => { if (rafDesenhoPendente) pintarPendente(); });
+    };
+
+    /** O risco terminou: tira os pontos que sobram e repinta só ele. */
+    const concluirTracoAtual = () => {
+      if (!tracoAtual) return;
+      const tr = tracoAtual;
+      const antes = unirCaixas(caixaDoTraco(tr), areaPrevista);
+      if (!tr.reta) {
+        if (pontoPulado) tr.pontos.push(pontoPulado);
+        tr.pontos = simplificarPontos(tr.pontos);
+      }
+      tracoAtual = null;
+      pontoInicialReta = null;
+      pontoPulado = null;
+      previstos = [];
+      areaPrevista = null;
+      areaSuja = unirCaixas(areaSuja, unirCaixas(antes, caixaDoTraco(tr)));
     };
 
     const obterPosicaoNoCanvas = (ev) => {
@@ -778,8 +833,9 @@ export const metodosEstudoAnotacoes = {
       const scaleX = canvas.width / rect.width;
       const scaleY = canvas.height / rect.height;
       return {
-        x: Math.round((ev.clientX - rect.left) * scaleX),
-        y: Math.round((ev.clientY - rect.top) * scaleY),
+        // uma casa decimal: em pixels inteiros a letra miúda saía em degraus
+        x: Math.round((ev.clientX - rect.left) * scaleX * 10) / 10,
+        y: Math.round((ev.clientY - rect.top) * scaleY * 10) / 10,
         xPct: Math.max(0, Math.min(100, Math.round(((ev.clientX - rect.left) / rect.width) * 100))),
         yPct: Math.max(0, Math.min(100, Math.round(((ev.clientY - rect.top) / rect.height) * 100)))
       };
@@ -802,6 +858,8 @@ export const metodosEstudoAnotacoes = {
         espessura: espessuraEfetiva,
         pontos: [{ x: pos.x, y: pos.y }]
       };
+      pontosPintados = 0;
+      pontoPulado = null;
       // o desfazer/refazer troca tracosPorPagina por uma cópia do histórico, que pode não ter a lista desta página ainda
       if (!art.fichamento.tracosPorPagina) art.fichamento.tracosPorPagina = {};
       if (!Array.isArray(art.fichamento.tracosPorPagina[numPag])) art.fichamento.tracosPorPagina[numPag] = [];
@@ -809,13 +867,50 @@ export const metodosEstudoAnotacoes = {
       agendarRedesenho();
     };
 
+    /** A caneta anda várias posições entre um quadro e outro; o evento só traz a última, as do caminho vêm aqui. */
+    const posicoesDoCaminho = (ev) => {
+      const lote = ev.getCoalescedEvents?.();
+      return lote?.length ? lote : [ev];
+    };
+
+    const seguirTraco = (ev) => {
+      const { pontos } = tracoAtual;
+      posicoesDoCaminho(ev).forEach(e => {
+        const { x, y } = obterPosicaoNoCanvas(e);
+        const ultimo = pontos[pontos.length - 1];
+        const d = Math.hypot(x - ultimo.x, y - ultimo.y);
+        if (d >= 1) { pontos.push({ x, y }); pontoPulado = null; } else pontoPulado = d ? { x, y } : null;
+      });
+      // só na caneta e só o próximo quadro: diminui o atraso entre a ponta e a tinta; estes pontos nunca são guardados
+      previstos = ev.pointerType === 'pen'
+        ? (ev.getPredictedEvents?.() || []).filter(e => e.timeStamp - ev.timeStamp <= 12).map(e => { const { x, y } = obterPosicaoNoCanvas(e); return { x, y }; })
+        : [];
+      if (pontoPulado && !previstos.length) previstos = [pontoPulado];
+    };
+
     const apagarNoPonto = (ev, pos) => {
       const folha = canvas.closest?.('.ath-pdf-folha-container') || null;
       const rect = rectCache || canvas.getBoundingClientRect();
       const scale = canvas.width / Math.max(1, rect.width || canvas.width);
       const raioBorracha = Math.max(4, Math.min(8, Math.round(6 * scale)));
+      const antes = art.fichamento.tracosPorPagina?.[numPag] || [];
       this.apagarTracosProximos(art, numPag, pos.x, pos.y, raioBorracha, pos, folha, ev.clientX, ev.clientY);
-      agendarRedesenho();
+      const depois = art.fichamento.tracosPorPagina?.[numPag] || [];
+      if (depois.length === antes.length) return;
+      if (canvas._listaPintada === antes) canvas._listaPintada = depois;
+      const ficaram = new Set(depois);
+      agendarRedesenho(antes.filter(t => !ficaram.has(t)).reduce((caixa, t) => unirCaixas(caixa, caixaDoTraco(t)), null));
+    };
+
+    const apagarNoCaminho = (ev) => {
+      let ultima = null;
+      const lote = posicoesDoCaminho(ev);
+      lote.forEach((e, i) => {
+        const pos = obterPosicaoNoCanvas(e);
+        if (ultima && i < lote.length - 1 && Math.hypot(pos.x - ultima.x, pos.y - ultima.y) < 4) return;
+        ultima = pos;
+        apagarNoPonto(e, pos);
+      });
     };
 
     const alvoFolha = canvas.closest?.('.ath-pdf-folha-container') || canvas;
@@ -830,6 +925,7 @@ export const metodosEstudoAnotacoes = {
       rectCache = canvas.getBoundingClientRect();
       const pos = obterPosicaoNoCanvas(ev);
       desenhando = true;
+      this._segurarSalvamento(art?.__artigoReal || art);
       usandoBorrachaDireito = true;
       this.mostrarBorrachaDaCaneta(root, true);
       tracoPointerId = ev.pointerId;
@@ -862,7 +958,8 @@ export const metodosEstudoAnotacoes = {
           return;
         }
         ev.preventDefault?.();
-        apagarNoPonto(ev, obterPosicaoNoCanvas(ev));
+        this._ultimoToqueTinta = Date.now();
+        apagarNoCaminho(ev);
       });
     }
 
@@ -915,6 +1012,7 @@ export const metodosEstudoAnotacoes = {
 
       if (this.ferramentaAtiva === 'borracha') {
         desenhando = true;
+        this._segurarSalvamento(art?.__artigoReal || art);
         tracoPointerId = ev.pointerId;
         canvas.setPointerCapture?.(ev.pointerId);
         apagarNoPonto(ev, pos);
@@ -923,6 +1021,7 @@ export const metodosEstudoAnotacoes = {
 
       // Caneta ou Marca-texto (livre ou Linha Reta)
       desenhando = true;
+      this._segurarSalvamento(art?.__artigoReal || art);
       tracoPointerId = ev.pointerId;
       canvas.setPointerCapture?.(ev.pointerId);
       iniciarTracoTinta(ev, pos);
@@ -951,6 +1050,7 @@ export const metodosEstudoAnotacoes = {
 
       // Evita cancelamento do traço pelo navegador móvel
       ev.preventDefault();
+      this._ultimoToqueTinta = Date.now();
 
       const pos = obterPosicaoNoCanvas(ev);
       let tracoIniciadoAgora = false;
@@ -959,8 +1059,8 @@ export const metodosEstudoAnotacoes = {
         if (botaoPressionado && !usandoBorrachaDireito) {
           usandoBorrachaDireito = true;
           this.mostrarBorrachaDaCaneta(root, true);
-          tracoAtual = null;
-          pontoInicialReta = null;
+          concluirTracoAtual();
+          agendarRedesenho();
         } else if (!botaoPressionado && usandoBorrachaDireito) {
           usandoBorrachaDireito = false;
           this.mostrarBorrachaDaCaneta(root, false);
@@ -973,7 +1073,7 @@ export const metodosEstudoAnotacoes = {
         }
       }
       if (this.ferramentaAtiva === 'borracha' || usandoBorrachaDireito) {
-        apagarNoPonto(ev, pos);
+        apagarNoCaminho(ev);
         return;
       }
       if (!tracoAtual) return;
@@ -982,12 +1082,16 @@ export const metodosEstudoAnotacoes = {
       // Se Modo Linha Reta estiver ativo ou tecla Shift pressionada, desenha segmento reto com trava ortogonal
       if (this.modoLinhaReta || ev.shiftKey || tracoAtual.reta) {
         const pFim = calcularPontoFinalLinhaReta(pontoInicialReta, pos, 6);
+        areaSuja = unirCaixas(areaSuja, unirCaixas(caixaDoTraco(tracoAtual), areaPrevista));
+        previstos = [];
+        pontoPulado = null;
+        pontosPintados = 0;
         tracoAtual.pontos = [
           { x: pontoInicialReta.x, y: pontoInicialReta.y },
           { x: pFim.x, y: pFim.y }
         ];
       } else {
-        tracoAtual.pontos.push({ x: pos.x, y: pos.y });
+        seguirTraco(ev);
       }
       agendarRedesenho();
     });
@@ -1007,16 +1111,10 @@ export const metodosEstudoAnotacoes = {
       if (usandoBorrachaDireito) this.mostrarBorrachaDaCaneta(root, false);
       usandoBorrachaDireito = false;
       tracoPointerId = null;
-      tracoAtual = null;
-      pontoInicialReta = null;
+      concluirTracoAtual();
       rectCache = null;
-      this.redesenharCanvasTinta(canvas, art, numPag);
-      const artReal = art?.__artigoReal || art;
-      salvarArtigosEstudoDebounced(this.artigos, 180, artReal);
-      this.registrarSnapshotArtigo?.(artReal);
-      if (root) {
-        this.renderizarColunaEsquerdaEstudio(root.querySelector('#athEstudioColEsq'), artReal, artReal.conteudoPaginasPdf);
-      }
+      pintarPendente();
+      this._guardarDepoisDoRisco(art?.__artigoReal || art, numPag, root);
     };
 
     if (alvoFolha !== canvas) {

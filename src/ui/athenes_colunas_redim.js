@@ -146,6 +146,15 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
   if (esq) criarAlca('esq');
   if (dir) criarAlca('dir');
   aplicar();
+  // Gavetas (tablet em pé, celular): a seta fica no alto da folha, logo abaixo da barra de ferramentas, que tem altura variável
+  const folhaDoMeio = grade.querySelector('#rmPrevPalco, #athEstudioPalco');
+  const situarSetas = () => {
+    if (!folhaDoMeio || !grade.isConnected || !folhaDoMeio.offsetHeight) return;
+    const topo = Math.round(folhaDoMeio.getBoundingClientRect().top - grade.getBoundingClientRect().top) + 12;
+    if (topo >= 12 && grade.style.getPropertyValue('--ath-alca-topo') !== `${topo}px`) grade.style.setProperty('--ath-alca-topo', `${topo}px`);
+  };
+  const obsFolha = folhaDoMeio && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(situarSetas) : null;
+  obsFolha?.observe(folhaDoMeio);
   // Libera transições suaves só depois do primeiro quadro pintado, evitando que as gavetas pisquem ao re-renderizar no tablet
   const liberarTransicao = () => grade.classList.remove('ath-redim-inicial');
   if (typeof requestAnimationFrame === 'function') {
@@ -168,6 +177,7 @@ export function tornarColunasRedimensionaveis(grade, opcoes = {}) {
   return {
     destruir() {
       globalThis.window?.removeEventListener?.('resize', aoMudarTela);
+      obsFolha?.disconnect();
       scrim?.remove();
       Object.values(alcas).forEach(a => a.remove());
       grade.classList.remove('ath-redim', 'ath-redim-fechada-esq', 'ath-redim-fechada-dir');

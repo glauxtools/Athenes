@@ -3205,6 +3205,11 @@ a.ath-citacao-link { color: inherit; text-decoration: none; cursor: pointer; }
 .ath-redim-alca:hover .ath-redim-bt, .ath-redim-alca:focus-within .ath-redim-bt, .ath-redim-fechada-esq .ath-redim-alca-esq .ath-redim-bt, .ath-redim-fechada-dir .ath-redim-alca-dir .ath-redim-bt { opacity: 1; }
 .ath-redim-bt:hover { background: #EEF4FA; }
 @media (hover: none) { .ath-redim-bt { opacity: 1; } }
+/* Tela de toque (tablet deitado): a seta fica no alto da barra. No meio ela caía bem onde o braço apoia para escrever. */
+@media (hover: none), (any-pointer: coarse) {
+  .ath-redim-alca { align-items: flex-start; padding-top: 14px; box-sizing: border-box; }
+  .ath-redim-bt::after { content: ''; position: absolute; inset: -8px -3px; } /* área de toque maior para cima e para baixo: dos lados há botões */
+}
 /* Adaptação inteligente para tablets e telas menores (<= 1180px):
    O canvas (palco) ocupa 100% da área útil com altura total.
    As barras laterais NUNCA vão para cima nem empilham verticalmente:
@@ -3369,8 +3374,15 @@ a.ath-citacao-link { color: inherit; text-decoration: none; cursor: pointer; }
     pointer-events: auto !important;
   }
 }
+/* Gavetas em tela de toque: a seta fica no alto da folha, abaixo da barra de ferramentas (medida em athenes_colunas_redim.js), longe de
+   onde o braço apoia para escrever. */
+@media (max-width: 1180px) and (hover: none), (max-width: 1180px) and (any-pointer: coarse) {
+  .ath-redim-alca { top: var(--ath-alca-topo, 160px) !important; bottom: auto !important; transform: none !important; padding-top: 0 !important; }
+  .rm-ed-grade:has(#athPdfPalcoSplit.ativo) > .ath-redim-alca { margin-top: 30px; } /* dois PDFs: abaixo do cabeçalho do segundo, que tem o X */
+  #rmColPrev:has(#rmBarraBlocos [aria-expanded="true"]) { z-index: 61 !important; } /* menu da barra aberto passa à frente das setas */
+}
 .rm-editor.ath-modo-revisao .rm-ed-grade.ath-redim { grid-template-columns: minmax(0, 1fr) !important; }
-.rm-editor.ath-modo-revisao .ath-redim-alca { display: none; }
+.rm-editor.ath-modo-revisao .ath-redim-alca { display: none !important; }
 
 /* Réguas do documento (athenes_reguas_documento.js) */
 .ath-palco-reguas { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }

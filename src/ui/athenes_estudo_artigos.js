@@ -54,6 +54,7 @@ import { paginaEditorialDoPdf } from '../core/athenes_pdf_identificadores.js';
 import { dicaModoCaneta, descarregarSalvarArtigosDebounced, removerPdfLocal, esquecerPdfGuardadoDoArtigo, renomearPdfDoArtigoNoDrive, PASTA_PDFS_DRIVE, artigoTemPdf, ehArtigoExemploFicticio, carregarPdfJs, obterPdfLocal, obterPdfComoDataUrl, garantirPdfDoArtigo, enviarPdfDoArtigoAoDrive, migrarPdfsLocaisParaODrive, carregarArtigosEstudo, salvarArtigosEstudo, sincronizarBibliotecaArtigosAgora, guardarSnapshotArtigosIdb, gerarHtmlNotaZoteroDoArtigo, formatarCitacaoAbntDoArtigo, definirArtigoAbertoAtivo, lerSnapshotArtigosIdb, mesclarFichamentoPreservandoDados, compartilharPdfNoDrive } from './athenes_estudo_artigos_dados.js';
 import { baixarBibliografiaCsv, construirMapaCaminhosPastas } from '../core/athenes_export_bibliografia_csv.js';
 import { criarGestoZoom, trocarTexto } from './athenes_gesto_zoom.js';
+import { pintarTinta, caixaDoTraco, fotografarObra } from './athenes_tinta.js';
 import { capturarAncoraFolha, rolarParaAncora } from './athenes_zoom_canvas.js';
 import { escalarPaginasPdf } from './athenes_pdf_fila.js';
 import { metodosEstudoTela } from './athenes_estudo_artigos_tela.js';
@@ -195,6 +196,8 @@ export class EstudoArtigosView {
     if (this.zoteroClient?.apiKey) this.carregarGruposZotero().catch(() => {});
     if (typeof window !== 'undefined' && containerEl) {
       this._descarregarEnviosPendentes = () => {
+        // gravar no banco do navegador demora mais que a página fechando; a cópia da sessão é na hora e sobrevive a recarregar
+        if (this.artigoAberto && this._ultimoRisco) this.salvarCacheArtigoAbertoSessao(this.artigoAberto);
         if (bib.temEnvioPendente?.()) sincronizarBibliotecaArtigosAgora();
       };
       window.addEventListener('pagehide', this._descarregarEnviosPendentes);
@@ -1026,6 +1029,7 @@ export class EstudoArtigosView {
    * desfaria também essa mudança. Recomeça daqui. (Só ao abrir: durante a leitura há edição ainda não registrada, que não é de fora.)
    */
   _conferirHistoricoArtigo(art) {
+    this.descarregarRiscosNoHistorico();
     const historico = this._historicosArtigo?.get(String(art?.id));
     if (historico && !mesmoEstado(historico.atual(), clonarEstadoArtigo(art))) this._historicosArtigo.delete(String(art.id));
   }
@@ -1033,11 +1037,45 @@ export class EstudoArtigosView {
   registrarSnapshotArtigo(art = this.artigoAberto) {
     const artReal = art?.__artigoReal || art;
     if (!artReal || this._aplicandoHistorico) return false;
+    this.descarregarRiscosNoHistorico();
     const hist = this.garantirHistoricoArtigo(artReal);
     if (!hist) return false;
     const gravou = hist.registrar(clonarEstadoArtigo(artReal));
     this.atualizarBotoesHistoricoEstudio(this.container);
     return gravou;
+  }
+
+  /**
+   * Um risco é um passo do desfazer, mas copiar a obra inteira a cada letra travava a escrita: guarda um retrato leve dela e vira
+   * passo de verdade quando a caneta descansa, um por vez. Quem for ler ou mexer no histórico antes disso chama `descarregarRiscosNoHistorico`.
+   */
+  anotarRiscoNoHistorico(artReal) {
+    if (!artReal?.id || this._aplicandoHistorico) return;
+    this.garantirHistoricoArtigo(artReal);
+    (this._riscosPorRegistrar ||= []).push({ art: artReal, foto: fotografarObra(artReal) });
+    this.atualizarBotoesHistoricoEstudio(this.container);
+    this._agendarRiscosNoHistorico(700);
+  }
+
+  _agendarRiscosNoHistorico(espera) {
+    clearTimeout(this._tRiscos);
+    this._tRiscos = setTimeout(() => {
+      const parada = Date.now() - (this._ultimoToqueTinta || 0);
+      if (parada < 600) { this._agendarRiscosNoHistorico(700 - parada); return; }
+      this._registrarRisco(this._riscosPorRegistrar?.shift());
+      if (this._riscosPorRegistrar?.length) this._agendarRiscosNoHistorico(30);
+      else this.atualizarBotoesHistoricoEstudio(this.container);
+    }, espera);
+    this._tRiscos.unref?.();
+  }
+
+  _registrarRisco(risco) {
+    if (risco) this.garantirHistoricoArtigo(risco.art)?.registrar(clonarEstadoArtigo(risco.foto));
+  }
+
+  descarregarRiscosNoHistorico() {
+    clearTimeout(this._tRiscos);
+    while (this._riscosPorRegistrar?.length) this._registrarRisco(this._riscosPorRegistrar.shift());
   }
 
   /**
@@ -1068,8 +1106,9 @@ export class EstudoArtigosView {
     const hist = this.artigoAberto ? this.garantirHistoricoArtigo(this.artigoAberto) : null;
     const btnDesfazer = root.querySelector('#athBtnDesfazerTraco');
     const btnRefazer = root.querySelector('#athBtnRefazerTraco');
-    if (btnDesfazer) btnDesfazer.disabled = !hist || !hist.podeDesfazer();
-    if (btnRefazer) btnRefazer.disabled = !hist || !hist.podeRefazer();
+    const riscou = Boolean(this._riscosPorRegistrar?.length); // risco novo ainda por registrar: já dá para desfazer, e não há mais o que refazer
+    if (btnDesfazer) btnDesfazer.disabled = !hist || !(riscou || hist.podeDesfazer());
+    if (btnRefazer) btnRefazer.disabled = !hist || riscou || !hist.podeRefazer();
   }
 
   aplicarRestauracaoArtigoNoDom(art, qtdPaginasAnterior) {
@@ -1138,6 +1177,7 @@ export class EstudoArtigosView {
     if (this._aplicandoHistorico) return false;
     if (this.artigoAberto) {
       const art = this.artigoAberto;
+      this.descarregarRiscosNoHistorico();
       const hist = this.garantirHistoricoArtigo(art);
       const snap = direcao === 'desfazer' ? hist?.desfazer() : hist?.refazer();
       if (!snap) return false;
@@ -2936,6 +2976,7 @@ export class EstudoArtigosView {
         art.conteudoPaginasPdf = [...pagsReais, ...extras];
       }
       art.totalPaginas = art.conteudoPaginasPdf.length;
+      this.descarregarRiscosNoHistorico();
       const histArt = this._historicosArtigo?.get(String(art.id));
       if (histArt && histArt.pilha.length === 1 && histArt.indice === 0) {
         histArt.pilha[0] = JSON.stringify(clonarEstadoArtigo(art));
@@ -3445,6 +3486,8 @@ export class EstudoArtigosView {
         const pts = traco.pontos || [];
         if (pts.length === 0) return false;
         const rEfetivo = r + ((traco.espessura || 3) / 2);
+        const caixa = caixaDoTraco(traco); // quase todos os riscos da página estão longe da borracha
+        if (x < caixa.x0 - r || x > caixa.x1 + r || y < caixa.y0 - r || y > caixa.y1 + r) return true;
 
         // Distância euclidiana ponto-segmento
         const distSeg = (px, py, x1, y1, x2, y2) => {
@@ -3634,38 +3677,19 @@ export class EstudoArtigosView {
     }
   }
 
-  redesenharCanvasTinta(canvas, art, numPag = this.paginaAtual) {
+  /** `parcial` = { area, vivo, previstos } repinta só um pedaço (ver athenes_tinta.js); sem ele, a página toda. */
+  redesenharCanvasTinta(canvas, art, numPag = this.paginaAtual, parcial = null) {
     if (!canvas) return;
     const tracos = art.fichamento?.tracosPorPagina?.[numPag] || [];
     // página sem risco não ocupa memória: o canvas só ganha os ~3,5 MB dele quando recebe tinta (num PDF de 80 páginas eram 285 MB vazios)
     if (!tracos.length && !canvas._temTinta) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvas._temTinta = tracos.length > 0;
-
-    tracos.forEach(tr => {
-      const pts = tr.pontos || [];
-      if (pts.length === 0) return;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = tr.cor || '#314F79';
-      ctx.lineWidth = tr.espessura || 3;
-      ctx.globalAlpha = tr.tipo === 'marcatexto' ? 0.36 : 0.92;
-
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      if (pts.length === 1) {
-        ctx.lineTo(pts[0].x + 0.5, pts[0].y + 0.5);
-      } else {
-        for (let i = 1; i < pts.length; i++) {
-          ctx.lineTo(pts[i].x, pts[i].y);
-        }
-      }
-      ctx.stroke();
-      ctx.restore();
-    });
+    // a lista foi trocada por fora (riscos vindos de outro aparelho): repintar só um pedaço mostraria um recorte deles
+    if (parcial && canvas._listaPintada !== tracos) parcial = { ...parcial, area: null };
+    canvas._listaPintada = tracos;
+    pintarTinta(ctx, tracos, { largura: canvas.width, altura: canvas.height, ...parcial });
   }
 
   /* ==========================================================================

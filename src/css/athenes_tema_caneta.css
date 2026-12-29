@@ -2270,6 +2270,9 @@ html body .ath-modo-menu .ath-btn-modo-trab.on { background: var(--pen-blue-2) !
   .rm-ed-grade.ath-redim > :is(.rm-col-esq, .rm-col-dir) { width: min(330px, calc(100vw - 64px)) !important; max-width: none !important; }
   .rm-ed-grade.ath-redim > .ath-redim-alca { pointer-events: none; }
   .rm-ed-grade.ath-redim > .ath-redim-alca .ath-redim-bt { pointer-events: auto; }
+  /* a gaveta aberta chega à outra borda: a seta do outro lado ficava por cima da de fechar */
+  .rm-ed-grade.ath-redim:not(.ath-redim-fechada-esq) > .ath-redim-alca-dir,
+  .rm-ed-grade.ath-redim:not(.ath-redim-fechada-dir) > .ath-redim-alca-esq { display: none !important; }
   .rm-ed-grade.ath-redim .ath-redim-scrim { background: rgba(38, 50, 74, .28) !important; }
   #athAppEditor:has(.rm-ed-grade.ath-redim:is(:not(.ath-redim-fechada-esq), :not(.ath-redim-fechada-dir))) :is(#rmBarraBlocos > .ath-barra-rolagem, .ath-zoom-flutuante, .ath-contador-flutuante) { display: none !important; }
 }
